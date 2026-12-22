@@ -4,11 +4,12 @@ import os
 ROOT = '/Users/christian/Documents/repo/blender/orc_blademaster_opus/'
 
 def material(name, base=None, edge=None, edge_amt=.6, edge_r=.006, rough=.6, metal=0., var=.16, scale=9., stretch=(1,1,1), dark=None, dark_amt=.7, spec=.35, image=None, streak=None, emit=0., ao=.06, brush=.55,
-             tint=None, wear=None, grain=None, rvar=.10, scratch=0., scars=False, bump=.35):
+             tint=None, wear=None, grain=None, rvar=.10, scratch=0., scars=False, bump=.35, terre=0.):
     """Painted surface. Colour, roughness, metal and height ('HAUTEUR') are all sockets: the bake reads them one by one.
     tint: (colour, scale, amount) broad patches of a second hue. wear: (colour, amount) chips of what lies under. grain: (kind, scale, amount, height) cloth, leather, wood or brushed."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new
+    if name not in ('M_Skin', 'M_Bead', 'M_Ivory', 'M_Nail', 'M_Hair', 'M_Eye', 'M_Iris'): var *= .55; brush *= .5; grain = grain and (*grain[:2], grain[2]*.35, grain[3]*.3)
     out = N('ShaderNodeOutputMaterial'); bs = N('ShaderNodeBsdfPrincipled'); L(bs.outputs[0], out.inputs[0]); bs.inputs['Specular IOR Level'].default_value = spec
     S = bpy.types.NodeSocket
     def put(v, sock):
@@ -73,11 +74,15 @@ def material(name, base=None, edge=None, edge_amt=.6, edge_r=.006, rough=.6, met
             u = math_('MULTIPLY', math_('MULTIPLY', x.outputs[1], math_('SUBTRACT', 1., x.outputs[1])), 4.); tp = math_('POWER', math_('MAXIMUM', u, 0.), .55); w = math_('MAXIMUM', math_('MULTIPLY', x.outputs[2], tp), 1e-5); q = math_('DIVIDE', d, w); on = rng(x.outputs[2], .0004, .0010)
             halo = math_('MULTIPLY', rng(q, 2.3, 1.2), on); core = math_('MULTIPLY', rng(q, 1.05, .70), on); deep = math_('MULTIPLY', rng(q, .50, .22), on)
             col = mix(col, srgb('#b98a4c'), math_('MULTIPLY', halo, .55)); col = mix(col, srgb('#8f5236'), math_('MULTIPLY', core, .80)); col = mix(col, srgb('#5c2a1e'), math_('MULTIPLY', deep, .70)); H = math_('MULTIPLY_ADD', core, -.55, math_('MULTIPLY_ADD', halo, .25, H))
+    if terre:                                                                      # dust of the ground: thick on the feet, gone at the belt
+        xz = N('ShaderNodeSeparateXYZ'); L(tc, xz.inputs[0]); sale = math_('MULTIPLY', rng(math_('MULTIPLY_ADD', math_('SUBTRACT', noise(tc, 9, 5, .65).outputs[0], .5), .9, xz.outputs[2]), .52, -.12), terre); col = mix(col, srgb('#6d5c4d'), sale)
     L(col, bs.inputs['Base Color'])
     r = math_('MULTIPLY_ADD', math_('SUBTRACT', sx.outputs[1], .5), rvar*1.6, rough); r = math_('MULTIPLY_ADD', math_('SUBTRACT', fine, .5), rvar*1.4, r)
     if isinstance(us, S): r = math_('MULTIPLY_ADD', us, -.12, r)
     if isinstance(crev, S): r = math_('MULTIPLY_ADD', math_('SUBTRACT', 1., crev), .18, r)
     mt = metal
+    if terre: r = math_('MULTIPLY_ADD', sale, .30, r)
+    if terre and metal: mt = math_('MULTIPLY', metal, math_('SUBTRACT', 1., sale))
     if wear is not None and metal < .1 and edge is not None: mt = math_('MULTIPLY', cf, .45); r = math_('MULTIPLY_ADD', cf, -.08, r)
     n = N('ShaderNodeClamp'); L(r, n.inputs[0]); n.inputs[1].default_value = .12; n.inputs[2].default_value = .97; L(n.outputs[0], bs.inputs['Roughness']); put(mt, bs.inputs['Metallic'])
     h = N('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; h.name = 'HAUTEUR'; h.inputs[1].default_value = .5; h.inputs[2].default_value = .5; h.use_clamp = True; put(H, h.inputs[0])
@@ -99,28 +104,28 @@ def materials():
     M('M_Pupil', s('#120a08'), rough=.12, var=0, ao=0, rvar=0, bump=0)
     M('M_Ivory', s('#dcc0a0'), s('#fff0dc'), .45, .003, rough=.38, var=.12, scale=30, stretch=(1,1,.35), dark=s('#7d4c34'), dark_amt=.85, ao=.025, tint=(s('#b98d62'), 26, .45))
     M('M_Hair', s('#2c2329'), s('#7a656f'), .60, .004, rough=.52, var=.26, scale=16, stretch=(1,1,.35), dark=s('#0e0a10'), spec=.30, tint=(s('#443341'), 7, .55), rvar=.16)
-    M('M_Red', s('#8c241d'), s('#cf5a44'), .50, .005, rough=.78, var=.17, scale=13, stretch=(1,1,.5), dark=s('#2f0d0d'), spec=.15, tint=(s('#6d1820'), 6, .50), grain=('cloth', 210, .10, .5))
-    M('M_RedDark', s('#561d1b'), s('#8c3c31'), .45, .005, rough=.82, var=.16, scale=13, stretch=(1,1,.5), dark=s('#1e0909'), spec=.12, tint=(s('#401421'), 6, .5), grain=('cloth', 210, .10, .5))
-    M('M_Lacquer', s('#86241c'), s('#dc8062'), .75, .005, rough=.54, var=.20, scale=11, brush=.8, dark=s('#2c0d0c'), spec=.45, tint=(s('#651722'), 5, .55), wear=(s('#6f5149'), .90), scratch=.40, rvar=.16)
-    M('M_Steel', s('#8d8189'), s('#eadccf'), .95, .010, rough=.34, metal=.55, var=.15, scale=11, brush=.7, dark=s('#3d3036'), spec=.5, tint=(s('#a8917f'), 6, .60), grain=('brushed', 120, .11, .35), scratch=.40, rvar=.20)
-    M('M_SteelDark', s('#5f525c'), s('#bda8a4'), .8, .006, rough=.42, metal=.45, var=.26, scale=13, stretch=(1,1,.55), dark=s('#221a20'), spec=.4, tint=(s('#7a655f'), 6, .5), grain=('brushed', 110, .12, .35), scratch=.30, rvar=.18)
-    M('M_Gold', s('#a8762c'), s('#ffdc9a'), .95, .006, rough=.30, metal=.60, var=.12, scale=10, dark=s('#3d1f0e'), spec=.5, tint=(s('#c08a3a'), 5, .55), grain=('brushed', 90, .07, .25), scratch=.35, rvar=.14)
-    M('M_Bronze', s('#8f5c33'), s('#e6a869'), .80, .005, rough=.48, metal=.35, var=.17, scale=12, dark=s('#331909'), tint=(s('#744426'), 6, .5), grain=('brushed', 100, .08, .3), scratch=.40, rvar=.16)
-    M('M_Tan', s('#80604f'), s('#d3a887'), .75, .007, rough=.76, var=.18, scale=11, dark=s('#33221b'), spec=.2, tint=(s('#654a40'), 5, .55), grain=('leather', 85, 0.05, 0.3), scratch=.15)
-    M('M_Hide', s('#98765f'), s('#e3bf9d'), .7, .007, rough=.82, var=.22, scale=14, dark=s('#3d2922'), spec=.15, tint=(s('#765745'), 6, .60), grain=('leather', 60, 0.06, 0.35), scratch=.25)
-    M('M_Bone', s('#93827a'), s('#f1dcc6'), .90, .009, rough=.52, metal=.22, var=.17, scale=10, dark=s('#392c2a'), spec=.35, tint=(s('#75636a'), 5, .55), grain=('brushed', 80, .08, .35), scratch=.35, rvar=.18)
-    M('M_Leather', s('#46302c'), s('#8d6650'), .60, .006, rough=.64, var=.20, scale=11, dark=s('#160d0d'), spec=.28, tint=(s('#362632'), 5, .5), grain=('leather', 90, 0.07, 0.4), scratch=.18, rvar=.14)
-    M('M_LeatherWarm', s('#613c2b'), s('#a87755'), .65, .006, rough=.58, var=.18, scale=12, dark=s('#200f0b'), spec=.28, tint=(s('#4a2c26'), 6, .5), grain=('leather', 90, 0.07, 0.4), scratch=.18, rvar=.14)
+    M('M_Red', s('#7f211c'), s('#b04a3a'), .26, .004, rough=.78, var=.17, scale=13, stretch=(1,1,.5), dark=s('#2f0d0d'), spec=.15, tint=(s('#6d1820'), 6, .50), grain=('cloth', 210, .10, .5), terre=0.4)
+    M('M_RedDark', s('#561d1b'), s('#7a332a'), .24, .005, rough=.82, var=.16, scale=13, stretch=(1,1,.5), dark=s('#1e0909'), spec=.12, tint=(s('#401421'), 6, .5), grain=('cloth', 210, .10, .5))
+    M('M_Lacquer', s('#86241c'), s('#b8604a'), .50, .004, rough=.54, var=.20, scale=11, brush=.8, dark=s('#2c0d0c'), spec=.45, tint=(s('#651722'), 5, .55), wear=(s('#6f5149'), .90), scratch=.40, rvar=.16)
+    M('M_Steel', s('#a39a9b'), s('#eadccf'), .95, .010, rough=.34, metal=.88, var=.15, scale=11, brush=.7, dark=s('#3d3036'), spec=.5, tint=(s('#a8917f'), 6, .60), grain=('brushed', 120, .11, .35), scratch=.40, rvar=.20)
+    M('M_SteelDark', s('#7d7276'), s('#bda8a4'), .8, .006, rough=.42, metal=.82, var=.26, scale=13, stretch=(1,1,.55), dark=s('#221a20'), spec=.4, tint=(s('#7a655f'), 6, .5), grain=('brushed', 110, .12, .35), scratch=.30, rvar=.18)
+    M('M_Gold', s('#c18a38'), s('#ffdc9a'), .95, .006, rough=.30, metal=.90, var=.12, scale=10, dark=s('#3d1f0e'), spec=.5, tint=(s('#c08a3a'), 5, .55), grain=('brushed', 90, .07, .25), scratch=.35, rvar=.14)
+    M('M_Bronze', s('#ab7040'), s('#e6a869'), .80, .005, rough=.48, metal=.80, var=.17, scale=12, dark=s('#331909'), tint=(s('#744426'), 6, .5), grain=('brushed', 100, .08, .3), scratch=.40, rvar=.16, terre=0.25)
+    M('M_Tan', s('#80604f'), s('#d3a887'), .50, .006, rough=.76, var=.18, scale=11, dark=s('#33221b'), spec=.2, tint=(s('#654a40'), 5, .55), grain=('leather', 85, 0.05, 0.3), scratch=.15, terre=0.45)
+    M('M_Hide', s('#98765f'), s('#e3bf9d'), .48, .006, rough=.82, var=.22, scale=14, dark=s('#3d2922'), spec=.15, tint=(s('#765745'), 6, .60), grain=('leather', 60, 0.06, 0.35), scratch=.25, terre=0.55)
+    M('M_Bone', s('#93827a'), s('#f1dcc6'), .90, .009, rough=.52, metal=.22, var=.17, scale=10, dark=s('#392c2a'), spec=.35, tint=(s('#75636a'), 5, .55), grain=('brushed', 80, .08, .35), scratch=.35, rvar=.18, terre=0.5)
+    M('M_Leather', s('#46302c'), s('#8d6650'), .42, .005, rough=.64, var=.20, scale=11, dark=s('#160d0d'), spec=.28, tint=(s('#362632'), 5, .5), grain=('leather', 90, 0.07, 0.4), scratch=.18, rvar=.14)
+    M('M_LeatherWarm', s('#613c2b'), s('#a87755'), .45, .005, rough=.58, var=.18, scale=12, dark=s('#200f0b'), spec=.28, tint=(s('#4a2c26'), 6, .5), grain=('leather', 90, 0.07, 0.4), scratch=.18, rvar=.14)
     M('M_Plate', s('#4e3b38'), s('#a68d80'), .65, .006, rough=.56, metal=.10, var=.20, scale=9, dark=s('#1a1216'), tint=(s('#5f4a43'), 5, .55), grain=('brushed', 90, .11, .35), scratch=.25, rvar=.18)
-    M('M_Pants', s('#352b36'), s('#6f5c6a'), .35, .010, rough=.90, var=.17, scale=9, dark=s('#120c12'), spec=.12, tint=(s('#443648'), 4.5, .55), grain=('cloth', 170, .10, .5))
-    M('M_Boot', s('#46342f'), s('#8a6b57'), .55, .006, rough=.70, var=.2, scale=13, dark=s('#160d0d'), tint=(s('#362a2c'), 6, .5), grain=('leather', 80, 0.07, 0.4), scratch=.25)
-    M('M_Toe', s('#6b4b2e'), s('#dbab70'), .85, .006, rough=.46, metal=.15, var=.2, scale=13, dark=s('#21140b'), tint=(s('#523824'), 7, .5), scratch=.45, rvar=.18)
+    M('M_Pants', s('#352b36'), s('#5f4f5b'), .25, .010, rough=.90, var=.17, scale=9, dark=s('#120c12'), spec=.12, tint=(s('#443648'), 4.5, .55), grain=('cloth', 170, .10, .5), terre=0.45)
+    M('M_Boot', s('#46342f'), s('#8a6b57'), .40, .005, rough=.70, var=.2, scale=13, dark=s('#160d0d'), tint=(s('#362a2c'), 6, .5), grain=('leather', 80, 0.07, 0.4), scratch=.25, terre=0.6)
+    M('M_Toe', s('#6b4b2e'), s('#dbab70'), .85, .006, rough=.46, metal=.15, var=.2, scale=13, dark=s('#21140b'), tint=(s('#523824'), 7, .5), scratch=.45, rvar=.18, terre=0.45)
     M('M_Bead', s('#55302a'), s('#95604c'), .30, .004, rough=.42, var=.16, scale=13, dark=s('#1a0b0a'), spec=.50, tint=(s('#3f2226'), 8, .5), grain=('wood', 105, .20, .5), rvar=.12)
-    M('M_Blade', s('#5f5763'), s('#e9dfe4'), .9, .003, rough=.30, metal=.70, var=.13, scale=4, dark=s('#2a242c'), spec=.6, tint=(s('#7d737c'), 2.2, .6), grain=('brushed', 75, .12, .3), scratch=.45, rvar=.18)
-    M('M_BladeEdge', s('#7f767e'), s('#efe6e2'), .8, .003, rough=.22, metal=.70, var=.09, scale=4, dark=s('#6f6468'), spec=.6, tint=(s('#b3a49a'), 2.0, .6), grain=('brushed', 95, .09, .3), scratch=.40, rvar=.14)
+    M('M_Blade', s('#57525b'), s('#c9c0c4'), .8, .003, rough=.36, metal=.92, var=.13, scale=4, dark=s('#2a242c'), spec=.6, tint=(s('#4a4347'), 2.2, .6), grain=('brushed', 75, .12, .3), scratch=.45, rvar=.18)
+    M('M_BladeEdge', s('#6a646b'), s('#d8cfcc'), .8, .003, rough=.28, metal=.92, var=.09, scale=4, dark=s('#6f6468'), spec=.6, tint=(s('#80766f'), 2.0, .6), grain=('brushed', 95, .09, .3), scratch=.40, rvar=.14)
     M('M_BladeLine', s('#fbf0e6'), rough=.3, metal=.3, var=.02, ao=0, emit=.10, bump=0, rvar=0)
-    M('M_Cream', s('#ab8166'), s('#efd2ae'), .55, .005, rough=.84, var=.18, scale=14, dark=s('#42271e'), spec=.12, tint=(s('#8a6450'), 6, .55), grain=('cloth', 190, .11, .5))
-    M('M_Banner', s('#8c241d'), s('#cf5a44'), .4, .005, rough=.80, var=.17, scale=13, stretch=(1,1,.5), dark=s('#2f0d0d'), spec=.12, image=banner(), grain=('cloth', 210, .10, .5))
+    M('M_Cream', s('#ab8166'), s('#d9b993'), .30, .005, rough=.84, var=.18, scale=14, dark=s('#42271e'), spec=.12, tint=(s('#8a6450'), 6, .55), grain=('cloth', 190, .11, .5), terre=0.4)
+    M('M_Banner', s('#8c241d'), s('#b04a3a'), .22, .005, rough=.80, var=.17, scale=13, stretch=(1,1,.5), dark=s('#2f0d0d'), spec=.12, image=banner(), grain=('cloth', 210, .10, .5), terre=0.35)
 
 def banner():
     """Red cloth with the clan mark taken from the drawing, packed in the file."""

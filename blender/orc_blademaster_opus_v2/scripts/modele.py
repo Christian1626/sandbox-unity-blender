@@ -18,7 +18,7 @@ for m in [m for m in D.materials if m.name not in M]: D.materials.remove(m)
 apres = {o.name for o in D.objects if o.type == 'MESH' and o.name.startswith(PRE)}; assert avant == apres, avant ^ apres
 noeud = sword.poignee()
 for o in D.objects:                                                               # every shell faces outwards
-    if o.type == 'MESH' and o.name.startswith(PRE+('WP_',)) and o.name not in ('SK_Torso', 'SK_Head', 'SK_Hand_L', 'SK_Hand_R'):
+    if o.type == 'MESH' and o.name.startswith(PRE+('WP_',)) and o.name not in ('SK_Torso', 'SK_Head', 'SK_Hand_L', 'SK_Hand_R', 'HR_Strands', 'HR_Ponytail', 'HF_Hair'):
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); me = o.data; P = rig.verts(o); I, k = rig.islands(me); me.calc_loop_triangles()
         tr = np.array([t.vertices[:] for t in me.loop_triangles]); isl = I[tr[:,0]]; c = np.stack([np.bincount(I, P[:,j])/np.bincount(I) for j in range(3)], 1)[isl]; q = P[tr]-c[:,None]; vol = np.bincount(isl, (q[:,0]*np.cross(q[:,1], q[:,2])).sum(1), k); mal = {i for i in range(k) if vol[i] < 0}
         if mal:                                                                   # open shells such as the blade fool the tool above: the signed volume does not lie

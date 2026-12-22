@@ -32,6 +32,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 3841ce1ddef304bd9ab93c431f5e98a3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Matieres:
+        m_Texture: {fileID: 18700000, guid: 7209d57b01bdd4c4fb6fb10a71fb5842, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Metal:
         m_Texture: {fileID: 2800000, guid: 323d215db024f4e5498a88b6afe07127, type: 3}
         m_Scale: {x: 1, y: 1}

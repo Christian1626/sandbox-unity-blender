@@ -41,18 +41,22 @@ public static class Construire
     [MenuItem("Orc/1 Importer")] public static void Importer()
     {
         AssetDatabase.Refresh(); Fusion("T_Sol_Rugosite", "T_Sol_Spec"); AssetDatabase.Refresh();
-        foreach (var f in Directory.GetFiles(R + "Textures", "*.png"))
-        {
-            var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Clamp;
-            t.textureCompression = f.Contains("Orc") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; t.alphaSource = TextureImporterAlphaSource.FromInput; t.SaveAndReimport();
-        }
+        foreach (var f in Directory.GetFiles(R + "Textures", "*.png")) Regler(f);
         Modele();
+    }
+    static void Regler(string f)
+    {
+            var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Clamp;
+            t.textureCompression = f.Contains("Orc") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; t.alphaSource = TextureImporterAlphaSource.FromInput;
+            if (f.Contains("Meches")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .45f; }                                             // single hairs do not vanish with distance
+            if (f.Contains("Matieres")) { var s = new TextureImporterSettings(); t.ReadTextureSettings(s); s.textureShape = TextureImporterShape.Texture2DArray; s.flipbookColumns = 1; s.flipbookRows = 8; s.wrapMode = TextureWrapMode.Repeat; t.SetTextureSettings(s); }
+            t.SaveAndReimport();
     }
     /// Alone after a new export: the clips are read again, their lengths may have changed.
     [MenuItem("Orc/1 bis Modele")] public static void Modele()
     {
         AssetDatabase.Refresh();
-        var m = (ModelImporter)AssetImporter.GetAtPath(R + "Modele/Orc.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.meshCompression = ModelImporterMeshCompression.Off;
+        var m = (ModelImporter)AssetImporter.GetAtPath(R + "Modele/Orc.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
         m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = false; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
         var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name != "Combo"; c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
     }
@@ -102,7 +106,8 @@ public static class Construire
         S("MAT_Dalle", "2A2C32", "62656C", 1, Vector4.one * 4, false, false); S("MAT_Rocher", "22262C", "565B62", 1, Vector4.one * 4, false, false); S("MAT_Pierre", "2A2A30", "5A5C64", 2, Vector4.one * 4, false, true);
         S("MAT_Paille", "7A5522", "E0BC72", 0, new(22, 22, 2.4f), true, false); S("MAT_Paille_Brins", "7A5522", "E0BC72", 0, new(22, 22, 2.4f), true, true); S("MAT_Bois", "3A2516", "7A5636", 0, new(14, 14, 1.6f), true, false); S("MAT_FX_Coupe", "3E2712", "8A6232", 0, new(9, 9, 9), true, false, true);
         var lit = Shader.Find("Universal Render Pipeline/Lit"); Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/{n}.png");
-        foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); }
+        foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); m.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png")); }
+        M("MAT_Orc_Cheveux", Shader.Find("Orc/Cheveux")).SetTexture("_Meches", T("T_Orc_Meches"));
         var sol = new Material(lit); sol.SetFloat("_WorkflowMode", 0); sol.EnableKeyword("_SPECULAR_SETUP"); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.EnableKeyword("_METALLICSPECGLOSSMAP"); sol.SetFloat("_Smoothness", 1); sol.SetTexture("_BumpMap", T("T_Sol_Normale")); sol.EnableKeyword("_NORMALMAP"); mats["Sol"] = Sauver(sol, R + "Materiaux/MAT_Sol.mat");
         M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
         var choc = new Material(Shader.Find("Orc/Choc")); mats["Choc"] = Sauver(choc, R + "Materiaux/MAT_Choc.mat"); AssetDatabase.SaveAssets();

@@ -4,7 +4,7 @@ import bpy, math, sys, os, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tryndamere as T
 from mathutils import Matrix, Vector
 OUT = '/Users/christian/Documents/repo/unity-blademaster/Assets/Orc/Modele/Orc.fbx'; t0 = time.time(); sc = bpy.context.scene; A = bpy.data.objects['ARM_Orc']; ad = A.animation_data
-meshes = [bpy.data.objects[n] for n in ('Orc_Corps', 'Orc_Tenue', 'Orc_Sabre', 'FX_Lame_Aura')]
+meshes = [bpy.data.objects[n] for n in ('Orc_Corps', 'Orc_Tenue', 'Orc_Sabre', 'Orc_Cheveux', 'FX_Lame_Aura') if n in bpy.data.objects]
 for o in meshes: o.hide_viewport = True
 os_ = [b.name for b in A.data.bones if b.use_deform or b.name == 'root']; par = [os_.index(A.data.bones[n].parent.name) if A.data.bones[n].parent else -1 for n in os_]; rest = np.array([np.array(A.data.bones[n].matrix_local) for n in os_]); assert all(p < i for i, p in enumerate(par))
 def lire(): return np.array([np.array(A.pose.bones[n].matrix) for n in os_])
@@ -82,7 +82,7 @@ for o in meshes:                                                             # o
         o.animation_data_clear()
     else:
         for l in list(me.uv_layers):
-            if l.name != 'ATLAS': me.uv_layers.remove(l)
+            if l.name not in ('ATLAS', 'METRE', 'COUCHE'): me.uv_layers.remove(l)
     m = bpy.data.materials.new('MAT_'+o.name); me.materials.clear(); me.materials.append(m); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32)); mw = o.matrix_world.copy(); o.parent = E; o.matrix_world = mw
     for x in o.modifiers:
         if x.type == 'ARMATURE': x.object = E
