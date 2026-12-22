@@ -40,6 +40,7 @@ using UnityEngine;
         Vector3 p = Vector3.zero; float s = 0; foreach (var q in points) { float w = Mathf.Max(0, .025f - q.y + Bas); p += q * w; s += w; } p /= s;                 // mean of the points that touch: no jump from one vertex to the next
         var d = p - avant; d.y = 0; avant = p; float v = d.magnitude / dt; bool touche = Bas < .045f && Bas > -.06f && v < 30;
         Force = Mathf.MoveTowards(Force, touche ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.4f, 5, v)) : 0, dt * 9); if (v > .3f) sens = Vector3.Slerp(sens, d / (v * dt), 1 - Mathf.Exp(-dt * 14));
+        Orc.I.sons.Frotter(touche && !Orc.I.Frappe ? Force : 0);
         p.y = .014f; transform.SetPositionAndRotation(p, Quaternion.LookRotation(Vector3.up, sens)); Tracer(p, touche && Force > .05f);
         float f = Mathf.PerlinNoise(Time.time * 13, .3f), g = Mathf.PerlinNoise(Time.time * 31, 7.7f); etincelles.transform.rotation = Quaternion.LookRotation(Vector3.up * .75f - sens * .65f, sens);
         static void Debit(ParticleSystem ps, float x) { var e = ps.emission; e.rateOverTime = x; }

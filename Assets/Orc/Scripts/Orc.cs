@@ -12,6 +12,7 @@ public class Orc : MonoBehaviour
 {
     public static Orc I;
     public Donnees donnees; public Animator animator; public AnimationClip repos, marche, course, combo; public Effet[] elans, contacts; public SkinnedMeshRenderer aura; public Light lumiereLame;
+    public Sons sons;
     [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 2.106f, vCourse = 4.89f;
 
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
@@ -32,6 +33,7 @@ public class Orc : MonoBehaviour
     }
     void Start()
     {
+        sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
         foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
     }
@@ -42,8 +44,9 @@ public class Orc : MonoBehaviour
         float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
         if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((coup == 2 && V > LIBRE && axe.sqrMagnitude > .01f) || V >= FIN)) frappe = false;
+        Vector3 depart = transform.position;
         if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
-        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt); Aura();
+        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt, transform.position != depart); Aura();
     }
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
@@ -96,6 +99,7 @@ public class Orc : MonoBehaviour
     void Elan() { elan = Effet.Lancer(elans[coup], V, ancre, ancreR); calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; }
     void Combattre(float dt)
     {
+        float avant = V;
         V = Mathf.Min(V + dt * 30, FIN);
         if (coup < 2 && V >= CHOIX[coup]) { if (!suite && !tenu) { frappe = false; return; } suite = false; coup++; Elan(); }
         if (V < VISEE_FIN[coup])                                                                // turn the whole attack around the orc, towards its heading
@@ -104,9 +108,10 @@ public class Orc : MonoBehaviour
         }
         Vector3 cible = ancre + ancreR * donnees.racine.Vec(V, .25f); transform.rotation = ancreR * Quaternion.Euler(0, donnees.racine.Lire(V, 3, .25f), 0); Deplacer(cible - transform.position); ancre += transform.position - cible; var c = donnees.coups[coup];
         if (V < c.v1) elan.transform.SetPositionAndRotation(ancre, ancreR);
-        if (!calcule && V >= c.v0) { calcule = true; Prevoir(c); }
+        if (coup == 2 && avant < VISEE_FIN[2] && V >= VISEE_FIN[2]) sons.Effort();
+        if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); }
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
-        if (coup == 2 && !explose && V >= 56.5f) { explose = true; Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Mannequin.Tous) if (Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
+        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Mannequin.Tous) if (Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
     }
     /// Blade against dummies over the whole strike, on the recorded blade path: no hit is missed at a low frame rate.
     void Prevoir(Coup c)
@@ -124,15 +129,19 @@ public class Orc : MonoBehaviour
     void Lame(float v, out Vector3 a, out Vector3 b) { var L = donnees.lame; a = ancre + ancreR * L.Vec(v, .125f); b = ancre + ancreR * new Vector3(L.Lire(v, 3, .125f), L.Lire(v, 4, .125f), L.Lire(v, 5, .125f)); }
     void Toucher((float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d) t)
     {
+        sons.Toucher();
         if (coup == 2) { t.m.Trancher(2, t.p, t.n, ancreR); return; }
         var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
         t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
     }
 
     // ------------------------------------------------------------------ pose
-    void Poser(float dt)
+    void Poser(float dt, bool deplace)
     {
-        float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt; phase = Mathf.Repeat(phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c), 1); if (m < .01f) phase = 0;
+        float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt;
+        float suivante = phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
+        if (deplace && !frappe && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
+        phase = m < .01f ? 0 : Mathf.Repeat(suivante, 1);
         if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes
         float p = Mathf.SmoothStep(0, 1, poids); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime(V / 30);
         reste = Mathf.MoveTowards(reste, 0, dt / .13f); vieux = Mathf.Min(vieux + dt * 12, FIN); clips[4].SetTime(vieux / 30); float r = Mathf.SmoothStep(0, 1, reste);   // a new combo fades out of the pose where the last one was cut

@@ -204,6 +204,13 @@ public static class Construire
         var og = new GameObject("Orc") { tag = "Player" }; var ch = og.AddComponent<CharacterController>(); ch.radius = .38f; ch.height = 2.1f; ch.center = Vector3.up * 1.07f; ch.skinWidth = .02f; ch.stepOffset = .05f; var or = og.AddComponent<Orc>(); var fbx = (GameObject)PrefabUtility.InstantiatePrefab(A<GameObject>("Modele/Orc.fbx")); fbx.transform.SetParent(og.transform, false); var an = fbx.GetComponent<Animator>(); if (!an) an = fbx.AddComponent<Animator>(); an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         foreach (var r in fbx.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.reflectionProbeUsage = ReflectionProbeUsage.Off; if (r.name.StartsWith("FX_Lame_Aura")) { r.sharedMaterials = new[] { Mat("MAT_FX_Aura"), Mat("MAT_FX_Plat") }; r.shadowCastingMode = ShadowCastingMode.Off; r.sortingOrder = 0; or.aura = r; } else r.sharedMaterial = Mat(r.name.Split('.')[0]); }
         var clips = AssetDatabase.LoadAllAssetsAtPath(R + "Modele/Orc.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToDictionary(c => c.name); or.repos = clips["Repos"]; or.marche = clips["Marche"]; or.course = clips["Course"]; or.combo = clips["Combo"]; or.animator = an; or.donnees = D;
+        AudioClip Son(string nom) => A<AudioClip>($"Sons/{nom}.wav") ?? throw new FileNotFoundException($"Son manquant : {nom}.wav");
+        or.sons = new Sons
+        {
+            ambiance = Son("14-Ressac-sous-la-roche"), marche = Son("02-Pas-Marche"), course = Son("03-Pas-Course"), frottement = Son("04-Lame-Frottement"),
+            lames = new[] { Son("05-Lame-Taille"), Son("06-Lame-Revers"), Son("07-Lame-Descente") },
+            bois = Son("08-Impact-Bois"), dalles = Son("11-Impact-Dalles"), guerrier = Son("09-Voix-A-Guerrier"), ogre = Son("10-Voix-B-Ogre")
+        };
         Effet E(string n) => A<GameObject>($"Effets/FX_{n}.prefab").GetComponent<Effet>(); or.elans = new[] { E("C1"), E("C2"), E("C3") }; or.contacts = new[] { E("C1c"), E("C2c") }; var lg = new GameObject("Lumiere_Lame"); lg.transform.SetParent(og.transform, false); var ll = lg.AddComponent<Light>(); ll.type = LightType.Point; ll.range = 8; ll.color = Coul(j.lumieres.First(l => l.coup == "Lame").couleur).gamma; ll.enabled = false; or.lumiereLame = ll;
         Trainer(racine.transform, fbx, Grains);
         // dummies: the three of the video, then a few more around the arena
