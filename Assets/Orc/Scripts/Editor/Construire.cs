@@ -223,8 +223,8 @@ public static class Construire
         AudioClip Son(string nom) => A<AudioClip>($"Sons/{nom}.wav") ?? throw new FileNotFoundException($"Son manquant : {nom}.wav");
         or.sons = new Sons
         {
-            ambiance = Son("14-Ressac-sous-la-roche"), marche = Son("02-Pas-Marche"), course = Son("03-Pas-Course"), frottement = Son("04-Lame-Frottement"),
-            lames = new[] { Son("05-Lame-Taille"), Son("06-Lame-Revers"), Son("07-Lame-Descente") },
+            ambiance = Son("15-Bois-mort"), marche = Son("02-Pas-Marche"), course = Son("03-Pas-Course"), frottement = Son("04-Lame-Frottement"),
+            lames = new[] { Son("16-Acier-Taille"), Son("17-Acier-Revers"), Son("18-Acier-Descente") },
             bois = Son("08-Impact-Bois"), dalles = Son("11-Impact-Dalles"), guerrier = Son("09-Voix-A-Guerrier"), ogre = Son("10-Voix-B-Ogre")
         };
         Effet E(string n) => A<GameObject>($"Effets/FX_{n}.prefab").GetComponent<Effet>(); or.elans = new[] { E("C1"), E("C2"), E("C3") }; or.contacts = new[] { E("C1c"), E("C2c") }; var lg = new GameObject("Lumiere_Lame"); lg.transform.SetParent(og.transform, false); var ll = lg.AddComponent<Light>(); ll.type = LightType.Point; ll.range = 8; ll.color = Coul(j.lumieres.First(l => l.coup == "Lame").couleur).gamma; ll.enabled = false; or.lumiereLame = ll;

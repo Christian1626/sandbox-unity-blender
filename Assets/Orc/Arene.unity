@@ -5935,14 +5935,14 @@ MonoBehaviour:
   aura: {fileID: 435876229}
   lumiereLame: {fileID: 1666081251}
   sons:
-    ambiance: {fileID: 8300000, guid: 3c2f246872be247e29065eaae0e54bc0, type: 3}
+    ambiance: {fileID: 8300000, guid: 1fb22a86c08e4c3284db12e68f66dbe2, type: 3}
     marche: {fileID: 8300000, guid: 020c574b7b5794e7e8f5cfc1f7b0c2d8, type: 3}
     course: {fileID: 8300000, guid: 5dc0b8f0ac4e747f1b007dc753931d4d, type: 3}
     frottement: {fileID: 8300000, guid: c26ba8e4db22347d682bf36f40038c0a, type: 3}
     lames:
-    - {fileID: 8300000, guid: c56a7d0a6abae4600ab2cb5f4b3a08e2, type: 3}
-    - {fileID: 8300000, guid: f0fbc96f8b3c54456b854f666001bdc4, type: 3}
-    - {fileID: 8300000, guid: 4fa45319369ac4a839b279427d851394, type: 3}
+    - {fileID: 8300000, guid: ff713377e6a5435e84d313c902e67323, type: 3}
+    - {fileID: 8300000, guid: a8180b21947144078f075dcc5e2645b9, type: 3}
+    - {fileID: 8300000, guid: 64815a7e32124fd18189693e7f44d5d7, type: 3}
     bois: {fileID: 8300000, guid: 31287dec639d54c4db6deec51884bd1b, type: 3}
     dalles: {fileID: 8300000, guid: 46e688b83532d4291a13cf5e5b593559, type: 3}
     guerrier: {fileID: 8300000, guid: ca427aa5d9f1e47a296c449c28c01385, type: 3}
@@ -25533,7 +25533,6 @@ MonoBehaviour:
   inclinaison: 16
   champJeu: 50
   recul: {x: -0.6303491, y: 0.529919, z: 0.56731457}
-  rayon: 11.5
 --- !u!4 &1438186954
 Transform:
   m_ObjectHideFlags: 0
