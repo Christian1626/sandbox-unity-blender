@@ -17,3 +17,8 @@
 .vs/
 .vscode/
 .DS_Store
+
+# Blender: automatic backups, caches, and what the export scripts rebuild
+*.blend1
+__pycache__/
+/blender/orc_blademaster_opus_unity/travail/

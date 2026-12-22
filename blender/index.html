@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr" data-type="software" data-motion>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#18191b">
+  <title>Maître des Lames · Comparateur 3D</title>
+  <meta name="description" content="Comparez les rendus Blender du Maître des Lames sous cinq angles, avec la durée, les tokens et le coût de chaque essai.">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalogue.js"></script>
+  <script defer src="comparaison.js"></script>
+</head>
+<body>
+  <a class="skip" href="#comparaison">Aller aux rendus</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M7 17 18 6M7 6h11v11"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap">
+      <svg class="mark" viewBox="0 0 36 38" aria-hidden="true">
+        <path fill="#ff9863" d="M18 0 34 9 18 18 2 9z"/>
+        <path fill="#ff642c" d="M1 11 17 20V38L1 29z"/>
+        <path fill="#ff4a1f" d="M19 20 35 11V29L19 38z"/>
+        <path fill="#18191b" d="m18 6 6 3.3-6 3.4-6-3.4zm-6 14 5 3v6l-5-3zm12 0-5 3v6l5-3z"/>
+      </svg>
+      <div class="identity">
+        <strong>Comparateur 3D</strong>
+        <h1>Maître des Lames</h1>
+      </div>
+      <div class="segment contents" role="group" aria-label="Contenu comparé">
+        <button data-content="models" aria-pressed="true">Modèles</button>
+        <button data-content="moves" aria-pressed="false">Animations</button>
+      </div>
+      <button id="open-prompt" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+        Prompt
+      </button>
+      <button class="reference" id="reference" aria-label="Voir la maquette" aria-haspopup="dialog">
+        <img src="maquette.webp" alt="">
+        <span><span class="wide">Voir la </span>maquette</span>
+        <svg aria-hidden="true"><use href="#expand"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>Activez JavaScript pour charger les essais de catalogue.js.</noscript>
+    <p id="problem" role="alert" hidden></p>
+    <section id="comparaison" class="hero" data-enter aria-label="Comparaison des rendus" tabindex="-1">
+      <div class="toolbar">
+        <div class="segment modes" role="group" aria-label="Mode de comparaison">
+          <button aria-pressed="true" id="pair" title="Deux essais côte à côte">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1.5"/><rect x="14" y="4" width="8" height="16" rx="1.5"/></svg>
+            À deux
+          </button>
+          <button aria-pressed="false" id="trio" title="Trois essais côte à côte">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="18" y="4" width="5" height="16" rx="1.5"/></svg>
+            À trois
+          </button>
+          <button aria-pressed="false" id="overlay">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5m6 0h5a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-5M12 2v20"/></svg>
+            Superposition
+          </button>
+        </div>
+        <div class="segment angles" role="group" aria-label="Vue commune">
+          <button data-view="front" aria-pressed="true">Face</button>
+          <button data-view="hero" aria-pressed="false" aria-label="Trois quarts">3/4</button>
+          <button data-view="side" aria-pressed="false">Profil</button>
+          <button data-view="back" aria-pressed="false">Dos</button>
+          <button data-view="face" aria-pressed="false">Portrait</button>
+        </div>
+        <div class="segment angles moves" role="group" aria-label="Animation commune" hidden>
+          <button data-move="walk" aria-pressed="true">Marche</button>
+          <button data-move="run" aria-pressed="false">Course</button>
+          <button data-move="light_01" aria-pressed="false">Coup 1</button>
+          <button data-move="light_02" aria-pressed="false">Coup 2</button>
+          <button data-move="heavy" aria-pressed="false" aria-label="Coup lourd">Lourd</button>
+          <button data-move="combo" aria-pressed="false">Combo</button>
+        </div>
+        <div class="tools">
+          <div class="segment zoom" role="group" aria-label="Zoom commun">
+            <button id="minus" aria-label="Réduire le zoom" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button id="reset" title="Réinitialiser le cadrage" aria-label="Réinitialiser le cadrage">100 %</button>
+            <button id="plus" aria-label="Augmenter le zoom"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+          <button id="focus" aria-label="Agrandir les rendus" title="Agrandir les rendus" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#expand"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <template id="panel">
+          <div class="panel">
+            <div class="viewport">
+              <div class="field">
+                <div class="crop"><img draggable="false" alt=""><video muted playsinline preload="auto" hidden></video></div>
+              </div>
+              <p class="missing" role="alert" hidden></p>
+            </div>
+            <label class="picker">
+              <span class="badge" aria-hidden="true"></span>
+              <select></select>
+              <svg aria-hidden="true"><use href="#chevron"/></svg>
+            </label>
+            <a class="blend" download><svg aria-hidden="true"><use href="#download"/></svg>.blend</a>
+          </div>
+        </template>
+        <button id="swap" title="Inverser les modèles" aria-label="Inverser les modèles">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>
+        </button>
+        <div id="wipe" hidden>
+          <span class="divider">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>
+          </span>
+          <input type="range" min="0" max="100" value="50" aria-label="Part visible du modèle A">
+        </div>
+      </div>
+      <div class="transport" hidden>
+        <button id="play" aria-label="Lecture">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path class="go" d="M7 4v16l13-8z"/><path class="stop" d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <input id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="Image affichée">
+        <output id="clock" for="seek"></output>
+        <div class="segment speeds" role="group" aria-label="Vitesse de lecture">
+          <button data-speed="0.25" aria-pressed="false">0,25×</button>
+          <button data-speed="0.5" aria-pressed="false">0,5×</button>
+          <button data-speed="1" aria-pressed="true">1×</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="mesures" aria-labelledby="measure-title">
+      <div class="section-head">
+        <h2 id="measure-title">Mesures</h2>
+        <button id="details" aria-expanded="false" aria-controls="breakdown">
+          Détail des tokens <svg aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+      </div>
+      <div id="summary"></div>
+      <div id="breakdown" hidden>
+        <div id="usage"></div>
+        <p>Le total additionne les entrées et les sorties de chaque appel. Les entrées comprennent le contexte renvoyé à chaque appel, y compris les lectures du cache.</p>
+        <p>La durée va de la demande à la réponse finale, rendus compris. La valeur des crédits Copilot (1 crédit = 0,01 $ US) ne correspond pas forcément au montant facturé.</p>
+      </div>
+      <div id="notes"></div>
+    </section>
+  </main>
+
+  <dialog aria-label="Maquette et prompts du Maître des Lames">
+    <div class="section-head">
+      <div class="segment" role="group" aria-label="Contenu">
+        <button id="show-art" aria-pressed="true" aria-controls="art">Maquette</button>
+        <button id="show-prompt" aria-pressed="false" aria-controls="prompts">Prompt</button>
+      </div>
+      <a href="maquette.webp" target="_blank" rel="noopener" aria-label="Ouvrir l’image en pleine résolution" title="Ouvrir l’image en pleine résolution">
+        <svg aria-hidden="true"><use href="#external"/></svg>
+      </a>
+      <button id="close" aria-label="Fermer" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
+    <img id="art" src="maquette.webp" alt="Maître des Lames : silhouette, vues de face, de profil et de dos, pose de combat, portrait et sabre.">
+    <div id="prompts" hidden>
+      <label for="prompt-source">Version</label>
+      <select id="prompt-source"><option value="">Prochain test</option></select>
+      <textarea id="prompt-text" aria-label="Prompt de modélisation" readonly spellcheck="false">Dans Blender, modélise le Maître des Lames à partir de maquette.webp, à la racine du projet, sans consulter les autres essais. Reste au plus près de la silhouette, des proportions, du visage, de l’armure, du sabre et des couleurs de la maquette. Après chaque passe, montre une capture à côté de la référence, relève les écarts et corrige-les tant qu’ils restent importants.
+
+Travaille dans un nouveau dossier sans écraser les essais précédents. Enregistre le fichier .blend et cinq rendus PNG sur fond transparent dans un sous-dossier renders/ : face (front.png), trois quarts (hero.png), profil (side.png), dos (back.png) et portrait (face.png).
+
+Une fois la modélisation terminée, mets à jour le comparateur en ajoutant une entrée à la liste essais de catalogue.js. Indique les chemins relatifs du fichier .blend et du dossier de rendus, le prompt utilisé, le modèle, le niveau d’effort, la durée en secondes, les tokens d’entrée (cache compris), les tokens lus en cache, les tokens de sortie, les crédits Copilot ou le coût en dollars US, et le nombre de triangles. Utilise null pour les mesures inconnues, sans les inventer.
+
+Ouvre index.html sans serveur, sélectionne le nouvel essai et vérifie les cinq vues, le lien vers le fichier .blend et les mesures. Corrige les éventuels problèmes d’intégration.</textarea>
+      <div class="copy-row">
+        <span id="copy-status" role="status"></span>
+        <button id="copy-prompt">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+          Copier le prompt
+        </button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
