@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// Camera, lights and screen effects around the fight, on the same curves as the Blender render.
 [DefaultExecutionOrder(100)] public class Arene : MonoBehaviour
@@ -15,7 +16,7 @@ using UnityEngine;
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
     void Awake()
     {
-        I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
+        I = this; cam.GetUniversalAdditionalCameraData().dithering = true; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
         poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
         sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < monstres; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent);
     }
@@ -33,12 +34,20 @@ using UnityEngine;
             Vector3 p; do p = new(Alea(-MAILLE / 2, MAILLE / 2), 0, Alea(-MAILLE / 2, MAILLE / 2)); while (p.magnitude < 12);
             var r = Instantiate(decor[1 + i % (decor.Length - 1)], transform); float e = i % 5 == 0 ? Alea(2, 2.8f) : Alea(.7f, 1.7f); p.y = r.transform.position.y * e; r.transform.SetPositionAndRotation(p, Quaternion.Euler(0, Alea(0, 360), 0) * r.transform.rotation); r.transform.localScale *= e; L.Add(r);
         }
-        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); Rochers = new Vector3[decor.Length - 1]; for (int i = 0; i < Rochers.Length; i++) Cerner(i);
+        // dead roots, half of them from under a rock, and skulls of husks against the rocks: nobody walks there
+        int rocs = L.Count - 1; Renderer Jeter(Mesh m, Material x) { var g = new GameObject(m.name); g.transform.SetParent(transform); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = x; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; L.Add(r); return r; }
+        for (int i = 0; i < 36; i++) { var p = i % 2 == 0 ? L[1 + h.Next(rocs)].bounds.center : new(Alea(-MAILLE / 2, MAILLE / 2), 0, Alea(-MAILLE / 2, MAILLE / 2)); p.y = 0; var t = Jeter(donnees.racines[i / 2 % donnees.racines.Length], donnees.bois).transform; t.SetPositionAndRotation(p, Quaternion.Euler(0, Alea(0, 360), 0)); t.localScale = Vector3.one * Alea(.85f, 1.3f); }
+        for (int i = 0; i < 16; i++)
+        {
+            var b = L[1 + h.Next(rocs)].bounds; var t = Jeter(donnees.crane, donnees.os).transform; float a = Alea(0, 360); var q = Quaternion.Euler(Alea(-8, 24), Alea(0, 360), i % 3 == 0 ? Alea(-12, 12) : Alea(60, 105) * (i % 2 * 2 - 1)); float bas = 9; foreach (var v in donnees.crane.vertices) bas = Mathf.Min(bas, (q * v).y);
+            t.SetPositionAndRotation(new Vector3(b.center.x, -bas - .11f, b.center.z) + Quaternion.Euler(0, a, 0) * Vector3.forward * (Mathf.Max(b.extents.x, b.extents.z) + .18f), q);
+        }
+        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); Rochers = new Vector3[rocs]; for (int i = 0; i < Rochers.Length; i++) Cerner(i);
     }
     void Cerner(int i) { var b = decor[i + 1].bounds; Rochers[i] = new(b.center.x, b.center.z, Mathf.Max(b.extents.x, b.extents.z)); }
     void Suivre(Vector3 c)
     {
-        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) Cerner(i - 1); } }
+        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0 && i <= Rochers.Length) Cerner(i - 1); } }
         poussieres.transform.position = c + Vector3.up * 2.3f;
     }
     void Eclairer(float v, bool video)

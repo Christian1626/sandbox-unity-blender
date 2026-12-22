@@ -15,6 +15,8 @@ Shader "Orc/Cheveux"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
+        float Lis(float x, float a, float b) { x = saturate((x - a) / (b - a)); return x * x * (3. - 2. * x); }
+        #include "Lune.hlsl"
         TEXTURE2D(_Meches); SAMPLER(sampler_Meches);
         CBUFFER_START(UnityPerMaterial) float4 _Racine, _Pointe, _Reflet; CBUFFER_END
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 t : TANGENT; float2 u0 : TEXCOORD0; float2 u1 : TEXCOORD1; float2 u2 : TEXCOORD2; };
@@ -47,7 +49,7 @@ Shader "Orc/Cheveux"
                 float occ = i.m.y * lerp(.35, 1., m.g); float3 alb = lerp(_Racine.rgb, _Pointe.rgb, smoothstep(0., .9, i.m.x)) * lerp(.65, 1.45, m.r) * lerp(.85, 1.15, i.m.z) * lerp(.35, 1., occ);
                 float dec = (m.r - .5) * .30; float3 c = Ambiance(n) * alb * occ * 1.6 + Decor(reflect(-v, n), .65) * .05 * occ;
                 InputData k = (InputData)0; k.positionWS = i.ws; k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.shadowCoord = TransformWorldToShadowCoord(i.ws);
-                c += Eclairer(GetMainLight(k.shadowCoord, i.ws, 1.), n, t, v, alb, dec, occ);
+                Light lune = GetMainLight(k.shadowCoord, i.ws, 1.); c += Eclairer(lune, n, t, v, alb, dec, occ) + Lisere(n, v, lune.shadowAttenuation) * occ * .45;
             #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData = k; uint nb = GetAdditionalLightsCount();
                 #if USE_CLUSTER_LIGHT_LOOP

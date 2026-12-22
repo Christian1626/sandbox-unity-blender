@@ -110,7 +110,8 @@ public static class Construire
         foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); m.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png")); }
         var ec = M("MAT_Ecorce", so, "_S_ECORCE"); ec.SetTexture("_Couleur", T("T_Ecorce_Couleur")); ec.SetTexture("_Metal", T("T_Ecorce_Masque")); ec.SetTexture("_Normale", T("T_Ecorce_Normale"));
         M("MAT_Orc_Cheveux", Shader.Find("Orc/Cheveux")).SetTexture("_Meches", T("T_Orc_Meches"));
-        var sol = new Material(lit); sol.SetFloat("_WorkflowMode", 0); sol.EnableKeyword("_SPECULAR_SETUP"); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.EnableKeyword("_METALLICSPECGLOSSMAP"); sol.SetFloat("_Smoothness", 1); sol.SetTexture("_BumpMap", T("T_Sol_Normale")); sol.EnableKeyword("_NORMALMAP"); mats["Sol"] = Sauver(sol, R + "Materiaux/MAT_Sol.mat");
+        var sol = M("MAT_Sol", Shader.Find("Orc/Sol")); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.SetTexture("_BumpMap", T("T_Sol_Normale"));
+        S("MAT_Racine", "241B13", "75614B", 0, new(9, 9, 9), true, false); var os = M("MAT_Os", so, "_S_ECORCE"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0);
         M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
         var choc = new Material(Shader.Find("Orc/Choc")); mats["Choc"] = Sauver(choc, R + "Materiaux/MAT_Choc.mat"); AssetDatabase.SaveAssets();
     }
@@ -161,7 +162,40 @@ public static class Construire
         // transparent layers are drawn from the farthest origin to the nearest, as EEVEE does
         static float Rang(JObjet o) => o.mat is "MAT_FX_Suie" or "MAT_FX_Lave" or "MAT_FX_Fissure" ? 100 + o.prof : o.genre == "particules" ? Enumerable.Range(0, o.nb).Average(i => Prof(o.points, i * 14)) : o.prof - o.avance;
         var rang = j.objets.Select((o, i) => (o, i)).OrderByDescending(x => Mathf.Round(Rang(x.o) * 1000)).ThenBy(x => x.i).Select((x, k) => (x.o.nom, k)).ToDictionary(x => x.nom, x => x.k + 1); var lueur = C(j.globaux, "lueur"); foreach (var c in new[] { "C1", "C2", "C3", "C1c", "C2c", "Decor" }) Groupe(c, boite, rang, lueur);
-        EditorUtility.SetDirty(D); AssetDatabase.SaveAssets();
+        Joncher(D); EditorUtility.SetDirty(D); AssetDatabase.SaveAssets();
+    }
+
+    // ------------------------------------------------------------------ what lies on the floor
+    /// Roots that crawl out of the stone and dive back into it, never higher than a hand: the blade is dragged there.
+    static Mesh Racine(int graine)
+    {
+        var h = new System.Random(graine); float Alea(float a, float b) => a + (b - a) * (float)h.NextDouble(); var v = new List<Vector3>(); var t = new List<int>(); const int C = 7; const float PAS = .11f;
+        void Branche(Vector3 p, float cap, float r, float l, int rang)
+        {
+            int k = Mathf.CeilToInt(l / PAS), b = v.Count; float ph = Alea(0, 6), vire = 0; var suite = new List<Action>();
+            for (int i = 0; i <= k; i++)
+            {
+                float q = i / (float)k, g = r * Mathf.Lerp(1, .25f, q) * (1 + .16f * Mathf.Sin(i * 1.9f + ph)), bout = Mathf.Min(i, k - i) / 4f; vire = Mathf.Lerp(vire, Alea(-34, 34), .35f); cap += vire; var d = Quaternion.Euler(0, cap, 0); p += d * Vector3.forward * PAS; float y = g * (.10f + .35f * Mathf.Sin(i * .42f + ph)) - 1.7f * r * Mathf.Pow(1 - Mathf.Clamp01(bout), 2);
+                for (int c = 0; c < C; c++) { float a = c * Mathf.PI * 2 / C + i * .12f, n = g * (1 + .20f * Mathf.Sin(3 * a + i * .7f + ph) + Alea(-.07f, .07f)); v.Add(p + d * new Vector3(Mathf.Cos(a) * n, y + Mathf.Sin(a) * n * .9f, 0)); if (i < k) { int x = b + i * C + c, z = b + i * C + (c + 1) % C; t.AddRange(new[] { x, z, x + C, z, z + C, x + C }); } }
+                if (rang < 2 && i > 2 && i < k - 5 && h.NextDouble() < .17) { Vector3 o = p; float cc = cap + Alea(28, 62) * (h.Next(2) * 2 - 1), gg = g * .74f, ll = (l - i * PAS) * Alea(.5f, .85f); suite.Add(() => Branche(o, cc, gg, ll, rang + 1)); }
+            }
+            foreach (var s in suite) s();
+        }
+        int nb = 2 + h.Next(3); float c0 = Alea(0, 360); for (int i = 0; i < nb; i++) Branche(Vector3.zero, c0 + i * 360f / nb + Alea(-30, 30), Alea(.045f, .068f), Alea(1.8f, 3.6f), 0);
+        var m = new Mesh { name = "Racine_" + graine }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+    }
+    /// The skull of a husk, cut off its rest pose and centred.
+    static Mesh Crane()
+    {
+        var s = AssetDatabase.LoadAssetAtPath<GameObject>(R + "Modele/Ecorce.fbx").GetComponentInChildren<SkinnedMeshRenderer>(); var o = s.sharedMesh; var M = s.transform.localToWorldMatrix; var os = s.bones.Select(b => b.name is "tete" or "machoire").ToArray(); var garde = o.boneWeights.Select(w => os[w.boneIndex0]).ToArray();
+        var tris = o.triangles; var t = new List<int>(); for (int i = 0; i < tris.Length; i += 3) if (garde[tris[i]] && garde[tris[i + 1]] && garde[tris[i + 2]]) t.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
+        var ids = t.Distinct().ToArray(); var nv = ids.Select((x, i) => (x, i)).ToDictionary(x => x.x, x => x.i); var P = o.vertices; var N = o.normals; var T = o.tangents; var U = o.uv; var p = ids.Select(i => M.MultiplyPoint3x4(P[i])).ToArray(); var c = new Bounds(p[0], Vector3.zero); foreach (var x in p) c.Encapsulate(x);
+        var m = new Mesh { name = "Crane" }; m.SetVertices(p.Select(x => x - c.center).ToArray()); m.SetNormals(ids.Select(i => M.MultiplyVector(N[i]).normalized).ToArray()); m.SetTangents(ids.Select(i => { Vector3 x = M.MultiplyVector(T[i]).normalized; return new Vector4(x.x, x.y, x.z, T[i].w); }).ToArray()); m.SetUVs(0, ids.Select(i => U[i]).ToArray()); m.SetTriangles(t.Select(i => nv[i]).ToArray(), 0); m.RecalculateBounds(); Debug.Log($"Crane : {t.Count / 3} triangles, {m.bounds.size}"); return m;
+    }
+    static void Joncher(Donnees D)
+    {
+        foreach (var m in AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().Where(m => m.name.StartsWith("Racine_") || m.name == "Crane").ToArray()) UnityEngine.Object.DestroyImmediate(m, true);
+        D.racines = Enumerable.Range(1, 5).Select(Racine).ToArray(); D.crane = Crane(); D.bois = Mat("MAT_Racine"); D.os = Mat("MAT_Os"); foreach (var m in D.racines.Append(D.crane)) AssetDatabase.AddObjectToAsset(m, D);
     }
 
     /// Skinned husk with its three clips, its heart and its breath.
@@ -225,7 +259,7 @@ public static class Construire
         var studio = new List<Light>(); foreach (var s in j.studio) { var x = new GameObject(s.nom); x.transform.SetParent(racine.transform); x.transform.rotation = Quaternion.LookRotation(V3(s.dir)); var L = x.AddComponent<Light>(); L.type = LightType.Directional; L.color = Coul(s.couleur).gamma; L.intensity = s.energie[0] / Mathf.PI; L.shadows = s.nom == "LGT_Key" ? LightShadows.Soft : LightShadows.None; L.shadowStrength = 1; studio.Add(L); if (s.nom == "LGT_Key") RenderSettings.sun = L; }
         // camera and post
         var cg = new GameObject("Camera") { tag = "MainCamera" }; var cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>(); cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = new Color(.0012f, .0015f, .0028f).gamma; cam.fieldOfView = 2 * Mathf.Atan(j.camera.capteur / 2 / j.camera.focale * 9 / 16) * Mathf.Rad2Deg; cam.nearClipPlane = .3f; cam.farClipPlane = 60; cam.allowHDR = true; cam.allowMSAA = true; var u = cam.GetUniversalAdditionalCameraData(); u.renderPostProcessing = true;
-        var pr = Sauver(ScriptableObject.CreateInstance<VolumeProfile>(), R + "Effets/Post.asset"); var bl = pr.Add<Bloom>(true); bl.threshold.value = .95f; bl.intensity.value = .55f; bl.scatter.value = .62f; bl.clamp.value = 6; bl.highQualityFiltering.value = true; var tm = pr.Add<Tonemapping>(true); tm.mode.value = TonemappingMode.None; foreach (var c in pr.components) AssetDatabase.AddObjectToAsset(c, pr); EditorUtility.SetDirty(pr); var vg = new GameObject("Post"); vg.transform.SetParent(racine.transform); var vo = vg.AddComponent<Volume>(); vo.isGlobal = true; vo.priority = 10; vo.sharedProfile = pr;
+        var pr = Sauver(ScriptableObject.CreateInstance<VolumeProfile>(), R + "Effets/Post.asset"); Etalonner(pr); var vg = new GameObject("Post"); vg.transform.SetParent(racine.transform); var vo = vg.AddComponent<Volume>(); vo.isGlobal = true; vo.priority = 10; vo.sharedProfile = pr;
         // orc
         var og = new GameObject("Orc") { tag = "Player" }; var ch = og.AddComponent<CharacterController>(); ch.radius = .38f; ch.height = 2.1f; ch.center = Vector3.up * 1.07f; ch.skinWidth = .02f; ch.stepOffset = .05f; var or = og.AddComponent<Orc>(); var fbx = (GameObject)PrefabUtility.InstantiatePrefab(A<GameObject>("Modele/Orc.fbx")); fbx.transform.SetParent(og.transform, false); var an = fbx.GetComponent<Animator>(); if (!an) an = fbx.AddComponent<Animator>(); an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         foreach (var r in fbx.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.reflectionProbeUsage = ReflectionProbeUsage.Off; if (r.name.StartsWith("FX_Lame_Aura")) { r.sharedMaterials = new[] { Mat("MAT_FX_Aura"), Mat("MAT_FX_Plat") }; r.shadowCastingMode = ShadowCastingMode.Off; r.sortingOrder = 0; or.aura = r; } else r.sharedMaterial = Mat(r.name.Split('.')[0]); }
@@ -260,6 +294,22 @@ public static class Construire
         m = c.main; m.startSpeed = new(1.2f, 3.6f); m.gravityModifier = 1.5f; m.startRotation3D = true; m.startRotationX = m.startRotationY = m.startRotationZ = new(0, 6.28f); var ro = c.rotationOverLifetime; ro.enabled = true; ro.z = new(-9, 9); var kc = c.colorOverLifetime; kc.enabled = false; c.transform.localRotation = Quaternion.identity; Rebond(c, .35f, .4f);
         var d = t.poudre = Grains("Poudre", g.transform, 0, .9f, 2.2f, .34f, .80f, new Color(.46f, .50f, .58f, .27f), .7f, .25f, ParticleSystemShapeType.Hemisphere, Vector3.one, AnimationCurve.EaseInOut(0, .5f, 1, 2.6f)); Vue(d, "Traine_Poudre", 3); m = d.main; m.startRotation = new(0, 6.28f); m.gravityModifier = -.02f; var fr = d.limitVelocityOverLifetime; fr.enabled = true; fr.drag = 1.6f; fr.limit = 99;
         var x = new GameObject("Lampe"); x.transform.SetParent(g.transform, false); x.transform.localPosition = Vector3.forward * .28f; var L = t.lampe = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 4.5f; L.color = new Color(1, .48f, .19f); L.shadows = LightShadows.None; L.enabled = false;
+    }
+    /// Bloom, and the grading of the night: deep cold shadows, corners a little darker.
+    static void Etalonner(VolumeProfile pr)
+    {
+        T Avec<T>() where T : VolumeComponent { if (pr.TryGet(out T c)) return c; c = pr.Add<T>(); AssetDatabase.AddObjectToAsset(c, pr); return c; }
+        var bl = Avec<Bloom>(); bl.SetAllOverridesTo(true); bl.threshold.value = .95f; bl.intensity.value = .55f; bl.scatter.value = .62f; bl.clamp.value = 6; bl.highQualityFiltering.value = true; var tm = Avec<Tonemapping>(); tm.SetAllOverridesTo(true); tm.mode.value = TonemappingMode.None;
+        var co = Avec<ColorAdjustments>(); co.postExposure.Override(.45f); co.contrast.Override(26); co.saturation.Override(0); var om = Avec<ShadowsMidtonesHighlights>(); om.shadows.Override(new(.90f, .98f, 1.08f, 0)); om.highlights.Override(new(1.03f, 1, .96f, 0));
+        var vi = Avec<Vignette>(); vi.color.Override(new Color(.004f, .006f, .012f)); vi.intensity.Override(.30f); vi.smoothness.Override(.55f); foreach (var c in pr.components) EditorUtility.SetDirty(c); EditorUtility.SetDirty(pr);
+    }
+    /// Brings the look of the arena up to date without touching the scene: floor, what lies on it, grading.
+    [MenuItem("Orc/5 Ambiance")] public static void Ambiance()
+    {
+        var so = Shader.Find("Orc/Solide"); var ec = Mat("MAT_Ecorce"); var bruit = ec.GetTexture("_Bruit"); Material Neuf(string n) { var m = Mat(n); if (m) return m; m = new Material(so) { name = n }; AssetDatabase.CreateAsset(m, R + $"Materiaux/{n}.mat"); return mats[n] = m; }
+        var sol = Mat("MAT_Sol"); var (c, s, b) = (sol.GetTexture("_BaseMap"), sol.GetTexture("_SpecGlossMap"), sol.GetTexture("_BumpMap")); sol.shader = Shader.Find("Orc/Sol"); sol.shaderKeywords = new string[0]; sol.renderQueue = -1; sol.SetTexture("_Bruit", bruit); sol.SetTexture("_BaseMap", c); sol.SetTexture("_SpecGlossMap", s); sol.SetTexture("_BumpMap", b);
+        var ra = Neuf("MAT_Racine"); ra.shaderKeywords = new[] { "_S_BOIS" }; ra.SetTexture("_Bruit", bruit); ra.SetVector("_C1", Hex("241B13")); ra.SetVector("_C2", Hex("75614B")); ra.SetVector("_Etire", new(9, 9, 9)); var os = Neuf("MAT_Os"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0);
+        var D = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Combo.asset"); Joncher(D); EditorUtility.SetDirty(D); Etalonner(AssetDatabase.LoadAssetAtPath<VolumeProfile>(R + "Effets/Post.asset")); foreach (var m in new[] { sol, ra, os }) EditorUtility.SetDirty(m); AssetDatabase.SaveAssets();
     }
     static void Rendu()
     {

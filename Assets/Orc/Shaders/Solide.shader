@@ -18,9 +18,10 @@ Shader "Orc/Solide"
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
         #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE
-        #include "FxCommun.hlsl"
+        #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
+        #include "Lune.hlsl"
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
         struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
         V Sommet(A i)
@@ -95,15 +96,15 @@ Shader "Orc/Solide"
                 if (_Chaude > 1.5) h = (1. - Lis(i.age, 0., .45)) * Lis(b, .42, .6); else if (_Chaude > .5) h = _Lueur * (1. - Lis(p.z, -.13, -.02)) * Lis(b, .3, .6) * (1. - Lis(distance(i.ws, _Imp.xyz), .3, 1.9));
                 s.emission = Pal(.5) * h * 1.8; n = Relief(n, i.ws, b * .03 * .5);
             #endif
-                InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.;
+                InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre;
             #if defined(_S_ORC)
                 k.bakedGI = Ambiance(n); float rug = 1. - s.smoothness; float3 f0 = lerp(.04, s.albedo, s.metallic), fr = f0 + (max(s.smoothness, f0) - f0) * pow(1. - saturate(dot(n, v)), 4.);
-                float4 c = UniversalFragmentPBR(k, s); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
-                c.rgb = Doux(c.rgb + Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); return c;
+                float4 c = float4(Eclairage(k, s, false, 1., ombre), 1.); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
+                c.rgb = Doux(c.rgb + Lisere(n, v, ombre) * s.occlusion + Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); return c;
             #elif defined(_S_ECORCE)
-                k.bakedGI = Ambiance(n); float4 c = UniversalFragmentPBR(k, s); c.rgb = s.emission + Doux(c.rgb - s.emission); return c;
+                k.bakedGI = Ambiance(n); float3 e = s.emission; s.emission = 0.; return float4(e + Doux(Eclairage(k, s, false, 1., ombre) + Lisere(normalize(face ? i.n : -i.n), v, ombre) * .8), 1.);
             #else
-                return UniversalFragmentPBR(k, s);
+                float3 c = Eclairage(k, s, false, Clair(Trouee(i.ws)), ombre); return float4(c + Lisere(n, v, ombre) * .22, 1.);
             #endif
             }
             ENDHLSL

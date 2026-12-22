@@ -1,5 +1,5 @@
 // Volumetric mist. Pass 0 marches the view ray at half size: banks several metres high around the arena and knee-high wisps on the fighting ground,
-// lit by the moon (with the shadows of the scene in it), by the wisps and by the ground slam. Pass 1 lays it over the picture without spilling over edges.
+// lit by the moon (with the shadows of the scene in it), by the wisps and by the ground slam. Pass 1 lays it over the picture without spilling over edges, pass 2, run before it, erases the pattern of the steps.
 Shader "Orc/Brume"
 {
     Properties { [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {} }
@@ -21,13 +21,14 @@ Shader "Orc/Brume"
             #pragma vertex Vert
             #pragma fragment frag
             #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #define PAS 32
+            #define PAS 22                                                           // enough: Lissage averages sixteen offsets of these steps
             #define PLAFOND 9.                                                       // no mist above
             #define NF 6
             #define NB 12
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
             float4 _Horde[NB], _HordeLueur[NB];                                      // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
             float _BrumeForce;
+            static const float TRAME[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
             float2 Large(float3 p) { return _OrcVue.w > .5 ? p.xz - _OrcVue.xz : p.xz; }   // the clearing in the mist follows the orc
             float4 _Sillage[5];   // x, z, speed at quarter-second intervals, newest first
 
@@ -82,11 +83,6 @@ Shader "Orc/Brume"
                 float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3., _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3);   // the blast sweeps the ground and piles the mist up in a ring
                 return d + .017 * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
             }
-            /// Moonbeams: the light comes through gaps in the clouds, the same all along its direction.
-            float Rayons(float3 p, float3 L)
-            {
-                float3 x = normalize(cross(L, float3(0, 1, 0))), y = cross(x, L); return .12 + 2.9 * Lis(LIRE(float3(dot(p, x) * .42 + _Time.y * .035, dot(p, y) * .42, _Time.y * .03), 0).x, -.02, .42);
-            }
             float4 frag(Varyings i) : SV_Target
             {
                 if (_BrumeForce < .01) return 0.;
@@ -96,13 +92,13 @@ Shader "Orc/Brume"
                 float3 hz = Horizon(v), L = _MainLightPosition.xyz, c = 0.; float T = 1., g = dot(v, L), ph = .35 + 1.6 * pow(saturate(g * .5 + .5), 6.);
                 if (fin > t0)
                 {
-                    float j = frac(52.9829189 * frac(dot(i.positionCS.xy, float2(.06711056, .00583715)))), av = t0;
+                    uint2 q4 = (uint2)i.positionCS.xy & 3; float j = (TRAME[q4.y * 4 + q4.x] + .5) / 16., av = t0;   // sixteen offsets, all found in any 4 x 4 square: see Lissage
                     [loop] for (int k = 0; k < PAS; k++)
                     {
                         float x = (k + 1.) / PAS, ap = t0 + (fin - t0) * x * sqrt(x), ds = ap - av; float3 p = o + v * (av + ds * j); av = ap;
                         float remous, dessus; float d = Densite(p, remous) * Lis(distance(p, o), .6, 3.5); if (d < .002) continue;
-                        float r = length(Large(p)), sh = exp(-Densite(p + L * .9, dessus) * 5.) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - distance(p, o), 0., 5.)), ry = Rayons(p, L);   // light eaten by the mist above, then by the scene
-                        float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * ry * (1. - Lis(r, 24., 42.));
+                        float r = length(Large(p)), sh = exp(-Densite(p + L * .9, dessus) * 5.) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - distance(p, o), 0., 5.)), tr = Trouee(p); sh *= lerp(.42, 1.22, tr);   // light eaten by the mist above, then by the scene
+                        float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * (.10 + 3.2 * tr) * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
                         for (int h = 0; h < NB; h++) { float3 w = _HordeLueur[h].xyz - p; e += _FolletCoul.rgb * _HordeLueur[h].w / (.03 + dot(w, w) * 5.); }
@@ -125,6 +121,21 @@ Shader "Orc/Brume"
             {
                 float2 px = _BlitTexture_TexelSize.xy, b = (floor(i.texcoord / px) + .5) * px; float z = LinearEyeDepth(SampleSceneDepth(i.texcoord), _ZBufferParams), m = 0.; float4 s = 0.;
                 for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float2 u = b + float2(x, y) * px, e = (i.texcoord - u) / px; float w = exp(-dot(e, e) * .7) / (.02 + abs(LinearEyeDepth(SampleSceneDepth(u), _ZBufferParams) - z) / z); s += w * SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, u, 0); m += w; }
+                return s / m;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Lissage"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            // Mean of a 4 x 4 square, centred: the two edges of the five taps count for half. It holds each of the sixteen offsets once, so the pattern of the steps cancels out. Neighbours at another depth are left out.
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 px = _BlitTexture_TexelSize.xy; float z = LinearEyeDepth(SampleSceneDepth(i.texcoord), _ZBufferParams), m = 0.; float4 s = 0.;
+                for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float2 u = i.texcoord + float2(x, y) * px; float w = (abs(x) == 2 ? .5 : 1.) * (abs(y) == 2 ? .5 : 1.) * (1.001 - Lis(abs(LinearEyeDepth(SampleSceneDepth(u), _ZBufferParams) - z) / z, .06, .18)); s += w * SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, u, 0); m += w; }
                 return s / m;
             }
             ENDHLSL

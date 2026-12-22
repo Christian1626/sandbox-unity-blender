@@ -11,4 +11,10 @@ float3 Horizon(float3 d)
     float2 a = d.xz / max(length(d.xz), 1e-4), l = _MainLightPosition.xz / max(length(_MainLightPosition.xz), 1e-4);
     float n = Bruit(float3(a * 2.2, _Time.y * .015), 1., 3, .55); return BRUME_NUIT * (.35 + n * 1.3) * (1. + 1.1 * pow(saturate(dot(a, l) * .5 + .5), 5.));
 }
+/// Gaps in the clouds: 0 in their shade, 1 under a moonbeam. The same all along the light, so a pool on the floor sits at the foot of its beam in the mist.
+float Trouee(float3 p)
+{
+    float3 L = _MainLightPosition.xyz, x = normalize(cross(L, float3(0, 1, 0))), y = cross(x, L), q = float3(dot(p, x) * .20 + _Time.y * .018, dot(p, y) * .32, _Time.y * .015);
+    return Lis(LIRE(q, 0).x + .35 * LIRE(q * 2.6, 0).y, -.10, .26);
+}
 #endif
