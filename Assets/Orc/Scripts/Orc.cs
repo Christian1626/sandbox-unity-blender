@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.InputSystem;
+using UnityEngine.Playables;
+
+/// World of Warcraft controls: Z/S forward and back, Q/D turn (side step while the right button is held), A/E side step, right button drag turns the orc and the camera, Shift runs.
+/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking.
+/// The combo clip, the root motion, the blade path and the effects all share V, the video frame of the validated render: they cannot drift apart.
+[RequireComponent(typeof(CharacterController))]
+public class Orc : MonoBehaviour
+{
+    public static Orc I;
+    public Donnees donnees; public Animator animator; public AnimationClip repos, marche, course, combo; public Effet[] elans, contacts; public SkinnedMeshRenderer aura; public Light lumiereLame;
+    [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 1.24f, vCourse = 3.75f;
+
+    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[4]; CharacterController corps; MaterialPropertyBlock bloc;
+    float vitesse, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
+    readonly List<(float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
+    /// Input can be replaced by a test.
+    [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
+    [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
+    public float V { get; private set; } public bool Frappe => frappe; public int CoupActuel => coup;
+
+    static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }; const float LIBRE = 74, FIN = 95;   // chain decision, end of aiming, end of the slam that can be cut short
+
+    void Awake()
+    {
+        I = this; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 4);
+        var L = new[] { repos, marche, course, combo }; for (int i = 0; i < 4; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
+        AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
+    }
+    void Start()
+    {
+        var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+    }
+    void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
+
+    void Update()
+    {
+        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
+        if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
+        if (frappe && ((coup == 2 && V > LIBRE && axe.sqrMagnitude > .01f) || V >= FIN)) frappe = false;
+        if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
+        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt); Aura();
+    }
+    void Lire(out Vector2 axe, out bool courir, out bool clic)
+    {
+        if (pilote) { axe = axePilote; courir = courirPilote; clic = clicPilote; tenu = tenuPilote; clicPilote = false; return; }
+        var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
+        if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
+        {
+            float cote = Axe(k.dKey.isPressed || k.rightArrowKey.isPressed, k.aKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += cote * rotationClavier * Time.deltaTime;
+            axe = new Vector2(Mathf.Clamp(Axe(k.eKey.isPressed, k.qKey.isPressed) + (tourne ? cote : 0), -1, 1), Axe(k.wKey.isPressed || k.upArrowKey.isPressed, k.sKey.isPressed || k.downArrowKey.isPressed)); courir = k.shiftKey.isPressed;
+        }
+        if (s != null)
+        {
+            clic = s.leftButton.wasPressedThisFrame; tenu = s.leftButton.isPressed; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); }
+            if (s.rightButton.wasPressedThisFrame) { curseur = s.position.ReadValue(); Cursor.lockState = CursorLockMode.Locked; } else if (!tourne && Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s.WarpCursorPosition(curseur); }
+        }
+    }
+    Vector2 curseur;
+
+    void Marcher(float dt, Vector2 axe, bool courir)
+    {
+        // no side or back animation: like in WoW, the body turns towards the side step, and backing up is the walk played in reverse
+        bool recule = axe.y < -.01f, bouge = axe.sqrMagnitude > .01f; if (recule) axe = -axe; float but = !bouge ? 0 : recule ? -vMarche : courir ? vCourse : vMarche;
+        vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 9 : 14)); transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap + (bouge ? Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg : 0), 0), dt * 620);
+        Deplacer(transform.forward * vitesse * dt);
+    }
+    void Deplacer(Vector3 d)
+    {
+        corps.Move(d); var p = transform.position; p.y = 0; transform.position = Vector3.ClampMagnitude(p, Arene.I.rayon);
+    }
+
+    // ------------------------------------------------------------------ combo
+    void Commencer() { frappe = true; suite = false; coup = 0; V = 0; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
+    void Elan() { elan = Effet.Lancer(elans[coup], V, ancre, ancreR); calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; }
+    void Combattre(float dt)
+    {
+        V = Mathf.Min(V + dt * 30, FIN);
+        if (coup < 2 && V >= CHOIX[coup]) { if (!suite && !tenu) { frappe = false; return; } suite = false; coup++; Elan(); }
+        if (V < VISEE_FIN[coup])                                                                // turn the whole attack around the orc, towards its heading
+        {
+            float a = Mathf.MoveTowards(0, Mathf.DeltaAngle(ancreR.eulerAngles.y, cap), dt * (coup == 0 ? 1100 : 320)); var q = Quaternion.AngleAxis(a, Vector3.up); ancre = transform.position + q * (ancre - transform.position); ancreR = q * ancreR;
+        }
+        Vector3 cible = ancre + ancreR * donnees.racine.Vec(V, .25f); transform.rotation = ancreR * Quaternion.Euler(0, donnees.racine.Lire(V, 3, .25f), 0); Deplacer(cible - transform.position); ancre += transform.position - cible; var c = donnees.coups[coup];
+        if (V < c.v1) elan.transform.SetPositionAndRotation(ancre, ancreR);
+        if (!calcule && V >= c.v0) { calcule = true; Prevoir(c); }
+        for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
+        if (coup == 2 && !explose && V >= 56.5f) { explose = true; Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Mannequin.Tous) if (Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
+    }
+    /// Blade against dummies over the whole strike, on the recorded blade path: no hit is missed at a low frame rate.
+    void Prevoir(Coup c)
+    {
+        float portee = 1 + c.ext * .6f;
+        foreach (var m in Mannequin.Tous)
+        {
+            if (!m.Debout) continue; var pied = m.transform.position; float best = .2f, bv = -1, bs = 0;
+            for (float v = c.v0; v <= c.v1; v += .02f) { Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > (coup == 2 ? .6f : .2f) && p.y < 1.77f) { best = d; bv = v; bs = s; } }
+            if (bv < 0) continue; Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
+            if (coup == 2) { n = Vector3.ProjectOnPlane(n, Vector3.up); n = n.sqrMagnitude < .05f ? ancreR * Vector3.right : n.normalized; P = pied + Vector3.up; } else if (n.y < 0) n = -n;
+            prevus.Add((bv, m, P, n, vit));
+        }
+    }
+    void Lame(float v, out Vector3 a, out Vector3 b) { var L = donnees.lame; a = ancre + ancreR * L.Vec(v, .125f); b = ancre + ancreR * new Vector3(L.Lire(v, 3, .125f), L.Lire(v, 4, .125f), L.Lire(v, 5, .125f)); }
+    void Toucher((float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d) t)
+    {
+        if (coup == 2) { t.m.Trancher(2, t.p, t.n, ancreR); return; }
+        var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
+        t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
+    }
+
+    // ------------------------------------------------------------------ pose
+    void Poser(float dt)
+    {
+        float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt; phase = Mathf.Repeat(phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c), 1); if (m < .01f) phase = 0;
+        if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes
+        float p = Mathf.SmoothStep(0, 1, poids); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime(V / 30);
+        melange.SetInputWeight(0, (1 - m) * (1 - p)); melange.SetInputWeight(1, m * (1 - c) * (1 - p)); melange.SetInputWeight(2, m * c * (1 - p)); melange.SetInputWeight(3, p); graphe.Evaluate();
+    }
+    void Aura()
+    {
+        float o = donnees.auraOpacite.Lire(V) * poids; aura.enabled = o > .01f; bloc.SetFloat("_Opacite", o); bloc.SetFloat("_Teinte", donnees.auraTeinte.Lire(V)); bloc.SetFloat("_T", V); aura.SetPropertyBlock(bloc);
+        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
+    }
+}

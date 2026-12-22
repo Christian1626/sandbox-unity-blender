@@ -1,0 +1,41 @@
+using UnityEngine;
+
+/// Camera, lights and screen effects around the fight, on the same curves as the Blender render.
+[DefaultExecutionOrder(100)] public class Arene : MonoBehaviour
+{
+    public static Arene I;
+    public Donnees donnees; public Camera cam; public Transform cible; public Light[] studio; public Renderer[] decor;
+    [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 7, inclinaison = 13, champJeu = 50; const float PRES = 2, LOIN = 16;
+    /// Framing of the video, for the comparisons.
+    [System.NonSerialized] public float distanceVideo = 13.6f;
+    public Vector3 recul = new(-.6303f, .5299f, .5673f); public float rayon = 11.5f;   // direction from the target to the camera
+    [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
+    float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu");
+    void Awake() { I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; if (cible) point = cible.position; zoomVu = distance; poses = System.Array.ConvertAll(studio, l => l.transform.rotation); }
+    public void Zoomer(float crans) => distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN);
+    public void Incliner(float degres) => inclinaison = Mathf.Clamp(inclinaison + degres, -20, 80);
+    void OnDisable() => Shader.SetGlobalVector(ECRAN, Vector4.zero);
+    /// Plays the recorded shake between two video frames.
+    public void Secouer(float v0, float v1) { secV = v0; secFin = v1; }
+
+    void LateUpdate()
+    {
+        float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
+        for (int i = 0; i < studio.Length; i++) studio[i].intensity = donnees.studio[i].Lire(Mathf.Max(V, 0)) / Mathf.PI;
+        foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu);
+
+        // behind the orc, or the exact framing of the video
+        bool video = viseeFixe.HasValue; point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(inclinaison, Orc.I.cap, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f; Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        // the shadowless lights keep their angle to the camera, as in the video: the back of the orc is never in the dark. The shadow light stays put.
+        float ecart = video ? 0 : Mathf.DeltaAngle(Quaternion.LookRotation(-recul).eulerAngles.y, Orc.I.cap); for (int i = 0; i < studio.Length; i++) if (studio[i].shadows == LightShadows.None) studio[i].transform.rotation = Quaternion.AngleAxis(ecart, Vector3.up) * poses[i];
+        Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
+        if (secV < secFin) { sx = donnees.secx.Lire(secV); sy = donnees.secy.Lire(secV); secV += Time.deltaTime * 30; }
+        float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;
+        cam.transform.SetPositionAndRotation(vise + arriere * dist, q * Quaternion.Euler(-Mathf.Atan(sy * 36 / f) * Mathf.Rad2Deg, Mathf.Atan(sx * 36 / f) * Mathf.Rad2Deg, 0));
+
+        float zoom = V < 56 ? 0 : V < 57 ? .07f * (V - 56) : Mathf.Max(0, .07f * (1 - (V - 57) / 4)), sep = V < 55 ? 0 : V < 57 ? .012f : Mathf.Max(0, .012f * (1 - (V - 57) / 3)); Vector3 c = V < 0 ? Vector3.zero : cam.WorldToViewportPoint(slam.transform.TransformPoint(donnees.impact + Vector3.up * .4f));
+        Shader.SetGlobalVector(ECRAN, new Vector4(c.x, c.y, zoom, V < 0 ? 0 : sep));
+    }
+}

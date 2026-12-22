@@ -1,0 +1,32 @@
+using System;
+using UnityEngine;
+
+/// One sampled curve of the Blender scene: l values per step, one step every half video frame (30 frames per second).
+[Serializable] public class Canal
+{
+    public string n; public int l; public float[] d;
+    public const float PAS = .5f;
+    public bool Fixe => d.Length <= l;
+    public float Lire(float v, int k = 0, float pas = PAS)
+    {
+        if (Fixe) return d[k];
+        float x = Mathf.Clamp(v / pas, 0, d.Length / l - 1); int i = Mathf.Min((int)x, d.Length / l - 2); return Mathf.Lerp(d[i * l + k], d[(i + 1) * l + k], x - i);
+    }
+    public Vector3 Vec(float v, float pas = PAS) => new Vector3(Lire(v, 0, pas), Lire(v, 1, pas), Lire(v, 2, pas));
+    public Quaternion Rot(float v)
+    {
+        if (Fixe) return new Quaternion(d[0], d[1], d[2], d[3]);
+        float x = Mathf.Clamp(v / PAS, 0, d.Length / 4 - 1); int i = Mathf.Min((int)x, d.Length / 4 - 2), a = i * 4, b = a + 4;
+        return Quaternion.Slerp(new Quaternion(d[a], d[a + 1], d[a + 2], d[a + 3]), new Quaternion(d[b], d[b + 1], d[b + 2], d[b + 3]), x - i);
+    }
+}
+[Serializable] public class Coup { public float v0, v1, ext; }
+[Serializable] public class Contact { public float v; public Vector3 p, d; }
+
+/// Everything the game needs to know about the combo, on the video time of the validated render.
+public class Donnees : ScriptableObject
+{
+    public Canal racine, lame;                 // root motion (x, y, z, yaw) every 0.25 frame; blade base and tip every 0.125 frame
+    public Coup[] coups; public Contact[] contacts; public Vector3 impact;
+    public Canal auraOpacite, auraTeinte, lamePos, lameEnergie, secx, secy, focale; public Canal[] studio;
+}

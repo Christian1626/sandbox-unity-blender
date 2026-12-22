@@ -1,0 +1,78 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+/// Test bench: plays a scripted sequence at a fixed 60 frames per second in 1920 x 1080, saves chosen frames in a new folder and times every frame. Started from the editor, never by the game.
+[DefaultExecutionOrder(-1000)]
+public class Essai : MonoBehaviour
+{
+    static Essai courant; static float fixe; static InputSettings.BackgroundBehavior fond; static InputSettings.EditorInputBehaviorInPlayMode vue; string dossier, sequence, note; float[] images; int n = -1, prochaine; bool aPrendre; float dtVu; Vector3 avant; RenderTexture rt; Texture2D tx, un; readonly List<string> notes = new(); readonly List<(float t, float V, double ms, float dt)> durees = new(); readonly System.Diagnostics.Stopwatch chrono = new();
+
+    public static void Lancer(string sequence, string dossier, string images, bool cadreVideo)
+    {
+        var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
+        Application.runInBackground = true; fond = InputSystem.settings.backgroundBehavior; vue = InputSystem.settings.editorInputBehaviorInPlayMode; if (sequence == "reel") { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; }   // this editor runs without the focus
+        fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
+         Orc.I.pilote = sequence != "reel"; if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
+        if (sequence == "reel") { Time.captureDeltaTime = 1 / 60f; return; }                   // while paused, the devices talk to the editor and not to the game
+        EditorApplication.isPaused = true; for (int i = 0; i < 1500 && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
+    }
+    void Update()
+    {
+        // the picture of the previous frame is ready: reading one pixel waits for the graphics card, so the time covers processor and graphics together
+        var a = RenderTexture.active; RenderTexture.active = rt; un.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); if (n > 2) durees.Add((n / 60f, Orc.I.V, chrono.Elapsed.TotalMilliseconds, dtVu));
+        if (aPrendre) { tx.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); File.WriteAllBytes(Path.Combine(dossier, $"{prochaine++:00}.png"), tx.EncodeToPNG()); notes.Add(note); aPrendre = false; }
+        RenderTexture.active = a; if (prochaine >= images.Length) { Finir(); return; } chrono.Restart(); n++; Jouer(Orc.I, n / 60f);
+    }
+    void Jouer(Orc o, float t)
+    {
+        if (sequence == "detail") { Detail(o); return; }
+        if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
+        else if (sequence == "un") o.clicPilote = n == 0;
+        else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
+        else if (sequence == "tenu") o.tenuPilote = n < 330;                     // held button: 1, 2, 3, then 1 again
+        else if (sequence == "marche") { o.axePilote = t < 1 ? Vector2.up : t < 2 ? Vector2.down : t < 3 ? Vector2.right : t < 4 ? new Vector2(-1, 1) : Vector2.zero; o.courirPilote = t > 2; }   // forward, back, side step, diagonal
+        else if (sequence == "libre")                                            // combo in another direction, away from the video framing
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(-3.4f, 0, -2.6f); c.enabled = true; }
+            o.cap = 304; o.clicPilote = n == 20 || n == 32 || n == 60;
+        }
+        else if (sequence == "reel")                                             // the real devices, through the Input System
+        {
+            // forward, turn with D, right button drag while running, wheel back, walk backwards, two clicks
+            var k = new KeyboardState(); if (n < 60 || n is >= 100 and < 130) k.Press(Key.W); if (n is >= 100 and < 130) k.Press(Key.LeftShift); if (n is >= 60 and < 90) k.Press(Key.D); if (n is >= 150 and < 180) k.Press(Key.S); InputSystem.QueueStateEvent(Keyboard.current, k);
+            var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); InputSystem.QueueStateEvent(Mouse.current, m);
+        }
+    }
+    /// "detail": freezes the frame images[0] of the combo, then hides one thing at a time to learn what it costs.
+    List<(string nom, System.Action<bool> cacher)> essais; int gele = -1;
+    void Detail(Orc o)
+    {
+        const int PAS = 14; if (gele < 0) { o.clicPilote = n == 0 || n == 12 || n == 40; if (o.V < images[0]) return; gele = n; Time.timeScale = 0; }
+        if (essais == null)
+        {
+            essais = new() { ("rien", _ => { }) }; foreach (var g in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude).Where(x => x.enabled).GroupBy(x => x.sharedMaterial.name).ToList()) { var l = g.ToList(); essais.Add(($"{g.Key} x{l.Count}", b => l.ForEach(x => x.forceRenderingOff = b))); }
+            var post = GameObject.Find("Post"); essais.Add(("bloom", b => post.SetActive(!b))); foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude).Where(x => x.enabled && x.type == LightType.Point).ToList()) essais.Add(("lampe " + l.name, b => l.color = b ? Color.black : Color.white)); var key = RenderSettings.sun; essais.Add(("ombres", b => key.shadows = b ? LightShadows.None : LightShadows.Soft)); essais.Add(("toutes les transparences", b => { foreach (var x in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude)) if (x.sharedMaterial.name.StartsWith("MAT_FX")) x.forceRenderingOff = b; })); essais.Add(("rien (2)", _ => { }));
+        }
+        int k = n - gele, e = k / PAS; if (k % PAS == 0) { if (e > 0) { essais[e - 1].cacher(false); var d = durees.Skip(durees.Count - PAS + 4).Select(x => x.ms).OrderBy(x => x).ToList(); notes.Add($"{d[d.Count / 2],6:0.0} ms sans {essais[e - 1].nom}"); } if (e < essais.Count) essais[e].cacher(true); else { Time.timeScale = 1; prochaine = images.Length; } }
+    }
+    void LateUpdate()
+    {
+        var p = Orc.I.transform.position; float x = sequence == "combo" ? Orc.I.V : n / 2f;
+        if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Mannequin.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
+        avant = p; dtVu = Time.deltaTime;
+    }
+    void Finir()
+    {
+        Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
+        notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
+        File.WriteAllLines(Path.Combine(dossier, "fini.txt"), notes); Destroy(rt); Destroy(gameObject);
+    }
+}
+#endif
