@@ -57,7 +57,7 @@ public static partial class Construire
         AssetDatabase.Refresh(); foreach (var nom in new[] { "Orc", "Ecorce" })
         {
         var m = (ModelImporter)AssetImporter.GetAtPath(R + $"Modele/{nom}.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
-        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = nom == "Ecorce"; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
+        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = m.generateMeshLods = nom == "Ecorce"; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
         var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name is not ("Combo" or "Attaque"); c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
         }
     }

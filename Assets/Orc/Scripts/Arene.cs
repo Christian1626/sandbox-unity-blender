@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
     /// Framing of the video, for the comparisons.
     [System.NonSerialized] public float distanceVideo = 13.6f;
     public Vector3 recul = new(-.6303f, .5299f, .5673f);   // direction from the target to the camera
-    [Range(4, Ecorce.MAX), Tooltip("Monstres présents en même temps : chaque mort est remplacé.")] public int monstres = 10;
+    [Range(10, Ecorce.MAX), Tooltip("Monstres présents en même temps : chaque mort est remplacé. En jeu : touches B et N.")] public int monstres = 10; Ecorce[] horde;
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
     float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
@@ -18,7 +18,15 @@ using UnityEngine.Rendering.Universal;
     {
         I = this; cam.GetUniversalAdditionalCameraData().dithering = true; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
         poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
-        sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < monstres; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent);
+        sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < Ecorce.MAX; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent); horde = Ecorce.Tous.ToArray(); Peupler(monstres);
+    }
+    /// Changes how many monsters there are at the same time. The ones too many leave at once, those still in the mist first, then the furthest.
+    public void Peupler(int n)
+    {
+        monstres = Mathf.Clamp(n, 10, Ecorce.MAX); float Loin(Ecorce e) => e.Debout ? Vector3.Distance(e.transform.position, cible.position) : 99;
+        while (Ecorce.Tous.Count > monstres) { var x = Ecorce.Tous[0]; foreach (var e in Ecorce.Tous) if (Loin(e) >= Loin(x)) x = e; x.gameObject.SetActive(false); }
+        foreach (var e in horde) if (Ecorce.Tous.Count < monstres) e.gameObject.SetActive(true); Ecorce.Etaler();
+        foreach (var e in Ecorce.Tous) e.peau.meshLodSelectionBias = Mathf.Log(monstres / 10f, 4);                              // the more they are, the sooner the far ones lose triangles; at ten nothing changes
     }
 
     // ------------------------------------------------------------------ endless ground
