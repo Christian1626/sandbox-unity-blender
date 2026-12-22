@@ -65,6 +65,12 @@ public class Sons
         Jouer(contact, bois);
     }
 
+    public void Encaisser()
+    {
+        Jouer(contact, bois, .8f); contact.pitch *= .7f;
+        Jouer(voix, ogre, .7f);
+    }
+
     public void FrapperSol() => Jouer(sol, dalles);
 
     public void Effort()

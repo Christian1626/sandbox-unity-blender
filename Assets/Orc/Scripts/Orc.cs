@@ -17,11 +17,11 @@ public class Orc : MonoBehaviour
 
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
     float vitesse, cote, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
-    readonly List<(float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
+    readonly List<(float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
-    public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup;
+    public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup; public bool Sonne => Time.time < sonne;
 
     static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }; const float LIBRE = 74, FIN = 95;   // chain decision, end of aiming, end of the slam that can be cut short
 
@@ -35,18 +35,20 @@ public class Orc : MonoBehaviour
     {
         sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); Ecorce.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
 
     void Update()
     {
         float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
+        if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
         if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((coup == 2 && V > LIBRE && axe.sqrMagnitude > .01f) || V >= FIN)) frappe = false;
         Vector3 depart = transform.position;
         if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
-        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt, transform.position != depart); Aura();
+        if (recul.sqrMagnitude > .01f) { Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); }
+        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt, transform.position != depart); Flechir(); Aura();
     }
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
@@ -111,28 +113,43 @@ public class Orc : MonoBehaviour
         if (coup == 2 && avant < VISEE_FIN[2] && V >= VISEE_FIN[2]) sons.Effort();
         if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); }
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
-        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Mannequin.Tous) if (Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
+        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
     }
-    /// Blade against dummies over the whole strike, on the recorded blade path: no hit is missed at a low frame rate.
+    /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be.
     void Prevoir(Coup c)
     {
         float portee = 1 + c.ext * .6f;
-        foreach (var m in Mannequin.Tous)
+        foreach (var m in Ecorce.Tous)
         {
-            if (!m.Debout) continue; var pied = m.transform.position; float best = .2f, bv = -1, bs = 0;
-            for (float v = c.v0; v <= c.v1; v += .02f) { Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > (coup == 2 ? .6f : .2f) && p.y < 1.77f) { best = d; bv = v; bs = s; } }
-            if (bv < 0) continue; Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
+            if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .34f, bv = -1, bs = 0;
+            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > (coup == 2 ? .6f : .2f) && p.y < 1.95f) { best = d; bv = v; bs = s; } }
+            if (bv < 0) continue; pied = Vector3.Scale(buste + vm * (bv - v0), new(1, 0, 1)); Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
             if (coup == 2) { n = Vector3.ProjectOnPlane(n, Vector3.up); n = n.sqrMagnitude < .05f ? ancreR * Vector3.right : n.normalized; P = pied + Vector3.up; } else if (n.y < 0) n = -n;
             prevus.Add((bv, m, P, n, vit));
         }
     }
     void Lame(float v, out Vector3 a, out Vector3 b) { var L = donnees.lame; a = ancre + ancreR * L.Vec(v, .125f); b = ancre + ancreR * new Vector3(L.Lire(v, 3, .125f), L.Lire(v, 4, .125f), L.Lire(v, 5, .125f)); }
-    void Toucher((float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d) t)
+    void Toucher((float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d) t)
     {
         sons.Toucher();
         if (coup == 2) { t.m.Trancher(2, t.p, t.n, ancreR); return; }
         var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
         t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
+    }
+
+    // ------------------------------------------------------------------ claws
+    Vector3 recul, choc; float sonne, abri, tChoc = -9; Transform[] echine;
+    /// Clawed: the combo breaks and the orc staggers back one step. Nothing stops the final slam. d: direction of the blow, on the floor.
+    public void Encaisser(Vector3 d)
+    {
+        if (Time.time < abri) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2) return;
+        if (frappe) { frappe = suite = false; prevus.Clear(); elan.V = 1e6f; } sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
+    }
+    /// The blow bends the back and throws the head, on top of any pose.
+    void Flechir()
+    {
+        float t = Time.time - tChoc; if (t > .6f) return; echine ??= System.Array.ConvertAll(new[] { "spine_01", "spine_02", "spine_03", "neck", "head" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), x => x.name == n));
+        float a = 9 * Mathf.SmoothStep(0, 1, t / .07f) * (1 - Mathf.SmoothStep(0, 1, (t - .07f) / .5f)); var q = Quaternion.AngleAxis(a, Vector3.Cross(Vector3.up, choc)); foreach (var o in echine) o.rotation = q * o.rotation;
     }
 
     // ------------------------------------------------------------------ pose

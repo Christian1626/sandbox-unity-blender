@@ -60,6 +60,8 @@ using UnityEngine;
         Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
         float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; Shader.SetGlobalVector(SOUFFLE, new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)));   // the slam blows the mist away in a ring, then it flows back
 
+        Ecorce.Brumer();
+
         // behind the orc plus the free look, or the exact framing of the video
         if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;
         point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;

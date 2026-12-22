@@ -21,7 +21,7 @@ public class Essai : MonoBehaviour
         fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
          Orc.I.pilote = sequence != "reel"; if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
         if (sequence == "reel") { Time.captureDeltaTime = 1 / 60f; return; }                   // while paused, the devices talk to the editor and not to the game
-        EditorApplication.isPaused = true; for (int i = 0; i < 1500 && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
+        EditorApplication.isPaused = true; for (int i = 0; i < 2700 && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
     }
     void Update()
     {
@@ -33,8 +33,10 @@ public class Essai : MonoBehaviour
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
+        else if (sequence == "monstres") Monstres(o, t);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
         {
@@ -62,6 +64,14 @@ public class Essai : MonoBehaviour
             var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); if (n is >= 240 and < 270) { m = m.WithButton(MouseButton.Middle); m.delta = new Vector2(40, 3); } InputSystem.QueueStateEvent(Mouse.current, m);
         }
     }
+    /// "monstres": they come out of the mist and claw a motionless orc, then it fights back.
+    int coups; bool touche; Vector3 ou;
+    void Monstres(Orc o, float t)
+    {
+        var e = Ecorce.Tous.Where(x => x.Vivant).OrderBy(x => Vector3.Distance(x.transform.position, o.transform.position)).FirstOrDefault(); float d = e ? Vector3.Distance(e.transform.position, o.transform.position) : 99; if (n % 60 == 0) notes.Add($"  {t:0}s vivants {Ecorce.Tous.Count(x => x.Vivant)} attaquent {Ecorce.Tous.Count(x => x.Attaque)} plus proche {d:0.00} m, coups encaisses {coups}, orc en {o.transform.position}");
+        bool r = o.Sonne; if (r && !touche) { coups++; ou = o.transform.position; notes.Add($"  {t:0.00}s griffes a {d:0.00} m"); } if (!r && touche) notes.Add($"  {t:0.00}s recul de {Vector3.Distance(ou, o.transform.position):0.00} m"); touche = r;
+        if (e && t > 17) { var v = e.transform.position - o.transform.position; o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg, 6); o.tenuPilote = d < 3.1f; }
+    }
     /// "detail": freezes the frame images[0] of the combo, then hides one thing at a time to learn what it costs.
     List<(string nom, System.Action<bool> cacher)> essais; int gele = -1;
     void Detail(Orc o)
@@ -77,7 +87,7 @@ public class Essai : MonoBehaviour
     void LateUpdate()
     {
         var p = Orc.I.transform.position; float x = sequence == "combo" ? Orc.I.V : n / 2f;
-        if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} orbite={Arene.I.Orbite} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Mannequin.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
+        if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} orbite={Arene.I.Orbite} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Ecorce.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
         avant = p; dtVu = Time.deltaTime; if (!traine) traine = FindAnyObjectByType<Traine>(); if (n > 2 && !Orc.I.Frappe) lame.Add((n, traine.Bas * 1000, traine.Force)); Geste();
     }
     /// Outside the blows: how fast the blade turns around the orc, and how close it comes to the axes of the trunk and of the legs.
@@ -89,7 +99,7 @@ public class Essai : MonoBehaviour
     }
     void Finir()
     {
-        Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
+        Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = Ecorce.fige = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
         notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
         if (lame.Count > 0) { var lo = lame.OrderBy(x => x.bas).First(); var hi = lame.OrderBy(x => x.bas).Last(); notes.Add($"lame hors combo : point le plus bas de {lo.bas:0} mm (image {lo.n}) a {hi.bas:0} mm (image {hi.n}), {lame.Count(x => x.bas is < -30 or > 45) * 100f / lame.Count:0.0}% des images hors contact, force max {lame.Max(x => x.force):0.00}"); }
         if (gestes.Count > 0) { var a = gestes.OrderBy(x => -x.tour).Take(4).ToList(); var b = gestes.OrderBy(x => x.corps).First(); notes.Add($"lame : rotation max par image {string.Join(", ", a.Select(x => $"{x.tour:0} deg (image {x.n})"))}, au plus pres des os {b.corps * 100:0} cm (image {b.n})"); }

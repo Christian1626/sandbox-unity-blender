@@ -1,10 +1,11 @@
-// Lit stone, straw and wood of the effects: slabs, debris, rocks and training dummies. Same source as FX.shader.
+// Lit stone and wood of the effects (slabs, debris, rocks, cut faces), the orc and the husks. Same source as FX.shader.
 Shader "Orc/Solide"
 {
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
         [NoScaleOffset] _Couleur ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _Metal ("Metal (R), creux (G), hauteur (B), lissage (A)", 2D) = "black" {}  [NoScaleOffset] _Matieres ("Grain des matieres : pente (RG), clarte (B), rugosite (A)", 2DArray) = "" {}
+        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Etire ("Etirement du bruit", Vector) = (4,4,4,0)
         _Chaude ("0 rien, 1 cratere, 2 age", Float) = 0  _Coupe ("", Float) = 0  _Chaleur ("", Float) = 0  _Brulure ("", Float) = 0  _Flash ("", Float) = 0  _Lueur ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
         _T ("", Float) = 0  _Gravite ("", Float) = 0  _Frein ("", Float) = 1  _Etirement ("", Float) = 0  _Grossit ("", Float) = 0  _SolY ("", Float) = 0  _Turbulence ("", Float) = 0  _Panneau ("", Float) = 0  _Suivre ("", Float) = 0  _Boucle ("", Float) = 0
@@ -16,26 +17,28 @@ Shader "Orc/Solide"
         HLSLINCLUDE
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
-        #pragma shader_feature_local _ _S_BOIS _S_ORC
+        #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE
         #include "FxCommun.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
-        struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; };
-        struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; };
+        struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
+        struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
         V Sommet(A i)
         {
-            V o; o.age = 0.; o.mat = 0.;
+            V o; o.age = 0.; o.mat = 0.; o.tan = 0.;
         #if defined(_V_GRAIN)
             float3 n; Grain g = Balistique(EnBlender(i.pos.xyz), i.u0.xyz, i.u1, i.u2, i.u3.xyz, n, i.n); o.ws = TransformObjectToWorld(EnUnity(g.pos)); o.n = TransformObjectToWorldNormal(EnUnity(n)); o.obj = i.u0.xyz + i.pos.xyz; o.age = g.age;
         #else
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.obj = EnBlender(i.pos.xyz);
         #if defined(_S_ORC)
             o.obj = i.u0.xyz; o.mat = float3(i.u1.xy, i.u2.x);                            // atlas, metres, which surface
+        #elif defined(_S_ECORCE)
+            o.mat = float3(i.u0.xy, 0.); o.tan = float4(TransformObjectToWorldDir(i.tan.xyz), i.tan.w * GetOddNegativeScale());
         #endif
         #endif
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
-        TEXTURE2D(_Couleur); TEXTURE2D(_Metal); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres);
+        TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres);
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
         ENDHLSL
         Pass
@@ -68,7 +71,7 @@ Shader "Orc/Solide"
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
                 float3 p = i.obj, v = normalize(_WorldSpaceCameraPos - i.ws), n = normalize(i.n);
-            #if defined(_S_ORC)
+            #if defined(_S_ORC) || defined(_S_ECORCE)
                 n = face ? n : -n;                                                            // some plates and the hair are modelled inside out: Blender lights both sides
             #else
                 n = dot(n, v) < 0. ? -n : n;
@@ -78,6 +81,11 @@ Shader "Orc/Solide"
                 float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, p.xy); s.albedo = SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, p.xy).rgb; s.metallic = m.r; s.smoothness = m.a; s.occlusion = smoothstep(.05, .85, m.g);
                 int couche = (int)round(i.mat.z); float4 gr = GRAIN[couche], d = couche > 0 ? SAMPLE_TEXTURE2D_ARRAY(_Matieres, sampler_Matieres, i.mat.xy * gr.x, couche - 1) * 2. - 1. : 0.;
                 s.albedo *= max(0., 1. + d.b * gr.z); s.smoothness = saturate(s.smoothness - d.a * gr.w); n = Bosses(n, i.ws, p.xy, i.mat.xy, -d.rg * gr.y); bool tissu = couche == 4 || couche == 5;
+            #elif defined(_S_ECORCE)
+                float d = Brule(p); clip(d); float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); m.g = SAMPLE_TEXTURE2D_LOD(_Metal, sampler_Couleur, i.mat.xy, 1.).g; s.albedo = saturate(SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy).rgb * 1.35); s.smoothness = m.r;      // the eyes must not fade away with distance
+                float3 r = UnpackNormal(SAMPLE_TEXTURE2D(_Normale, sampler_Couleur, i.mat.xy)), tg = normalize(i.tan.xyz); n = normalize(tg * r.x + cross(n, tg) * i.tan.w * r.y + n * r.z);
+                float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4));
+                s.emission = float3(.10, .95, .78) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Pal(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8);
             #elif defined(_S_BOIS)
                 float d = Brule(p); clip(d); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;
@@ -92,6 +100,8 @@ Shader "Orc/Solide"
                 k.bakedGI = Ambiance(n); float rug = 1. - s.smoothness; float3 f0 = lerp(.04, s.albedo, s.metallic), fr = f0 + (max(s.smoothness, f0) - f0) * pow(1. - saturate(dot(n, v)), 4.);
                 float4 c = UniversalFragmentPBR(k, s); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
                 c.rgb = Doux(c.rgb + Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); return c;
+            #elif defined(_S_ECORCE)
+                k.bakedGI = Ambiance(n); float4 c = UniversalFragmentPBR(k, s); c.rgb = s.emission + Doux(c.rgb - s.emission); return c;
             #else
                 return UniversalFragmentPBR(k, s);
             #endif
@@ -119,7 +129,7 @@ Shader "Orc/Solide"
             }
             float4 fs(V i) : SV_Target
             {
-            #if defined(_S_BOIS)
+            #if defined(_S_BOIS) || defined(_S_ECORCE)
                 clip(Brule(i.obj));
             #endif
                 return 0;
@@ -134,7 +144,7 @@ Shader "Orc/Solide"
             #pragma fragment fd
             float4 fd(V i) : SV_Target
             {
-            #if defined(_S_BOIS)
+            #if defined(_S_BOIS) || defined(_S_ECORCE)
                 clip(Brule(i.obj));
             #endif
                 return i.cs.z;

@@ -7,7 +7,7 @@ TEXTURE3D(_Bruit); SAMPLER(sampler_Bruit);
 CBUFFER_START(UnityPerMaterial)
     float _T, _Graine, _Longueur, _Vie, _Force, _Opacite, _Trou, _Trait, _T0, _Rayon, _Chaleur, _Teinte, _Tete, _Lueur, _Fondu, _Avance;
     float _Gravite, _Frein, _Etirement, _Grossit, _SolY, _Turbulence, _Panneau, _Suivre, _Boucle;
-    float _Brulure, _Flash, _OpFum, _LueurFum;
+    float _Brulure, _Flash, _Coeur, _OpFum, _LueurFum;
     float4 _Imp, _FumC, _FumS, _C1, _C2, _Etire;
     float _Chaude, _Coupe;
 CBUFFER_END

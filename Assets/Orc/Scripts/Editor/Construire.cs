@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-/// Rebuilds materials, effect prefabs, dummy, orc and scene from the files exported by orc_blademaster_opus_unity/scripts (Blender side). Menu: Orc.
+/// Rebuilds materials, effect prefabs, husks, orc and scene from the files exported by orc_blademaster_opus_unity/scripts and ecorce_concept/v2/scripts/jeu.py (Blender side). Menu: Orc.
 public static class Construire
 {
     const string R = "Assets/Orc/", SCENE = R + "Arene.unity";
@@ -18,10 +18,9 @@ public static class Construire
     [Serializable] class JStudio { public string nom; public float[] dir, couleur, energie; }
     [Serializable] class JAura { public string nom, mat; public Canal[] canaux; }
     [Serializable] class JContact { public float v; public float[] p, d, n, pied; }
-    [Serializable] class JMann { public float[] sommets, normales; public int[] tris, mats; }
     [Serializable] class JForme { public string nom; public float[] sommets, normales, uv; public int[] tris; }
     [Serializable] class JCam { public float[] pos, vise; public float focale, capteur; }
-    [Serializable] class J { public JObjet[] objets; public JLum[] lumieres; public JStudio[] studio; public JAura[] aura; public Canal[] globaux; public float[] racine, lame, impact; public Coup[] coups; public JContact[] contacts; public JCam camera; public JMann mannequin; public JForme[] formes; }
+    [Serializable] class J { public JObjet[] objets; public JLum[] lumieres; public JStudio[] studio; public JAura[] aura; public Canal[] globaux; public float[] racine, lame, impact; public Coup[] coups; public JContact[] contacts; public JCam camera; public JForme[] formes; }
     static J j; static Texture3D bruit; static readonly Dictionary<string, Material> mats = new();
     static Vector3 V3(float[] a, int i = 0) => new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
     static Vector3[] VV(float[] a) { var r = new Vector3[a.Length / 3]; for (int i = 0; i < r.Length; i++) r[i] = V3(a, i); return r; }
@@ -29,7 +28,7 @@ public static class Construire
     static Color Coul(float[] a) => new(a[0], a[1], a[2]);
     static T Sauver<T>(T o, string chemin) where T : UnityEngine.Object { AssetDatabase.DeleteAsset(chemin); AssetDatabase.CreateAsset(o, chemin); return o; }
 
-    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Scene(); }
+    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Ecorces(); Scene(); }
     /// Runs steps and writes the result to a new file, so that a remote caller can time out without losing it.
     public static void Lancer(string etapes, string rapport)
     {
@@ -55,10 +54,12 @@ public static class Construire
     /// Alone after a new export: the clips are read again, their lengths may have changed.
     [MenuItem("Orc/1 bis Modele")] public static void Modele()
     {
-        AssetDatabase.Refresh();
-        var m = (ModelImporter)AssetImporter.GetAtPath(R + "Modele/Orc.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
-        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = false; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
-        var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name != "Combo"; c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
+        AssetDatabase.Refresh(); foreach (var nom in new[] { "Orc", "Ecorce" })
+        {
+        var m = (ModelImporter)AssetImporter.GetAtPath(R + $"Modele/{nom}.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
+        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = nom == "Ecorce"; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
+        var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name is not ("Combo" or "Attaque"); c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
+        }
     }
     /// URP reads smoothness in alpha. Blender baked the roughness of the floor.
     static void Fusion(string src, string dst)
@@ -104,9 +105,10 @@ public static class Construire
         foreach (var (n, c, s, op, l) in new[] { ("Fumee", "6A6468", "09080B", .80f, 1f), ("Poussiere", "7C7F88", "2B2E36", .42f, .8f), ("Brume", "4A5A72", "1A222E", .10f, .5f) }) { F(n, "FUMEE", "_V_GRAIN"); var m = mats["MAT_FX_" + n]; m.SetVector("_FumC", Hex(c)); m.SetVector("_FumS", Hex(s)); m.SetFloat("_OpFum", op); m.SetFloat("_LueurFum", l); }
         void S(string nom, string a, string b, float chaude, Vector4 e, bool bois, bool grain, bool coupe = false) { var m = M(nom, so, bois ? "_S_BOIS" : null, grain ? "_V_GRAIN" : null); m.SetVector("_C1", Hex(a)); m.SetVector("_C2", Hex(b)); m.SetFloat("_Chaude", chaude); m.SetVector("_Etire", e); m.SetFloat("_Coupe", coupe ? 1 : 0); }
         S("MAT_Dalle", "2A2C32", "62656C", 1, Vector4.one * 4, false, false); S("MAT_Rocher", "22262C", "565B62", 1, Vector4.one * 4, false, false); S("MAT_Pierre", "2A2A30", "5A5C64", 2, Vector4.one * 4, false, true);
-        S("MAT_Paille", "7A5522", "E0BC72", 0, new(22, 22, 2.4f), true, false); S("MAT_Paille_Brins", "7A5522", "E0BC72", 0, new(22, 22, 2.4f), true, true); S("MAT_Bois", "3A2516", "7A5636", 0, new(14, 14, 1.6f), true, false); S("MAT_FX_Coupe", "3E2712", "8A6232", 0, new(9, 9, 9), true, false, true);
+        S("MAT_Paille_Brins", "24130C", "8A5533", 0, new(22, 22, 2.4f), true, true); S("MAT_FX_Coupe", "3E2712", "8A6232", 0, new(9, 9, 9), true, false, true);
         var lit = Shader.Find("Universal Render Pipeline/Lit"); Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/{n}.png");
         foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); m.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png")); }
+        var ec = M("MAT_Ecorce", so, "_S_ECORCE"); ec.SetTexture("_Couleur", T("T_Ecorce_Couleur")); ec.SetTexture("_Metal", T("T_Ecorce_Masque")); ec.SetTexture("_Normale", T("T_Ecorce_Normale"));
         M("MAT_Orc_Cheveux", Shader.Find("Orc/Cheveux")).SetTexture("_Meches", T("T_Orc_Meches"));
         var sol = new Material(lit); sol.SetFloat("_WorkflowMode", 0); sol.EnableKeyword("_SPECULAR_SETUP"); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.EnableKeyword("_METALLICSPECGLOSSMAP"); sol.SetFloat("_Smoothness", 1); sol.SetTexture("_BumpMap", T("T_Sol_Normale")); sol.EnableKeyword("_NORMALMAP"); mats["Sol"] = Sauver(sol, R + "Materiaux/MAT_Sol.mat");
         M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
@@ -159,13 +161,27 @@ public static class Construire
         // transparent layers are drawn from the farthest origin to the nearest, as EEVEE does
         static float Rang(JObjet o) => o.mat is "MAT_FX_Suie" or "MAT_FX_Lave" or "MAT_FX_Fissure" ? 100 + o.prof : o.genre == "particules" ? Enumerable.Range(0, o.nb).Average(i => Prof(o.points, i * 14)) : o.prof - o.avance;
         var rang = j.objets.Select((o, i) => (o, i)).OrderByDescending(x => Mathf.Round(Rang(x.o) * 1000)).ThenBy(x => x.i).Select((x, k) => (x.o.nom, k)).ToDictionary(x => x.nom, x => x.k + 1); var lueur = C(j.globaux, "lueur"); foreach (var c in new[] { "C1", "C2", "C3", "C1c", "C2c", "Decor" }) Groupe(c, boite, rang, lueur);
-        // dummy
-        var mm = new Mesh { name = "Mannequin" }; var v = VV(j.mannequin.sommets); mm.vertices = v; mm.normals = VV(j.mannequin.normales); mm.subMeshCount = 3; for (int s = 0; s < 3; s++) mm.SetTriangles(Enumerable.Range(0, j.mannequin.mats.Length).Where(i => j.mannequin.mats[i] == s).SelectMany(i => new[] { j.mannequin.tris[i * 3], j.mannequin.tris[i * 3 + 1], j.mannequin.tris[i * 3 + 2] }).ToArray(), s); mm.RecalculateBounds(); AssetDatabase.AddObjectToAsset(mm, boite);
-        var g = new GameObject("Mannequin"); var cc = g.AddComponent<CapsuleCollider>(); cc.radius = .24f; cc.height = 1.8f; cc.center = Vector3.up * .9f; var M = g.AddComponent<Mannequin>(); M.entier = mm; M.matieres = new[] { Mat("MAT_Paille"), Mat("MAT_Bois"), Mat("MAT_FX_Coupe") }; PrefabUtility.SaveAsPrefabAsset(g, R + "Effets/Mannequin.prefab"); UnityEngine.Object.DestroyImmediate(g);
         EditorUtility.SetDirty(D); AssetDatabase.SaveAssets();
     }
 
+    /// Skinned husk with its three clips, its heart and its breath.
+    [MenuItem("Orc/3 bis Ecorce")] public static void Ecorces()
+    {
+        var g = new GameObject("Ecorce"); var cc = g.AddComponent<CapsuleCollider>(); cc.radius = .30f; cc.height = 1.9f; cc.center = Vector3.up * .95f; var E = g.AddComponent<Ecorce>(); var fbx = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(R + "Modele/Ecorce.fbx")); fbx.transform.SetParent(g.transform, false);
+        E.animator = fbx.GetComponent<Animator>(); if (!E.animator) E.animator = fbx.AddComponent<Animator>(); E.animator.applyRootMotion = false; E.animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; E.matieres = new[] { Mat("MAT_Ecorce"), Mat("MAT_FX_Coupe") }; E.peau = fbx.GetComponentInChildren<SkinnedMeshRenderer>(); E.peau.sharedMaterial = E.matieres[0]; E.peau.updateWhenOffscreen = true; E.peau.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        var clips = AssetDatabase.LoadAllAssetsAtPath(R + "Modele/Ecorce.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToDictionary(c => c.name); E.repos = clips["Repos"]; E.marche = clips["Marche"]; E.attaque = clips["Attaque"];
+        var x = new GameObject("Lueur"); x.transform.SetParent(E.peau.bones.First(b => b.name == "coeur"), false); var L = E.lueur = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 3.2f; L.color = new Color(.10f, .95f, .78f); L.shadows = LightShadows.None;
+        var tete = E.peau.bones.First(b => b.name == "tete"); var car = AssetDatabase.LoadAssetAtPath<Mesh>(R + "Effets/Oeil.asset"); if (!car) { car = new Mesh { name = "Oeil", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, uv = new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }, colors = Enumerable.Repeat(new Color(.12f, 1, .82f, 1), 4).ToArray(), triangles = new[] { 0, 2, 1, 0, 3, 2 } }; AssetDatabase.CreateAsset(car, R + "Effets/Oeil.asset"); }
+        E.yeux = new[] { new Vector3(.091f, 1.588f, .497f), new(-.115f, 1.599f, .497f) }.Select(p =>                                     // sockets of the skull in the rest pose
+        {
+            var o = new GameObject("Orbite").transform; o.position = p; o.SetParent(tete, true); var q = new GameObject("Oeil"); q.transform.SetParent(o, false); q.AddComponent<MeshFilter>().sharedMesh = car; var r = q.AddComponent<MeshRenderer>(); r.sharedMaterial = Mat("Lueur"); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return r;
+        }).ToArray();
+        var s = E.souffle = g.AddComponent<AudioSource>(); s.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(R + "Sons/06-Lame-Revers.wav"); s.playOnAwake = false; s.pitch = .62f; s.volume = .55f; s.spatialBlend = .7f; s.minDistance = 4;
+        PrefabUtility.SaveAsPrefabAsset(g, R + "Effets/Ecorce.prefab"); UnityEngine.Object.DestroyImmediate(g); AssetDatabase.SaveAssets();
+    }
+
     // ------------------------------------------------------------------ scene
+    static void Peupler() { var pf = AssetDatabase.LoadAssetAtPath<GameObject>(R + "Effets/Ecorce.prefab"); var g = new GameObject("Ecorces"); for (int i = 0; i < 4; i++) ((GameObject)PrefabUtility.InstantiatePrefab(pf)).transform.SetParent(g.transform); }
     [MenuItem("Orc/4 Scene")] public static void Scene()
     {
         Lire(); var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); T A<T>(string p) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(R + p); var D = A<Donnees>("Effets/Combo.asset"); var boite = D;
@@ -213,8 +229,7 @@ public static class Construire
         };
         Effet E(string n) => A<GameObject>($"Effets/FX_{n}.prefab").GetComponent<Effet>(); or.elans = new[] { E("C1"), E("C2"), E("C3") }; or.contacts = new[] { E("C1c"), E("C2c") }; var lg = new GameObject("Lumiere_Lame"); lg.transform.SetParent(og.transform, false); var ll = lg.AddComponent<Light>(); ll.type = LightType.Point; ll.range = 8; ll.color = Coul(j.lumieres.First(l => l.coup == "Lame").couleur).gamma; ll.enabled = false; or.lumiereLame = ll;
         Trainer(racine.transform, fbx, Grains);
-        // dummies: the three of the video, then a few more around the arena
-        var pfM = A<GameObject>("Effets/Mannequin.prefab"); var mg = new GameObject("Mannequins"); foreach (var p in j.contacts.Select(c => V3(c.pied)).Concat(new Vector3[] { new(5.2f, 0, 1.2f), new(5.9f, 0, -.3f), new(-5.4f, 0, -1.6f), new(-6.2f, 0, -.2f), new(1.6f, 0, -6.2f) })) { var x = (GameObject)PrefabUtility.InstantiatePrefab(pfM); x.transform.SetParent(mg.transform); x.transform.position = p; }
+        Peupler();
         var ar = racine.AddComponent<Arene>(); ar.cam = cam; ar.donnees = D; ar.cible = og.transform; ar.studio = studio.ToArray(); ar.decor = decor.ToArray(); ar.recul = (V3(j.camera.pos) - V3(j.camera.vise)).normalized; cg.transform.rotation = Quaternion.Euler(ar.inclinaison, 0, 0); cg.transform.position = Vector3.up * 1.75f - cg.transform.forward * ar.distance;
         ar.poussieres = poussieres;
         Rendu(); EditorSceneManager.SaveScene(sc, SCENE); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SCENE, true) }; AssetDatabase.SaveAssets();

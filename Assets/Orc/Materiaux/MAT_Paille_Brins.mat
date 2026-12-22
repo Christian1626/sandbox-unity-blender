@@ -33,7 +33,15 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Matieres:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Metal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Normale:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -43,6 +51,7 @@ Material:
     - _Brulure: 0
     - _Chaleur: 0
     - _Chaude: 0
+    - _Coeur: 1
     - _Coupe: 0
     - _Etirement: 0
     - _Flash: 0
@@ -56,8 +65,8 @@ Material:
     - _T: 0
     - _Turbulence: 0
     m_Colors:
-    - _C1: {r: 0.19461781, g: 0.09084173, b: 0.015996292, a: 1}
-    - _C2: {r: 0.74540436, g: 0.5028866, b: 0.1682694, a: 1}
+    - _C1: {r: 0.017641952, g: 0.006512091, b: 0.003676507, a: 1}
+    - _C2: {r: 0.25415218, g: 0.09084173, b: 0.033104762, a: 1}
     - _Etire: {r: 22, g: 22, b: 2.4, a: 0}
     - _Imp: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
