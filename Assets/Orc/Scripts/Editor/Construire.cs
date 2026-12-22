@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// Rebuilds materials, effect prefabs, husks, orc and scene from the files exported by orc_blademaster_opus_unity/scripts and ecorce_concept/v2/scripts/jeu.py (Blender side). Menu: Orc.
-public static class Construire
+public static partial class Construire
 {
     const string R = "Assets/Orc/", SCENE = R + "Arene.unity";
     [Serializable] class JProp { public string n; public float v; }
@@ -28,7 +28,7 @@ public static class Construire
     static Color Coul(float[] a) => new(a[0], a[1], a[2]);
     static T Sauver<T>(T o, string chemin) where T : UnityEngine.Object { AssetDatabase.DeleteAsset(chemin); AssetDatabase.CreateAsset(o, chemin); return o; }
 
-    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Ecorces(); Scene(); }
+    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Demesure(); Ecorces(); Scene(); }
     /// Runs steps and writes the result to a new file, so that a remote caller can time out without losing it.
     public static void Lancer(string etapes, string rapport)
     {
@@ -132,9 +132,9 @@ public static class Construire
         }
         else
         {
-            var v = VV(o.sommets); m.vertices = v; m.normals = VV(o.normales); var a = new Vector4[v.Length]; for (int i = 0; i < v.Length; i++) if (o.uv.Length > 0) a[i] = new(o.uv[i * 2], o.uv[i * 2 + 1], 0, 0); m.SetUVs(0, a); if (o.tv.Length > 0) m.SetUVs(1, o.tv.Select(x => new Vector4(x, 0, 0, 0)).ToArray()); m.triangles = o.tris;
+            var v = VV(o.sommets); m.vertices = v; m.normals = VV(o.normales); var a = new Vector4[v.Length]; int cu = o.uv.Length / v.Length; for (int i = 0; i < v.Length; i++) if (cu > 0) a[i] = new(o.uv[i * cu], o.uv[i * cu + 1], 0, cu > 3 ? o.uv[i * cu + 3] : 0); m.SetUVs(0, a); if (o.tv.Length > 0) m.SetUVs(1, o.tv.Select(x => new Vector4(x, 0, 0, 0)).ToArray()); m.triangles = o.tris;
         }
-        if (!o.mat.StartsWith("MAT_Rocher") || o.coup != "Decor") m.bounds = new Bounds(Vector3.zero, Vector3.one * 24); AssetDatabase.AddObjectToAsset(m, boite); return m;
+        if (!o.mat.StartsWith("MAT_Rocher") || o.coup != "Decor") m.bounds = new Bounds(Vector3.zero, Vector3.one * (o.coup[0] == 'X' ? 48 : 24)); AssetDatabase.AddObjectToAsset(m, boite); return m;
     }
     static Effet Groupe(string coup, UnityEngine.Object boite, Dictionary<string, int> rang, Canal lueur)
     {
@@ -147,10 +147,10 @@ public static class Construire
         }
         foreach (var l in j.lumieres.Where(l => l.coup == coup))
         {
-            var x = new GameObject(l.nom); x.transform.SetParent(g.transform, false); var L = x.AddComponent<Light>(); L.type = LightType.Point; L.color = Coul(l.couleur).gamma; L.range = coup == "C3" ? 14 : 8; L.intensity = 0; L.shadows = LightShadows.None; L.enabled = false;
+            var x = new GameObject(l.nom); x.transform.SetParent(g.transform, false); var L = x.AddComponent<Light>(); L.type = LightType.Point; L.color = Coul(l.couleur).gamma; L.range = coup[0] == 'X' ? 18 : coup == "C3" ? 14 : 8; L.intensity = 0; L.shadows = LightShadows.None; L.enabled = false;
             P.Add(new() { lumiere = L, v0 = -999, v1 = 9999, pos = C(l.canaux, "pos"), rot = vide, ech = vide, lueur = vide, valeurs = new[] { C(l.canaux, "energie") } });
         }
-        e.pistes = P.ToArray(); e.fin = coup switch { "C3" => 165, "Decor" => 1e9f, _ => 80 }; e.enBoucle = coup == "Decor"; if (coup == "C3") { e.fondu0 = 122; e.fondu1 = 160; }
+        e.pistes = P.ToArray(); e.fin = coup switch { "C3" or "X4" or "X5" => 165, "X6" => 45, "Decor" => 1e9f, _ => 80 }; e.enBoucle = coup == "Decor"; if (coup is "C3" or "X4" or "X5") { e.fondu0 = 122; e.fondu1 = 160; }
         var pf = PrefabUtility.SaveAsPrefabAsset(g, R + $"Effets/FX_{coup}.prefab"); UnityEngine.Object.DestroyImmediate(g); return pf.GetComponent<Effet>();
     }
     [MenuItem("Orc/3 Prefabs")] public static void Prefabs()

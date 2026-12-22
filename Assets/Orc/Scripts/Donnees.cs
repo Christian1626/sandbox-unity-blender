@@ -28,6 +28,7 @@ public class Donnees : ScriptableObject
 {
     public Canal racine, lame;                 // root motion (x, y, z, yaw) every 0.25 frame; blade base and tip every 0.125 frame
     public Coup[] coups; public Contact[] contacts; public Vector3 impact;
+    public Effet[] demesure;                   // oversized layers: crescent, ring, charge, blast, rift, burst on a monster. See Editor/Demesure.cs
     public Canal auraOpacite, auraTeinte, lamePos, lameEnergie, secx, secy, focale; public Canal[] studio;
     public Mesh[] racines; public Mesh crane; public Material bois, os;   // what lies on the floor of the arena
 }

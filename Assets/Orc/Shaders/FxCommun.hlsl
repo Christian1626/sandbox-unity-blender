@@ -61,6 +61,7 @@ Grain Balistique(float3 p0, float3 forme, float4 vit, float4 vie, float3 axe, ou
         float2 q = float2(forme.x * cos(an) - forme.y * sin(an), forme.x * sin(an) + forme.y * cos(an)) * ta;
         g.pos = p + dr * q.x + ht * q.y; normale = float3(0, 0, 1); return g;
     }
+    if (_Trait > .5) ta *= saturate((distance(_WorldSpaceCameraPos, TransformObjectToWorld(EnUnity(p))) - 4.) / 5.);   // a spark next to the camera was a big white lozenge
     float3 z = normalize(v + axe * t * 6. + float3(0, 0, 1e-5)), x = normalize(cross(abs(z.z) < .99 ? float3(0, 0, 1) : float3(1, 0, 0), z)), y = cross(z, x);
     float3 e = forme * float3(ta, ta, ta * (1. + length(v) * _Etirement)); g.pos = p + x * e.x + y * e.y + z * e.z;
     normale = x * nForme.x + y * nForme.y + z * nForme.z; return g;

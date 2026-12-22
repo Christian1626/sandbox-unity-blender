@@ -22,7 +22,7 @@ Shader "Orc/FX"
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature_local _ _V_CARTE _V_GRAIN _V_RUBAN
-            #pragma shader_feature_local _G_PLAT _G_PLAT_SOMBRE _G_ARC _G_ARC_SOMBRE _G_FIL _G_FEU _G_FUMEE _G_HALO _G_ETOILE _G_COURONNE _G_COURONNE_SOMBRE _G_ONDE _G_SUIE _G_LAVE _G_FISSURE _G_COLONNE _G_ECLAIR _G_ECLAIR_FROID _G_AURA _G_ETINCELLE
+            #pragma shader_feature_local _G_PLAT _G_PLAT_SOMBRE _G_ARC _G_ARC_SOMBRE _G_FIL _G_FEU _G_FUMEE _G_HALO _G_ETOILE _G_COURONNE _G_COURONNE_SOMBRE _G_ONDE _G_SUIE _G_LAVE _G_FISSURE _G_COLONNE _G_ECLAIR _G_ECLAIR_FROID _G_AURA _G_ETINCELLE _G_TRAINEE _G_FAILLE _G_VOILE
             #include "FxCommun.hlsl"
             struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; };
             struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float4 uv : TEXCOORD1; float3 ws : TEXCOORD2; float3 n : TEXCOORD3; };
@@ -50,11 +50,18 @@ Shader "Orc/FX"
                 o.obj = float3(i.u0.xy, i.u1.x);
             #endif
             #endif
-                o.cs = TransformWorldToHClip(o.ws); return o;
+                o.cs = TransformWorldToHClip(o.ws);
+            #if defined(_G_VOILE)
+                o.cs = float4(i.u0.xy, UNITY_NEAR_CLIP_VALUE, 1.);                          // the whole screen
+            #endif
+                return o;
             }
             float Ras(V i) { return _OrcVue.w > .5 ? Lis(i.ws.y, 0., 1.1) : 1.; }                       // behind the orc the big flashes cross the floor: melt them into it
             float4 Add(float3 c, float f) { return float4(c * f, 0.); }
             float4 Couvre(float3 c, float f, float a) { a = saturate(a); return float4(c * f * a, a); }
+
+            /// Bright layers go to a warm white. Clipped channel by channel, orange turns to lemon yellow.
+            float3 Vif(float3 c) { float m = max(c.r, max(c.g, c.b)); return m <= 1. ? c : lerp(c / m, 1., saturate((m - 1.) * .20)) * (1. + (m - 1.) * .22); }
 
             // ---- filaments stretched along the motion
             struct Fila { float u, v, v2, age, ne, f1, f2; };
@@ -131,7 +138,7 @@ Shader "Orc/FX"
             #elif defined(_G_SUIE)
                 Ray a = Rayons(i, 4.5, 13.); return Couvre(float3(.0022, .0020, .0024), 1., Lis(.75 + a.st * 3. - a.r, 0., .8) * Lis(a.k, 0., .25) * a.ne * .82 * _Fondu);
             #elif defined(_G_LAVE)
-                float3 p = i.obj; float r = length(p.xy); float3 w = (BruitCoul(p, 2.6, 3, .55) - .5) * .5; float e = VoroBord((p + w) * 2.6), n = Bruit(p, 5., 4, .55), vein = exp(e * -3.2 / (.08 + _Chaleur));
+                float3 p = i.obj; float r = length(p.xy); if (_Trait > .5) r += (Bruit(p, 1.6, 4, .6) - .42) * 1.7; float3 w = (BruitCoul(p, 2.6, 3, .55) - .5) * .5; float e = VoroBord((p + w) * 2.6), n = Bruit(p, 5., 4, .55), vein = exp(e * -3.2 / (.08 + _Chaleur));
                 float fente = Gauss(p.x, .16) * Gauss(p.y, .85) * (.55 + n * .9), h = saturate((vein * 1.15 - r * .42) * (.15 + _Chaleur) + fente * pow(max(_Chaleur, 0.), .55) * .9);
                 return Couvre(Pal(h), .05 + h * h * 2.6, (1. - Lis(r, 1.35, 1.62)) * _Fondu);
             #elif defined(_G_FISSURE)
@@ -147,7 +154,20 @@ Shader "Orc/FX"
             #elif defined(_G_AURA)
                 float n = Bruit(i.obj + float3(0., 0., _T * -.12), 7., 4, .6), f = 1. - Facing(normalize(i.n), normalize(_WorldSpaceCameraPos - i.ws), .35), c = saturate((Lis(n, .35, .65) + f * .25) * _Opacite); return Add(Pal(.3 + c * (_Teinte - .3)), c * 1.3);
             #elif defined(_G_ETINCELLE)
-                float a = saturate(i.uv.z); return Add(Pal(lerp(.90, .28, a)), (1. - Lis(a, .55, 1.)) * lerp(3.2, 1.7, Lis(a, 0., .5)));
+                float a = saturate(i.uv.z); return Add(Vif(Pal(lerp(.74, .36, a)) * lerp(2.2, 1.3, a)), 1. - Lis(a, .55, 1.));
+            #elif defined(_G_TRAINEE)
+                // body of fire on a ribbon: torn tail, cutting edge at side 1 (or in the middle when _Trait is 1), black rags around it
+                float a = (_T - i.uv.z) / _Vie, ne = step(-.001, a); a = saturate(a); float s = i.uv.y * _Longueur, v = i.uv.w; float3 g = BruitCoul(float3(s * .55 - _T * .05, v * .8, _Graine), 1., 2, .55) - .5;
+                float n1 = Lin(Bruit(float3(s * .45 - _T * .07, v * 1.7 + g.x * 2.4, _Graine), 1., 4, .62), .25, .75), n2 = Lin(Bruit(float3(s * .8 - _T * .12, v * 6. + g.y * 3., _Graine + 7.), 1., 3, .6), .25, .75);
+                float x = lerp(v, 1. - 2. * abs(v), _Trait), corps = Lis(x, -1., .3) * (1. - Lis(x + (n1 - .5) * .35, .75, 1.) * (1. - _Trait)), e = corps * (.55 + .65 * n1 + .40 * n2) - _Trou - (.34 + 1.05 * pow(a, 1.2));
+                float coeur = Gauss(x - lerp(.58, 1., _Trait) + (n1 - .5) * .30, .11) * Lis(e, .05, .45) * saturate(1. - a * 2.), c = saturate(e * 1.45) * lerp(.42, 1., Lis(n2, .15, .75)), fin = ne * Lis(i.uv.y, 0., _Rayon) * Lis(a, 0., .03 + .10 * abs(v - .5)), sombre = Lis(e, -.40, -.05) * (1. - Lis(e, .02, .26)) * Lis(corps, .05, .4) * (1. - Lis(a, .5, 1.)) * _Opacite * fin;
+                return float4(Vif(Pal(.27 + c * .38 + coeur * .5) * (c * .75 + c * c * .8 + coeur * .9) * _Force) * fin + Pal(.05) * .5 * sombre, saturate(sombre));
+            #elif defined(_G_FAILLE)
+                float3 p = i.obj; float n = Bruit(p, 2.2, 4, .6), n2 = Bruit(p, 7., 3, .55), b = 1. - abs(i.uv.x) + (n - .5) * 1.1, ch = saturate(_Chaleur * (1.15 - i.uv.y * .3));
+                float vein = exp(VoroBord(p * 2.4 + (n - .5) * 1.2) * -3.2 / (.06 + ch * .9)) * Lis(b, .15, .7), h = saturate((Lis(b, .62, 1.02) * (.6 + n2 * .8) + vein * .55) * ch);
+                return Couvre(Pal(h), .03 + h * h * 2.8, Lis(b, 0., .35) * (1. - Lis(i.uv.y, _Tete - .05, _Tete)) * _Fondu);
+            #elif defined(_G_VOILE)
+                return Couvre(float3(.0010, .0008, .0016), 1., _Opacite * (.62 + .38 * Lis(length(i.uv.xy), .2, 1.2)));
             #elif defined(_G_PLAT_SOMBRE)
                 return Couvre(Pal(_Teinte), _Force, _Opacite);
             #else

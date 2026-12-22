@@ -78,12 +78,20 @@ using UnityEngine.Rendering.Universal;
     public Vector2 Orbite { get; private set; } Vector2 orbiteVit; bool rentre;
     public void Orbiter(Vector2 d) { Orbite = new(Mathf.DeltaAngle(0, Orbite.x + d.x), Mathf.Clamp(inclinaison + Orbite.y - d.y, -20, 80) - inclinaison); orbiteVit = Vector2.zero; rentre = false; }
     public void Rentrer() => rentre = true;
-    void OnDisable() { Shader.SetGlobalVector(ECRAN, Vector4.zero); sillage.Effacer(); }
+    void OnDisable() { Time.timeScale = 1; Shader.SetGlobalVector(ECRAN, Vector4.zero); sillage.Effacer(); }
     /// Plays the recorded shake between two video frames.
     public void Secouer(float v0, float v1) { secV = v0; secFin = v1; }
 
+    // ------------------------------------------------------------------ weight of the blows
+    float rT = 1e9f, rFin = 1, rBas = 1, ampleur, ampVit, coupForce; Vector3 coupPoint;
+    /// Slows time down at once, then lets it go back to normal. Never a freeze: it looked like a stutter. Seconds of real time.
+    public void Ralentir(float bas, float duree) { if (rT < rFin && bas >= rBas) return; rT = 0; rFin = duree; rBas = bas; }
+    /// Short pull of the picture towards a hit.
+    public void Percuter(Vector3 p, float force) { coupPoint = p; coupForce = force; }
+
     void LateUpdate()
     {
+        float reel = Time.timeScale > 0 ? Time.deltaTime / Time.timeScale : 0; if (rT < rFin && Time.timeScale > 0) { rT += reel; Time.timeScale = Mathf.Lerp(rBas, 1, Mathf.SmoothStep(0, 1, rT / rFin)); } coupForce = Mathf.MoveTowards(coupForce, 0, reel * .25f);
         float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
         bool video = viseeFixe.HasValue; Suivre(cible.position);
         Eclairer(Mathf.Max(V, 0), video);
@@ -94,16 +102,20 @@ using UnityEngine.Rendering.Universal;
 
         Ecorce.Brumer();
 
+        // the last blow needs room: the camera climbs and steps back while it lasts
+        float large = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, large, ref ampVit, large > ampleur ? .30f : .60f, 99, reel);
+
         // behind the orc plus the free look, or the exact framing of the video
         if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;
-        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;
-        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(inclinaison + Orbite.y, lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f; Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur), sx = 0, sy = 0;
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(inclinaison + Orbite.y + 11 * ampleur, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f + Quaternion.Euler(0, lacet, 0) * Vector3.forward * (1.6f * ampleur); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
-        if (secV < secFin) { sx = donnees.secx.Lire(secV); sy = donnees.secy.Lire(secV); secV += Time.deltaTime * 30; }
+        if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;
         cam.transform.SetPositionAndRotation(vise + arriere * dist, q * Quaternion.Euler(-Mathf.Atan(sy * 36 / f) * Mathf.Rad2Deg, Mathf.Atan(sx * 36 / f) * Mathf.Rad2Deg, 0));
 
         float zoom = V < 56 ? 0 : V < 57 ? .07f * (V - 56) : Mathf.Max(0, .07f * (1 - (V - 57) / 4)), sep = V < 55 ? 0 : V < 57 ? .012f : Mathf.Max(0, .012f * (1 - (V - 57) / 3)); Vector3 c = V < 0 ? Vector3.zero : cam.WorldToViewportPoint(slam.transform.TransformPoint(donnees.impact + Vector3.up * .4f));
+        if (coupForce > zoom) { zoom = coupForce; c = cam.WorldToViewportPoint(coupPoint); }
         Shader.SetGlobalVector(ECRAN, new Vector4(c.x, c.y, zoom, V < 0 ? 0 : sep));
     }
 }

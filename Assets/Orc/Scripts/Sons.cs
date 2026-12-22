@@ -7,6 +7,7 @@ public class Sons
     public AudioClip[] lames;
     public AudioClip bois, dalles, guerrier, ogre;
 
+    AudioSource[] graves; int tour;
     AudioSource pas, traine, lame, contact, sol, voix;
     float prochainFrottement, prochaineVoix;
     bool boisJoue;
@@ -21,7 +22,7 @@ public class Sons
             source.spatialBlend = 0;
             return source;
         }
-        pas = Canal(); traine = Canal(); lame = Canal(); contact = Canal(); sol = Canal(); voix = Canal();
+        pas = Canal(); traine = Canal(); lame = Canal(); contact = Canal(); sol = Canal(); voix = Canal(); graves = new[] { Canal(), Canal(), Canal(), Canal() };
         var fond = Canal();
         fond.clip = ambiance;
         fond.loop = true;
@@ -35,6 +36,14 @@ public class Sons
         source.volume = gain * Random.Range(.9f, 1f);
         source.Play();
     }
+
+    /// Deep layer under the recorded sounds: the same clips, slowed down.
+    void Grave(AudioClip clip, float hauteur, float gain, float retard = 0)
+    {
+        var s = graves[tour++ % graves.Length]; s.clip = clip; s.pitch = hauteur * Random.Range(.95f, 1.05f); s.volume = gain; s.PlayDelayed(retard);
+    }
+    /// One geyser of the rift, each a little lower and further.
+    public void Jaillir(int i) => Grave(dalles, .85f - .05f * i, .55f - .04f * i);
 
     public void Pas(float avant, float apres, bool recule, bool courir)
     {
@@ -55,13 +64,13 @@ public class Sons
     public void Balayer(int coup)
     {
         boisJoue = false;
-        Jouer(lame, lames[coup]);
+        Jouer(lame, lames[coup]); Grave(lames[coup], coup == 2 ? .45f : .60f, coup == 2 ? .9f : .6f);
     }
 
     public void Toucher()
     {
-        if (boisJoue) return;
-        boisJoue = true;
+        if (boisJoue) { Grave(bois, Random.Range(.7f, 1.2f), .5f); return; }
+        boisJoue = true; Grave(bois, .5f, .8f);
         Jouer(contact, bois);
     }
 
@@ -71,7 +80,7 @@ public class Sons
         Jouer(voix, ogre, .7f);
     }
 
-    public void FrapperSol() => Jouer(sol, dalles);
+    public void FrapperSol() { Jouer(sol, dalles); Grave(dalles, .42f, 1); Grave(dalles, .60f, .7f, .09f); }
 
     public void Effort()
     {

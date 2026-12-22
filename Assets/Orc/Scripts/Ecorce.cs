@@ -141,7 +141,7 @@ public class Ecorce : MonoBehaviour
     public void Souffler(Vector3 centre)
     {
         if (vivant) Mourir();
-        foreach (var m in morceaux) if (m.debout) { Vector3 d = Plat(transform.position - centre); d = d.sqrMagnitude < .01f ? Vector3.forward : d.normalized; m.p0 = m.t.localPosition; m.r0 = m.t.localRotation; m.touche = V; Voler(m, 0, d * 3.6f + Vector3.up * 3, Vector3.Cross(Vector3.up, d) + Vector3.up * .2f, 300, 5, 26, .28f); }
+        foreach (var m in morceaux) if (m.debout) { Vector3 d = Plat(transform.position - centre); d = d.sqrMagnitude < .01f ? Vector3.forward : d.normalized; m.p0 = m.t.localPosition; m.r0 = m.t.localRotation; m.touche = V; Voler(m, 0, d * Random.Range(6f, 9.5f) + Vector3.up * Random.Range(5f, 7.5f), Vector3.Cross(Vector3.up, d) + Random.insideUnitSphere * .5f, Random.Range(420, 700), 12, 40, .28f); }
     }
     void Voler(Morceau m, float delai, Vector3 vit, Vector3 axe, float tour, float f0, float f1, float sol) { m.debout = false; m.berceT = null; m.lib = V + delai; m.vit = vit; m.axe = axe; m.tour = tour; m.sol = sol; m.feu0 = V + f0; m.feu1 = V + f1; m.centre = m.m.bounds.center; }
     static float Courbe(float[] t, float[] a, float x) { if (x <= t[0]) return a[0]; for (int i = 1; i < t.Length; i++) if (x < t[i]) return Mathf.Lerp(a[i - 1], a[i], Mathf.InverseLerp(t[i - 1], t[i], x)); return a[^1]; }
@@ -161,7 +161,7 @@ public class Ecorce : MonoBehaviour
                 var r = Quaternion.AngleAxis(ang, transform.InverseTransformDirection(m.axe)) * m.r0; m.t.localRotation = r; m.t.localPosition = c0 + transform.InverseTransformDirection(d) - r * m.centre;
             }
             else if (m.berceT != null) { var b = Quaternion.AngleAxis(Courbe(m.berceT, m.berceA, V - m.coupe) * Mathf.Rad2Deg, transform.InverseTransformDirection(m.axeBerce)); m.t.localRotation = b * m.r0; m.t.localPosition = b * m.p0; }
-            m.b.SetFloat(BR, 1.05f * Mathf.InverseLerp(m.feu0, m.feu1, V)); m.b.SetFloat(CH, Mathf.Lerp(1, .1f, (V - m.coupe - 3) / 11)); m.b.SetFloat(FL, Courbe(FEU_T, FEU_A, V - m.touche)); m.b.SetFloat(COEUR, 1 - Mathf.InverseLerp(0, 14, V - m.touche)); m.r.SetPropertyBlock(m.b);
+            m.b.SetFloat(BR, 1.05f * Mathf.InverseLerp(m.feu0, m.feu1, V)); m.b.SetFloat(CH, Mathf.Lerp(1, .1f, (V - m.coupe - 3) / 11)); m.b.SetFloat(FL, Courbe(FEU_T, FEU_A, V - m.touche) * 3.4f); m.b.SetFloat(COEUR, 1 - Mathf.InverseLerp(0, 14, V - m.touche)); m.r.SetPropertyBlock(m.b);
         }
     }
 }

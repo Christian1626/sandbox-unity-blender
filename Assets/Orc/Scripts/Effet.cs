@@ -5,7 +5,7 @@ using UnityEngine;
 /// Plays one group of combo effects. Nothing is simulated: every layer is a function of V, the video frame of the Blender render.
 public class Effet : MonoBehaviour
 {
-    [Serializable] public class Piste { public Renderer rendu; public Light lumiere; public float v0, v1; public bool solide; public Canal pos, rot, ech, lueur; public Canal[] valeurs; [NonSerialized] public int[] ids; [NonSerialized] public MaterialPropertyBlock b; }
+    [Serializable] public class Piste { public Renderer rendu; public Light lumiere; public float v0, v1; public bool solide; public Canal pos, rot, ech, lueur; public Canal[] valeurs; [NonSerialized] public bool tu; [NonSerialized] public int[] ids; [NonSerialized] public MaterialPropertyBlock b; }
     public Piste[] pistes; public Vector3 impact; public float fin = 100, fondu0 = 1e9f, fondu1 = 1e9f; public bool enBoucle;
     [NonSerialized] public float V; Effet modele;
     static readonly Dictionary<Effet, Stack<Effet>> reserve = new();
@@ -24,6 +24,8 @@ public class Effet : MonoBehaviour
         var l = new List<Effet>(); for (int i = 0; i < n; i++) l.Add(Lancer(modele, -1, Vector3.zero, Quaternion.identity));
         for (float v = 6; v < 96; v += 3) { l[0].V = v; l[0].Echantillonner(); cam.Render(); } foreach (var e in l) e.Ranger();
     }
+    /// Hides the layers whose name holds one of these words, until the next call.
+    public void Taire(params string[] mots) { foreach (var p in pistes) p.tu = p.rendu && Array.Exists(mots, m => p.rendu.name.Contains(m)); }
     void Ranger() { gameObject.SetActive(false); reserve[modele].Push(this); }
 
     void Awake()
@@ -44,7 +46,7 @@ public class Effet : MonoBehaviour
         float fondu = 1 - Mathf.InverseLerp(fondu0, fondu1, V); Vector3 imp = transform.TransformPoint(impact);
         foreach (var p in pistes)
         {
-            bool vu = V >= p.v0 && V < p.v1; var t = p.rendu ? p.rendu.transform : p.lumiere.transform;
+            bool vu = !p.tu && V >= p.v0 && V < p.v1; var t = p.rendu ? p.rendu.transform : p.lumiere.transform;
             if (p.pos.d.Length > 0 && vu) { var x = p.pos.Vec(V); if (p.solide) x.y -= (1 - fondu) * .8f; t.localPosition = x; if (p.rot.d.Length > 0) { t.localRotation = p.rot.Rot(V); t.localScale = p.ech.Vec(V); } }
             if (p.lumiere) { float e = p.valeurs[0].Lire(V) * WATT * fondu; p.lumiere.intensity = e; p.lumiere.enabled = e > .01f && V >= 0; continue; }
             p.rendu.enabled = vu; if (!vu) continue;

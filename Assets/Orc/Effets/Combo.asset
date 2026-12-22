@@ -21704,6 +21704,13 @@ MonoBehaviour:
     p: {x: -0.18425, y: 1.46324, z: 3.59861}
     d: {x: -0.00694, y: -0.98825, z: 0.15266}
   impact: {x: 0.1, y: 0, z: 3.4}
+  demesure:
+  - {fileID: 5228915954031366440, guid: 488d8103fc9304a9e8f58ce128aafd62, type: 3}
+  - {fileID: 688262512844629556, guid: c42f5c0b5b3c349b19d7e31088401def, type: 3}
+  - {fileID: 4030265938473874807, guid: 5e8985a3f3e344d1a9fc9f0d5e876069, type: 3}
+  - {fileID: 7944355353852017514, guid: 0d0abf72eb9aa4a24a8a8a3b205a1f16, type: 3}
+  - {fileID: 7474528564401982748, guid: 3878df71aeb0a4f5689d12396aaa7139, type: 3}
+  - {fileID: 6254087833169421549, guid: 12c951f0560074423835baa093e155cb, type: 3}
   auraOpacite:
     n: opacite
     l: 1
