@@ -40,7 +40,7 @@ public static class Construire
     // ------------------------------------------------------------------ textures and model
     [MenuItem("Orc/1 Importer")] public static void Importer()
     {
-        AssetDatabase.Refresh(); Fusion("T_Sol_Rugosite", "T_Sol_Spec", true); foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) Fusion($"T_Orc_{g}_Masque", $"T_Orc_{g}_Metal", false); AssetDatabase.Refresh();
+        AssetDatabase.Refresh(); Fusion("T_Sol_Rugosite", "T_Sol_Spec"); AssetDatabase.Refresh();
         foreach (var f in Directory.GetFiles(R + "Textures", "*.png"))
         {
             var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Clamp;
@@ -56,16 +56,15 @@ public static class Construire
         m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = false; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
         var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name != "Combo"; c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
     }
-    /// URP reads smoothness in alpha. Blender baked (metal, smoothness, specular) or the roughness of the floor.
-    static void Fusion(string src, string dst, bool sol)
+    /// URP reads smoothness in alpha. Blender baked the roughness of the floor.
+    static void Fusion(string src, string dst)
     {
         if (!File.Exists(R + $"Textures/{src}.png")) return;
-        var a = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); a.LoadImage(File.ReadAllBytes(R + $"Textures/{src}.png")); int w = a.width, k = sol ? 2 : 1, n = w / k; var p = a.GetPixels32(); var q = new Color32[n * n];
+        var a = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); a.LoadImage(File.ReadAllBytes(R + $"Textures/{src}.png")); int w = a.width, k = 2, n = w / k; var p = a.GetPixels32(); var q = new Color32[n * n];
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
         {
             var c = p[y * k * w + x * k];
-            if (sol) { float d = new Vector2(x - n / 2, y - n / 2).magnitude / n * 32, f = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(8, 15, d)); byte s = (byte)Mathf.RoundToInt(10.2f * f); q[y * n + x] = new Color32(s, s, s, (byte)(255 - c.r)); }
-            else q[y * n + x] = new Color32(c.r, c.r, c.r, c.g);
+            float d = new Vector2(x - n / 2, y - n / 2).magnitude / n * 32, f = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(8, 15, d)); byte s = (byte)Mathf.RoundToInt(10.2f * f); q[y * n + x] = new Color32(s, s, s, (byte)(255 - c.r));
         }
         var b = new Texture2D(n, n, TextureFormat.RGBA32, false, true); b.SetPixels32(q); File.WriteAllBytes(R + $"Textures/{dst}.png", b.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b);
         AssetDatabase.DeleteAsset(R + $"Textures/{src}.png");

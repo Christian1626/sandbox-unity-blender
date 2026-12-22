@@ -1,0 +1,1 @@
+var s = UnityEngine.Shader.Find("Orc/Solide"); var m = UnityEditor.ShaderUtil.GetShaderMessages(s); string r = "compil=" + UnityEditor.EditorApplication.isCompiling + " msgs=" + m.Length; foreach (var x in m) r += "\n" + x.message + " l." + x.line; return r;
