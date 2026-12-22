@@ -76,9 +76,10 @@ def body_curves(nom):
 curves.body_curves = body_curves
 
 def course(f):
+    """The trunk works: it dives over the leg that lands, the shoulders turn against the hips and roll towards the standing leg. The head cancels most of it."""
     c, w, z, poser = base('AN_Orc_Run', f); t = w(-.03)
-    body((.028*w(.14), 0, z), rx=9, ry=-4*w(.12), rz=-11*t, sp=(16+2.5*w(.17, 2), 5*w(.12), -9+18*t), head=(-21-2*w(.22, 2), 0, 9-9*t)); clav(l=(0,0,-7*t), r=(0,0,-12-3*t)); poser()      # right shoulder held back by the weight
-    s = w(-.04); rot('L_arm_upper', rx=16+34*s, ry=8); rot('L_arm_lower', rx=-88+15*w(.0), rz=10); rot('L_hand', rx=0); curl(72); upd()
+    body((.045*w(.14), 0, z), rx=13, ry=-5.5*w(.12), rz=-13*t, sp=(25+6*w(.17, 2), 13.5*w(.14), -10+36*t), head=(-32-5*w(.20, 2), -5.5*w(.14), 10-21*t)); clav(l=(0,0,7*t), r=(0,0,-12+4*t)); poser()      # right shoulder held back by the weight
+    s = w(-.04); rot('L_arm_upper', rx=12+42*s, ry=8, rz=-8+10*s); rot('L_arm_lower', rx=-86+22*w(.0), rz=10); rot('L_hand', rx=0); curl(72); upd()
     trainer('AN_Orc_Run', f); wind(0, .62, .05)
 def marche(f):
     c, w, z, poser = base('AN_Orc_Walk', f); t = w(-.02)

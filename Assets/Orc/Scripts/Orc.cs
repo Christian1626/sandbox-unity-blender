@@ -4,7 +4,7 @@ using UnityEngine.Animations;
 using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
-/// World of Warcraft controls: Z/S forward and back, Q/D turn (side step while the right button is held), A/E side step, right button drag turns the orc and the camera, Shift runs.
+/// World of Warcraft controls: Z/S forward and back, Q/D side step, A/E and the arrows turn (side step while the right button is held), right button drag turns the orc and the camera, middle button drag turns the camera alone until the next move. The orc runs, Shift walks.
 /// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking.
 /// The combo clip, the root motion, the blade path and the effects all share V, the video frame of the validated render: they cannot drift apart.
 [RequireComponent(typeof(CharacterController))]
@@ -15,7 +15,7 @@ public class Orc : MonoBehaviour
     [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 2.106f, vCourse = 4.89f;
 
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
-    float vitesse, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
+    float vitesse, cote, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
     readonly List<(float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
@@ -26,7 +26,7 @@ public class Orc : MonoBehaviour
 
     void Awake()
     {
-        I = this; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 5); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
+        I = this; useGUILayout = false; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 5); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
         var L = new[] { repos, marche, course, combo, combo }; for (int i = 0; i < 5; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
     }
@@ -48,30 +48,47 @@ public class Orc : MonoBehaviour
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
         if (pilote) { axe = axePilote; courir = courirPilote; clic = clicPilote; tenu = tenuPilote; clicPilote = false; return; }
-        var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
+        var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed, regarde = !tourne && s != null && s.middleButton.isPressed, bouge = tourne; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
-            float cote = Axe(k.dKey.isPressed || k.rightArrowKey.isPressed, k.aKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += cote * rotationClavier * Time.deltaTime;
-            axe = new Vector2(Mathf.Clamp(Axe(k.eKey.isPressed, k.qKey.isPressed) + (tourne ? cote : 0), -1, 1), Axe(k.wKey.isPressed || k.upArrowKey.isPressed, k.sKey.isPressed || k.downArrowKey.isPressed)); courir = k.shiftKey.isPressed;
+            float tour = Axe(k.eKey.isPressed || k.rightArrowKey.isPressed, k.qKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
+            axe = new Vector2(Mathf.Clamp(Axe(k.dKey.isPressed, k.aKey.isPressed) + (tourne ? tour : 0), -1, 1), Axe(k.wKey.isPressed || k.upArrowKey.isPressed, k.sKey.isPressed || k.downArrowKey.isPressed)); courir = !k.shiftKey.isPressed; bouge |= tour != 0 || axe != Vector2.zero;
         }
         if (s != null)
         {
-            clic = s.leftButton.wasPressedThisFrame; tenu = s.leftButton.isPressed; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); }
-            if (s.rightButton.wasPressedThisFrame) { curseur = s.position.ReadValue(); Cursor.lockState = CursorLockMode.Locked; } else if (!tourne && Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s.WarpCursorPosition(curseur); }
+            clic = s.leftButton.wasPressedThisFrame; if (clic) { surAide = !tourne && SurAide(s.position.ReadValue()); if (surAide) aide = !aide; } clic &= !surAide; tenu = s.leftButton.isPressed && !surAide; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); } if (regarde) Arene.I.Orbiter(s.delta.ReadValue() * sensibilite);
+            if ((tourne || regarde) && Cursor.lockState != CursorLockMode.Locked) { curseur = s.position.ReadValue(); Cursor.lockState = CursorLockMode.Locked; } else if (!tourne && !regarde && Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s.WarpCursorPosition(curseur); }
         }
+        if (bouge && !regarde) Arene.I.Rentrer();
     }
     Vector2 curseur;
 
     void Marcher(float dt, Vector2 axe, bool courir)
     {
-        // no side or back animation: like in WoW, the body turns towards the side step, and backing up is the walk played in reverse
+        // no side or back animation: like in WoW, the body turns towards the side step while the camera stays put, and backing up is the walk played in reverse
         bool recule = axe.y < -.01f, bouge = axe.sqrMagnitude > .01f; if (recule) axe = -axe; float but = !bouge ? 0 : recule ? -vMarche : courir ? vCourse : vMarche;
-        vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 9 : 14)); transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap + (bouge ? Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg : 0), 0), dt * 620);
-        Deplacer(transform.forward * vitesse * dt);
+        vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 9 : 14));
+        // the path follows the keys at once and the body catches up, always through the front: no curve when a side step starts or changes side. A stop first spends its speed in the same direction
+        if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * 620), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
     }
     void Deplacer(Vector3 d)
     {
         corps.Move(d); var p = transform.position; p.y = 0; transform.position = Vector3.ClampMagnitude(p, Arene.I.rayon);
+    }
+
+    // ------------------------------------------------------------------ keys on screen
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom" };
+    bool aide = true, surAide; GUIStyle texte;
+    /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
+    Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
+    bool SurAide(Vector2 p) => Aide.Contains(new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height);
+    void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
+        GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
+        void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
+        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i + 1], gris); }
     }
 
     // ------------------------------------------------------------------ combo

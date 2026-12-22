@@ -46,6 +46,10 @@ public class Essai : MonoBehaviour
         }
         else if (sequence == "tenu") o.tenuPilote = n < 330;                     // held button: 1, 2, 3, then 1 again
         else if (sequence == "marche") { o.axePilote = t < 1 ? Vector2.up : t < 2 ? Vector2.down : t < 3 ? Vector2.right : t < 4 ? new Vector2(-1, 1) : Vector2.zero; o.courirPilote = t > 2; }   // forward, back, side step, diagonal
+        else if (sequence == "cote")                                             // side steps: left, right without a stop, back and right, stop. The first two must keep z
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(0, 0, -4); c.enabled = true; } o.axePilote = t < 1 ? Vector2.left : t < 2 ? Vector2.right : t < 2.6f ? new Vector2(1, -1) : Vector2.zero; o.courirPilote = true;
+        }
         else if (sequence == "libre")                                            // combo in another direction, away from the video framing
         {
             if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(-3.4f, 0, -2.6f); c.enabled = true; }
@@ -53,9 +57,9 @@ public class Essai : MonoBehaviour
         }
         else if (sequence == "reel")                                             // the real devices, through the Input System
         {
-            // forward, turn with D, right button drag while running, wheel back, walk backwards, two clicks
-            var k = new KeyboardState(); if (n < 60 || n is >= 100 and < 130) k.Press(Key.W); if (n is >= 100 and < 130) k.Press(Key.LeftShift); if (n is >= 60 and < 90) k.Press(Key.D); if (n is >= 150 and < 180) k.Press(Key.S); InputSystem.QueueStateEvent(Keyboard.current, k);
-            var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); InputSystem.QueueStateEvent(Mouse.current, m);
+            // run, side step with D, right button drag while walking, wheel back, walk backwards, two clicks, half a turn of free look with the middle button, then run: the camera goes back behind
+            var k = new KeyboardState(); if (n < 60 || n is >= 100 and < 130 or >= 280 and < 330) k.Press(Key.W); if (n is >= 100 and < 130) k.Press(Key.LeftShift); if (n is >= 60 and < 90) k.Press(Key.D); if (n is >= 150 and < 180) k.Press(Key.S); InputSystem.QueueStateEvent(Keyboard.current, k);
+            var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); if (n is >= 240 and < 270) { m = m.WithButton(MouseButton.Middle); m.delta = new Vector2(40, 3); } InputSystem.QueueStateEvent(Mouse.current, m);
         }
     }
     /// "detail": freezes the frame images[0] of the combo, then hides one thing at a time to learn what it costs.
@@ -73,7 +77,7 @@ public class Essai : MonoBehaviour
     void LateUpdate()
     {
         var p = Orc.I.transform.position; float x = sequence == "combo" ? Orc.I.V : n / 2f;
-        if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Mannequin.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
+        if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} orbite={Arene.I.Orbite} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Mannequin.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
         avant = p; dtVu = Time.deltaTime; if (!traine) traine = FindAnyObjectByType<Traine>(); if (n > 2 && !Orc.I.Frappe) lame.Add((n, traine.Bas * 1000, traine.Force)); Geste();
     }
     /// Outside the blows: how fast the blade turns around the orc, and how close it comes to the axes of the trunk and of the legs.
