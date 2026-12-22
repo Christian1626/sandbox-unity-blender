@@ -22,7 +22,7 @@ using UnityEngine;
     {
         float t = Time.timeSinceLevelLoad; void Suivant(float f, float ne) { tete = (tete + 1) % N; Poser(p, f, ne); }
         if (actif && !trace) { Suivant(0, t); Suivant(Force, t); dernier = p; } else if (actif && (p - dernier).sqrMagnitude > PAS * PAS) { Poser(p, Force, t); Suivant(Force, t); dernier = p; } else if (actif) Poser(p, Force, t); else if (trace) Poser(p, 0, t); else return;
-        trace = actif; int garde = tete; Suivant(0, -99); tete = garde; ruban.SetVertices(v); ruban.SetUVs(0, u);                                              // the point after the head closes the ring, invisible
+        trace = actif; int garde = tete; Suivant(0, -99); tete = garde; ruban.SetVertices(v); ruban.bounds = new Bounds(p, Vector3.one * 60); ruban.SetUVs(0, u);                                              // the point after the head closes the ring, invisible
     }
     void OnDisable() => Shader.SetGlobalVector(FEU, Vector4.zero);
     void Lire() { Bas = 1e9f; for (int i = 0; i < bords.Length; i++) { points[i] = main.TransformPoint(bords[i]); Bas = Mathf.Min(Bas, points[i].y); } }

@@ -13,9 +13,9 @@ public class Ecorce : MonoBehaviour
     public static bool fige;
 
     // ------------------------------------------------------------------ life
-    const float PORTEE = 1.75f, TOUCHE = 2.15f, ARME = .70f, IMPACT = .985f, NAISSANCE = 12.4f;   // starts its blow, still reaches the orc; end of aiming and claws at their lowest, in seconds
+    const float PORTEE = 1.75f, TOUCHE = 2.15f, ARME = .70f, IMPACT = .985f, NAISSANCE = 12.4f, PERDU = 22;   // starts its blow, still reaches the orc; end of aiming and claws at their lowest, in seconds; comes out of the mist, left behind by the orc
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[3]; Transform buste, tete; readonly Transform[] epaules = new Transform[2]; int[] membre; CapsuleCollider corps; MaterialPropertyBlock bloc;
-    bool vivant, griffe; float tAttaque = -1, pause, pas, tRepos, pMarche, pAttaque, retour, presence; static Vector3[] rochers; static int leves;   // leves: how many have come out so far
+    bool vivant, griffe; float tAttaque = -1, pause, pas, tRepos, pMarche, pAttaque, retour, presence; static int leves;   // leves: how many have come out so far
     public bool Vivant => vivant; public bool Attaque => tAttaque >= 0; public bool Debout => vivant || morceaux.Exists(m => m.debout);
     /// Where the blade has to pass, and how fast that place moves.
     public Vector3 Buste => vivant ? buste.position : transform.position; public Vector3 Vitesse { get; private set; }
@@ -27,7 +27,7 @@ public class Ecorce : MonoBehaviour
         var os = peau.bones; Transform Os(string n) => System.Array.Find(os, b => b.name == n); buste = Os("chest"); tete = Os("tete"); epaules[0] = Os("bras_R"); epaules[1] = Os("bras_L");
         var limbe = System.Array.ConvertAll(os, b => b.IsChildOf(epaules[0]) ? 1 : b.IsChildOf(epaules[1]) ? 2 : 0); membre = System.Array.ConvertAll(peau.sharedMesh.boneWeights, w => limbe[w.boneIndex0]); Cacher();
     }
-    void OnEnable() { if (Tous.Count == 0) leves = 0; retour = .6f + 2.4f * Tous.Count; Tous.Add(this); }
+    void OnEnable() { if (Tous.Count == 0) leves = 0; retour = .6f + 1.2f * Tous.Count; Tous.Add(this); }
     void OnDisable() => Tous.Remove(this);
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
     void Cacher() { Montrer(false); Vitesse = Vector3.zero; }
@@ -37,11 +37,10 @@ public class Ecorce : MonoBehaviour
     /// Three out of four come from where the player is looking; never next to another one, nor behind a rock.
     void Naitre()
     {
-        rochers ??= System.Array.ConvertAll(System.Array.FindAll(Arene.I.decor, r => r.name.StartsWith("FX_Rocher")), r => { var b = r.bounds; return new Vector3(b.center.x, b.center.z, Mathf.Max(b.extents.x, b.extents.z)); });
-        bool devant = leves++ % 4 != 3; Vector3 ici = Vector3.zero; float note = -1;
+        bool devant = leves++ % 4 != 3; Vector3 orc = Orc.I.transform.position, ici = orc; float note = -1;
         for (int i = 0; i < 16; i++)
         {
-            Vector3 p = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward * NAISSANCE; float n = Vector3.Distance(p, Orc.I.transform.position); foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.transform.position)); foreach (var r in rochers) if (Vector3.Angle(p, new(r.x, 0, r.y)) < 9) n *= .5f; if (n > note) { note = n; ici = p; }
+            Vector3 d = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward, p = orc + d * NAISSANCE; float n = NAISSANCE; foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.transform.position)); foreach (var r in Arene.I.Rochers) { var x = new Vector3(r.x - orc.x, 0, r.y - orc.z); if (x.sqrMagnitude < 180 && Vector3.Angle(d, x) < 9) n *= .5f; } if (n > note) { note = n; ici = p; }
         }
         Placer(ici);
     }
@@ -57,7 +56,7 @@ public class Ecorce : MonoBehaviour
     void Vivre(float dt)
     {
         Vector3 avant = transform.position, d = Plat(Orc.I.transform.position - avant); float dist = d.magnitude, allure = 0; presence = Mathf.MoveTowards(presence, 1, dt); tRepos += dt;
-        if (fige) { Vitesse = Vector3.zero; Poser(); return; }
+        if (fige) { Vitesse = Vector3.zero; Poser(); return; } if (dist > PERDU) { Naitre(); return; }
         if (tAttaque >= 0)
         {
             float t0 = tAttaque; tAttaque += dt; if (tAttaque < ARME) Tourner(d, 120 * dt); if (t0 < .84f && tAttaque >= .84f) souffle.Play();
@@ -68,7 +67,7 @@ public class Ecorce : MonoBehaviour
         {
             Vector3 cap = d / Mathf.Max(dist, .01f);                                             // straight to the orc, but apart from the others and around the rocks
             foreach (var e in Tous) if (e != this && e.vivant) { var x = Plat(avant - e.transform.position); float l = x.magnitude; if (l < 1.9f) cap += x / Mathf.Max(l, .05f) * (1.9f - l) * 1.3f; }
-            foreach (var r in rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, d) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, d) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
+            foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, d) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, d) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
             pause -= dt; bool pret = dist < PORTEE; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Tous.FindAll(e => e.Attaque).Count < 2) { tAttaque = 0; griffe = false; } }
             else if (pause <= 0) { Tourner(cap, 110 * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3, 7, dist)); }   // two claw at the same time at most
         }
@@ -93,11 +92,11 @@ public class Ecorce : MonoBehaviour
         }
     }
     // ------------------------------------------------------------------ mist
-    static readonly int CORPS = Shader.PropertyToID("_Betes"), LUEUR = Shader.PropertyToID("_BetesLueur"); static readonly Vector4[] mCorps = new Vector4[4], mLueur = new Vector4[4];
-    /// Tells the mist where the bodies are, where they come from and how bright their eyes are. Four at most: see Brume.shader.
+    static readonly int CORPS = Shader.PropertyToID("_Horde"), LUEUR = Shader.PropertyToID("_HordeLueur"); public const int MAX = 12; static readonly Vector4[] mCorps = new Vector4[MAX], mLueur = new Vector4[MAX];
+    /// Tells the mist where the bodies are, where they come from and how bright their eyes are. MAX at most: see Brume.shader.
     public static void Brumer()
     {
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < MAX; i++)
         {
             var e = i < Tous.Count ? Tous[i] : null; if (!e || !e.vivant) { mCorps[i] = new(1e3f, 1e3f, 0, 0); mLueur[i] = Vector4.zero; continue; }
             Vector3 p = e.buste.position, l = e.tete.position + e.transform.forward * .28f, s = e.Vitesse * -.95f; mCorps[i] = new(p.x, p.z, s.x, s.z); mLueur[i] = new(l.x, l.y, l.z, e.lueur.intensity * .20f);
@@ -118,7 +117,7 @@ public class Ecorce : MonoBehaviour
     /// The living body becomes one still piece, in the pose of this very frame.
     void Mourir()
     {
-        var m = new Mesh(); peau.BakeMesh(m, true); m.subMeshCount = 2; var t = peau.transform; Creer(m, transform.InverseTransformPoint(t.position), Quaternion.Inverse(transform.rotation) * t.rotation); Cacher(); tAttaque = -1; retour = Random.Range(2.5f, 5f);
+        var m = new Mesh(); peau.BakeMesh(m, true); m.subMeshCount = 2; var t = peau.transform; Creer(m, transform.InverseTransformPoint(t.position), Quaternion.Inverse(transform.rotation) * t.rotation); Cacher(); tAttaque = -1; retour = Random.Range(1f, 2.5f);
     }
     /// coup 0, 1 or 2. q turns the recorded frame of the hit onto the real one.
     public void Trancher(int coup, Vector3 point, Vector3 normale, Quaternion q)

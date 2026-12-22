@@ -8,7 +8,8 @@ using UnityEngine;
     [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 9, inclinaison = 16, champJeu = 50; const float PRES = 2, LOIN = 16;
     /// Framing of the video, for the comparisons.
     [System.NonSerialized] public float distanceVideo = 13.6f;
-    public Vector3 recul = new(-.6303f, .5299f, .5673f); public float rayon = 11.5f;   // direction from the target to the camera
+    public Vector3 recul = new(-.6303f, .5299f, .5673f);   // direction from the target to the camera
+    [Range(4, Ecorce.MAX), Tooltip("Monstres présents en même temps : chaque mort est remplacé.")] public int monstres = 10;
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
     float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
@@ -16,7 +17,29 @@ using UnityEngine;
     {
         I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
         poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
-        sillage = new Sillage(poussieres);
+        sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < monstres; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent);
+    }
+
+    // ------------------------------------------------------------------ endless ground
+    const float MAILLE = 64; Transform[] sol; public Vector3[] Rochers { get; private set; }   // the ground repeats every 64 m, much further than the mist lets see; rocks: x, z, radius
+    /// The copy of p closest to c, in a world that repeats.
+    public static Vector3 Replier(Vector3 p, Vector3 c, float maille) => new(p.x + maille * Mathf.Round((c.x - p.x) / maille), p.y, p.z + maille * Mathf.Round((c.z - p.z) / maille));
+    /// More rocks around those of the video, always the same ones.
+    void Semer()
+    {
+        var L = new System.Collections.Generic.List<Renderer>(decor); var h = new System.Random(5578); float Alea(float a, float b) => a + (b - a) * (float)h.NextDouble();
+        for (int i = 0; i < 60; i++)
+        {
+            Vector3 p; do p = new(Alea(-MAILLE / 2, MAILLE / 2), 0, Alea(-MAILLE / 2, MAILLE / 2)); while (p.magnitude < 12);
+            var r = Instantiate(decor[1 + i % (decor.Length - 1)], transform); float e = i % 5 == 0 ? Alea(2, 2.8f) : Alea(.7f, 1.7f); p.y = r.transform.position.y * e; r.transform.SetPositionAndRotation(p, Quaternion.Euler(0, Alea(0, 360), 0) * r.transform.rotation); r.transform.localScale *= e; L.Add(r);
+        }
+        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); Rochers = new Vector3[decor.Length - 1]; for (int i = 0; i < Rochers.Length; i++) Cerner(i);
+    }
+    void Cerner(int i) { var b = decor[i + 1].bounds; Rochers[i] = new(b.center.x, b.center.z, Mathf.Max(b.extents.x, b.extents.z)); }
+    void Suivre(Vector3 c)
+    {
+        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) Cerner(i - 1); } }
+        poussieres.transform.position = c + Vector3.up * 2.3f;
     }
     void Eclairer(float v, bool video)
     {
@@ -53,7 +76,7 @@ using UnityEngine;
     void LateUpdate()
     {
         float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
-        bool video = viseeFixe.HasValue;
+        bool video = viseeFixe.HasValue; Suivre(cible.position);
         Eclairer(Mathf.Max(V, 0), video);
         if (video || choc) sillage.Effacer(); else sillage.Avancer(cible.position, Time.deltaTime, Orc.I.vCourse);
         foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;

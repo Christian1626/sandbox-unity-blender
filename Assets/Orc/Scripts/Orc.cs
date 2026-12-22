@@ -23,7 +23,7 @@ public class Orc : MonoBehaviour
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
     public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup; public bool Sonne => Time.time < sonne;
 
-    static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }; const float LIBRE = 74, FIN = 95;   // chain decision, end of aiming, end of the slam that can be cut short
+    static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }, SORTIE = { 11.5f, 28, LIBRE }; const float LIBRE = 64, FIN = 95;   // chain decision, end of aiming, when walking away cuts the end of a blow short: the blade has passed
 
     void Awake()
     {
@@ -44,11 +44,11 @@ public class Orc : MonoBehaviour
         float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
         if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
         if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
-        if (frappe && ((coup == 2 && V > LIBRE && axe.sqrMagnitude > .01f) || V >= FIN)) frappe = false;
+        if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
         Vector3 depart = transform.position;
         if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
         if (recul.sqrMagnitude > .01f) { Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); }
-        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : .38f)); Poser(dt, transform.position != depart); Flechir(); Aura();
+        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); Flechir(); Aura();
     }
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
@@ -72,19 +72,19 @@ public class Orc : MonoBehaviour
     {
         // no side or back animation: like in WoW, the body turns towards the side step while the camera stays put, and backing up is the walk played in reverse
         bool recule = axe.y < -.01f, bouge = axe.sqrMagnitude > .01f; if (recule) axe = -axe; float but = !bouge ? 0 : recule ? -vMarche : courir ? vCourse : vMarche;
-        vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 9 : 14));
+        vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 25 : 14));
         // the path follows the keys at once and the body catches up, always through the front: no curve when a side step starts or changes side. A stop first spends its speed in the same direction
         if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * 620), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
     }
     void Deplacer(Vector3 d)
     {
-        corps.Move(d); var p = transform.position; p.y = 0; transform.position = Vector3.ClampMagnitude(p, Arene.I.rayon);
+        corps.Move(d); var p = transform.position; p.y = 0; transform.position = p;
     }
 
     // ------------------------------------------------------------------ keys on screen
     static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom" };
-    bool aide = true, surAide; GUIStyle texte;
+    bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
     bool SurAide(Vector2 p) => Aide.Contains(new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height);
@@ -94,6 +94,9 @@ public class Orc : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
         Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i + 1], gris); }
+        // frame rate, top left: average over half a second, so that it can be read
+        float ecoule = Time.unscaledTime - debutFps; if (ecoule >= .5f) { fps = $"{(Time.frameCount - imageFps) / ecoule:0} FPS"; imageFps = Time.frameCount; debutFps = Time.unscaledTime; }
+        r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);
     }
 
     // ------------------------------------------------------------------ combo
@@ -115,14 +118,14 @@ public class Orc : MonoBehaviour
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
         if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * donnees.impact; Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 2.9f) m.Souffler(p); }
     }
-    /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be.
+    /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be. A body is .6 m around the chest, from the shins to the skull: measured on the model, shoulders, arms and width of the blade included.
     void Prevoir(Coup c)
     {
         float portee = 1 + c.ext * .6f;
         foreach (var m in Ecorce.Tous)
         {
-            if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .34f, bv = -1, bs = 0;
-            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > (coup == 2 ? .6f : .2f) && p.y < 1.95f) { best = d; bv = v; bs = s; } }
+            if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .6f, bv = -1, bs = 0;
+            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > .2f && p.y < 2.5f) { best = d; bv = v; bs = s; } }
             if (bv < 0) continue; pied = Vector3.Scale(buste + vm * (bv - v0), new(1, 0, 1)); Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
             if (coup == 2) { n = Vector3.ProjectOnPlane(n, Vector3.up); n = n.sqrMagnitude < .05f ? ancreR * Vector3.right : n.normalized; P = pied + Vector3.up; } else if (n.y < 0) n = -n;
             prevus.Add((bv, m, P, n, vit));

@@ -181,6 +181,16 @@ public static class Construire
     }
 
     // ------------------------------------------------------------------ scene
+    /// The baked ground, 32 m wide, repeated 5 x 5 times: one square out of two is mirrored, so no seam shows.
+    static void Dalles(Mesh ms)
+    {
+        var v = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>();
+        for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++)
+        {
+            int n = v.Count; t.AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 }); foreach (var (x, z) in new[] { (1, 1), (-1, 1), (-1, -1), (1, -1) }) { v.Add(new(32 * i + 16 * x, 0, 32 * k + 16 * z)); u.Add(new(i % 2 == 0 == x > 0 ? 0 : 1, k % 2 == 0 == z > 0 ? 0 : 1)); }
+        }
+        ms.Clear(); ms.SetVertices(v); ms.SetUVs(0, u); ms.SetTriangles(t, 0); ms.RecalculateNormals(); ms.RecalculateTangents(); ms.RecalculateBounds();
+    }
     static void Peupler() { var pf = AssetDatabase.LoadAssetAtPath<GameObject>(R + "Effets/Ecorce.prefab"); var g = new GameObject("Ecorces"); for (int i = 0; i < 4; i++) ((GameObject)PrefabUtility.InstantiatePrefab(pf)).transform.SetParent(g.transform); }
     [MenuItem("Orc/4 Scene")] public static void Scene()
     {
@@ -188,7 +198,7 @@ public static class Construire
         RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.0012f, .0015f, .0028f).gamma; RenderSettings.skybox = Mat("Ciel"); RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 0; RenderSettings.fog = false;
         // floor
         Mesh ms = AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().FirstOrDefault(m => m.name == "Sol"); if (!ms) { ms = new Mesh { name = "Sol" }; AssetDatabase.AddObjectToAsset(ms, boite); }
-        ms.Clear(); ms.vertices = new Vector3[] { new(16, 0, 16), new(-16, 0, 16), new(-16, 0, -16), new(16, 0, -16) }; ms.uv = new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }; ms.triangles = new[] { 0, 2, 1, 0, 3, 2 }; ms.RecalculateNormals(); ms.RecalculateTangents(); ms.RecalculateBounds(); var racine = new GameObject("Arene"); var decor = new List<Renderer>();
+        Dalles(ms); var racine = new GameObject("Arene"); var decor = new List<Renderer>();
         var s0 = new GameObject("Sol"); s0.transform.SetParent(racine.transform); s0.AddComponent<MeshFilter>().sharedMesh = ms; var sr = s0.AddComponent<MeshRenderer>(); sr.sharedMaterial = Mat("Sol"); sr.shadowCastingMode = ShadowCastingMode.Off; decor.Add(sr);
         // wisps and dust in the moonlight. The mist itself is a render pass: see Rendu
         ParticleSystem Grains(string nom, Transform parent, float taux, float vieMin, float vieMax, float tMin, float tMax, Color c, float vit, float bruit, ParticleSystemShapeType forme, Vector3 taille, AnimationCurve courbe)

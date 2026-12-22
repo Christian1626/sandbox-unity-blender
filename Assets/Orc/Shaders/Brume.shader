@@ -24,10 +24,11 @@ Shader "Orc/Brume"
             #define PAS 32
             #define PLAFOND 9.                                                       // no mist above
             #define NF 6
-            #define NB 4
+            #define NB 12
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
-            float4 _Betes[NB], _BetesLueur[NB];                                      // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
+            float4 _Horde[NB], _HordeLueur[NB];                                      // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
             float _BrumeForce;
+            float2 Large(float3 p) { return _OrcVue.w > .5 ? p.xz - _OrcVue.xz : p.xz; }   // the clearing in the mist follows the orc
             float4 _Sillage[5];   // x, z, speed at quarter-second intervals, newest first
 
             // Find the closest part of the path, then roll the displaced mist up along its edges.
@@ -57,7 +58,7 @@ Shader "Orc/Brume"
             /// Mist per metre at a point.
             float Densite(float3 p, out float remous)
             {
-                float r = length(p.xz), t = _Time.y; float4 a = LIRE(p * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(p * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
+                float r = length(Large(p)), t = _Time.y; float4 a = LIRE(p * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(p * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
                 bool jeu = _OrcVue.w > .5;
                 float loin = Lis(r + a.y * 7., 6., 16.), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
@@ -74,7 +75,7 @@ Shader "Orc/Brume"
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
                 [unroll] for (int k = 0; k < NB; k++)                                    // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
-                    float2 x = p.xz - _Betes[k].xy, w = _Betes[k].zw; if (dot(x, x) > 9.) continue;
+                    float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw; if (dot(x, x) > 9.) continue;
                     float q = saturate(dot(x, w) / max(dot(w, w), 1e-4)); float cote = length(x - q * w) - (.34 + .34 * q + b.x * .30 + .10 * sin(6. * p.y + b.z * 4. + _Time.y * 2.1)), s = (1. - .75 * q) * (1. - Lis(p.y, 1.5, 2.5));
                     float roule = s * Gauss(cote - .12, .24) * (1. - Lis(p.y, .7, 1.8)) * saturate(d * 4.); d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;
                 }
@@ -100,15 +101,15 @@ Shader "Orc/Brume"
                     {
                         float x = (k + 1.) / PAS, ap = t0 + (fin - t0) * x * sqrt(x), ds = ap - av; float3 p = o + v * (av + ds * j); av = ap;
                         float remous, dessus; float d = Densite(p, remous) * Lis(distance(p, o), .6, 3.5); if (d < .002) continue;
-                        float r = length(p.xz), sh = exp(-Densite(p + L * .9, dessus) * 5.) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - distance(p, o), 0., 5.)), ry = Rayons(p, L);   // light eaten by the mist above, then by the scene
+                        float r = length(Large(p)), sh = exp(-Densite(p + L * .9, dessus) * 5.) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - distance(p, o), 0., 5.)), ry = Rayons(p, L);   // light eaten by the mist above, then by the scene
                         float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * ry * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
-                        for (int h = 0; h < NB; h++) { float3 w = _BetesLueur[h].xyz - p; e += _FolletCoul.rgb * _BetesLueur[h].w / (.03 + dot(w, w) * 5.); }
+                        for (int h = 0; h < NB; h++) { float3 w = _HordeLueur[h].xyz - p; e += _FolletCoul.rgb * _HordeLueur[h].w / (.03 + dot(w, w) * 5.); }
                         e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } float a = 1. - exp(-d * ds); c += T * a * e; T *= 1. - a; if (T < .02) break;
                     }
                 }
-                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(p.xz) + (n - .5) * 9., 9., 15.); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
+                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., 9., 15.); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
                 return float4(c, 1. - T);
             }
             ENDHLSL
