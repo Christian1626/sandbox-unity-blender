@@ -4,38 +4,66 @@ using UnityEngine;
 [DefaultExecutionOrder(100)] public class Arene : MonoBehaviour
 {
     public static Arene I;
-    public Donnees donnees; public Camera cam; public Transform cible; public Light[] studio; public Renderer[] decor;
+    public Donnees donnees; public Camera cam; public Transform cible; public Light[] studio; public Renderer[] decor; public ParticleSystem poussieres;
     [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 9, inclinaison = 16, champJeu = 50; const float PRES = 2, LOIN = 16;
     /// Framing of the video, for the comparisons.
     [System.NonSerialized] public float distanceVideo = 13.6f;
     public Vector3 recul = new(-.6303f, .5299f, .5673f); public float rayon = 11.5f;   // direction from the target to the camera
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
     float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
-    void Awake() { I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; if (cible) point = cible.position; zoomVu = distance; poses = System.Array.ConvertAll(studio, l => l.transform.rotation); }
+    Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
+    void Awake()
+    {
+        I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
+        poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
+        sillage = new Sillage(poussieres);
+    }
+    void Eclairer(float v, bool video)
+    {
+        if (video != enVideo)
+        {
+            // The sky draws the moon at a slope of .36 (Ciel.shader). Keep the fill fixed at its initial game angle.
+            var repere = Quaternion.AngleAxis(-Quaternion.LookRotation(-recul).eulerAngles.y, Vector3.up);
+            for (int i = 0; i < studio.Length; i++)
+            {
+                var l = studio[i];
+                if (video) l.transform.rotation = poses[i];
+                else if (l == lune) l.transform.rotation = Quaternion.Euler(Mathf.Atan(.36f) * Mathf.Rad2Deg, poses[i].eulerAngles.y, 0);
+                else l.transform.rotation = repere * poses[i];
+            }
+            lune.color = video ? teinteStudio : new Color(.75f, .86f, 1);
+            enVideo = video;
+        }
+        for (int i = 0; i < studio.Length; i++)
+        {
+            float gain = video ? 1 : studio[i] == lune ? 1.85f : .10f;
+            studio[i].intensity = donnees.studio[i].Lire(v) * gain / Mathf.PI;
+        }
+    }
     public void Zoomer(float crans) => distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN);
     public void Incliner(float degres) => inclinaison = Mathf.Clamp(inclinaison + degres, -20, 80);
     /// Free look around the orc, added to the view from behind: yaw and pitch. Rentrer brings it back behind, by the shortest way.
     public Vector2 Orbite { get; private set; } Vector2 orbiteVit; bool rentre;
     public void Orbiter(Vector2 d) { Orbite = new(Mathf.DeltaAngle(0, Orbite.x + d.x), Mathf.Clamp(inclinaison + Orbite.y - d.y, -20, 80) - inclinaison); orbiteVit = Vector2.zero; rentre = false; }
     public void Rentrer() => rentre = true;
-    void OnDisable() => Shader.SetGlobalVector(ECRAN, Vector4.zero);
+    void OnDisable() { Shader.SetGlobalVector(ECRAN, Vector4.zero); sillage.Effacer(); }
     /// Plays the recorded shake between two video frames.
     public void Secouer(float v0, float v1) { secV = v0; secFin = v1; }
 
     void LateUpdate()
     {
         float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
-        for (int i = 0; i < studio.Length; i++) studio[i].intensity = donnees.studio[i].Lire(Mathf.Max(V, 0)) / Mathf.PI;
+        bool video = viseeFixe.HasValue;
+        Eclairer(Mathf.Max(V, 0), video);
+        if (video || choc) sillage.Effacer(); else sillage.Avancer(cible.position, Time.deltaTime, Orc.I.vCourse);
         foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
         Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
         float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; Shader.SetGlobalVector(SOUFFLE, new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)));   // the slam blows the mist away in a ring, then it flows back
 
         // behind the orc plus the free look, or the exact framing of the video
         if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;
-        bool video = viseeFixe.HasValue; point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;
+        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;
         var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(inclinaison + Orbite.y, lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f; Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
-        // the shadowless lights keep their angle to the camera, as in the video: the back of the orc is never in the dark. The shadow light stays put.
-        float ecart = video ? 0 : Mathf.DeltaAngle(Quaternion.LookRotation(-recul).eulerAngles.y, lacet); for (int i = 0; i < studio.Length; i++) if (studio[i].shadows == LightShadows.None) studio[i].transform.rotation = Quaternion.AngleAxis(ecart, Vector3.up) * poses[i];
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
         if (secV < secFin) { sx = donnees.secx.Lire(secV); sy = donnees.secy.Lire(secV); secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;

@@ -182,7 +182,8 @@ public static class Construire
             var x = new GameObject("Follet_" + i); x.transform.SetParent(fg.transform); var L = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 8; L.color = fo.couleur; L.shadows = LightShadows.None;
             Grains("Coeur", x.transform, 26, .5f, 1.1f, .26f, .46f, new Color(.35f, 1, .9f, .6f), .05f, .12f, ParticleSystemShapeType.Sphere, Vector3.one, AnimationCurve.EaseInOut(0, 1, 1, .1f)); Grains("Etincelles", x.transform, 9, 1.4f, 3.2f, .025f, .06f, new Color(.45f, 1, .9f, 1), .25f, .55f, ParticleSystemShapeType.Sphere, Vector3.one, plat); return L;
         }).ToArray();
-        Grains("Poussieres", racine.transform, 130, 6, 12, .014f, .04f, new Color(.62f, .78f, 1, .55f), .06f, .22f, ParticleSystemShapeType.Box, new Vector3(26, 4.5f, 26), plat).transform.position = Vector3.up * 2.3f;
+        var poussieres = Grains("Poussieres", racine.transform, 130, 6, 12, .014f, .04f, new Color(.62f, .78f, 1, .55f), .06f, .22f, ParticleSystemShapeType.Box, new Vector3(26, 4.5f, 26), plat);
+        poussieres.transform.position = Vector3.up * 2.3f;
         foreach (var o in j.objets.Where(o => o.coup == "Decor" && o.genre == "maille"))
         {
             var m = AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().FirstOrDefault(x => x.name == o.nom) ?? Maille(o, boite); var x = new GameObject(o.nom); x.transform.SetParent(racine.transform); var p = V3(C(o.canaux, "pos").d); x.transform.position = new(p.x * 1.4f, p.y, p.z * 1.4f); var q = C(o.canaux, "rot").d; x.transform.rotation = new(q[0], q[1], q[2], q[3]); x.transform.localScale = V3(C(o.canaux, "ech").d);
@@ -203,6 +204,7 @@ public static class Construire
         // dummies: the three of the video, then a few more around the arena
         var pfM = A<GameObject>("Effets/Mannequin.prefab"); var mg = new GameObject("Mannequins"); foreach (var p in j.contacts.Select(c => V3(c.pied)).Concat(new Vector3[] { new(5.2f, 0, 1.2f), new(5.9f, 0, -.3f), new(-5.4f, 0, -1.6f), new(-6.2f, 0, -.2f), new(1.6f, 0, -6.2f) })) { var x = (GameObject)PrefabUtility.InstantiatePrefab(pfM); x.transform.SetParent(mg.transform); x.transform.position = p; }
         var ar = racine.AddComponent<Arene>(); ar.cam = cam; ar.donnees = D; ar.cible = og.transform; ar.studio = studio.ToArray(); ar.decor = decor.ToArray(); ar.recul = (V3(j.camera.pos) - V3(j.camera.vise)).normalized; cg.transform.rotation = Quaternion.Euler(ar.inclinaison, 0, 0); cg.transform.position = Vector3.up * 1.75f - cg.transform.forward * ar.distance;
+        ar.poussieres = poussieres;
         Rendu(); EditorSceneManager.SaveScene(sc, SCENE); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SCENE, true) }; AssetDatabase.SaveAssets();
     }
     delegate ParticleSystem Semer(string nom, Transform parent, float taux, float vieMin, float vieMax, float tMin, float tMax, Color c, float vit, float bruit, ParticleSystemShapeType forme, Vector3 taille, AnimationCurve courbe);
