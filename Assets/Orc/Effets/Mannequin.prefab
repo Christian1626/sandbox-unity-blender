@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 452ee6bcb65724e4ab0ca439ab78a02b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mannequin
-  entier: {fileID: -1448109793183159509, guid: b9c1eef9b4c604449bdf7ac0fbdf5982, type: 2}
+  entier: {fileID: 4991581484647459004, guid: b9c1eef9b4c604449bdf7ac0fbdf5982, type: 2}
   matieres:
   - {fileID: 2100000, guid: 7322499e1e01144c5a1a61ab1dd9c2a6, type: 2}
   - {fileID: 2100000, guid: b4a9de8241ef7477e936dd7292ebe379, type: 2}

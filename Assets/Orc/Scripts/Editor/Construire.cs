@@ -46,6 +46,12 @@ public static class Construire
             var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Clamp;
             t.textureCompression = f.Contains("Orc") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; t.alphaSource = TextureImporterAlphaSource.FromInput; t.SaveAndReimport();
         }
+        Modele();
+    }
+    /// Alone after a new export: the clips are read again, their lengths may have changed.
+    [MenuItem("Orc/1 bis Modele")] public static void Modele()
+    {
+        AssetDatabase.Refresh();
         var m = (ModelImporter)AssetImporter.GetAtPath(R + "Modele/Orc.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.meshCompression = ModelImporterMeshCompression.Off;
         m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = false; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
         var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name != "Combo"; c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
@@ -99,7 +105,7 @@ public static class Construire
         var lit = Shader.Find("Universal Render Pipeline/Lit"); Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/{n}.png");
         foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); }
         var sol = new Material(lit); sol.SetFloat("_WorkflowMode", 0); sol.EnableKeyword("_SPECULAR_SETUP"); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.EnableKeyword("_METALLICSPECGLOSSMAP"); sol.SetFloat("_Smoothness", 1); sol.SetTexture("_BumpMap", T("T_Sol_Normale")); sol.EnableKeyword("_NORMALMAP"); mats["Sol"] = Sauver(sol, R + "Materiaux/MAT_Sol.mat");
-        M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume"));
+        M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
         var choc = new Material(Shader.Find("Orc/Choc")); mats["Choc"] = Sauver(choc, R + "Materiaux/MAT_Choc.mat"); AssetDatabase.SaveAssets();
     }
     static Material Mat(string n) => mats.TryGetValue(n, out var m) && m ? m : mats[n] = AssetDatabase.LoadAssetAtPath<Material>(R + $"Materiaux/{(n.StartsWith("MAT_") ? n : "MAT_" + n)}.mat");
@@ -164,10 +170,20 @@ public static class Construire
         Mesh ms = AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().FirstOrDefault(m => m.name == "Sol"); if (!ms) { ms = new Mesh { name = "Sol" }; AssetDatabase.AddObjectToAsset(ms, boite); }
         ms.Clear(); ms.vertices = new Vector3[] { new(16, 0, 16), new(-16, 0, 16), new(-16, 0, -16), new(16, 0, -16) }; ms.uv = new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }; ms.triangles = new[] { 0, 2, 1, 0, 3, 2 }; ms.RecalculateNormals(); ms.RecalculateTangents(); ms.RecalculateBounds(); var racine = new GameObject("Arene"); var decor = new List<Renderer>();
         var s0 = new GameObject("Sol"); s0.transform.SetParent(racine.transform); s0.AddComponent<MeshFilter>().sharedMesh = ms; var sr = s0.AddComponent<MeshRenderer>(); sr.sharedMaterial = Mat("Sol"); sr.shadowCastingMode = ShadowCastingMode.Off; decor.Add(sr);
-        // mist: horizontal sheets, drawn from the floor up, before every effect
-        const int NB = 5; var mb = AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().FirstOrDefault(m => m.name == "Brume"); if (!mb) { mb = new Mesh { name = "Brume" }; AssetDatabase.AddObjectToAsset(mb, boite); }
-        var cotes = new Vector2[] { new(-60, -60), new(-60, 60), new(60, 60), new(60, -60) }; mb.Clear(); mb.vertices = Enumerable.Range(0, NB * 4).Select(i => new Vector3(cotes[i % 4].x, i < 4 ? .02f : .15f + .27f * (i / 4), cotes[i % 4].y)).ToArray(); mb.uv = Enumerable.Range(0, NB * 4).Select(i => new Vector2(i / 4 / (float)NB, 0)).ToArray(); mb.triangles = Enumerable.Range(0, NB).SelectMany(i => new[] { 0, 1, 2, 0, 2, 3 }.Select(k => i * 4 + k)).ToArray(); mb.RecalculateBounds();
-        var b0 = new GameObject("Brume"); b0.transform.SetParent(racine.transform); b0.AddComponent<MeshFilter>().sharedMesh = mb; var br = b0.AddComponent<MeshRenderer>(); br.sharedMaterial = Mat("Brume"); br.shadowCastingMode = ShadowCastingMode.Off; br.receiveShadows = false; br.sortingOrder = -10; decor.Add(br);
+        // wisps and dust in the moonlight. The mist itself is a render pass: see Rendu
+        ParticleSystem Grains(string nom, Transform parent, float taux, float vieMin, float vieMax, float tMin, float tMax, Color c, float vit, float bruit, ParticleSystemShapeType forme, Vector3 taille, AnimationCurve courbe)
+        {
+            var x = new GameObject(nom); x.transform.SetParent(parent, false); var ps = x.AddComponent<ParticleSystem>(); var m = ps.main; m.simulationSpace = ParticleSystemSimulationSpace.World; m.startLifetime = new(vieMin, vieMax); m.startSize = new(tMin, tMax); m.startSpeed = vit; m.startColor = c; m.maxParticles = 1200; m.prewarm = true; m.gravityModifier = 0;
+            var e = ps.emission; e.rateOverTime = taux; var f = ps.shape; f.shapeType = forme; f.scale = taille; f.radius = .05f; var n = ps.noise; n.enabled = true; n.strength = bruit; n.frequency = .45f; n.scrollSpeed = .25f; var z = ps.sizeOverLifetime; z.enabled = true; z.size = new(1, courbe);
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .18f), new GradientAlphaKey(.8f, .6f), new GradientAlphaKey(0, 1) }); var k = ps.colorOverLifetime; k.enabled = true; k.color = g;
+            var r = x.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = Mat("Lueur"); r.minParticleSize = .0011f; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; r.sortingOrder = -5; return ps;
+        }
+        var plat = AnimationCurve.Constant(0, 1, 1); var fg = new GameObject("Follets"); fg.transform.SetParent(racine.transform); var fo = fg.AddComponent<Follets>(); fo.lampes = Enumerable.Range(0, 6).Select(i =>
+        {
+            var x = new GameObject("Follet_" + i); x.transform.SetParent(fg.transform); var L = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 8; L.color = fo.couleur; L.shadows = LightShadows.None;
+            Grains("Coeur", x.transform, 26, .5f, 1.1f, .26f, .46f, new Color(.35f, 1, .9f, .6f), .05f, .12f, ParticleSystemShapeType.Sphere, Vector3.one, AnimationCurve.EaseInOut(0, 1, 1, .1f)); Grains("Etincelles", x.transform, 9, 1.4f, 3.2f, .025f, .06f, new Color(.45f, 1, .9f, 1), .25f, .55f, ParticleSystemShapeType.Sphere, Vector3.one, plat); return L;
+        }).ToArray();
+        Grains("Poussieres", racine.transform, 130, 6, 12, .014f, .04f, new Color(.62f, .78f, 1, .55f), .06f, .22f, ParticleSystemShapeType.Box, new Vector3(26, 4.5f, 26), plat).transform.position = Vector3.up * 2.3f;
         foreach (var o in j.objets.Where(o => o.coup == "Decor" && o.genre == "maille"))
         {
             var m = AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Combo.asset").OfType<Mesh>().FirstOrDefault(x => x.name == o.nom) ?? Maille(o, boite); var x = new GameObject(o.nom); x.transform.SetParent(racine.transform); var p = V3(C(o.canaux, "pos").d); x.transform.position = new(p.x * 1.4f, p.y, p.z * 1.4f); var q = C(o.canaux, "rot").d; x.transform.rotation = new(q[0], q[1], q[2], q[3]); x.transform.localScale = V3(C(o.canaux, "ech").d);
@@ -184,21 +200,40 @@ public static class Construire
         foreach (var r in fbx.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.reflectionProbeUsage = ReflectionProbeUsage.Off; if (r.name.StartsWith("FX_Lame_Aura")) { r.sharedMaterials = new[] { Mat("MAT_FX_Aura"), Mat("MAT_FX_Plat") }; r.shadowCastingMode = ShadowCastingMode.Off; r.sortingOrder = 0; or.aura = r; } else r.sharedMaterial = Mat(r.name.Split('.')[0]); }
         var clips = AssetDatabase.LoadAllAssetsAtPath(R + "Modele/Orc.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToDictionary(c => c.name); or.repos = clips["Repos"]; or.marche = clips["Marche"]; or.course = clips["Course"]; or.combo = clips["Combo"]; or.animator = an; or.donnees = D;
         Effet E(string n) => A<GameObject>($"Effets/FX_{n}.prefab").GetComponent<Effet>(); or.elans = new[] { E("C1"), E("C2"), E("C3") }; or.contacts = new[] { E("C1c"), E("C2c") }; var lg = new GameObject("Lumiere_Lame"); lg.transform.SetParent(og.transform, false); var ll = lg.AddComponent<Light>(); ll.type = LightType.Point; ll.range = 8; ll.color = Coul(j.lumieres.First(l => l.coup == "Lame").couleur).gamma; ll.enabled = false; or.lumiereLame = ll;
+        Trainer(racine.transform, fbx, Grains);
         // dummies: the three of the video, then a few more around the arena
         var pfM = A<GameObject>("Effets/Mannequin.prefab"); var mg = new GameObject("Mannequins"); foreach (var p in j.contacts.Select(c => V3(c.pied)).Concat(new Vector3[] { new(5.2f, 0, 1.2f), new(5.9f, 0, -.3f), new(-5.4f, 0, -1.6f), new(-6.2f, 0, -.2f), new(1.6f, 0, -6.2f) })) { var x = (GameObject)PrefabUtility.InstantiatePrefab(pfM); x.transform.SetParent(mg.transform); x.transform.position = p; }
         var ar = racine.AddComponent<Arene>(); ar.cam = cam; ar.donnees = D; ar.cible = og.transform; ar.studio = studio.ToArray(); ar.decor = decor.ToArray(); ar.recul = (V3(j.camera.pos) - V3(j.camera.vise)).normalized; cg.transform.rotation = Quaternion.Euler(ar.inclinaison, 0, 0); cg.transform.position = Vector3.up * 1.75f - cg.transform.forward * ar.distance;
         Rendu(); EditorSceneManager.SaveScene(sc, SCENE); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SCENE, true) }; AssetDatabase.SaveAssets();
     }
+    delegate ParticleSystem Semer(string nom, Transform parent, float taux, float vieMin, float vieMax, float tMin, float tMax, Color c, float vit, float bruit, ParticleSystemShapeType forme, Vector3 taille, AnimationCurve courbe);
+    /// Effects of the blade dragged on the floor: see Traine.
+    static void Trainer(Transform racine, GameObject fbx, Semer Grains)
+    {
+        var rs = fbx.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Orc_Sabre")); int k = Array.FindIndex(rs.bones, b => b.name == "R_hand"); var main = rs.bones[k]; var bp = rs.sharedMesh.bindposes[k]; var g = new GameObject("Traine"); g.transform.SetParent(racine); var t = g.AddComponent<Traine>(); t.main = main;
+        t.bords = rs.sharedMesh.vertices.Select(v => bp.MultiplyPoint3x4(v)).Where(v => main.TransformVector(v).magnitude > .75f).Where((_, i) => i % 8 == 0).ToArray(); Debug.Log($"Traine : {t.bords.Length} points de lame, le plus loin a {t.bords.Max(v => main.TransformVector(v).magnitude):0.00} m");
+        static Gradient Deg(params (float t, Color c)[] l) { var d = new Gradient(); d.SetKeys(l.Select(x => new GradientColorKey(x.c, x.t)).ToArray(), l.Select(x => new GradientAlphaKey(x.c.a, x.t)).ToArray()); return d; }
+        var sg = new GameObject("Sillon"); sg.transform.SetParent(racine); t.sillon = sg.AddComponent<MeshFilter>(); var s = sg.AddComponent<MeshRenderer>(); s.sharedMaterial = Mat("Traine"); s.shadowCastingMode = ShadowCastingMode.Off; s.receiveShadows = false; s.sortingOrder = -8;
+        var plat = AnimationCurve.Constant(0, 1, 1); var fin = AnimationCurve.Linear(0, 1, 1, .25f); void Rebond(ParticleSystem p, float b, float a) { var c = p.collision; c.enabled = true; c.type = ParticleSystemCollisionType.Planes; c.AddPlane(racine); c.bounce = b; c.dampen = a; c.radiusScale = .3f; }
+        ParticleSystemRenderer Vue(ParticleSystem p, string m, int ordre) { var q = p.main; q.prewarm = false; q.maxParticles = 1500; var r = p.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = Mat(m); r.sortingOrder = ordre; return r; }
+        t.coeur = Grains("Coeur", g.transform, 0, .06f, .13f, .28f, .75f, new Color(1, .50f, .16f, .30f), 0, 0, ParticleSystemShapeType.Sphere, Vector3.one, fin); Vue(t.coeur, "Braise", 6);
+        var e = t.etincelles = Grains("Etincelles", g.transform, 0, .22f, .85f, .016f, .042f, Color.white, 1, .35f, ParticleSystemShapeType.Cone, Vector3.one, fin); var re = Vue(e, "Braise", 7); re.renderMode = ParticleSystemRenderMode.Stretch; re.velocityScale = .055f; re.lengthScale = 1.6f; var m = e.main; m.startSpeed = new(1.4f, 6.8f); m.gravityModifier = 1.15f; var f = e.shape; f.angle = 36; f.radius = .07f; var ke = e.colorOverLifetime; ke.color = Deg((0, new Color(1, .88f, .62f, 1)), (.3f, new Color(1, .55f, .18f, 1)), (.75f, new Color(1, .22f, .05f, .9f)), (1, new Color(.6f, .06f, .02f, 0))); Rebond(e, .45f, .35f);
+        var c = t.gravier = Grains("Gravier", g.transform, 0, .5f, 1.1f, .018f, .06f, Color.white, 1, 0, ParticleSystemShapeType.Hemisphere, Vector3.one, plat); var rc = Vue(c, "Gravier", 0); rc.renderMode = ParticleSystemRenderMode.Mesh; rc.shadowCastingMode = ShadowCastingMode.On; rc.receiveShadows = true; rc.minParticleSize = 0; var pi = j.formes.First(x => x.nom == "FX_Forme_Pierre"); var mp = new Mesh { name = "Gravier" }; mp.vertices = VV(pi.sommets); mp.normals = VV(pi.normales); mp.triangles = pi.tris.Reverse().ToArray(); rc.mesh = Sauver(mp, R + "Effets/Gravier.asset");
+        m = c.main; m.startSpeed = new(1.2f, 3.6f); m.gravityModifier = 1.5f; m.startRotation3D = true; m.startRotationX = m.startRotationY = m.startRotationZ = new(0, 6.28f); var ro = c.rotationOverLifetime; ro.enabled = true; ro.z = new(-9, 9); var kc = c.colorOverLifetime; kc.enabled = false; c.transform.localRotation = Quaternion.identity; Rebond(c, .35f, .4f);
+        var d = t.poudre = Grains("Poudre", g.transform, 0, .9f, 2.2f, .34f, .80f, new Color(.46f, .50f, .58f, .27f), .7f, .25f, ParticleSystemShapeType.Hemisphere, Vector3.one, AnimationCurve.EaseInOut(0, .5f, 1, 2.6f)); Vue(d, "Traine_Poudre", 3); m = d.main; m.startRotation = new(0, 6.28f); m.gravityModifier = -.02f; var fr = d.limitVelocityOverLifetime; fr.enabled = true; fr.drag = 1.6f; fr.limit = 99;
+        var x = new GameObject("Lampe"); x.transform.SetParent(g.transform, false); x.transform.localPosition = Vector3.forward * .28f; var L = t.lampe = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 4.5f; L.color = new Color(1, .48f, .19f); L.shadows = LightShadows.None; L.enabled = false;
+    }
     static void Rendu()
     {
         var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset"); rp.msaaSampleCount = 4; rp.shadowDistance = 24; rp.shadowCascadeCount = 1; rp.mainLightShadowmapResolution = 4096; EditorUtility.SetDirty(rp);
         var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset"); foreach (var f in rd.rendererFeatures) if (f && f.name == "ScreenSpaceAmbientOcclusion") { f.SetActive(false); EditorUtility.SetDirty(f); }
-        if (!rd.rendererFeatures.Any(f => f is FullScreenPassRendererFeature))
+        T Ajouter<T>(string nom) where T : ScriptableRendererFeature
         {
-            var f = ScriptableObject.CreateInstance<FullScreenPassRendererFeature>(); f.name = "Choc"; f.passMaterial = Mat("Choc"); f.injectionPoint = FullScreenPassRendererFeature.InjectionPoint.AfterRenderingPostProcessing; f.fetchColorBuffer = true; AssetDatabase.AddObjectToAsset(f, rd); AssetDatabase.TryGetGUIDAndLocalFileIdentifier(f, out _, out long id);
-            var so = new SerializedObject(rd); var l = so.FindProperty("m_RendererFeatures"); l.arraySize++; l.GetArrayElementAtIndex(l.arraySize - 1).objectReferenceValue = f; var mp = so.FindProperty("m_RendererFeatureMap"); mp.arraySize++; mp.GetArrayElementAtIndex(mp.arraySize - 1).longValue = id; so.ApplyModifiedProperties();
+            var f = rd.rendererFeatures.OfType<T>().FirstOrDefault(); if (f) return f; f = ScriptableObject.CreateInstance<T>(); f.name = nom; AssetDatabase.AddObjectToAsset(f, rd); AssetDatabase.TryGetGUIDAndLocalFileIdentifier(f, out _, out long id);
+            var so = new SerializedObject(rd); var l = so.FindProperty("m_RendererFeatures"); l.arraySize++; l.GetArrayElementAtIndex(l.arraySize - 1).objectReferenceValue = f; var mp = so.FindProperty("m_RendererFeatureMap"); mp.arraySize++; mp.GetArrayElementAtIndex(mp.arraySize - 1).longValue = id; so.ApplyModifiedProperties(); return f;
         }
-        else foreach (var f in rd.rendererFeatures.OfType<FullScreenPassRendererFeature>()) { f.passMaterial = Mat("Choc"); EditorUtility.SetDirty(f); }
+        var choc = Ajouter<FullScreenPassRendererFeature>("Choc"); choc.passMaterial = Mat("Choc"); choc.injectionPoint = FullScreenPassRendererFeature.InjectionPoint.AfterRenderingPostProcessing; choc.fetchColorBuffer = true; EditorUtility.SetDirty(choc);
+        var brume = Ajouter<BrumeVolume>("Brume"); brume.matiere = Mat("Brume"); EditorUtility.SetDirty(brume);
         EditorUtility.SetDirty(rd);
     }
 }

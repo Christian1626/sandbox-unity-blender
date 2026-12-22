@@ -5,6 +5,7 @@ sys.path.insert(0, '/Users/christian/Documents/repo/blender/orc_blademaster_opus
 import mesure, blocage as B
 from mathutils import Matrix, Vector
 OUT = '/Users/christian/Documents/repo/unity-blademaster/Assets/Orc/Effets/fx.json'
+mesure.CACHE = '/Users/christian/Documents/repo/blender/orc_blademaster_opus_unity/travail/lame.json'                 # path of the new blade, see tryndamere.py
 sc = bpy.context.scene; C = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], float); FIN, PAS = 95, .5; TV = np.arange(0, FIN+.01, PAS)
 r5 = lambda a: [round(float(x), 5) for x in np.asarray(a, float).ravel()]
 CONTACT = {f'FX_{c}_{n}' for c in ('C1', 'C2') for n in ('Etincelles', 'Paille', 'Etoile', 'Halo', 'Lumiere')} | {'FX_C2_Feu'}

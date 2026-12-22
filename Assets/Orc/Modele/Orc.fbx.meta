@@ -65,7 +65,7 @@ ModelImporter:
       takeName: Orc|Course
       internalID: 3081831241574886315
       firstFrame: 0
-      lastFrame: 40
+      lastFrame: 36
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -94,7 +94,7 @@ ModelImporter:
       takeName: Orc|Marche
       internalID: 6354571419152681353
       firstFrame: 0
-      lastFrame: 64
+      lastFrame: 56
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

@@ -20,6 +20,20 @@ MonoBehaviour:
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1
+--- !u!114 &-6639394883454264669
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcd0cf8702b894df1941120f2745bb28, type: 3}
+  m_Name: Brume
+  m_EditorClassIdentifier: Assembly-CSharp::BrumeVolume
+  m_Active: 1
+  matiere: {fileID: 2100000, guid: 73664cce847304b5aa618e9dc9da1ac1, type: 2}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47,7 +61,8 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: 7833122117494664109}
   - {fileID: -8809673316115607172}
-  m_RendererFeatureMap: ad6b866f10d7b46c7c11b16dcbc0bd85l
+  - {fileID: -6639394883454264669}
+  m_RendererFeatureMap: ad6b866f10d7b46c7c11b16dcbc0bd85a39a29d08721dca3l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3

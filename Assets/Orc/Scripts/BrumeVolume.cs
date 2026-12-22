@@ -1,0 +1,28 @@
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+
+/// Volumetric mist at half size, laid over the scene before the transparent effects: they stay as crisp as in the video.
+public class BrumeVolume : ScriptableRendererFeature
+{
+    public Material matiere; Passe passe;
+    public override void Create() => passe = new Passe { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents };
+    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData d)
+    {
+        if (!matiere || d.cameraData.cameraType != CameraType.Game) return; passe.matiere = matiere; passe.ConfigureInput(ScriptableRenderPassInput.Depth); renderer.EnqueuePass(passe);
+    }
+    class Passe : ScriptableRenderPass
+    {
+        class Donnees { public Material m; public TextureHandle src; }
+        public Material matiere;
+        public override void RecordRenderGraph(RenderGraph g, ContextContainer cadre)
+        {
+            var r = cadre.Get<UniversalResourceData>(); var d = cadre.Get<UniversalCameraData>().cameraTargetDescriptor; d.width = (d.width + 1) / 2; d.height = (d.height + 1) / 2; d.msaaSamples = 1; d.depthStencilFormat = GraphicsFormat.None; d.graphicsFormat = GraphicsFormat.R16G16B16A16_SFloat;
+            var t = UniversalRenderer.CreateRenderGraphTexture(g, d, "_BrumeDemi", false, FilterMode.Point);
+            using (var b = g.AddRasterRenderPass<Donnees>("Brume", out var p)) { p.m = matiere; b.UseTexture(r.cameraDepthTexture); b.UseAllGlobalTextures(true); b.SetRenderAttachment(t, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, new Vector4(1, 1, 0, 0), p.m, 0)); }
+            using (var b = g.AddRasterRenderPass<Donnees>("Brume pose", out var p)) { p.m = matiere; p.src = t; b.UseTexture(t); b.UseTexture(r.cameraDepthTexture); b.SetRenderAttachment(r.activeColorTexture, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, p.src, new Vector4(1, 1, 0, 0), p.m, 1)); }
+        }
+    }
+}

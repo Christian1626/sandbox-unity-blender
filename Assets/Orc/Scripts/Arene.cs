@@ -5,12 +5,12 @@ using UnityEngine;
 {
     public static Arene I;
     public Donnees donnees; public Camera cam; public Transform cible; public Light[] studio; public Renderer[] decor;
-    [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 7, inclinaison = 13, champJeu = 50; const float PRES = 2, LOIN = 16;
+    [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 9, inclinaison = 16, champJeu = 50; const float PRES = 2, LOIN = 16;
     /// Framing of the video, for the comparisons.
     [System.NonSerialized] public float distanceVideo = 13.6f;
     public Vector3 recul = new(-.6303f, .5299f, .5673f); public float rayon = 11.5f;   // direction from the target to the camera
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
-    float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu");
+    float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
     void Awake() { I = this; fond = cam.backgroundColor; champ = cam.fieldOfView; if (cible) point = cible.position; zoomVu = distance; poses = System.Array.ConvertAll(studio, l => l.transform.rotation); }
     public void Zoomer(float crans) => distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN);
     public void Incliner(float degres) => inclinaison = Mathf.Clamp(inclinaison + degres, -20, 80);
@@ -23,7 +23,8 @@ using UnityEngine;
         float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
         for (int i = 0; i < studio.Length; i++) studio[i].intensity = donnees.studio[i].Lire(Mathf.Max(V, 0)) / Mathf.PI;
         foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
-        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu);
+        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
+        float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; Shader.SetGlobalVector(SOUFFLE, new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)));   // the slam blows the mist away in a ring, then it flows back
 
         // behind the orc, or the exact framing of the video
         bool video = viseeFixe.HasValue; point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu, sx = 0, sy = 0;

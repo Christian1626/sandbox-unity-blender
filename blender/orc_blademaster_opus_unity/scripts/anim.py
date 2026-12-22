@@ -1,6 +1,7 @@
 """Unity export, step 2b. Clean skeleton (deform bones only) with four clips at 60 fps, plus the three meshes, in Modele/Orc.fbx.
 Idle is new: the guard pose with a slow breath. The combo is sampled on the validated video time, and its root motion is stripped: Unity replays it from fx.json."""
-import bpy, math, time, numpy as np
+import bpy, math, sys, os, time, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tryndamere as T
 from mathutils import Matrix, Vector
 OUT = '/Users/christian/Documents/repo/unity-blademaster/Assets/Orc/Modele/Orc.fbx'; t0 = time.time(); sc = bpy.context.scene; A = bpy.data.objects['ARM_Orc']; ad = A.animation_data
 meshes = [bpy.data.objects[n] for n in ('Orc_Corps', 'Orc_Tenue', 'Orc_Sabre', 'FX_Lame_Aura')]
@@ -17,7 +18,10 @@ def prendre(nom, piste_, temps, fixer=False):
     M = np.array(M)
     if fixer: M = np.einsum('ij,fjk,fbkl->fbil', rest[0], np.linalg.inv(M[:, 0]), M)          # root back to its rest place, everything else follows
     clips[nom] = M; print(nom, len(M), '%.0fs' % (time.time()-t0), flush=True)
-prendre('Marche', 'AN_Orc_Walk', np.arange(0, 32.01, .5)); prendre('Course', 'AN_Orc_Run', np.arange(0, 20.01, .5)); prendre('Combo', 'AN_Orc_Attack_Combo_2M', np.arange(0, 95.01, .5), True)
+with bpy.data.libraries.load('/Users/christian/Documents/repo/blender/orc_blademaster_opus_unity/travail/locomotion.blend') as (_, d): d.actions = ['AN_Orc_Walk', 'AN_Orc_Run']
+for clip, a in zip(('Marche', 'Course'), d.actions):                                         # the rebuilt cycles take the place of the ones of the video file
+    s = ad.nla_tracks[a.name.split('.')[0]].strips[0]; N = int(a.frame_range[1]); s.action = a; s.action_slot = a.slots[0]; s.action_frame_start, s.action_frame_end = 0, N; s.scale, s.repeat = 1., 4.; prendre(clip, a.name.split('.')[0], np.arange(0, N+.01, .5))
+prendre('Combo', 'AN_Orc_Attack_Combo_2M', np.arange(0, 95.01, .5), True)
 def local(M):
     L = np.empty_like(M)
     for i, p in enumerate(par):
@@ -33,6 +37,14 @@ for a in ((('spine_01', .7, 0), ('spine_02', .9, .2), ('spine_03', 1.1, .4), ('n
 respirer('L_clavicle', 1.1, .3, (0, 1, 0)); respirer('R_clavicle', -1.1, .3, (0, 1, 0))
 for ch, m, d in (('hair_tail_0', 7, 1.), ('ribbon_a_0', 5, 1.4), ('ribbon_b_0', 5, 1.4), ('banner_0', 5, .7), ('back_0', 4, .6), ('tails_0', 3, .9), ('tassel_0', 2, 2.)):
     for k in range(1, m+1): respirer(f'{ch}{k}', d*(.5+.25*k), 1.+.45*k)
+def monde(L):
+    M = np.empty_like(L)
+    for i, p in enumerate(par): M[:, i] = (rest[i] if p < 0 else M[:, p]@np.linalg.inv(rest[p])@rest[i])@L[:, i]
+    return M
+from pose import WR, M as MIROIR                                               # the breath must not move the tip: the wrist keeps the blade on the floor
+i = os_.index('R_hand'); p = par[i]; W = monde(g); X = T.points('Orc_Sabre'); w = WR*MIROIR; r = np.linalg.inv(rest[p])@rest[i]
+for f in range(n): D = W[f, i]@np.linalg.inv(rest[i]); a, axe = T.lever(D, w, X, 0.); g[f, i] = np.linalg.inv(r)@np.linalg.inv(W[f, p])@T.tourner(D, w, axe, a)@rest[i]
+W = monde(g); print('REPOS bas de lame mm %.2f..%.2f' % tuple(1000*h(T.bas(W[f, i]@np.linalg.inv(rest[i]), X) for f in range(n)) for h in (min, max)))
 B['Repos'] = g
 # clean skeleton
 E = A.copy(); E.data = A.data.copy(); E.name = 'Orc_Squelette'; E.animation_data_clear(); sc.collection.objects.link(E); piste('')

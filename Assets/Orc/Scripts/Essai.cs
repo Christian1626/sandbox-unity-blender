@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 [DefaultExecutionOrder(-1000)]
 public class Essai : MonoBehaviour
 {
-    static Essai courant; static float fixe; static InputSettings.BackgroundBehavior fond; static InputSettings.EditorInputBehaviorInPlayMode vue; string dossier, sequence, note; float[] images; int n = -1, prochaine; bool aPrendre; float dtVu; Vector3 avant; RenderTexture rt; Texture2D tx, un; readonly List<string> notes = new(); readonly List<(float t, float V, double ms, float dt)> durees = new(); readonly System.Diagnostics.Stopwatch chrono = new();
+    static Essai courant; static float fixe; static InputSettings.BackgroundBehavior fond; static InputSettings.EditorInputBehaviorInPlayMode vue; string dossier, sequence, note; float[] images; int n = -1, prochaine; bool aPrendre; float dtVu; Vector3 avant; RenderTexture rt; Texture2D tx, un; readonly List<string> notes = new(); readonly List<(int n, float bas, float force)> lame = new(); Traine traine; readonly List<(int n, float tour, float corps)> gestes = new(); Quaternion lameAvant; Transform[] os; readonly List<(float t, float V, double ms, float dt)> durees = new(); readonly System.Diagnostics.Stopwatch chrono = new();
 
     public static void Lancer(string sequence, string dossier, string images, bool cadreVideo)
     {
@@ -36,6 +36,14 @@ public class Essai : MonoBehaviour
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
+        else if (sequence == "course")                                          // side view: walk, then run
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(0, 0, -10.5f); c.enabled = true; } o.axePilote = Vector2.up; o.courirPilote = t > 2.2f; Arene.I.recul = new Vector3(1, .12f, -.15f).normalized; Arene.I.distanceVideo = 7; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.15f;
+        }
+        else if (sequence == "traine")                                          // game camera: walk, run, sharp turn while running, stop
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(-3, 0, -9.5f); c.enabled = true; } o.axePilote = t < 4.6f ? Vector2.up : Vector2.zero; o.courirPilote = t > 1.2f; if (t is > 2.6f and < 3.6f) o.cap += 2.4f;
+        }
         else if (sequence == "tenu") o.tenuPilote = n < 330;                     // held button: 1, 2, 3, then 1 again
         else if (sequence == "marche") { o.axePilote = t < 1 ? Vector2.up : t < 2 ? Vector2.down : t < 3 ? Vector2.right : t < 4 ? new Vector2(-1, 1) : Vector2.zero; o.courirPilote = t > 2; }   // forward, back, side step, diagonal
         else if (sequence == "libre")                                            // combo in another direction, away from the video framing
@@ -66,12 +74,21 @@ public class Essai : MonoBehaviour
     {
         var p = Orc.I.transform.position; float x = sequence == "combo" ? Orc.I.V : n / 2f;
         if (sequence != "detail" && prochaine < images.Length && x >= images[prochaine] - .01f) { aPrendre = true; note = $"{images[prochaine]} V={Orc.I.V:0.00} pos={p} corps={Orc.I.transform.eulerAngles.y:0} cap={Orc.I.cap:0} zoom={Arene.I.distance:0.0} incl={Arene.I.inclinaison:0} coup={Orc.I.CoupActuel} frappe={Orc.I.Frappe} debout={Mannequin.Tous.Count(m => m.Debout)} vitesse={(p - avant).magnitude * 60:0.00}" + (sequence == "reel" ? $" W={Keyboard.current?.wKey.isPressed} Maj={Keyboard.current?.shiftKey.isPressed} clic={Mouse.current?.leftButton.isPressed} pilote={Orc.I.pilote}" : ""); }
-        avant = p; dtVu = Time.deltaTime;
+        avant = p; dtVu = Time.deltaTime; if (!traine) traine = FindAnyObjectByType<Traine>(); if (n > 2 && !Orc.I.Frappe) lame.Add((n, traine.Bas * 1000, traine.Force)); Geste();
+    }
+    /// Outside the blows: how fast the blade turns around the orc, and how close it comes to the axes of the trunk and of the legs.
+    void Geste()
+    {
+        os ??= new[] { "pelvis", "spine_03", "L_leg_upper", "L_leg_lower", "L_leg_lower", "L_foot", "R_leg_upper", "R_leg_lower", "R_leg_lower", "R_foot" }.Select(x => Orc.I.GetComponentsInChildren<Transform>().First(y => y.name == x)).ToArray();
+        var q = Quaternion.Inverse(Orc.I.transform.rotation) * traine.main.rotation; float best = 9; foreach (var b in traine.bords) { var p = traine.main.TransformPoint(b); for (int i = 0; i < os.Length; i += 2) { Vector3 a = os[i].position, ab = os[i + 1].position - a; best = Mathf.Min(best, Vector3.Distance(p, a + ab * Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude))); } }
+        gestes.Add((n, gestes.Count > 0 && gestes[^1].n == n - 1 ? Quaternion.Angle(lameAvant, q) : 0, best)); lameAvant = q;
     }
     void Finir()
     {
         Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
         notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
+        if (lame.Count > 0) { var lo = lame.OrderBy(x => x.bas).First(); var hi = lame.OrderBy(x => x.bas).Last(); notes.Add($"lame hors combo : point le plus bas de {lo.bas:0} mm (image {lo.n}) a {hi.bas:0} mm (image {hi.n}), {lame.Count(x => x.bas is < -30 or > 45) * 100f / lame.Count:0.0}% des images hors contact, force max {lame.Max(x => x.force):0.00}"); }
+        if (gestes.Count > 0) { var a = gestes.OrderBy(x => -x.tour).Take(4).ToList(); var b = gestes.OrderBy(x => x.corps).First(); notes.Add($"lame : rotation max par image {string.Join(", ", a.Select(x => $"{x.tour:0} deg (image {x.n})"))}, au plus pres des os {b.corps * 100:0} cm (image {b.n})"); }
         File.WriteAllLines(Path.Combine(dossier, "fini.txt"), notes); Destroy(rt); Destroy(gameObject);
     }
 }

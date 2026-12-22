@@ -12,22 +12,22 @@ public class Orc : MonoBehaviour
 {
     public static Orc I;
     public Donnees donnees; public Animator animator; public AnimationClip repos, marche, course, combo; public Effet[] elans, contacts; public SkinnedMeshRenderer aura; public Light lumiereLame;
-    [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 1.24f, vCourse = 3.75f;
+    [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 2.106f, vCourse = 4.89f;
 
-    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[4]; CharacterController corps; MaterialPropertyBlock bloc;
+    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
     float vitesse, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
     readonly List<(float v, Mannequin m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
-    public float V { get; private set; } public bool Frappe => frappe; public int CoupActuel => coup;
+    public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup;
 
     static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }; const float LIBRE = 74, FIN = 95;   // chain decision, end of aiming, end of the slam that can be cut short
 
     void Awake()
     {
-        I = this; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 4);
-        var L = new[] { repos, marche, course, combo }; for (int i = 0; i < 4; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
+        I = this; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 5); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
+        var L = new[] { repos, marche, course, combo, combo }; for (int i = 0; i < 5; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
     }
     void Start()
@@ -75,7 +75,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ combo
-    void Commencer() { frappe = true; suite = false; coup = 0; V = 0; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
+    void Commencer() { vieux = V; reste = 1; frappe = true; suite = false; coup = 0; V = 0; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
     void Elan() { elan = Effet.Lancer(elans[coup], V, ancre, ancreR); calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; }
     void Combattre(float dt)
     {
@@ -118,7 +118,15 @@ public class Orc : MonoBehaviour
         float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt; phase = Mathf.Repeat(phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c), 1); if (m < .01f) phase = 0;
         if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes
         float p = Mathf.SmoothStep(0, 1, poids); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime(V / 30);
-        melange.SetInputWeight(0, (1 - m) * (1 - p)); melange.SetInputWeight(1, m * (1 - c) * (1 - p)); melange.SetInputWeight(2, m * c * (1 - p)); melange.SetInputWeight(3, p); graphe.Evaluate();
+        reste = Mathf.MoveTowards(reste, 0, dt / .13f); vieux = Mathf.Min(vieux + dt * 12, FIN); clips[4].SetTime(vieux / 30); float r = Mathf.SmoothStep(0, 1, reste);   // a new combo fades out of the pose where the last one was cut
+        parts[0] = (1 - m) * (1 - p); parts[1] = m * (1 - c) * (1 - p); parts[2] = m * c * (1 - p); parts[3] = p * (1 - r); parts[4] = p * r;
+        // the sword arm is blended in the frame of the body: joint by joint, the half turn of the dragging arm sent the blade through the legs
+        float somme = 0; if (Mathf.Max(parts) < .9999f) for (int i = 0; i < 5; i++) if (parts[i] > 0)
+        {
+            for (int k = 0; k < 5; k++) melange.SetInputWeight(k, k == i ? 1 : 0); graphe.Evaluate(); somme += parts[i];
+            for (int b = 0; b < 4; b++) { var q = Quaternion.Inverse(transform.rotation) * bras[b].rotation; pose[b] = somme == parts[i] ? q : Quaternion.Slerp(pose[b], q, parts[i] / somme); }
+        }
+        for (int k = 0; k < 5; k++) melange.SetInputWeight(k, parts[k]); graphe.Evaluate(); if (somme > 0) for (int b = 0; b < 4; b++) bras[b].rotation = transform.rotation * pose[b];
     }
     void Aura()
     {
