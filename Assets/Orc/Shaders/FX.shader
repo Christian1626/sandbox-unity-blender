@@ -22,7 +22,7 @@ Shader "Orc/FX"
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature_local _ _V_CARTE _V_GRAIN _V_RUBAN
-            #pragma shader_feature_local _G_PLAT _G_PLAT_SOMBRE _G_ARC _G_ARC_SOMBRE _G_FIL _G_FEU _G_FUMEE _G_HALO _G_ETOILE _G_COURONNE _G_COURONNE_SOMBRE _G_ONDE _G_SUIE _G_LAVE _G_FISSURE _G_COLONNE _G_ECLAIR _G_ECLAIR_FROID _G_AURA _G_ETINCELLE _G_TRAINEE _G_FAILLE _G_VOILE
+            #pragma shader_feature_local _G_PLAT _G_PLAT_SOMBRE _G_ARC _G_ARC_SOMBRE _G_FIL _G_FEU _G_FUMEE _G_HALO _G_ETOILE _G_COURONNE _G_COURONNE_SOMBRE _G_ONDE _G_SUIE _G_LAVE _G_FISSURE _G_COLONNE _G_ECLAIR _G_ECLAIR_FROID _G_AURA _G_ETINCELLE _G_TRAINEE _G_VOILE
             #include "FxCommun.hlsl"
             struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; };
             struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float4 uv : TEXCOORD1; float3 ws : TEXCOORD2; float3 n : TEXCOORD3; };
@@ -162,10 +162,6 @@ Shader "Orc/FX"
                 float x = lerp(v, 1. - 2. * abs(v), _Trait), corps = Lis(x, -1., .3) * (1. - Lis(x + (n1 - .5) * .35, .75, 1.) * (1. - _Trait)), e = corps * (.55 + .65 * n1 + .40 * n2) - _Trou - (.34 + 1.05 * pow(a, 1.2));
                 float coeur = Gauss(x - lerp(.58, 1., _Trait) + (n1 - .5) * .30, .11) * Lis(e, .05, .45) * saturate(1. - a * 2.), c = saturate(e * 1.45) * lerp(.42, 1., Lis(n2, .15, .75)), fin = ne * Lis(i.uv.y, 0., _Rayon) * Lis(a, 0., .03 + .10 * abs(v - .5)), sombre = Lis(e, -.40, -.05) * (1. - Lis(e, .02, .26)) * Lis(corps, .05, .4) * (1. - Lis(a, .5, 1.)) * _Opacite * fin;
                 return float4(Vif(Pal(.27 + c * .38 + coeur * .5) * (c * .75 + c * c * .8 + coeur * .9) * _Force) * fin + Pal(.05) * .5 * sombre, saturate(sombre));
-            #elif defined(_G_FAILLE)
-                float3 p = i.obj; float n = Bruit(p, 2.2, 4, .6), n2 = Bruit(p, 7., 3, .55), b = 1. - abs(i.uv.x) + (n - .5) * 1.1, ch = saturate(_Chaleur * (1.15 - i.uv.y * .3));
-                float vein = exp(VoroBord(p * 2.4 + (n - .5) * 1.2) * -3.2 / (.06 + ch * .9)) * Lis(b, .15, .7), h = saturate((Lis(b, .62, 1.02) * (.6 + n2 * .8) + vein * .55) * ch);
-                return Couvre(Pal(h), .03 + h * h * 2.8, Lis(b, 0., .35) * (1. - Lis(i.uv.y, _Tete - .05, _Tete)) * _Fondu);
             #elif defined(_G_VOILE)
                 return Couvre(float3(.0010, .0008, .0016), 1., _Opacite * (.62 + .38 * Lis(length(i.uv.xy), .2, 1.2)));
             #elif defined(_G_PLAT_SOMBRE)

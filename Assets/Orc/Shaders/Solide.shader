@@ -17,11 +17,12 @@ Shader "Orc/Solide"
         HLSLINCLUDE
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
-        #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE
+        #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
+        #include "Crevasse.hlsl"
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
         struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
         V Sommet(A i)
@@ -33,6 +34,8 @@ Shader "Orc/Solide"
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.obj = EnBlender(i.pos.xyz);
         #if defined(_S_ORC)
             o.obj = i.u0.xyz; o.mat = float3(i.u1.xy, i.u2.x);                            // atlas, metres, which surface
+        #elif defined(_S_ROCHE)
+            o.mat = float3(i.u0.xy, 0.);
         #elif defined(_S_ECORCE)
             o.mat = float3(i.u0.xy, 0.); o.tan = float4(TransformObjectToWorldDir(i.tan.xyz), i.tan.w * GetOddNegativeScale());
         #endif
@@ -91,10 +94,20 @@ Shader "Orc/Solide"
                 float d = Brule(p); clip(d); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;
                 s.emission = Pal(saturate(.50 + ch * .3 + fl * .28)) * (lis * 2.4 + fl * 1.1 + step(.15, ch) * ch * Lis(b, .38, .62) * 1.8); n = Relief(n, i.ws, b * .02 * .8);
+            #elif defined(_S_ROCHE)
+                // a torn slab: the walked face as the floor, layered broken sides, worn pale edges, scorched foot
+                float3 g = p + frac(sin(dot(UNITY_MATRIX_M._m03_m13_m23, float3(12.9, 7.2, 4.1))) * 43.) * 9.; float b = Bruit(g, 5., 6, .62), c1 = Bruit(g * float3(1, 1, 4.2), 4., 4, .6), f = Bruit(g, 26., 5, .72), plat = Lis(i.mat.y, .72, .93), use = Lis(i.mat.x + (f - .5) * .6, .10, .55);
+                s.albedo = lerp(lerp(float3(.028, .029, .034), float3(.125, .122, .126), Lis(c1 * .40 + f * .60, .36, .64)), lerp(float3(.022, .026, .034), float3(.082, .092, .110), Lis(b, .3, .7)), plat); s.albedo = lerp(s.albedo, float3(.19, .19, .195), use * .55) * lerp(.45, 1., Lis(i.ws.y, -.05, .30)); s.smoothness = lerp(.14, .34, plat); s.occlusion = saturate(1. + min(i.mat.x, 0.) * .7) * lerp(.4, 1., Lis(i.ws.y, -.05, .22));
+                n = Relief(n, i.ws, (lerp(c1, b, plat) * .030 + f * .0085) * lerp(1., .45, plat)); s.emission = s.albedo * LueurLave(i.ws, n) * .42 * lerp(1., .35, plat);
             #else
                 float b = Bruit(p, 4., 7, .65); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .3, .7)); s.smoothness = .28; float h = 0.;
                 if (_Chaude > 1.5) h = (1. - Lis(i.age, 0., .45)) * Lis(b, .42, .6); else if (_Chaude > .5) h = _Lueur * (1. - Lis(p.z, -.13, -.02)) * Lis(b, .3, .6) * (1. - Lis(distance(i.ws, _Imp.xyz), .3, 1.9));
-                s.emission = Pal(.5) * h * 1.8; n = Relief(n, i.ws, b * .03 * .5);
+                s.emission = Pal(.5) * h * 1.8 + s.albedo * LueurLave(i.ws, n);
+            #if defined(_V_GRAIN)
+                n = Relief(n, i.ws, b * .0022);                                               // a pebble has its relief at its own scale
+            #else
+                n = Relief(n, i.ws, b * .03 * .5);
+            #endif
             #endif
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre;
             #if defined(_S_ORC)

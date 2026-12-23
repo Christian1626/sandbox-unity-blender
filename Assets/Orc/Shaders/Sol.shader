@@ -15,6 +15,7 @@ Shader "Orc/Sol"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
+        #include "Crevasse.hlsl"
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; };
         V vert(float4 p : POSITION) { V o; o.ws = TransformObjectToWorld(p.xyz); o.cs = TransformWorldToHClip(o.ws); return o; }
         ENDHLSL
@@ -44,9 +45,9 @@ Shader "Orc/Sol"
                 d.alb += w * SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uv, gx, gy).rgb / max(1. - Lis(length(x), 7.5, 14.2), .25);   // undoes the fading of the bake
                 d.n += w * float3(h.x, r.z, h.y); d.lisse += w * SAMPLE_TEXTURE2D_GRAD(_SpecGlossMap, sampler_BaseMap, uv, gx, gy).a; d.m += w;
             }
-            Dalle Dalles(float2 p)
+            Dalle Dalles(float2 p, float2 dx, float2 dy)
             {
-                float2 M = float2(LARG, LARG * 1.7320508), dx = ddx(p), dy = ddy(p), q = p + 1.1 * LIRE(float3(p * .55, 3.), 0).xy;   // uneven borders
+                float2 M = float2(LARG, LARG * 1.7320508), q = p + 1.1 * LIRE(float3(p * .55, 3.), 0).xy;   // uneven borders
                 float2 a = round(q / M) * M, b = (floor(q / M) + .5) * M, a2 = a + float2(q.x < a.x ? -LARG : LARG, 0.), b2 = b + float2(q.x < b.x ? -LARG : LARG, 0.); float4 l = float4(distance(q, a), distance(q, b), distance(q, a2), distance(q, b2)); float pres = min(l.x, l.y);
                 Dalle d = (Dalle)0; Poser(d, p, a, dx, dy, l.x, pres); Poser(d, p, b, dx, dy, l.y, pres); Poser(d, p, a2, dx, dy, l.z, pres); Poser(d, p, b2, dx, dy, l.w, pres);
                 d.alb /= d.m; d.lisse /= d.m; d.n = normalize(d.n); return d;
@@ -78,18 +79,78 @@ Shader "Orc/Sol"
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _Follets[k].w * step(0., t) * .12 / (.015 + dot(w, w) - t * t); }
                 for (k = 0; k < _HordeN; k++) { float3 w = _HordeLueur[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _HordeLueur[k].w * step(0., t) * .10 / (.004 + dot(w, w) - t * t); } return c;
             }
+            // ---- the rift: the eye goes down into the height map until it meets stone or lava
+            struct Trou { float3 p, n; float y, s, h, o, lave, vu, ombre, niv; float2 q; };
+            /// Noise with a level given by the footprint of the pixel on the flat floor: derivatives of a dug position jump at every edge and draw dots there.
+            float BruitT(Trou t, float3 p, float ech, int det, float rug) { return BruitN(p * ech, det, rug, t.niv + log2(ech)); }
+            float VoroBord2(float2 x, out float id)
+            {
+                float2 c = floor(x), f = x - c, mr = 0.; float m = 8.; id = 0.; int i, j;
+                for (j = -1; j <= 1; j++) for (i = -1; i <= 1; i++) { float2 g = float2(i, j); float3 a = Hash(c + g); float2 r = g + a.xy - f; float d = dot(r, r); if (d < m) { m = d; mr = r; id = a.z; } }
+                m = 8.; for (j = -2; j <= 2; j++) for (i = -2; i <= 2; i++) { float2 g = float2(i, j), r = g + Hash(c + g).xy - f, e = r - mr; if (dot(e, e) > 1e-5) m = min(m, dot((mr + r) * .5, normalize(e))); } return m;
+            }
+            /// Height of the broken floor above q, lava included. Where two rifts cross, the deeper one wins. k: which one.
+            struct Failles { float2 q[2], b[2]; float o[2], L[2], vif[2]; };
+            float Relief(Failles f, float y, float2 d0, float2 d1, float lod, out int k)
+            {
+                float a = 0., b = 0.; [branch] if (f.vif[0] > .5) a = max(Carte(f.q[0] + f.b[0] * y + d0, lod) * f.o[0], f.L[0]); [branch] if (f.vif[1] > .5) b = max(Carte(f.q[1] + f.b[1] * y + d1, lod) * f.o[1], f.L[1]);
+                k = f.vif[0] < .5 || (f.vif[1] > .5 && abs(b) > abs(a)) ? 1 : 0; return min(a, b) < -.04 ? min(a, b) : a + b;
+            }
+            Trou Creuser(float3 ws, float3 v)
+            {
+                Trou t = (Trou)0; t.p = ws; t.n = float3(0, 1, 0); t.s = 2.; t.ombre = 1.; [branch] if (_FailleV[0].w + _FailleV[1].w < .5) return t;
+                float px = length(max(abs(ddx(ws.xz)), abs(ddy(ws.xz)))), lod = clamp(log2(px / FAILLE_TEXEL) - .5, 0., 5.), bas = 0.; t.niv = log2(px * 8. + 1e-6); float2 biais = v.xz / max(v.y, .14); Failles f = (Failles)0; int i;
+                [unroll] for (int n = 0; n < 2; n++)
+                {
+                    float4 G = _FailleV[n]; float2 q0 = mul(_FailleM[n], float4(ws, 1.)).xz, c0 = Champs(q0, 1.); float o0 = Ouvert(G, c0.x), vif = G.w > .5 && Dedans(q0) && c0.y < 1.05 + length(biais) * .45 && o0 > .002 ? 1. : 0.;
+                    f.q[n] = q0; f.b[n] = mul((float3x3)_FailleM[n], float3(biais.x, 0., biais.y)).xz; f.o[n] = o0; f.vif[n] = vif; f.L[n] = Niveau0(G); bas = min(bas, f.L[n] * vif);
+                }
+                [branch] if (f.vif[0] + f.vif[1] < .5) return t;
+                // walk down, never more than one texel at a time: a longer step jumps over the corners of the stone and leaves teeth on its edge. Then refine
+                int qui = 0; float long_ = (HAUT_MAX - bas), y = HAUT_MAX, ya = y, N = clamp(ceil(long_ * length(biais) / (FAILLE_TEXEL * max(exp2(lod), 1.))), 14., 128.), pas = long_ / N;
+                [loop] for (i = 0; i < 129; i++) { if (y <= bas || Relief(f, y, 0., 0., lod, qui) >= y) break; ya = y; y -= pas; }
+                float yb = max(y, bas); [loop] for (i = 0; i < 6; i++) { y = (ya + yb) * .5; if (Relief(f, y, 0., 0., lod, qui) >= y) yb = y; else ya = y; } y = yb; Relief(f, y, 0., 0., lod, qui);
+                float4 E = qui ? _FailleV[1] : _FailleV[0]; float3x3 M = qui ? (float3x3)_FailleM[1] : (float3x3)_FailleM[0]; float o = qui ? f.o[1] : f.o[0], L = qui ? f.L[1] : f.L[0]; float2 q = (qui ? f.q[1] : f.q[0]) + (qui ? f.b[1] : f.b[0]) * y, c = Champs(q, 0.);
+                t.vu = 1.; t.lave = Carte(q, lod) * o < L ? 1. : 0.; t.o = o; t.y = y; t.q = q; t.s = c.y; t.h = Chaud(E, c.x); t.p = ws + float3(biais.x, 0., biais.y) * y; t.p.y = ws.y + y;
+                float r = FAILLE_TEXEL * max(exp2(lod), 1.) * (y < -.09 ? 3. : 1.); float2 g = float2(Carte(q + float2(r, 0), lod) - Carte(q - float2(r, 0), lod), Carte(q + float2(0, r), lod) - Carte(q - float2(0, r), lod)) / (2. * r) * o; if (t.lave < .5) t.n = normalize(mul(float3(-g.x, 1., -g.y), M));
+                // does the moon get there
+                float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); float2 l0 = mul((float3x3)_FailleM[0], float3(l.x, 0., l.z)).xz, l1 = mul((float3x3)_FailleM[1], float3(l.x, 0., l.z)).xz; int z; [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (Relief(f, y, l0 * d, l1 * d, lod + 1., z) - y - l.y * d - .006) * 40.)); }
+                return t;
+            }
+            /// Molten rock under a crust that thickens as it cools. Returns the glow; the crust itself is lit like stone.
+            float3 Lave(Trou t, inout float3 alb, inout float3 n, inout float lisse)
+            {
+                // slow convection bends everything; no vein keeps the same width for long
+                float2 q = t.q; float tps = _Time.y; float3 w = LIRE(float3(q * .8, tps * .03), 0).xyz * .34 + LIRE(float3(q * 2.7, tps * .04), 0).xyz * .13 + LIRE(float3(q * 8., 4.), 0).xyz * .045; float2 a = q + w.xy; float id, id2, h = saturate(t.h);
+                float n1 = BruitT(t, float3(a, tps * .015), 1.7, 4, .55), n2 = BruitT(t, float3(a, 3.), 9., 4, .65), n3 = BruitT(t, float3(a, 6.), 34., 3, .6), large = Lis(n1, .36, .66), e = VoroBord2(a * 2.3, id) / 2.3 + (n2 - .5) * .050, e2 = VoroBord2(a * 6.7 + 7., id2) / 6.7 + (n3 - .5) * .020;
+                float gros = lerp(.013, .175, large * large) * lerp(.62, 1.9, h * h), fin = lerp(.002, .020, large) * lerp(.25, 1.6, h); float veine = exp(-max(e, 0.) / gros), ride = exp(-max(e2, 0.) / fin) * (.25 + .60 * large);
+                float bain = Lis(n1 + (n2 - .5) * .28, lerp(.72, .40, h), lerp(.88, .58, h)), bord = Lis(-t.s, -.02, .16), croute = 1. - saturate(max(max(veine, ride * .8), bain));
+                float T = pow(h, .62) * 1.06 * max(max(veine * (.72 + .45 * large), ride * .74), bain * (.80 + .42 * (n2 - .5) * 2.)); T = max(T, h * h * (.16 + .20 * id) * (.6 + n3 * .8)) * lerp(.60, 1.08, bord); T *= 1. - .30 * (n3 - .5) * 2. * bain;
+                float3 r = LIRE(float3(a * 4.5, 9.), 0).xyz * .8 + LIRE(float3(a * 15., 2.), 0).xyz * .6 + LIRE(float3(a * 47., 5.), 0).xyz * .35; n = normalize(float3(r.x, 1., r.y)); alb = lerp(.014, .060, n2 * n3 * 2.) * float3(1., .94, .90) * (.3 + .7 * croute); lisse = .32; return Incandescence(T);
+            }
             float4 frag(V i) : SV_Target
             {
-                float2 p = i.ws.xz; float3 v = normalize(_WorldSpaceCameraPos - i.ws); Dalle d = Dalles(p); float libre = 1.;
+                float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.; Dalle d = Dalles(p, dx, dy); float libre = 1.;
                 float f = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + .12 * LIRE(float3(p * 1.9, 7.), 0).z + .22 * (1. - saturate(dot(d.alb, .3333) / .030));   // water finds the joints first
-                float eau = Lis(f, .33, .36), mouille = Lis(f, .0, .34); d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .74, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), .45 * mouille));
-                Feuille(p, 5.4, .4, d.alb, d.n, d.lisse, libre); Feuille(p, 4.4, 1.7, d.alb, d.n, d.lisse, libre); eau *= libre;
+                float eau = Lis(f, .33, .36) * loin, mouille = Lis(f, .0, .34) * loin; d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .74, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), .45 * mouille));
+                Dalle nu = d; Feuille(i.ws.xz, 5.4, .4, d.alb, d.n, d.lisse, libre); Feuille(i.ws.xz, 4.4, 1.7, d.alb, d.n, d.lisse, libre); { float g = step(.75, loin); d.alb = lerp(nu.alb, d.alb, g); d.n = lerp(nu.n, d.n, g); d.lisse = lerp(nu.lisse, d.lisse, g); libre = lerp(1., libre, g); } eau *= libre;
+                float3 feu = 0.; float creux = 1.;
+                [branch] if (t.vu > .5)
+                {
+                    if (t.lave > .5) { feu = Lave(t, d.alb, d.n, d.lisse); creux = .8; }
+                    else
+                    {
+                        // broken stone: layered, paler than the walked face; scorched on the lip
+                        float3 b = float3(t.q.x, t.y, t.q.y); float mur = saturate(max(1. - Lis(t.n.y, .45, .85), Lis(-t.y, .05, .09))), g1 = BruitT(t, b * float3(1, 3.4, 1), 6., 4, .6), g2 = BruitT(t, b, 26., 3, .6); float fente = Lis(abs(LIRE(b * float3(2.6, 7., 2.6) + 3., 0).x), .0, .055) * Lis(abs(LIRE(b * float3(6., 2.2, 6.) + 8., 0).y), .0, .04); float3 casse = lerp(float3(.020, .021, .025), float3(.135, .130, .132), Lis(g1 * .45 + g2 * .55, .36, .64)) * lerp(.30, 1., fente);
+                        float suie = (1. - Lis(t.s + (g1 - .5) * .35, .0, .34)) * saturate(t.o) * .62; d.alb = lerp(d.alb, casse, mur) * (1. - suie); d.lisse = lerp(d.lisse, .16, max(mur, suie)); float3 r = (LIRE(b * 7., 0).xyz * .5 + LIRE(b * 23., 0).xyz * .35) * mur; d.n = normalize(t.n + float3(d.n.x, 0., d.n.z) * (1. - mur) + r); creux = saturate(exp(min(t.y, 0.) * 4.5));
+                    }
+                }
                 float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010, 1.).xzy);
-                SurfaceData s = (SurfaceData)0; s.occlusion = 1.; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
-                InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
+                SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
+                InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
                 float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); for (int j = 0; j < _HordeN; j++) pose = max(pose, .55 * Gauss(distance(p, _Horde[j].xy), .50));   // bodies darken the stone they stand on, even out of the moonlight
-                float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)), ombre) * (1. - pose);
-                [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); c = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); } return float4(Doux(c), 1.);
+                float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)) * t.ombre, ombre) * (1. - pose);
+                [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); c = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); } return float4(Doux(c) + feu, 1.);
             }
             ENDHLSL
         }

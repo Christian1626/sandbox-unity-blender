@@ -106,8 +106,8 @@ public class Orc : MonoBehaviour
     void Elan()
     {
         elan = Effet.Lancer(elans[coup], V, ancre, ancreR); calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
-        // layers of the video that "demesure" replaces: from behind the orc they were cut short or stayed hanging in the sky
-        elan.Taire(coup == 0 ? new[] { "Arc_" } : coup == 2 ? new[] { "Arc_", "Fil_", "Sillage", "Flammes", "Lame_Feu", "Filaments", "Froid_", "Choc", "Couronne" } : new string[0]);
+        // layers of the video that "demesure" replaces: from behind the orc they were cut short or stayed hanging in the sky. The floor itself opens now, so the flat cracks and their slabs go too
+        elan.Taire(coup == 0 ? new[] { "Arc_" } : coup == 2 ? new[] { "Arc_", "Fil_", "Sillage", "Flammes", "Lame_Feu", "Filaments", "Froid_", "Choc", "Couronne", "Suie", "C3_Lave", "Fissures", "Dalle_", "Pic_" } : new string[0]);
         Effet Outre(int i) { var e = Effet.Lancer(donnees.demesure[i], V, ancre, ancreR); outre.Add(e); return e; }
         if (coup == 0) { vague = Outre(0); vVague = V; } else if (coup == 1) Outre(1); else { Outre(2); Outre(3); faille = Outre(4); vFaille = V; }
     }

@@ -35,3 +35,5 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 - Modifier la scène ouverte sur le disque affiche une boîte qui bloque l'éditeur. Enregistrer `Arene.unity` depuis l'éditeur ajoute environ 150 lignes de lumière sans rapport : modifier le texte du fichier, puis rouvrir.
 - Un seul agent à la fois pilote l'éditeur Unity ; les autres travaillent sur une copie isolée du projet.
 - GitHub refuse les fichiers de plus de 100 Mo. `sol.py` recrée une normale du sol trop lourde.
+- Blender en ligne de commande : ne pas appeler `read_factory_settings`, qui désinstalle les bibliothèques Python des extensions. Supprimer les objets de la scène à la place.
+- Unity en ligne de commande sous Windows : Unity Hub doit être ouvert, sinon « No valid Unity Editor license ». Un build retouche les fins de ligne de `PC_RPAsset`, `GraphicsSettings` et `MultiplayerManager` : ne pas les commiter.
