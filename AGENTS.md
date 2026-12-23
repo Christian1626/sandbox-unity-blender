@@ -1,5 +1,29 @@
 # AGENTS.md — unity-blademaster
 
+## Utiliser et nourrir le carnet de savoir-faire
+
+`savoir-faire/` est la mémoire du projet : ce que l'utilisateur a corrigé, et comment chaque élément réussi a été fait (skills, références, sources, scripts). Une correction donnée sur un asset vaut pour les suivants, sans qu'il ait à la redire.
+
+| Travail | À lire |
+|---|---|
+| tout asset, toujours | `savoir-faire/general.md` |
+| personnage, monstre, arme, cheveux, matière | `savoir-faire/modeles.md` |
+| marche, course, attaque, réaction | `savoir-faire/animations.md` |
+| coup, traînée, impact, particules | `savoir-faire/vfx.md` |
+| arme, pas, voix, ambiance sonore | `savoir-faire/sons.md` |
+| décor, sol, brume, lumière, couleurs | `savoir-faire/ambiance.md` |
+
+1. **Avant** de proposer, créer ou modifier un asset : lire `general.md` et le ou les fichiers du métier. Prendre la recette la plus proche : charger les mêmes skills, repartir des mêmes références et des mêmes scripts. Dire en une ligne quelles règles et quelle recette servent. S'en écarter est permis, en disant pourquoi.
+2. **Pendant** : noter les skills, pages, clips, textures et sons vraiment utilisés, avec leur licence.
+3. **À chaque correction de l'utilisateur** : écrire la règle tout de suite dans le bon fichier, avec « Vaut pour » et la date, et la citer en une ligne dans la réponse pour qu'il puisse la rectifier. Si elle contredit une règle existante, modifier l'ancienne au lieu d'en ajouter une.
+4. **Avant de montrer** : reprendre les règles une par une et corriger ce qui ne passe pas.
+5. **Après validation** : écrire ou compléter la recette, essais refusés compris, dans le même commit que l'asset.
+
+- Une correction va dans le carnet, pas seulement dans la mémoire privée d'un agent : les autres ne la verraient pas.
+- N'écrire que des faits. Un skill ou une page ouverts sans preuve d'usage sont marqués « consulté ».
+- Le dépôt est public : pas de nom, pas d'information personnelle, pas d'image tirée d'un jeu.
+- Règles courtes. Un fichier de plus de 150 lignes est à élaguer.
+
 ## Garder les images pour suivre l'évolution du projet
 
 Toute image produite en travaillant sur le jeu est conservée : captures, planches avant/après, rendus Blender, maquettes, vidéos. Les essais ratés aussi.

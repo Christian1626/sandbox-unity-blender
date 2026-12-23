@@ -24,9 +24,10 @@ Shader "Orc/Brume"
             #define PAS 22                                                           // enough: Lissage averages sixteen offsets of these steps
             #define PLAFOND 9.                                                       // no mist above
             #define NF 6
-            #define NB 12
+            #define NB 100
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
-            float4 _Horde[NB], _HordeLueur[NB];                                      // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
+            float4 _Horde[NB], _HordeLueur[NB]; int _HordeN; float4 _HordeCases[961], _HordeCoin;   // grid of 31 x 31 cells: see Ecorce.Brumer
+                                              // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
             float _BrumeForce;
             static const float TRAME[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
             float2 Large(float3 p) { return _OrcVue.w > .5 ? p.xz - _OrcVue.xz : p.xz; }   // the clearing in the mist follows the orc
@@ -74,12 +75,12 @@ Shader "Orc/Brume"
                         remous = Sillage(p, a, b, d);
                 }
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
-                [unroll] for (int k = 0; k < NB; k++)                                    // a husk hollows the mist, rolls it up at its edges and drags a wake
+                int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
-                    float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw; if (dot(x, x) > 9.) continue;
+                    int k = (u & 127) - 1; float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw;
                     float q = saturate(dot(x, w) / max(dot(w, w), 1e-4)); float cote = length(x - q * w) - (.34 + .34 * q + b.x * .30 + .10 * sin(6. * p.y + b.z * 4. + _Time.y * 2.1)), s = (1. - .75 * q) * (1. - Lis(p.y, 1.5, 2.5));
                     float roule = s * Gauss(cote - .12, .24) * (1. - Lis(p.y, .7, 1.8)) * saturate(d * 4.); d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;
-                }
+                } }
                 float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3., _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3);   // the blast sweeps the ground and piles the mist up in a ring
                 return d + .017 * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
             }
@@ -101,7 +102,7 @@ Shader "Orc/Brume"
                         float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * (.10 + 3.2 * tr) * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
-                        for (int h = 0; h < NB; h++) { float3 w = _HordeLueur[h].xyz - p; e += _FolletCoul.rgb * _HordeLueur[h].w / (.03 + dot(w, w) * 5.); }
+                        for (int h = 0; h < _HordeN; h++) { float3 w = _HordeLueur[h].xyz - p; e += _FolletCoul.rgb * _HordeLueur[h].w / (.03 + dot(w, w) * 5.); }
                         e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } float a = 1. - exp(-d * ds); c += T * a * e; T *= 1. - a; if (T < .02) break;
                     }
                 }

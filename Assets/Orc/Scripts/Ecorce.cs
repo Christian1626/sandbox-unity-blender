@@ -27,7 +27,9 @@ public class Ecorce : MonoBehaviour
         var os = peau.bones; Transform Os(string n) => System.Array.Find(os, b => b.name == n); buste = Os("chest"); tete = Os("tete"); epaules[0] = Os("bras_R"); epaules[1] = Os("bras_L");
         var limbe = System.Array.ConvertAll(os, b => b.IsChildOf(epaules[0]) ? 1 : b.IsChildOf(epaules[1]) ? 2 : 0); membre = System.Array.ConvertAll(peau.sharedMesh.boneWeights, w => limbe[w.boneIndex0]); Cacher();
     }
-    void OnEnable() { if (Tous.Count == 0) leves = 0; retour = .6f + 1.2f * Tous.Count; Tous.Add(this); }
+    void OnEnable() { if (Tous.Count == 0) leves = 0; Tous.Add(this); while (morceaux.Count > 0) Retirer(morceaux[0]); if (vivant) Cacher(); tAttaque = -1; }
+    /// Those still in the mist come out one after the other: whatever their number, all are there in 12 s.
+    public static void Etaler() { int i = 0; foreach (var e in Tous) if (!e.vivant) e.retour = .6f + 12f * i++ / Tous.Count; }
     void OnDisable() => Tous.Remove(this);
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
     void Cacher() { Montrer(false); Vitesse = Vector3.zero; }
@@ -72,7 +74,9 @@ public class Ecorce : MonoBehaviour
             else if (pause <= 0) { Tourner(cap, 110 * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3, 7, dist)); }   // two claw at the same time at most
         }
         pMarche = Mathf.MoveTowards(pMarche, allure > 0 ? 1 : 0, dt / .3f); pAttaque = Mathf.MoveTowards(pAttaque, tAttaque >= 0 ? 1 : 0, dt / .16f); if (allure == 0) allure = 1.5f;
-        pas = Mathf.Repeat(pas + dt * allure * pMarche / marche.length, 1); transform.position += transform.forward * (vMarche * allure * pMarche * (1 - pAttaque) * dt); Vitesse = dt > 0 ? (transform.position - avant) / dt : Vector3.zero; Poser();
+        pas = Mathf.Repeat(pas + dt * allure * pMarche / marche.length, 1); transform.position += transform.forward * (vMarche * allure * pMarche * (1 - pAttaque) * dt);
+        foreach (var e in Tous) if (e != this && e.vivant) { var x = Plat(transform.position - e.transform.position); float l = x.magnitude; if (l < 1.15f && dist > Plat(Orc.I.transform.position - e.transform.position).magnitude) transform.position += x / Mathf.Max(l, .05f) * Mathf.Min(1.15f - l, 2 * dt); }   // a crowd never walks through itself: the one further from the orc gives way
+        Vitesse = dt > 0 ? (transform.position - avant) / dt : Vector3.zero; Poser();
     }
     void Tourner(Vector3 vers, float max) { if (vers.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(Plat(vers)), max); }
     void Poser()
@@ -92,16 +96,28 @@ public class Ecorce : MonoBehaviour
         }
     }
     // ------------------------------------------------------------------ mist
-    static readonly int CORPS = Shader.PropertyToID("_Horde"), LUEUR = Shader.PropertyToID("_HordeLueur"); public const int MAX = 12; static readonly Vector4[] mCorps = new Vector4[MAX], mLueur = new Vector4[MAX];
-    /// Tells the mist where the bodies are, where they come from and how bright their eyes are. MAX at most: see Brume.shader.
+    static readonly int CORPS = Shader.PropertyToID("_Horde"), LUEUR = Shader.PropertyToID("_HordeLueur"), NOMBRE = Shader.PropertyToID("_HordeN"), CASES = Shader.PropertyToID("_HordeCases"), COIN = Shader.PropertyToID("_HordeCoin"); public const int MAX = 100; static readonly Vector4[] mCorps = new Vector4[MAX], mLueur = new Vector4[MAX];
+    const int COTE = 31; const float CASE = 1.25f, AUTOUR = 2.6f; static readonly Vector4[] cases = new Vector4[COTE * COTE]; static readonly int[] pleins = new int[COTE * COTE];   // grid around the orc: each cell names the husks that can touch its mist, twelve at most, three to a number
+    /// Tells the mist where the bodies are, where they come from and how bright their eyes are. The living come first; MAX at most: see Brume.shader and Sol.shader.
     public static void Brumer()
     {
-        for (int i = 0; i < MAX; i++)
+        int i = 0; foreach (var e in Tous)
         {
-            var e = i < Tous.Count ? Tous[i] : null; if (!e || !e.vivant) { mCorps[i] = new(1e3f, 1e3f, 0, 0); mLueur[i] = Vector4.zero; continue; }
-            Vector3 p = e.buste.position, l = e.tete.position + e.transform.forward * .28f, s = e.Vitesse * -.95f; mCorps[i] = new(p.x, p.z, s.x, s.z); mLueur[i] = new(l.x, l.y, l.z, e.lueur.intensity * .20f);
+            if (!e.vivant) continue;
+            Vector3 p = e.buste.position, l = e.tete.position + e.transform.forward * .28f, s = e.Vitesse * -.95f; mCorps[i] = new(p.x, p.z, s.x, s.z); mLueur[i++] = new(l.x, l.y, l.z, e.lueur.intensity * .20f);
         }
-        Shader.SetGlobalVectorArray(CORPS, mCorps); Shader.SetGlobalVectorArray(LUEUR, mLueur);
+        Shader.SetGlobalVectorArray(CORPS, mCorps); Shader.SetGlobalVectorArray(LUEUR, mLueur); Shader.SetGlobalInteger(NOMBRE, i);
+        System.Array.Clear(cases, 0, cases.Length); System.Array.Clear(pleins, 0, pleins.Length); Vector3 o = Orc.I.transform.position; var coin = new Vector2(o.x, o.z) - Vector2.one * (COTE * CASE / 2);
+        for (int k = 0; k < i; k++)
+        {
+            Vector2 a = new Vector2(mCorps[k].x, mCorps[k].y) - coin, w = new(mCorps[k].z, mCorps[k].w), lo = (Vector2.Min(a, a + w) - Vector2.one * AUTOUR) / CASE, hi = (Vector2.Max(a, a + w) + Vector2.one * AUTOUR) / CASE; float w2 = Mathf.Max(w.sqrMagnitude, 1e-4f);
+            for (int y = Mathf.Max(0, (int)lo.y); y <= Mathf.Min(COTE - 1, (int)hi.y); y++) for (int x = Mathf.Max(0, (int)lo.x); x <= Mathf.Min(COTE - 1, (int)hi.x); x++)
+            {
+                Vector2 d = new Vector2(x + .5f, y + .5f) * CASE - a; int c = y * COTE + x, n = pleins[c]; if (n == 12 || (d - w * Mathf.Clamp01(Vector2.Dot(d, w) / w2)).sqrMagnitude > AUTOUR * AUTOUR) continue;
+                cases[c][n / 3] += (k + 1) << 7 * (n % 3); pleins[c]++;
+            }
+        }
+        Shader.SetGlobalVectorArray(CASES, cases); Shader.SetGlobalVector(COIN, new Vector4(coin.x, coin.y, 1 / CASE, 0));
     }
 
     // ------------------------------------------------------------------ death: pieces on the video time, 30 frames per second
