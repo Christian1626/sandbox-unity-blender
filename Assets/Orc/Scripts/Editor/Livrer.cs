@@ -1,3 +1,4 @@
+#if UNITY_EDITOR_OSX                                                     // the Mac build module does not exist in the Windows editor
 using System;
 using UnityEditor;
 using UnityEditor.Build;
@@ -16,3 +17,4 @@ public static class Livrer
         EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
     }
 }
+#endif
