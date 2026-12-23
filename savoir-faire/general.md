@@ -1,0 +1,37 @@
+# Savoir-faire : général
+
+À lire avant tout travail sur un asset, puis le fichier du métier : [modèles](modeles.md), [animations](animations.md), [VFX](vfx.md), [sons](sons.md), [ambiance](ambiance.md). Le mode d'emploi est dans `AGENTS.md`.
+
+Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dépôt. `blender/` ici n'en est qu'une copie : modifier l'original, puis recopier.
+
+## Règles demandées par l'utilisateur
+
+| Règle | Vaut pour | Vient de |
+|---|---|---|
+| Style : fantasy 3D stylisé, proportions crédibles, matières détaillées. Ni cartoon, ni photo. L'orc est l'étalon : comparer chaque nouvel asset à lui, côte à côte. | tout visuel | recherche d'un monstre, essais « trop cartoon », 2026-12-22 |
+| Chercher des références avant de créer : clips image par image, techniques sur internet, vraies captures, vraies matières. | tout asset | VFX du combo, course, cheveux, Écorcé |
+| Se contrôler soi-même avant de montrer : chaque animation en grandes images, à intervalles réguliers, chaque changement seul puis tous ensemble. Lister les défauts, corriger, regarder encore. | tout visuel | lames en l'air du coup 1, visibles sur les planches de l'agent, 2026-12-22 |
+| Montrer un avant/après avec le même cadrage et la même pose. L'utilisateur garde ou jette, retouche par retouche. | tout changement visible ou sonore | orc v2, combat démesuré |
+| Pour un choix de forme ou de style, proposer d'abord (3 options, une recommandée) et attendre l'accord. | arme, monstre, son, décor | lame de l'orc, sons |
+| Quand il demande d'autres idées, les faire vraiment différentes, pas des variantes de la même. | concepts | monstres, 2026-12-22 |
+| Ne jamais écraser un ancien aperçu ni une ancienne version : nouveau nom à chaque fois. | tout | VFX du combo, 2026-12-21 |
+| Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. | rendu | 2026-12-22 |
+| Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
+
+## Règles posées par les agents, non contestées
+
+| Règle | Pourquoi |
+|---|---|
+| Juger tout effet et tout modèle depuis la caméra du jeu : dans le dos de l'orc, 16° de plongée, 9 m. | Les premiers VFX étaient dessinés pour la caméra de la vidéo (32°, plus loin, de face) : en jeu, arcs vus par la tranche et cratère caché par l'orc. |
+| Cyan réservé aux monstres et aux follets, rouge orangé réservé à la lame. Pas de torches. | Sinon les coups perdent leur force. |
+| Un changement doit rester réversible tant qu'il n'est pas validé : sauvegarde de l'ancienne version, script de bascule ou interrupteur. | Les choix se font après essai en jeu. |
+| Textures et sons : CC0 ou domaine public seulement, source et licence notées dans la recette. | Le dépôt GitHub est public. |
+
+## Pièges constatés
+
+- Un contrôle trop parfait est suspect : vérifier qu'il échoue sur une version connue mauvaise.
+- L'agent n'entend pas les sons et ne voit pas une vidéo en mouvement : le dire, l'œil et l'oreille de l'utilisateur décident.
+- Après un nouvel export FBX, Unity garde les anciennes longueurs de clips tant que le menu Orc > « 1 bis Modele » puis « 4 Scene » n'est pas relancé.
+- Modifier la scène ouverte sur le disque affiche une boîte qui bloque l'éditeur. Enregistrer `Arene.unity` depuis l'éditeur ajoute environ 150 lignes de lumière sans rapport : modifier le texte du fichier, puis rouvrir.
+- Un seul agent à la fois pilote l'éditeur Unity ; les autres travaillent sur une copie isolée du projet.
+- GitHub refuse les fichiers de plus de 100 Mo. `sol.py` recrée une normale du sol trop lourde.
