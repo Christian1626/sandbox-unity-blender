@@ -80,6 +80,17 @@ public class Sons
         Jouer(voix, ogre, .7f);
     }
 
+    // ---- spells: the recorded sounds again, at other heights. Real ones still have to be chosen
+    public void Crier() { Jouer(voix, ogre); voix.pitch *= .82f; Grave(guerrier, .62f, .9f); Grave(dalles, .55f, .8f, .08f); prochaineVoix = Time.time + 4; }
+    public void Bander() { Jouer(lame, lames[0], .8f); lame.pitch *= 1.45f; }
+    public void Serrer(bool brise) { Grave(lames[1], 1.5f, .7f); if (brise) { Grave(bois, 1.9f, .9f, .02f); Grave(dalles, 1.6f, .5f, .03f); } }
+    public void Embraser() { Grave(dalles, .75f, .8f); Grave(lames[2], .40f, .8f); }
+    public void Surfer() { Jouer(lame, lames[2], .9f); lame.pitch *= 1.2f; Grave(lames[1], .55f, .8f); }
+
+    /// One turn of the whirlwind, louder and lower as it grows; then the moment where it becomes a tornado.
+    public void Tournoyer(float p) { boisJoue = false; Jouer(lame, lames[1], .7f); lame.pitch *= 1.15f - .25f * p; Grave(lames[2], .75f - .35f * p, .35f + .6f * p); }
+    public void Dechainer() { Jouer(voix, ogre); voix.pitch *= .7f; Grave(dalles, .38f, 1); Grave(lames[2], .30f, 1); prochaineVoix = Time.time + 4; }
+
     public void FrapperSol() { Jouer(sol, dalles); Grave(dalles, .42f, 1); Grave(dalles, .60f, .7f, .09f); }
 
     public void Effort()

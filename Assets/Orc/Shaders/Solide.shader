@@ -5,7 +5,7 @@ Shader "Orc/Solide"
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
         [NoScaleOffset] _Couleur ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _Metal ("Metal (R), creux (G), hauteur (B), lissage (A)", 2D) = "black" {}  [NoScaleOffset] _Matieres ("Grain des matieres : pente (RG), clarte (B), rugosite (A)", 2DArray) = "" {}
-        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1
+        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Etire ("Etirement du bruit", Vector) = (4,4,4,0)
         _Chaude ("0 rien, 1 cratere, 2 age", Float) = 0  _Coupe ("", Float) = 0  _Chaleur ("", Float) = 0  _Brulure ("", Float) = 0  _Flash ("", Float) = 0  _Lueur ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
         _T ("", Float) = 0  _Gravite ("", Float) = 0  _Frein ("", Float) = 1  _Etirement ("", Float) = 0  _Grossit ("", Float) = 0  _SolY ("", Float) = 0  _Turbulence ("", Float) = 0  _Panneau ("", Float) = 0  _Suivre ("", Float) = 0  _Boucle ("", Float) = 0
@@ -23,6 +23,8 @@ Shader "Orc/Solide"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
+        #include "Embrase.hlsl"
+        float4 _OrcVue;                                                          // chest of the orc
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
         struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
         V Sommet(A i)
@@ -84,12 +86,14 @@ Shader "Orc/Solide"
             #if defined(_S_ORC)
                 float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, p.xy); s.albedo = SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, p.xy).rgb; s.metallic = m.r; s.smoothness = m.a; s.occlusion = smoothstep(.05, .85, m.g);
                 int couche = (int)round(i.mat.z); float4 gr = GRAIN[couche], d = couche > 0 ? SAMPLE_TEXTURE2D_ARRAY(_Matieres, sampler_Matieres, i.mat.xy * gr.x, couche - 1) * 2. - 1. : 0.;
-                s.albedo *= max(0., 1. + d.b * gr.z); s.smoothness = saturate(s.smoothness - d.a * gr.w); n = Bosses(n, i.ws, p.xy, i.mat.xy, -d.rg * gr.y); bool tissu = couche == 4 || couche == 5;
+                s.albedo *= max(0., 1. + d.b * gr.z); s.smoothness = saturate(s.smoothness - d.a * gr.w); bool tissu = couche == 4 || couche == 5; float em = Embrasement(i.ws); float3 braise = 0.; float2 pente = -d.rg * gr.y;
+                [branch] if (em > 0.) { braise = Croute(float3(i.mat.xy, couche * .37), 1. - saturate(dot(n, v)), em, s.albedo, s.metallic, pente); s.smoothness = lerp(s.smoothness, .34, em); } n = Bosses(n, i.ws, p.xy, i.mat.xy, pente);
+                [branch] if (_Chaleur + _Coupe > 0.) { float l = distance(i.ws.xz, _OrcVue.xz), front = lerp(.7, 3.6, _Coupe), lame = step(.001, _Coupe) * Lis(l, .95, 1.35) * (1. - Lis(l, front - .30, front)), noir = max(_Chaleur * (1. - Lis(i.ws.y, .04, .62)), lame), h = noir * saturate(.40 + .34 * lame + (1.25 - .70 * lame) * LIRE(float3(i.mat.xy * 5., _Time.y * .8), 0).x + .55 * LIRE(float3(i.mat.xy * 17., 3.), 0).y); braise += Pal(.24 + .40 * h) * h * h * (1.5 + .9 * lame) + Pal(.72) * Gauss(l - front + .15, .13) * step(.001, _Coupe) * step(.95, l) * 1.5; s.albedo *= 1. - .88 * noir; s.metallic *= 1. - noir; em = max(em, noir); }        // the blade reddened by the floor under his feet, or by the whirlwind (_Coupe): the fire runs from the hilt to the tip
             #elif defined(_S_ECORCE)
                 float d = Brule(p); clip(d); float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); m.g = SAMPLE_TEXTURE2D_LOD(_Metal, sampler_Couleur, i.mat.xy, 1.).g; s.albedo = saturate(SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy).rgb * 1.35); s.smoothness = m.r;      // the eyes must not fade away with distance
                 float3 r = UnpackNormal(SAMPLE_TEXTURE2D(_Normale, sampler_Couleur, i.mat.xy)), tg = normalize(i.tan.xyz); n = normalize(tg * r.x + cross(n, tg) * i.tan.w * r.y + n * r.z);
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4));
-                s.emission = float3(.10, .95, .78) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Pal(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8);
+                s.emission = lerp(float3(.10, .95, .78), float3(.62, .022, .006), _Rage) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Pal(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8) + Pal(.50) * pow(1. - saturate(dot(n, v)), 2.2) * _Vise * (.8 + .3 * sin(_Time.y * 9.));      // the one the red strip will catch
             #elif defined(_S_BOIS)
                 float d = Brule(p); clip(d); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;
@@ -113,7 +117,7 @@ Shader "Orc/Solide"
             #if defined(_S_ORC)
                 k.bakedGI = Ambiance(n); float rug = 1. - s.smoothness; float3 f0 = lerp(.04, s.albedo, s.metallic), fr = f0 + (max(s.smoothness, f0) - f0) * pow(1. - saturate(dot(n, v)), 4.);
                 float4 c = float4(Eclairage(k, s, false, 1., ombre), 1.); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
-                c.rgb = Doux(c.rgb + Lisere(n, v, ombre) * s.occlusion + Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); return c;
+                c.rgb = Doux(c.rgb + (1. - .88 * em) * Lisere(n, v, ombre) * s.occlusion + (1. - .92 * em) * Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); c.rgb += braise; return c;
             #elif defined(_S_ECORCE)
                 k.bakedGI = Ambiance(n); float3 e = s.emission; s.emission = 0.; return float4(e + Doux(Eclairage(k, s, false, 1., ombre) + Lisere(normalize(face ? i.n : -i.n), v, ombre) * .8), 1.);
             #else

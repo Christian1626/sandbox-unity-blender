@@ -5,50 +5,52 @@ using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
 /// World of Warcraft controls: Z/S forward and back, Q/D side step, A/E and the arrows turn (side step while the right button is held), right button drag turns the orc and the camera, middle button drag turns the camera alone until the next move. The orc runs, Shift walks.
-/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking.
+/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking. 1 to 5 and Space cast: see Sorts.
 /// The combo clip, the root motion, the blade path and the effects all share V, the video frame of the validated render: they cannot drift apart.
 [RequireComponent(typeof(CharacterController))]
 public class Orc : MonoBehaviour
 {
     public static Orc I;
     public Donnees donnees; public Animator animator; public AnimationClip repos, marche, course, combo; public Effet[] elans, contacts; public SkinnedMeshRenderer aura; public Light lumiereLame;
-    public Sons sons;
+    public Sons sons; [System.NonSerialized] public Sorts sorts;
     [Tooltip("Vitesses mesurées sur les animations : les pieds ne glissent pas.")] public float vMarche = 2.106f, vCourse = 4.89f;
 
-    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
+    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[8]; readonly float[] parts = new float[8]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
     float vitesse, cote, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
     readonly List<(float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
-    public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup; public bool Sonne => Time.time < sonne;
+    public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup; public bool Sonne => Time.time < sonne; public Vector3 Vitesse { get; private set; }
 
     static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }, SORTIE = { 11.5f, 28, LIBRE }; const float LIBRE = 64, FIN = 95;   // chain decision, end of aiming, when walking away cuts the end of a blow short: the blade has passed
 
     void Awake()
     {
-        I = this; useGUILayout = false; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 5); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
-        var L = new[] { repos, marche, course, combo, combo }; for (int i = 0; i < 5; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
+        I = this; useGUILayout = false; sorts = gameObject.AddComponent<Sorts>(); sorts.useGUILayout = false; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 8); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
+        var L = new[] { repos, marche, course, combo, combo, donnees.surf, combo, donnees.salve }; for (int i = 0; i < 8; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
     }
     void Start()
     {
         sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
 
     void Update()
     {
-        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
-        if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
-        if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
+        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); sorts.Ecouter(axe); sorts.Avancer(dt);
+        if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; } if (sorts.salve.Tient && sorts.salve.V > Salve.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.salve.Rompre(); if (sorts.tornade.Tourne || sorts.salve.Tient) clic = tenu = false;
+        if (sorts.Sauter(clic && sorts.Glisse)) { recul = transform.forward * sorts.VitesseSurf * .55f; Commencer(4); }                    // off the blade straight into the first blow, which keeps the speed
+        else if (!sorts.Glisse && (clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
         Ravager(); Vector3 depart = transform.position;
-        if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
-        if (recul.sqrMagnitude > .01f) { Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); }
-        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); Flechir(); Aura();
+        if (sorts.Glisse) Glisser(dt, axe); else if (sorts.tornade.Tourne) Tournoyer(dt, axe); else if (sorts.salve.Tient) Saluer(dt); else if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
+        if (recul.sqrMagnitude > .01f) { var p = transform.position; Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); if (frappe) ancre += transform.position - p; }
+        Vitesse = dt > 0 ? (transform.position - depart) / dt : Vector3.zero;
+        poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); sorts.Poser(dt); sorts.tornade.Poser(dt); Flechir(); Aura();
     }
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
@@ -79,13 +81,39 @@ public class Orc : MonoBehaviour
         if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * 620), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
     }
+    // ------------------------------------------------------------------ surf
+    /// Starts the ride, towards the keys or straight ahead. Not from the top of the slam.
+    public bool Surfer(Vector2 axe)
+    {
+        if (frappe && coup == 2 && V > 40 && V < LIBRE) return false; Rompre(); cote = axe.sqrMagnitude > .01f ? Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg : Mathf.DeltaAngle(cap, transform.eulerAngles.y); return true;
+    }
+    void Glisser(float dt, Vector2 axe)
+    {
+        if (axe.sqrMagnitude > .01f) cote = Mathf.MoveTowardsAngle(cote, Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg, 420 * dt); abri = Mathf.Max(abri, Time.time + .15f); vitesse = sorts.VitesseSurf;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap + cote, 0), 1100 * dt); Deplacer(transform.forward * vitesse * dt);
+    }
+    /// Starts the whirlwind. Not from the top of the slam.
+    public bool Tourner() { if (frappe && coup == 2 && V > 40 && V < LIBRE) return false; Rompre(); return true; }
+    /// He drifts where the keys say and faces the view: the turn itself is laid on the body by Tornade, not on this object.
+    void Tournoyer(float dt, Vector2 axe)
+    {
+        bool bouge = axe.sqrMagnitude > .01f; abri = Mathf.Max(abri, Time.time + .15f); vitesse = Mathf.MoveTowards(Mathf.Abs(vitesse), bouge ? sorts.tornade.Allure : 0, dt * 14); if (bouge) cote = Mathf.MoveTowardsAngle(cote, Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg, 420 * dt);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), 400 * dt); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
+    }
+    /// The salvo walks him, as far as in its clip, towards the view.
+    void Saluer(float dt) { abri = Mathf.Max(abri, Time.time + .15f); vitesse = cote = 0; transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), 300 * dt); Deplacer(transform.forward * sorts.salve.Pas); }
+    /// Drops the blow in progress. What has already left the blade flies on.
+    void Rompre()
+    {
+        sorts.salve.Rompre(); if (!frappe) return; frappe = suite = false; prevus.Clear(); if (V > donnees.coups[coup].v1) return; elan.V = 1e6f; foreach (var e in outre) e.V = 1e6f;
+    }
     void Deplacer(Vector3 d)
     {
         corps.Move(d); var p = transform.position; p.y = 0; transform.position = p;
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Armure de feu", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
     bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -102,7 +130,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ combo
-    void Commencer() { vieux = V; reste = 1; frappe = true; suite = false; coup = 0; V = 0; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
+    void Commencer(float debut = 0) { vieux = V; reste = 1; frappe = true; suite = false; coup = 0; V = debut; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
     void Elan()
     {
         elan = Effet.Lancer(elans[coup], V, ancre, ancreR); calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
@@ -181,10 +209,10 @@ public class Orc : MonoBehaviour
     // ------------------------------------------------------------------ claws
     Vector3 recul, choc; float sonne, abri, tChoc = -9; Transform[] echine;
     /// Clawed: the combo breaks and the orc staggers back one step. Nothing stops the final slam. d: direction of the blow, on the floor.
-    public void Encaisser(Vector3 d)
+    public void Encaisser(Vector3 d, Ecorce qui)
     {
-        if (Time.time < abri) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2) return;
-        if (frappe) { frappe = suite = false; prevus.Clear(); elan.V = 1e6f; foreach (var e in outre) e.V = 1e6f; } sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
+        if (Time.time < abri || sorts.Riposter(d, qui)) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2) return;
+        Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
     }
     /// The blow bends the back and throws the head, on top of any pose.
     void Flechir()
@@ -198,19 +226,19 @@ public class Orc : MonoBehaviour
     {
         float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt;
         float suivante = phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
-        if (deplace && !frappe && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
+        if (deplace && !frappe && !sorts.Glisse && !sorts.tornade.Tourne && !sorts.salve.Tient && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
         phase = m < .01f ? 0 : Mathf.Repeat(suivante, 1);
         if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes
         float p = Mathf.SmoothStep(0, 1, poids); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime(V / 30);
         reste = Mathf.MoveTowards(reste, 0, dt / .13f); vieux = Mathf.Min(vieux + dt * 12, FIN); clips[4].SetTime(vieux / 30); float r = Mathf.SmoothStep(0, 1, reste);   // a new combo fades out of the pose where the last one was cut
-        parts[0] = (1 - m) * (1 - p); parts[1] = m * (1 - c) * (1 - p); parts[2] = m * c * (1 - p); parts[3] = p * (1 - r); parts[4] = p * r;
+        float s = Mathf.SmoothStep(0, 1, sorts.PoidsSurf), w = (1 - s) * Mathf.SmoothStep(0, 1, sorts.tornade.Poids), y = (1 - s - w) * Mathf.SmoothStep(0, 1, sorts.salve.Poids), l = 1 - s - w - y; clips[7].SetTime(sorts.salve.V / 30); parts[7] = y; clips[5].SetTime(sorts.TempsSurf); clips[6].SetTime(sorts.tornade.Image / 30); parts[6] = w; parts[0] = (1 - m) * (1 - p) * l; parts[1] = m * (1 - c) * (1 - p) * l; parts[2] = m * c * (1 - p) * l; parts[3] = p * (1 - r) * l; parts[4] = p * r * l; parts[5] = s;
         // the sword arm is blended in the frame of the body: joint by joint, the half turn of the dragging arm sent the blade through the legs
-        float somme = 0; if (Mathf.Max(parts) < .9999f) for (int i = 0; i < 5; i++) if (parts[i] > 0)
+        float somme = 0; if (Mathf.Max(parts) < .9999f) for (int i = 0; i < 8; i++) if (parts[i] > 0)
         {
-            for (int k = 0; k < 5; k++) melange.SetInputWeight(k, k == i ? 1 : 0); graphe.Evaluate(); somme += parts[i];
+            for (int k = 0; k < 8; k++) melange.SetInputWeight(k, k == i ? 1 : 0); graphe.Evaluate(); somme += parts[i];
             for (int b = 0; b < 4; b++) { var q = Quaternion.Inverse(transform.rotation) * bras[b].rotation; pose[b] = somme == parts[i] ? q : Quaternion.Slerp(pose[b], q, parts[i] / somme); }
         }
-        for (int k = 0; k < 5; k++) melange.SetInputWeight(k, parts[k]); graphe.Evaluate(); if (somme > 0) for (int b = 0; b < 4; b++) bras[b].rotation = transform.rotation * pose[b];
+        for (int k = 0; k < 8; k++) melange.SetInputWeight(k, parts[k]); graphe.Evaluate(); if (somme > 0) for (int b = 0; b < 4; b++) bras[b].rotation = transform.rotation * pose[b];
     }
     void Aura()
     {

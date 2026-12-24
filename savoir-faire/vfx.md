@@ -9,7 +9,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Règle | Vaut pour | Vient de |
 |---|---|---|
 | Des effets très riches, façon Lost Ark : particules, shaders, lumières, plusieurs couches. Un dégradé lisse ou un aplat est trop pauvre. | tous les effets de combat | combo, 2026-12-21 |
-| Aller voir les techniques sur internet et regarder les clips de référence image par image. | tout nouvel effet | combo, 2026-12-21 |
+| Aller voir les techniques sur internet et regarder les clips de référence image par image, avant de dessiner. [gamevfxdb](https://gamevfxdb.com/) d'abord : les clips y sont classés par jeu et par sort. | tout nouvel effet | combo, 2026-12-21 ; salve de l'orc, 2026-12-24 |
 | Rien qui flotte en l'air sans raison : l'effet reste attaché à la lame ou au sol. | tous les coups | combat démesuré v1, 2026-12-22 |
 | Pas de marque au sol sous le coup 2 (cercle de lave, rayures noires). | coup 2 | refusée le 2026-12-22 |
 | Les dégâts suivent les effets : ce que le croissant, l'explosion ou la faille touchent meurt. | attaques à effet étendu | combat démesuré, 2026-12-22 |
@@ -19,6 +19,16 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un effet au sol creuse le sol : vraie profondeur, parois de pierre, dalles cassées. Une image posée à plat fait « low quality ». | fissures, cratères, impacts au sol | failles de lave, 2026-12-23 |
 | La lave reste bien lumineuse, vue de la caméra du jeu. | lave, braises, sol en feu | failles de lave, 2026-12-23 |
 | Des bords nets, sans crénelage. | découpes et effets au sol | failles de lave, 2026-12-23 |
+| Un sort qui vise un monstre doit marcher et se lire sur des monstres très différents. | interruption, marques, étourdissement | crâne coincé dans la gueule, propre à l'Écorcé, 2026-12-23 |
+| Un sort qui monte en puissance commence banal (la lame, sa traînée, un peu de poussière) et finit énorme. L'écart entre les deux fait l'effet. | tout sort tenu ou chargé, tout effet qui grandit | tornade de l'orc : « au début c'est un truc passique et après c'est énorme et wtf », 2026-12-24 |
+| Entre le début banal et la fin énorme, une vraie étape de transition qu'on a le temps de voir (ici, l'épée en feu). Mieux vaut un sort plus long qu'un saut trop rapide. | tout sort qui monte en puissance | tornade : « il manque une transition avec l'épée en feu », 2026-12-24 |
+| Un sort de défense doit rendre le personnage visiblement plus costaud : silhouette plus large et plus massive, plaques épaisses, pose et pas plus lourds, coups encaissés qui se voient. Des flammes posées sur le même corps disent « il brûle », pas « il est blindé ». | armures, boucliers, transformations | armure de feu : « trop basique, on a pas vraiment l'impression qu'il est plus costaud », 2026-12-24 |
+| L'orc est dans l'effet, c'est son geste qui le fabrique. Garder une ouverture côté caméra pour qu'on le voie dedans. | tout effet plus grand que le personnage | tornade : « vraiment lui dans la tournade », 2026-12-24 |
+| Une lame de feu lancée doit trancher : fine, presque à plat, bord net. La grandeur vient de la largeur et de la vitesse, pas de la hauteur. | croissants, lames d'énergie, coups à distance | salve de l'orc : « moins de hauteur, plus tranchant », 2026-12-24 |
+| Fin et tranchant ne veut pas dire nu. Une bande dégradée avec un fil blanc et des étincelles est trop basique : il faut un dessin propre au sort et plusieurs couches qui vivent (matière, lambeaux, sillage, sol, impacts). Affiner un sort ne doit pas lui faire perdre son côté grandiose. | lames, traînées, projectiles | salve de l'orc, version 2 : « beaucoup trop basique », 2026-12-24 |
+| Une lame de feu doit vivre en elle-même : des brins qui courent le long du fil, des éclats, une lumière qui passe, des tailles inégales. Une forme fixe découpée en dents régulières manque de peps, même noire et veinée. | lames, croissants, projectiles | salve de l'orc, version 3 : « trop basique, elle manque de peps », 2026-12-24 |
+| Pas un tourbillon de plus : beaucoup d'effets tournent déjà (coup 2, tornade). Chercher une ligne droite, des angles ou une chute. | nouveaux sorts de l'orc | lancer d'épée, 2026-12-24 |
+| Chaque arme a sa magie. Le feu et la lave sont à l'épée : le fouet de perles prend un autre style de magie, reconnaissable au premier coup d'œil. | fouet de perles, toute seconde arme | sort du collier : « unique et différent de l'épée », « pas faire du feu, mais un autre style de magie », 2026-12-24 |
 
 ## Pièges constatés
 
@@ -30,7 +40,25 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Première apparition** : un effet ou un monstre compilé au premier usage fige le jeu 1,5 à 2 s. Le préparer au démarrage (`Ecorce.Preparer`).
 - **Relief au sol, vu à 16°** : des dalles trop hautes ou une faille étroite cachent la lave. Faille large, lave haute, bords bas.
 - **Dents sur les bords d'un relief creusé** : avancer d'un texel au plus par pas, et ne pas dériver (`ddx`) une position déjà creusée.
+- **Dent de scie, frange, plumes** : un sillage coupé en mèches de même longueur ressemble à des plumes ou à un rideau. Une grande variation lente (quelques langues longues, des trous) par-dessus la fine.
+- **Flammes couleur olive** : de la suie à demi transparente posée sur une flamme dorée. Les nappes superposées doivent refroidir au même endroit.
+- **Étincelles lancées vers l'avant** : vues de dos, elles deviennent des aiguilles verticales. Les lancer le long du fil.
 - **Lave en filet de girafe** : un Voronoï régulier se voit. Tordre le motif et faire varier la largeur des veines.
+
+- **Flammes en boules** : des particules seules font des points. Pour un mur ou une traînée, un rideau continu (`Rideau.cs`), avec un bruit lu dans l'espace du monde.
+- **Rideau vu par la tranche** : dans le dos de l'orc, une traînée de feu devient deux traits. Ajouter des tranches en travers, toutes différentes.
+- **Anneau « au compas »** : faire onduler le rayon par un bruit, et ronger le pied des flammes.
+- **Lumière dans la brume** : une petite valeur suffit. Trop forte, elle teinte toute la nuit en violet, et l'ambiance est validée.
+- **Colonne de feu sans torsion** : elle se lit comme un feu de camp. Pour une tornade, tordre des cordes de matière autour de l'axe, plus vite en bas, et resserrer un col.
+- **Lampe placée dans le corps d'un personnage** : elle l'aplatit en silhouette rouge. La mettre derrière lui.
+- **Feu jaune qu'on assombrit** : il vire à la moutarde. Baisser la température lue dans la palette, pas la couleur.
+- **Lame qui reste au sol malgré la pose** : `Traine.Relever` la repose par terre en dehors des coups. Tout nouveau geste doit s'y déclarer (`geste`).
+- **Volume plein écran** : le calculer à demi-taille puis l'agrandir. La trame des rayons disparaît et le coût baisse.
+- **Filaments enroulés en chevrons ou en arêtes de poisson** : lire le bruit dans le repère de la spirale (en travers, puis le long du fil), jamais en hauteur et en angle séparés.
+- **Brume enroulée sans fin** : elle se plie en rideaux verticaux de plus en plus fins. Borner l'angle, l'enroulement ralentit.
+- **Sol éclairé en rouge sous une brume bleue** : l'ajout donne du violet. Multiplier la couleur de la brume au lieu d'y ajouter du feu.
+- **Flou de choc sur une grande surface de feu** : le jaune se mélange au rouge en moutarde. Le diviser par deux quand l'effet remplit l'écran.
+- **Commentaire `//` au milieu d'une longue ligne** : il avale la suite sans erreur. Le choc du surf en est mort pendant une version.
 
 ## Recettes
 

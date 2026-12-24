@@ -26,12 +26,12 @@ using UnityEngine;
     }
     void OnDisable() => Shader.SetGlobalVector(FEU, Vector4.zero);
     void Lire() { Bas = 1e9f; for (int i = 0; i < bords.Length; i++) { points[i] = main.TransformPoint(bords[i]); Bas = Mathf.Min(Bas, points[i].y); } }
-    /// Halfway between two poses the blend lifts the blade or pushes it through the floor: the wrist puts it back, as in the animations. The blows are left alone, the slam must bite.
+    /// Halfway between two poses the blend lifts the blade or pushes it through the floor: the wrist puts it back, as in the animations. The blows and the whirlwind are left alone: the slam must bite, the whirlwind holds the blade out.
     void Relever()
     {
-        const float SOL = -.004f; if (Orc.I.Poids >= 1) return; Vector3 w = main.position, axe = Vector3.Cross(points[points.Length / 2] - w, Vector3.up).normalized; float a = -50, b = 80;
+        const float SOL = -.004f; float geste = Mathf.Max(Orc.I.Poids, Orc.I.sorts.tornade.Poids, Orc.I.sorts.salve.Poids); if (geste >= 1) return; Vector3 w = main.position, axe = Vector3.Cross(points[points.Length / 2] - w, Vector3.up).normalized; float a = -50, b = 80;
         for (int k = 0; k < 14; k++) { float m = (a + b) / 2, c = Mathf.Cos(m * Mathf.Deg2Rad), s = Mathf.Sin(m * Mathf.Deg2Rad), y = 1e9f; foreach (var q in points) { var r = q - w; y = Mathf.Min(y, w.y + r.y * c + (axe.z * r.x - axe.x * r.z) * s); } if (y < SOL) a = m; else b = m; }
-        if (b < 0) b *= Mathf.SmoothStep(1, 0, Orc.I.Poids);                                     // after a blow, it comes down with the end of the gesture
+        if (b < 0) b *= Mathf.SmoothStep(1, 0, geste);                                     // after a blow, it comes down with the end of the gesture
         main.rotation = Quaternion.AngleAxis(b, axe) * main.rotation; Lire();
     }
     void LateUpdate()

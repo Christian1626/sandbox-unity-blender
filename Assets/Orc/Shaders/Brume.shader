@@ -6,6 +6,7 @@ Shader "Orc/Brume"
     HLSLINCLUDE
     #pragma target 4.5
     #include "Ciel.hlsl"
+    #include "Tornade.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
     #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
@@ -28,7 +29,7 @@ Shader "Orc/Brume"
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
             float4 _Horde[NB], _HordeLueur[NB]; int _HordeN; float4 _HordeCases[961], _HordeCoin;   // grid of 31 x 31 cells: see Ecorce.Brumer
                                               // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
-            float _BrumeForce;
+            float _BrumeForce; float4 _Tornade;                                       // tornado of the orc: x, z, reach (0: none), angle turned
             static const float TRAME[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
             float2 Large(float3 p) { return _OrcVue.w > .5 ? p.xz - _OrcVue.xz : p.xz; }   // the clearing in the mist follows the orc
             float4 _Sillage[5];   // x, z, speed at quarter-second intervals, newest first
@@ -60,7 +61,8 @@ Shader "Orc/Brume"
             /// Mist per metre at a point.
             float Densite(float3 p, out float remous)
             {
-                float r = length(Large(p)), t = _Time.y; float4 a = LIRE(p * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(p * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
+                float r = length(Large(p)), t = _Time.y, vent = 0., oeil = 0.; float3 z = p; [branch] if (_Tornade.z > 0.) { float2 x = p.xz - _Tornade.xy; oeil = length(x); vent = exp(-2. * oeil * oeil / (_Tornade.z * _Tornade.z)); float s, c; sincos(_Tornade.w * vent, s, c); z.xz = _Tornade.xy + float2(x.x * c + x.y * s, x.y * c - x.x * s); }      // the mist is wound around him: its noise is read where it came from
+                float4 a = LIRE(z * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(z * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
                 bool jeu = _OrcVue.w > .5;
                 float loin = Lis(r + a.y * 7., 6., 16.), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
@@ -75,6 +77,7 @@ Shader "Orc/Brume"
                         remous = Sillage(p, a, b, d);
                 }
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
+                [branch] if (vent > .01) { d *= lerp(1., saturate(.25 + 1.5 * (b.x + a.y + .35)), min(vent * 1.6, 1.) * .85); d += .30 * Gauss(oeil - _Tornade.z * .36, _Tornade.z * .16) * (1. - Lis(p.y + b.y * .6, .3, 1.5)) * saturate(.5 + b.x * 1.4); }
                 int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
                     int k = (u & 127) - 1; float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw;
@@ -102,8 +105,9 @@ Shader "Orc/Brume"
                         float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * (.10 + 3.2 * tr) * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
-                        for (int h = 0; h < _HordeN; h++) { float3 w = _HordeLueur[h].xyz - p; e += _FolletCoul.rgb * _HordeLueur[h].w / (.03 + dot(w, w) * 5.); }
-                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } float a = 1. - exp(-d * ds); c += T * a * e; T *= 1. - a; if (T < .02) break;
+                        for (int h = 0; h < _HordeN; h++) { float3 w = _HordeLueur[h].xyz - p; float f = _HordeLueur[h].w; e += (f < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(f) / (.03 + dot(w, w) * 5.); }                     // below zero: provoked, red
+                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
+                        T *= 1. - a; if (T < .02) break;
                     }
                 }
                 if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., 9., 15.); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist

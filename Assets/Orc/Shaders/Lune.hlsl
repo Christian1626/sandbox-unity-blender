@@ -1,6 +1,10 @@
 // Moonlight on solid things: shared by the floor, the rocks, the orc and the husks. Needs Lighting.hlsl first.
 #ifndef ORC_LUNE
 #define ORC_LUNE
+#ifdef ORC_FX_COMMUN                                                              // the hair has its own light and no noise
+#include "Tornade.hlsl"
+#include "Salve.hlsl"
+#endif
 /// Light left on the ground by the clouds: see Trouee in Ciel.hlsl.
 float Clair(float trouee) { return lerp(.50, 1.50, trouee); }
 /// Moon behind a body: its outline catches the light and stands out of the mist. ombre: what the scene lets through.
@@ -14,6 +18,9 @@ float3 Eclairage(InputData inputData, SurfaceData s, bool spec, float lune, out 
     BRDFData b = InitializeBRDFData(s, spec, false); float3 n = inputData.normalWS, v = inputData.viewDirectionWS, ws = inputData.positionWS;
     Light m = GetMainLight(inputData.shadowCoord, ws, 1.); ombre = m.shadowAttenuation; m.color *= lune;
     float3 c = inputData.bakedGI * b.diffuse * s.occlusion + s.emission + LightingPhysicallyBased(b, m, n, v, true, false);
+#ifdef ORC_TORNADE
+    c += b.diffuse * s.occlusion * (LueurTornade(ws, n) + LueurSalve(ws, n));
+#endif
 #if defined(_ADDITIONAL_LIGHTS)
     uint nb = GetAdditionalLightsCount();
     #if USE_CLUSTER_LIGHT_LOOP

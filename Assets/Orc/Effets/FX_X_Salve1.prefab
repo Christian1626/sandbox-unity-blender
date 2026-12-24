@@ -1,0 +1,4130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &101107180352367099
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2478003526044874236}
+  - component: {fileID: 5363104855760093428}
+  - component: {fileID: 3676222918406651085}
+  m_Layer: 0
+  m_Name: X_Salve1_Coeur
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2478003526044874236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101107180352367099}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5363104855760093428
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101107180352367099}
+  m_Mesh: {fileID: -7246943412379188700, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &3676222918406651085
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101107180352367099}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 2723fe74abf094490b31520dd674ded8, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 312
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &184798567333602756
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8734741523974532109}
+  - component: {fileID: 3100714009377089495}
+  m_Layer: 0
+  m_Name: X_Salve1_Lumiere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8734741523974532109
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184798567333602756}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &3100714009377089495
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184798567333602756}
+  m_Enabled: 0
+  serializedVersion: 13
+  m_Type: 2
+  m_Color: {r: 1, g: 0.56572837, b: 0.27169973, a: 1}
+  m_Intensity: 0
+  m_Range: 18
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.802082
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!1 &1849480048250097464
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5239506083441787317}
+  - component: {fileID: 1913976955033875648}
+  - component: {fileID: 1902394502814418216}
+  m_Layer: 0
+  m_Name: X_Salve1_Poussiere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5239506083441787317
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1849480048250097464}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1913976955033875648
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1849480048250097464}
+  m_Mesh: {fileID: -8114178479854130736, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &1902394502814418216
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1849480048250097464}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 7279b5dd39cae41b9b59bff3c91a48ae, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 40
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2264912346629819068
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 554928120714514888}
+  - component: {fileID: 7834904633133009601}
+  - component: {fileID: 3016802930876898474}
+  m_Layer: 0
+  m_Name: X_Salve1_Pierres
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &554928120714514888
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2264912346629819068}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7834904633133009601
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2264912346629819068}
+  m_Mesh: {fileID: 9203304477929989232, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &3016802930876898474
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2264912346629819068}
+  m_Enabled: 0
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: eab9c82a676c045d1a7168516df38ed6, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &3736081756748016595
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4139444706970526492}
+  - component: {fileID: 337448905754127944}
+  - component: {fileID: 5048713983715211459}
+  m_Layer: 0
+  m_Name: X_Salve1_Trainee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4139444706970526492
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3736081756748016595}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &337448905754127944
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3736081756748016595}
+  m_Mesh: {fileID: 4937105771408485946, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &5048713983715211459
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3736081756748016595}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 2723fe74abf094490b31520dd674ded8, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 311
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5416176993192650985
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1275294929129952737}
+  - component: {fileID: 2925057079282640241}
+  - component: {fileID: 8779924013939840600}
+  m_Layer: 0
+  m_Name: X_Salve1_Traits
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1275294929129952737
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5416176993192650985}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &2925057079282640241
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5416176993192650985}
+  m_Mesh: {fileID: -8126808279424905109, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &8779924013939840600
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5416176993192650985}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: c9ef120ba45324f2693cba0fb8acdf61, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 330
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7500684078683415291
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8485697889695509092}
+  - component: {fileID: 6059539402783929144}
+  - component: {fileID: 742425133215400606}
+  m_Layer: 0
+  m_Name: X_Salve1_Etincelles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8485697889695509092
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7500684078683415291}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &6059539402783929144
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7500684078683415291}
+  m_Mesh: {fileID: -4494803366433978461, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &742425133215400606
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7500684078683415291}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 196d958a68fd84b7b8d45a8c86a7e04c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 290
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8023807993488289879
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6192114522228938237}
+  - component: {fileID: 8381148928700455389}
+  - component: {fileID: 279679032789529253}
+  m_Layer: 0
+  m_Name: X_Salve1_Eclats
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6192114522228938237
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8023807993488289879}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &8381148928700455389
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8023807993488289879}
+  m_Mesh: {fileID: -4660637838060065421, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &279679032789529253
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8023807993488289879}
+  m_Enabled: 0
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: eab9c82a676c045d1a7168516df38ed6, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8273501436008438590
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2368986489754991227}
+  - component: {fileID: 5633653022855892227}
+  - component: {fileID: 5568376936162716387}
+  m_Layer: 0
+  m_Name: X_Salve1_Langues
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2368986489754991227
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8273501436008438590}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5633653022855892227
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8273501436008438590}
+  m_Mesh: {fileID: 5758248155671201190, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &5568376936162716387
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8273501436008438590}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 4bece198ea3ed42ebbbdd064317c559b, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 317
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8573965751268382599
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2860845969407644699}
+  - component: {fileID: 7136267777152034290}
+  - component: {fileID: 7971066297538559252}
+  m_Layer: 0
+  m_Name: X_Salve1_Halo
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2860845969407644699
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8573965751268382599}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1841428751732402023}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7136267777152034290
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8573965751268382599}
+  m_Mesh: {fileID: 3982719931571637908, guid: d6396687975ae4914a271b0d1982f6d7, type: 2}
+--- !u!23 &7971066297538559252
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8573965751268382599}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e39df7c3e54724b97a36e8310f78e891, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 350
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8606817138662112747
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1841428751732402023}
+  - component: {fileID: 8740726604611955694}
+  m_Layer: 0
+  m_Name: FX_X_Salve1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1841428751732402023
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8606817138662112747}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4139444706970526492}
+  - {fileID: 2478003526044874236}
+  - {fileID: 8485697889695509092}
+  - {fileID: 1275294929129952737}
+  - {fileID: 2368986489754991227}
+  - {fileID: 554928120714514888}
+  - {fileID: 6192114522228938237}
+  - {fileID: 5239506083441787317}
+  - {fileID: 2860845969407644699}
+  - {fileID: 8734741523974532109}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8740726604611955694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8606817138662112747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe332fafe9376492b95a743da6e3a495, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Effet
+  pistes:
+  - rendu: {fileID: 5048713983715211459}
+    lumiere: {fileID: 0}
+    v0: -3
+    v1: 13
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 0
+      - 0
+    rot:
+      n: rot
+      l: 4
+      d:
+      - 0
+      - 0
+      - 0
+      - 1
+    ech:
+      n: ech
+      l: 3
+      d:
+      - 1
+      - 1
+      - 1
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: graine
+      l: 1
+      d:
+      - 3
+    - n: vie
+      l: 1
+      d:
+      - 6
+    - n: force
+      l: 1
+      d:
+      - 1
+    - n: opacite
+      l: 1
+      d:
+      - 0.8
+    - n: longueur
+      l: 1
+      d:
+      - 13.089273
+    - n: rayon
+      l: 1
+      d:
+      - 0.1
+  - rendu: {fileID: 3676222918406651085}
+    lumiere: {fileID: 0}
+    v0: -3
+    v1: 10
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 0
+      - 0
+    rot:
+      n: rot
+      l: 4
+      d:
+      - 0
+      - 0
+      - 0
+      - 1
+    ech:
+      n: ech
+      l: 3
+      d:
+      - 1
+      - 1
+      - 1
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: graine
+      l: 1
+      d:
+      - 9
+    - n: vie
+      l: 1
+      d:
+      - 4
+    - n: force
+      l: 1
+      d:
+      - 1.35
+    - n: trait
+      l: 1
+      d:
+      - 1
+    - n: longueur
+      l: 1
+      d:
+      - 12.607832
+    - n: rayon
+      l: 1
+      d:
+      - 0.1
+  - rendu: {fileID: 742425133215400606}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 6
+    - n: frein
+      l: 1
+      d:
+      - 2
+    - n: etirement
+      l: 1
+      d:
+      - 0.95
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.01
+    - n: turbulence
+      l: 1
+      d:
+      - 0.5
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: trait
+      l: 1
+      d:
+      - 1
+  - rendu: {fileID: 8779924013939840600}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 5
+    - n: frein
+      l: 1
+      d:
+      - 2.4
+    - n: etirement
+      l: 1
+      d:
+      - 0.6
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.01
+    - n: turbulence
+      l: 1
+      d:
+      - 0.3
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: trait
+      l: 1
+      d:
+      - 1
+  - rendu: {fileID: 5568376936162716387}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - -1.5
+    - n: frein
+      l: 1
+      d:
+      - 2.4
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 1
+    - n: sol
+      l: 1
+      d:
+      - -5
+    - n: turbulence
+      l: 1
+      d:
+      - 0.4
+    - n: panneau
+      l: 1
+      d:
+      - 1
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 3016802930876898474}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 11
+    - n: frein
+      l: 1
+      d:
+      - 0.5
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.03
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: chaude
+      l: 1
+      d:
+      - 0.9
+  - rendu: {fileID: 279679032789529253}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 9
+    - n: frein
+      l: 1
+      d:
+      - 0.7
+    - n: etirement
+      l: 1
+      d:
+      - 0.05
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.03
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: chaude
+      l: 1
+      d:
+      - 0.9
+  - rendu: {fileID: 1902394502814418216}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 0
+    - n: frein
+      l: 1
+      d:
+      - 2.6
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 1
+    - n: sol
+      l: 1
+      d:
+      - -5
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 1
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 7971066297538559252}
+    lumiere: {fileID: 0}
+    v0: 0
+    v1: 6
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 1.3
+      - 2.2
+    rot:
+      n: rot
+      l: 4
+      d:
+      - 0.44287
+      - -0.35583
+      - 0.19724
+      - 0.79897
+    ech:
+      n: ech
+      l: 3
+      d:
+      - 1.3333334
+      - 1.3333334
+      - 1.3333334
+      - 1.3556328
+      - 1.3556328
+      - 1.3556328
+      - 1.417284
+      - 1.417284
+      - 1.417284
+      - 1.5104167
+      - 1.5104167
+      - 1.5104167
+      - 1.6271605
+      - 1.6271605
+      - 1.6271605
+      - 1.7596451
+      - 1.7596451
+      - 1.7596451
+      - 1.9000001
+      - 1.9000001
+      - 1.9000001
+      - 2.040355
+      - 2.040355
+      - 2.040355
+      - 2.1728396
+      - 2.1728396
+      - 2.1728396
+      - 2.2895834
+      - 2.2895834
+      - 2.2895834
+      - 2.3827162
+      - 2.3827162
+      - 2.3827162
+      - 2.4443674
+      - 2.4443674
+      - 2.4443674
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+      - 2.4666667
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: force
+      l: 1
+      d:
+      - 0.27333334
+      - 0.25770834
+      - 0.22333333
+      - 0.18895833
+      - 0.17333333
+      - 0.16588542
+      - 0.14625
+      - 0.118489586
+      - 0.086666666
+      - 0.05484375
+      - 0.027083334
+      - 0.0074479165
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+    - n: avance
+      l: 1
+      d:
+      - 4.9
+  - rendu: {fileID: 0}
+    lumiere: {fileID: 3100714009377089495}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 1
+      - 0.29999995
+      - 0
+      - 1
+      - 0.8144629
+      - 0
+      - 1
+      - 1.2936959
+      - 0
+      - 1
+      - 1.7411838
+      - 0
+      - 1
+      - 2.160067
+      - 0
+      - 1
+      - 2.5531754
+      - 0
+      - 1
+      - 2.9230587
+      - 0
+      - 1
+      - 3.2720144
+      - 0
+      - 1
+      - 3.602113
+      - 0
+      - 1
+      - 3.9152195
+      - 0
+      - 1
+      - 4.2130156
+      - 0
+      - 1
+      - 4.497015
+      - 0
+      - 1
+      - 4.7685823
+      - 0
+      - 1
+      - 5.028949
+      - 0
+      - 1
+      - 5.2792215
+      - 0
+      - 1
+      - 5.520399
+      - 0
+      - 1
+      - 5.753381
+      - 0
+      - 1
+      - 5.978978
+      - 0
+      - 1
+      - 6.1979218
+      - 0
+      - 1
+      - 6.4108696
+      - 0
+      - 1
+      - 6.618415
+      - 0
+      - 1
+      - 6.8210917
+      - 0
+      - 1
+      - 7.0193815
+      - 0
+      - 1
+      - 7.2137184
+      - 0
+      - 1
+      - 7.4044943
+      - 0
+      - 1
+      - 7.59206
+      - 0
+      - 1
+      - 7.7767344
+      - 0
+      - 1
+      - 7.958803
+      - 0
+      - 1
+      - 8.138524
+      - 0
+      - 1
+      - 8.316129
+      - 0
+      - 1
+      - 8.491827
+      - 0
+      - 1
+      - 8.665808
+      - 0
+      - 1
+      - 8.838241
+      - 0
+      - 1
+      - 9.009278
+      - 0
+      - 1
+      - 9.179059
+      - 0
+      - 1
+      - 9.347708
+      - 0
+      - 1
+      - 9.515336
+      - 0
+      - 1
+      - 9.682045
+      - 0
+      - 1
+      - 9.847925
+      - 0
+      - 1
+      - 10.013059
+      - 0
+      - 1
+      - 10.17752
+      - 0
+      - 1
+      - 10.341374
+      - 0
+      - 1
+      - 10.504683
+      - 0
+      - 1
+      - 10.667499
+      - 0
+      - 1
+      - 10.829872
+      - 0
+      - 1
+      - 10.991845
+      - 0
+      - 1
+      - 11.153459
+      - 0
+      - 1
+      - 11.314748
+      - 0
+      - 1
+      - 11.475743
+      - 0
+      - 1
+      - 11.6364765
+      - 0
+      - 1
+      - 11.796971
+      - 0
+      - 1
+      - 11.957253
+      - 0
+      - 1
+      - 12.117343
+      - 0
+      - 1
+      - 12.277258
+      - 0
+      - 1
+      - 12.4370165
+      - 0
+      - 1
+      - 12.596635
+      - 0
+      - 1
+      - 12.7561245
+      - 0
+      - 1
+      - 12.915501
+      - 0
+      - 1
+      - 13.074774
+      - 0
+      - 1
+      - 13.233954
+      - 0
+      - 1
+      - 13.39305
+      - 0
+      - 1
+      - 13.552072
+      - 0
+      - 1
+      - 13.711023
+      - 0
+      - 1
+      - 13.869915
+      - 0
+      - 1
+      - 14.028752
+      - 0
+      - 1
+      - 14.187539
+      - 0
+      - 1
+      - 14.34628
+      - 0
+      - 1
+      - 14.504982
+      - 0
+      - 1
+      - 14.663647
+      - 0
+      - 1
+      - 14.822278
+      - 0
+      - 1
+      - 14.980882
+      - 0
+      - 1
+      - 15.139457
+      - 0
+      - 1
+      - 15.298009
+      - 0
+      - 1
+      - 15.45654
+      - 0
+      - 1
+      - 15.61505
+      - 0
+      - 1
+      - 15.773543
+      - 0
+      - 1
+      - 15.932021
+      - 0
+      - 1
+      - 16.090483
+      - 0
+      - 1
+      - 16.248934
+      - 0
+      - 1
+      - 16.407373
+      - 0
+      - 1
+      - 16.565802
+      - 0
+      - 1
+      - 16.72422
+      - 0
+      - 1
+      - 16.88263
+      - 0
+      - 1
+      - 17.041033
+      - 0
+      - 1
+      - 17.199429
+      - 0
+      - 1
+      - 17.357819
+      - 0
+      - 1
+      - 17.516203
+      - 0
+      - 1
+      - 17.674582
+      - 0
+      - 1
+      - 17.832956
+      - 0
+      - 1
+      - 17.991327
+      - 0
+      - 1
+      - 18.149694
+      - 0
+      - 1
+      - 18.308058
+      - 0
+      - 1
+      - 18.466417
+      - 0
+      - 1
+      - 18.624775
+      - 0
+      - 1
+      - 18.783133
+      - 0
+      - 1
+      - 18.941484
+      - 0
+      - 1
+      - 19.099836
+      - 0
+      - 1
+      - 19.258184
+      - 0
+      - 1
+      - 19.416533
+      - 0
+      - 1
+      - 19.574879
+      - 0
+      - 1
+      - 19.733225
+      - 0
+      - 1
+      - 19.89157
+      - 0
+      - 1
+      - 20.049911
+      - 0
+      - 1
+      - 20.208254
+      - 0
+      - 1
+      - 20.366594
+      - 0
+      - 1
+      - 20.524935
+      - 0
+      - 1
+      - 20.683275
+      - 0
+      - 1
+      - 20.841614
+      - 0
+      - 1
+      - 20.999952
+      - 0
+      - 1
+      - 21.15829
+      - 0
+      - 1
+      - 21.316628
+      - 0
+      - 1
+      - 21.474966
+      - 0
+      - 1
+      - 21.6333
+      - 0
+      - 1
+      - 21.791637
+      - 0
+      - 1
+      - 21.949974
+      - 0
+      - 1
+      - 22.108309
+      - 0
+      - 1
+      - 22.266645
+      - 0
+      - 1
+      - 22.424982
+      - 0
+      - 1
+      - 22.583317
+      - 0
+      - 1
+      - 22.741652
+      - 0
+      - 1
+      - 22.899986
+      - 0
+      - 1
+      - 23.058321
+      - 0
+      - 1
+      - 23.216654
+      - 0
+      - 1
+      - 23.374989
+      - 0
+      - 1
+      - 23.533323
+      - 0
+      - 1
+      - 23.691658
+      - 0
+      - 1
+      - 23.84999
+      - 0
+      - 1
+      - 24.008326
+      - 0
+      - 1
+      - 24.16666
+      - 0
+      - 1
+      - 24.324995
+      - 0
+      - 1
+      - 24.483328
+      - 0
+      - 1
+      - 24.641663
+      - 0
+      - 1
+      - 24.799995
+      - 0
+      - 1
+      - 24.95833
+      - 0
+      - 1
+      - 25.116663
+      - 0
+      - 1
+      - 25.274996
+      - 0
+      - 1
+      - 25.43333
+      - 0
+      - 1
+      - 25.591663
+      - 0
+      - 1
+      - 25.749996
+      - 0
+      - 1
+      - 25.90833
+      - 0
+      - 1
+      - 26.066664
+      - 0
+      - 1
+      - 26.224997
+      - 0
+      - 1
+      - 26.38333
+      - 0
+      - 1
+      - 26.541666
+      - 0
+      - 1
+      - 26.699999
+      - 0
+      - 1
+      - 26.858332
+      - 0
+      - 1
+      - 27.016666
+      - 0
+      - 1
+      - 27.175
+      - 0
+      - 1
+      - 27.333332
+      - 0
+      - 1
+      - 27.491665
+      - 0
+      - 1
+      - 27.649998
+      - 0
+      - 1
+      - 27.808332
+      - 0
+      - 1
+      - 27.966665
+      - 0
+      - 1
+      - 28.124998
+      - 0
+      - 1
+      - 28.28333
+      - 0
+      - 1
+      - 28.441666
+      - 0
+      - 1
+      - 28.599998
+      - 0
+      - 1
+      - 28.758331
+      - 0
+      - 1
+      - 28.916666
+      - 0
+      - 1
+      - 29.075
+      - 0
+      - 1
+      - 29.233334
+      - 0
+      - 1
+      - 29.391666
+      - 0
+      - 1
+      - 29.55
+      - 0
+      - 1
+      - 29.708332
+      - 0
+      - 1
+      - 29.866665
+      - 0
+      - 1
+      - 30.025
+      - 0
+      - 1
+      - 30.183332
+      - 0
+      - 1
+      - 30.341665
+      - 0
+      - 1
+      - 30.499998
+      - 0
+      - 1
+      - 30.65833
+      - 0
+      - 1
+      - 30.816666
+      - 0
+      - 1
+      - 30.974998
+      - 0
+      - 1
+      - 31.133331
+      - 0
+      - 1
+      - 31.291668
+      - 0
+      - 1
+      - 31.45
+      - 0
+      - 1
+      - 31.608334
+      - 0
+      - 1
+      - 31.766666
+      - 0
+      - 1
+      - 31.925
+      - 0
+      - 1
+      - 32.083332
+      - 0
+      - 1
+      - 32.241665
+      - 0
+      - 1
+      - 32.399998
+      - 0
+      - 1
+      - 32.55833
+      - 0
+      - 1
+      - 32.716667
+      - 0
+      - 1
+      - 32.875
+      - 0
+      - 1
+      - 33.033333
+      - 0
+      - 1
+      - 33.191666
+      - 0
+      - 1
+      - 33.35
+      - 0
+      - 1
+      - 33.50833
+      - 0
+      - 1
+      - 33.666668
+      - 0
+      - 1
+      - 33.825
+      - 0
+      - 1
+      - 33.983334
+      - 0
+      - 1
+      - 34.141666
+      - 0
+      - 1
+      - 34.3
+      - 0
+      - 1
+      - 34.458332
+      - 0
+      - 1
+      - 34.616665
+      - 0
+      - 1
+      - 34.774998
+      - 0
+      - 1
+      - 34.93333
+      - 0
+      - 1
+      - 35.091667
+      - 0
+      - 1
+      - 35.25
+      - 0
+      - 1
+      - 35.408333
+      - 0
+      - 1
+      - 35.566666
+      - 0
+      - 1
+      - 35.725
+      - 0
+      - 1
+      - 35.88333
+      - 0
+      - 1
+      - 36.041668
+      - 0
+      - 1
+      - 36.2
+      - 0
+      - 1
+      - 36.358334
+      - 0
+      - 1
+      - 36.516666
+      - 0
+      - 1
+      - 36.675
+      - 0
+      - 1
+      - 36.833332
+      - 0
+      - 1
+      - 36.991665
+      - 0
+      - 1
+      - 37.149998
+      - 0
+      - 1
+      - 37.30833
+      - 0
+      - 1
+      - 37.466667
+      - 0
+      - 1
+      - 37.625
+      - 0
+      - 1
+      - 37.783333
+      - 0
+      - 1
+      - 37.941666
+      - 0
+      - 1
+      - 38.1
+      - 0
+      - 1
+      - 38.25833
+      - 0
+      - 1
+      - 38.416668
+      - 0
+      - 1
+      - 38.575
+      - 0
+      - 1
+      - 38.733334
+      - 0
+      - 1
+      - 38.891666
+      - 0
+      - 1
+      - 39.05
+      - 0
+      - 1
+      - 39.208332
+      - 0
+      - 1
+      - 39.366665
+      - 0
+      - 1
+      - 39.524998
+      - 0
+      - 1
+      - 39.68333
+      - 0
+      - 1
+      - 39.841667
+      - 0
+      - 1
+      - 40
+      - 0
+      - 1
+      - 40.158333
+      - 0
+      - 1
+      - 40.316666
+      - 0
+      - 1
+      - 40.475
+      - 0
+      - 1
+      - 40.63333
+      - 0
+      - 1
+      - 40.791668
+      - 0
+      - 1
+      - 40.95
+      - 0
+      - 1
+      - 41.108334
+      - 0
+      - 1
+      - 41.266666
+      - 0
+      - 1
+      - 41.425
+      - 0
+      - 1
+      - 41.583332
+      - 0
+      - 1
+      - 41.741665
+      - 0
+      - 1
+      - 41.899998
+      - 0
+      - 1
+      - 42.058334
+      - 0
+      - 1
+      - 42.216667
+      - 0
+      - 1
+      - 42.375
+      - 0
+      - 1
+      - 42.533333
+      - 0
+      - 1
+      - 42.691666
+      - 0
+      - 1
+      - 42.85
+      - 0
+      - 1
+      - 43.008335
+      - 0
+      - 1
+      - 43.166664
+      - 0
+      - 1
+      - 43.325
+      - 0
+      - 1
+      - 43.48333
+      - 0
+      - 1
+      - 43.641666
+      - 0
+      - 1
+      - 43.799995
+      - 0
+      - 1
+      - 43.958332
+      - 0
+      - 1
+      - 44.116665
+      - 0
+      - 1
+      - 44.274998
+      - 0
+      - 1
+      - 44.433334
+      - 0
+      - 1
+      - 44.591667
+      - 0
+      - 1
+      - 44.75
+      - 0
+      - 1
+      - 44.908333
+      - 0
+      - 1
+      - 45.066666
+      - 0
+      - 1
+      - 45.225
+      - 0
+      - 1
+      - 45.383335
+      - 0
+      - 1
+      - 45.541664
+      - 0
+      - 1
+      - 45.7
+      - 0
+      - 1
+      - 45.85833
+      - 0
+      - 1
+      - 46.016666
+      - 0
+      - 1
+      - 46.174995
+      - 0
+      - 1
+      - 46.333332
+      - 0
+      - 1
+      - 46.491665
+      - 0
+      - 1
+      - 46.649998
+      - 0
+      - 1
+      - 46.808334
+      - 0
+      - 1
+      - 46.966667
+      - 0
+      - 1
+      - 47.125
+      - 0
+      - 1
+      - 47.283333
+      - 0
+      - 1
+      - 47.441666
+      - 0
+      - 1
+      - 47.6
+      - 0
+      - 1
+      - 47.758335
+      - 0
+      - 1
+      - 47.916664
+      - 0
+      - 1
+      - 48.075
+      - 0
+      - 1
+      - 48.23333
+      - 0
+      - 1
+      - 48.391666
+      - 0
+      - 1
+      - 48.549995
+      - 0
+      - 1
+      - 48.708332
+      - 0
+      - 1
+      - 48.866665
+      - 0
+      - 1
+      - 49.024998
+      - 0
+      - 1
+      - 49.183334
+      - 0
+      - 1
+      - 49.341667
+      - 0
+      - 1
+      - 49.5
+      - 0
+      - 1
+      - 49.658333
+      - 0
+      - 1
+      - 49.816666
+      - 0
+      - 1
+      - 49.975
+      - 0
+      - 1
+      - 50.133335
+      - 0
+      - 1
+      - 50.291664
+      - 0
+      - 1
+      - 50.45
+      - 0
+      - 1
+      - 50.60833
+      - 0
+      - 1
+      - 50.766666
+      - 0
+      - 1
+      - 50.924995
+      - 0
+      - 1
+      - 51.083332
+      - 0
+      - 1
+      - 51.241665
+      - 0
+      - 1
+      - 51.399998
+      - 0
+      - 1
+      - 51.558334
+      - 0
+      - 1
+      - 51.716667
+      - 0
+      - 1
+      - 51.875
+      - 0
+      - 1
+      - 52.033333
+      - 0
+      - 1
+      - 52.191666
+      - 0
+      - 1
+      - 52.35
+      - 0
+      - 1
+      - 52.508335
+      - 0
+      - 1
+      - 52.666664
+      - 0
+      - 1
+      - 52.825
+      - 0
+      - 1
+      - 52.98333
+      - 0
+      - 1
+      - 53.141666
+      - 0
+      - 1
+      - 53.299995
+      - 0
+      - 1
+      - 53.458332
+      - 0
+      - 1
+      - 53.616665
+      - 0
+      - 1
+      - 53.774998
+      - 0
+      - 1
+      - 53.933334
+      - 0
+      - 1
+      - 54.091667
+      - 0
+      - 1
+      - 54.25
+      - 0
+      - 1
+      - 54.408333
+      - 0
+      - 1
+      - 54.566666
+      - 0
+      - 1
+      - 54.725
+      - 0
+      - 1
+      - 54.883335
+      - 0
+      - 1
+      - 55.041664
+      - 0
+      - 1
+      - 55.2
+      - 0
+      - 1
+      - 55.35833
+      - 0
+      - 1
+      - 55.516666
+      - 0
+      - 1
+      - 55.674995
+      - 0
+      - 1
+      - 55.833332
+      - 0
+      - 1
+      - 55.991665
+      - 0
+      - 1
+      - 56.149998
+    rot:
+      n: 
+      l: 1
+      d: []
+    ech:
+      n: 
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: energie
+      l: 1
+      d:
+      - 2066.6667
+      - 2034.9335
+      - 1948.8
+      - 1821.8667
+      - 1667.7334
+      - 1500
+      - 1332.2666
+      - 1178.1334
+      - 1051.2001
+      - 965.0667
+      - 933.3334
+      - 932.44855
+      - 929.88824
+      - 925.7939
+      - 920.3068
+      - 913.56854
+      - 905.72034
+      - 896.9036
+      - 887.2598
+      - 876.93024
+      - 866.05634
+      - 854.7795
+      - 843.241
+      - 831.58246
+      - 819.94507
+      - 808.4703
+      - 797.29944
+      - 786.574
+      - 776.4353
+      - 767.0248
+      - 758.48376
+      - 750.9537
+      - 744.5759
+      - 739.4918
+      - 735.84283
+      - 733.7704
+      - 732.49854
+      - 718.3502
+      - 688.59985
+      - 645.7044
+      - 592.121
+      - 530.30646
+      - 462.71796
+      - 391.81253
+      - 320.04712
+      - 249.87877
+      - 183.76453
+      - 124.1613
+      - 73.526245
+      - 34.31634
+      - 8.988583
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+  impact: {x: 0.1, y: 0, z: 3.4}
+  fin: 80
+  fondu0: 1e+9
+  fondu1: 1e+9
+  enBoucle: 0

@@ -3,7 +3,7 @@ Idle is new: the guard pose with a slow breath. The combo is sampled on the vali
 import bpy, math, sys, os, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tryndamere as T
 from mathutils import Matrix, Vector
-OUT = '/Users/christian/Documents/repo/unity-blademaster/Assets/Orc/Modele/Orc.fbx'; t0 = time.time(); sc = bpy.context.scene; A = bpy.data.objects['ARM_Orc']; ad = A.animation_data
+OUT = os.environ.get('ORC_FBX', '/Users/christian/Documents/repo/unity-blademaster/Assets/Orc/Modele/Orc.fbx'); t0 = time.time(); sc = bpy.context.scene; A = bpy.data.objects['ARM_Orc']; ad = A.animation_data
 meshes = [bpy.data.objects[n] for n in ('Orc_Corps', 'Orc_Tenue', 'Orc_Sabre', 'Orc_Cheveux', 'FX_Lame_Aura') if n in bpy.data.objects]
 for o in meshes: o.hide_viewport = True
 os_ = [b.name for b in A.data.bones if b.use_deform or b.name == 'root']; par = [os_.index(A.data.bones[n].parent.name) if A.data.bones[n].parent else -1 for n in os_]; rest = np.array([np.array(A.data.bones[n].matrix_local) for n in os_]); assert all(p < i for i, p in enumerate(par))
@@ -22,6 +22,10 @@ with bpy.data.libraries.load('/Users/christian/Documents/repo/blender/orc_bladem
 for clip, a in zip(('Marche', 'Course'), d.actions):                                         # the rebuilt cycles take the place of the ones of the video file
     s = ad.nla_tracks[a.name.split('.')[0]].strips[0]; N = int(a.frame_range[1]); s.action = a; s.action_slot = a.slots[0]; s.action_frame_start, s.action_frame_end = 0, N; s.scale, s.repeat = 1., 4.; prendre(clip, a.name.split('.')[0], np.arange(0, N+.01, .5))
 prendre('Combo', 'AN_Orc_Attack_Combo_2M', np.arange(0, 95.01, .5), True)
+with bpy.data.libraries.load('/Users/christian/Documents/repo/blender/orc_blademaster_opus_unity/travail/surf.blend') as (_, d): d.actions = ['AN_Orc_Surf']   # surf.py
+piste(''); ad.action = d.actions[0]; ad.action_slot = d.actions[0].slots[0]; M = []
+for v in np.arange(0, 18.01, .5): sc.frame_set(int(v), subframe=v % 1); M.append(lire())
+clips['Surf'] = np.array(M); ad.action = None
 def local(M):
     L = np.empty_like(M)
     for i, p in enumerate(par):

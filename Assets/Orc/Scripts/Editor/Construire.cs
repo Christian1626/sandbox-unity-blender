@@ -28,7 +28,7 @@ public static partial class Construire
     static Color Coul(float[] a) => new(a[0], a[1], a[2]);
     static T Sauver<T>(T o, string chemin) where T : UnityEngine.Object { AssetDatabase.DeleteAsset(chemin); AssetDatabase.CreateAsset(o, chemin); return o; }
 
-    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Demesure(); Ecorces(); Scene(); }
+    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Demesure(); Ecorces(); Sortileges(); Scene(); }
     /// Runs steps and writes the result to a new file, so that a remote caller can time out without losing it.
     public static void Lancer(string etapes, string rapport)
     {
@@ -58,7 +58,7 @@ public static partial class Construire
         {
         var m = (ModelImporter)AssetImporter.GetAtPath(R + $"Modele/{nom}.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
         m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = m.generateMeshLods = nom == "Ecorce"; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
-        var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name is not ("Combo" or "Attaque"); c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
+        var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name is not ("Combo" or "Attaque" or "Surf"); c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
         }
     }
     /// URP reads smoothness in alpha. Blender baked the roughness of the floor.
@@ -150,7 +150,7 @@ public static partial class Construire
             var x = new GameObject(l.nom); x.transform.SetParent(g.transform, false); var L = x.AddComponent<Light>(); L.type = LightType.Point; L.color = Coul(l.couleur).gamma; L.range = coup[0] == 'X' ? 18 : coup == "C3" ? 14 : 8; L.intensity = 0; L.shadows = LightShadows.None; L.enabled = false;
             P.Add(new() { lumiere = L, v0 = -999, v1 = 9999, pos = C(l.canaux, "pos"), rot = vide, ech = vide, lueur = vide, valeurs = new[] { C(l.canaux, "energie") } });
         }
-        e.pistes = P.ToArray(); e.fin = coup switch { "C3" or "X4" or "X5" => 165, "X6" => 45, "Decor" => 1e9f, _ => 80 }; e.enBoucle = coup == "Decor"; if (coup is "C3" or "X4" or "X5") { e.fondu0 = 122; e.fondu1 = 160; }
+        e.pistes = P.ToArray(); e.fin = coup switch { "C3" or "X4" or "X5" => 165, "X6" or "X_Sillage" => 45, "Decor" => 1e9f, _ => 80 }; e.enBoucle = coup == "Decor"; if (coup is "C3" or "X4" or "X5") { e.fondu0 = 122; e.fondu1 = 160; }
         var pf = PrefabUtility.SaveAsPrefabAsset(g, R + $"Effets/FX_{coup}.prefab"); UnityEngine.Object.DestroyImmediate(g); return pf.GetComponent<Effet>();
     }
     [MenuItem("Orc/3 Prefabs")] public static void Prefabs()

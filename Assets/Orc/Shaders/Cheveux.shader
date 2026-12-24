@@ -42,6 +42,7 @@ Shader "Orc/Cheveux"
                 float3 refl = _Reflet.rgb * Brin(normalize(t + n * (dec - .10)), h, 110.) * .42 + alb * Brin(normalize(t + n * (dec + .16)), h, 18.) * 1.5;
                 return l.color * a * (alb * saturate(nl * .75 + .25) + refl * saturate(nl * 1.5 + .2) * occ);
             }
+            float4 _OrcFeu; float _OrcBraise;                                                       // the orc on fire: see Embrase.hlsl
             float4 frag(V i) : SV_Target
             {
                 float4 m = SAMPLE_TEXTURE2D(_Meches, sampler_Meches, i.uv); float a = (m.a - .45) / max(fwidth(m.a), 1e-4) + .5; clip(a - .1);
@@ -59,6 +60,7 @@ Shader "Orc/Cheveux"
                     c += Eclairer(GetAdditionalLight(lightIndex, i.ws, 1.), n, t, v, alb, dec, occ);
                 LIGHT_LOOP_END
             #endif
+                float feu = _OrcBraise * (1. - Lis(distance(i.ws, _OrcFeu.xyz), _OrcFeu.w - .4, _OrcFeu.w)); float bout = i.m.x * i.m.x; c = lerp(c, c * .30 + (float3(.75, .055, .006) + float3(.55, .32, .04) * bout * m.r) * (bout * (.15 + 1.6 * m.r * m.r) + .35 * pow(1. - saturate(dot(n, v)), 3.)), feu);   // the tips burn
                 return float4(Doux(c), saturate(a));
             }
             ENDHLSL

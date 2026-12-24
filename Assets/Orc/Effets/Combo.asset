@@ -21711,6 +21711,117 @@ MonoBehaviour:
   - {fileID: 7944355353852017514, guid: 0d0abf72eb9aa4a24a8a8a3b205a1f16, type: 3}
   - {fileID: 7474528564401982748, guid: 3878df71aeb0a4f5689d12396aaa7139, type: 3}
   - {fileID: 6254087833169421549, guid: 12c951f0560074423835baa093e155cb, type: 3}
+  sorts:
+  - {fileID: 1014936406068429719, guid: b9f14ce8ce26744c3b250bf0f831d80e, type: 3}
+  - {fileID: 7160875711477743577, guid: 64ce09f433df9442bb69d23677778853, type: 3}
+  - {fileID: 6200993414833239539, guid: 6a3f8fd7e4355477e911b2e8d4a90c78, type: 3}
+  - {fileID: 4170191057663275062, guid: a4d2f523be2284185a4720e02c9cd863, type: 3}
+  - {fileID: 772226707470200544, guid: 43409cec8014e4c518a9fc80a74c6020, type: 3}
+  - {fileID: 6508610036207391627, guid: 66ebc7c3992894d439ae6ec96068c55c, type: 3}
+  - {fileID: 977111436970829995, guid: a30ec18ca9fae44c096909b9ee395704, type: 3}
+  - {fileID: 3976579680413598705, guid: 57023383733744fed83f0c49713cc5ac, type: 3}
+  - {fileID: 8877842839514332012, guid: 8468f10876a4f4d938407ac0b79f0bf2, type: 3}
+  surf: {fileID: -1063719472997196111, guid: 179dc5a2c93064935a3dd36167bbbe4f, type: 3}
+  bande: {fileID: 2100000, guid: 55beab5ec544443918307a07de403c7e, type: 2}
+  embrase: {fileID: 2100000, guid: 01332fb87a6474023bdd304189e69c09, type: 2}
+  flamme: {fileID: 2100000, guid: 08be1f28aef394b51add220d6f035e96, type: 2}
+  flammeFroide: {fileID: 2100000, guid: e60bf0f9ebe0848bfa0310c83f74ee67, type: 2}
+  orbe: {fileID: 2100000, guid: 0f4f1e128718a435693a971ea45ee5f5, type: 2}
+  mur: {fileID: 2100000, guid: 7fbfdf567ef514d058b17af094e9fba5, type: 2}
+  escarbille: {fileID: 2100000, guid: 28099c47afd8c4815adb8b2988862a8b, type: 2}
+  tornade: {fileID: 2100000, guid: 704bc9549721549ecbe674bf6dfd45b4, type: 2}
+  faux: {fileID: 2100000, guid: d2d046a9558b24d0d8c85c95b9068e4d, type: 2}
+  coque: {fileID: 2100000, guid: af1edcb1366e14bd083cf7ba4d87fed9, type: 2}
+  roche: {fileID: 2100000, guid: ec1851a6356a63645a8dce8df748dfdc, type: 2}
+  carte: {fileID: 4300000, guid: d2ace3f7b9d004236a60301a96684400, type: 2}
+  dalles:
+  - {fileID: -7881777342053138335, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -2845230753336924722, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -7126458485091178973, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -6158001783929620872, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -3235840493632587632, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -5906695587555332187, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -6807804191085284078, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  - {fileID: -7271578694162609764, guid: b8b60d078bc8d4837be8c2bb0ec26c48, type: 2}
+  salves:
+  - {fileID: 8740726604611955694, guid: 0a77b334e422a45e383538770e77871f, type: 3}
+  - {fileID: 3844155282246843365, guid: 0d3f862475c4048b39d31105c4ef8710, type: 3}
+  - {fileID: 3804874472323899367, guid: a849ca1b07a4c48f0bc5ced7a8ba2a99, type: 3}
+  salve: {fileID: 4075153219537309961, guid: 0d054ddda352d47c38960db16069f839, type: 3}
+  salveAvance:
+    n: avance
+    l: 1
+    d:
+    - -0
+    - 0.0028
+    - 0.0107
+    - 0.0233
+    - 0.04
+    - 0.1085
+    - 0.2223
+    - 0.3
+    - 0.3256
+    - 0.3428
+    - 0.36
+    - 0.3782
+    - 0.3946
+    - 0.4119
+    - 0.4328
+    - 0.46
+    - 0.5112
+    - 0.5871
+    - 0.6644
+    - 0.72
+    - 0.7549
+    - 0.7829
+    - 0.8
+    - 0.8098
+    - 0.8184
+    - 0.8258
+    - 0.8318
+    - 0.8363
+    - 0.839
+    - 0.84
+    - 0.8372
+    - 0.8301
+    - 0.8203
+    - 0.8097
+    - 0.7999
+    - 0.7928
+    - 0.79
+    - 0.8525
+    - 0.9958
+    - 1.1538
+    - 1.26
+    - 1.3158
+    - 1.3594
+    - 1.38
+    - 1.385
+    - 1.3892
+    - 1.3927
+    - 1.3954
+    - 1.3975
+    - 1.3989
+    - 1.3997
+    - 1.4
+    - 1.399
+    - 1.3962
+    - 1.3918
+    - 1.386
+    - 1.3791
+    - 1.3714
+    - 1.3631
+    - 1.3544
+    - 1.3456
+    - 1.3369
+    - 1.3286
+    - 1.3209
+    - 1.314
+    - 1.3082
+    - 1.3038
+    - 1.301
+    - 1.3
+  salveLame: {fileID: 2100000, guid: d287c947468e845e2b992f63eff225fd, type: 2}
   auraOpacite:
     n: opacite
     l: 1

@@ -9,7 +9,7 @@ CBUFFER_START(UnityPerMaterial)
     float _Gravite, _Frein, _Etirement, _Grossit, _SolY, _Turbulence, _Panneau, _Suivre, _Boucle;
     float _Brulure, _Flash, _Coeur, _OpFum, _LueurFum;
     float4 _Imp, _FumC, _FumS, _C1, _C2, _Etire;
-    float _Chaude, _Coupe;
+    float _Chaude, _Coupe, _Froid, _Rage, _Vise;
 CBUFFER_END
 float3 EnBlender(float3 p) { return float3(-p.x, -p.z, p.y); }
 float3 EnUnity(float3 p) { return float3(-p.x, p.z, -p.y); }

@@ -9,6 +9,9 @@ static const float3 PAL[5] = {
     float3(1.000000, 0.921582, 0.715694) /* #FFF6DC */
 };
 float3 Pal(float x) { x = saturate(x) * 4.; int i = min((int)x, 3); return lerp(PAL[i], PAL[i + 1], x - i); }
+/// The husks and their magic: the same ramp in cold light.
+static const float3 PALF[5] = { float3(.002, .008, .012), float3(.004, .095, .150), float3(.035, .560, .500), float3(.300, 1., .820), float3(.860, 1., .940) };
+float3 PalFroid(float x) { x = saturate(x) * 4.; int i = min((int)x, 3); return lerp(PALF[i], PALF[i + 1], x - i); }
 #define FROID float3(0.099899, 0.745404, 1.000000) // #59E0FF
 #define FUM_C float3(0.144128, 0.127438, 0.138432) // #6A6468
 #define FUM_S float3(0.002732, 0.002428, 0.003347) // #09080B

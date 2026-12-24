@@ -91,7 +91,7 @@ using UnityEngine.Rendering.Universal;
     public void Secouer(float v0, float v1) { secV = v0; secFin = v1; }
 
     // ------------------------------------------------------------------ weight of the blows
-    float rT = 1e9f, rFin = 1, rBas = 1, ampleur, ampVit, coupForce; Vector3 coupPoint;
+    float rT = 1e9f, rFin = 1, rBas = 1, ampleur, ampVit, large, largeVit, ample, ampleVit, coupForce; Vector3 coupPoint;
     /// Slows time down at once, then lets it go back to normal. Never a freeze: it looked like a stutter. Seconds of real time.
     public void Ralentir(float bas, float duree) { if (rT < rFin && bas >= rBas) return; rT = 0; rFin = duree; rBas = bas; }
     /// Short pull of the picture towards a hit.
@@ -105,18 +105,20 @@ using UnityEngine.Rendering.Universal;
         Eclairer(Mathf.Max(V, 0), video);
         if (video || choc) sillage.Effacer(); else sillage.Avancer(cible.position, Time.deltaTime, Orc.I.vCourse);
         foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
-        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
-        float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; Shader.SetGlobalVector(SOUFFLE, new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)));   // the slam blows the mist away in a ring, then it flows back
+        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } if (feu.w <= 0) feu = Orc.I.sorts.Brasier; Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
+        float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; var so = new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)); if (Orc.I.sorts.Vague(out var vague, ts)) so = vague; Shader.SetGlobalVector(SOUFFLE, so);   // the slam blows the mist away in a ring, then it flows back
 
         Ecorce.Brumer();
 
         // the last blow needs room: the camera climbs and steps back while it lasts
-        float large = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, large, ref ampVit, large > ampleur ? .30f : .60f, 99, reel);
+        float loin = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, loin, ref ampVit, loin > ampleur ? .30f : .60f, 99, reel);
+        // the tornado is five times as tall as him: twice as far, and the view levels out so that it towers over the picture
+        float geante = video ? 0 : Orc.I.sorts.tornade.Recul; large = Mathf.SmoothDamp(large, geante, ref largeVit, geante > large ? .32f : .55f, 99, reel); float salve = video ? 0 : Orc.I.sorts.salve.Recul; ample = Mathf.SmoothDamp(ample, salve, ref ampleVit, salve > ample ? .24f : .50f, 99, reel);      // room for the last crescent of the salvo
 
         // behind the orc plus the free look, or the exact framing of the video
         if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;
-        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur), sx = 0, sy = 0;
-        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(inclinaison + Orbite.y + 11 * ampleur, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f + Quaternion.Euler(0, lacet, 0) * Vector3.forward * (1.6f * ampleur); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur + .52f * large + .34f * ample), sx = 0, sy = 0;
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y, 7, .75f * large) + 11 * ampleur + 11 * ample, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + 2.3f * large + .15f * ample) + Quaternion.Euler(0, lacet, 0) * Vector3.forward * (1.6f * ampleur + 2.2f * ample); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
         if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;
