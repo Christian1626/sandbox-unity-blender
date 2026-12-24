@@ -95,6 +95,8 @@ public static partial class Construire
         var t3 = new Texture3D(N, N, N, TextureFormat.RGBAHalf, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, name = "Bruit" }; t3.SetPixels(px); t3.Apply(true, false); return t3;
     }
     static Vector4 Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c.linear; }
+    /// Never burns: no cut in the shader, drawn with the solid things. See Ronger in Solide.shader.
+    static void Entier(Material m) { m.EnableKeyword("_ENTIER"); m.renderQueue = (int)RenderQueue.Geometry; }
     [MenuItem("Orc/2 Matieres")] public static void Matieres()
     {
         bruit = Sauver(Bruit(), R + "Effets/Bruit.asset"); mats.Clear(); Shader fx = Shader.Find("Orc/FX"), so = Shader.Find("Orc/Solide");
@@ -108,10 +110,10 @@ public static partial class Construire
         S("MAT_Paille_Brins", "24130C", "8A5533", 0, new(22, 22, 2.4f), true, true); S("MAT_FX_Coupe", "3E2712", "8A6232", 0, new(9, 9, 9), true, false, true);
         var lit = Shader.Find("Universal Render Pipeline/Lit"); Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/{n}.png");
         foreach (var g in new[] { "Corps", "Tenue", "Sabre" }) { var m = M("MAT_Orc_" + g, so, "_S_ORC"); m.SetTexture("_Couleur", T($"T_Orc_{g}_Couleur")); m.SetTexture("_Metal", T($"T_Orc_{g}_Metal")); m.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png")); }
-        var ec = M("MAT_Ecorce", so, "_S_ECORCE"); ec.SetTexture("_Couleur", T("T_Ecorce_Couleur")); ec.SetTexture("_Metal", T("T_Ecorce_Masque")); ec.SetTexture("_Normale", T("T_Ecorce_Normale"));
+        var ec = M("MAT_Ecorce", so, "_S_ECORCE"); ec.SetTexture("_Couleur", T("T_Ecorce_Couleur")); ec.SetTexture("_Metal", T("T_Ecorce_Masque")); ec.SetTexture("_Normale", T("T_Ecorce_Normale")); var vif = M("MAT_Ecorce_Vif", so, "_S_ECORCE"); vif.CopyPropertiesFromMaterial(ec); Entier(vif);      // the living; its pieces, which burn, keep the other one
         M("MAT_Orc_Cheveux", Shader.Find("Orc/Cheveux")).SetTexture("_Meches", T("T_Orc_Meches"));
         var sol = M("MAT_Sol", Shader.Find("Orc/Sol")); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.SetTexture("_BumpMap", T("T_Sol_Normale"));
-        S("MAT_Racine", "241B13", "75614B", 0, new(9, 9, 9), true, false); var os = M("MAT_Os", so, "_S_ECORCE"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0);
+        S("MAT_Racine", "241B13", "75614B", 0, new(9, 9, 9), true, false); var os = M("MAT_Os", so, "_S_ECORCE"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0); Entier(mats["MAT_Racine"]); Entier(os);
         M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
         var choc = new Material(Shader.Find("Orc/Choc")); mats["Choc"] = Sauver(choc, R + "Materiaux/MAT_Choc.mat"); AssetDatabase.SaveAssets();
     }
@@ -202,7 +204,7 @@ public static partial class Construire
     [MenuItem("Orc/3 bis Ecorce")] public static void Ecorces()
     {
         var g = new GameObject("Ecorce"); var cc = g.AddComponent<CapsuleCollider>(); cc.radius = .30f; cc.height = 1.9f; cc.center = Vector3.up * .95f; var E = g.AddComponent<Ecorce>(); var fbx = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(R + "Modele/Ecorce.fbx")); fbx.transform.SetParent(g.transform, false);
-        E.animator = fbx.GetComponent<Animator>(); if (!E.animator) E.animator = fbx.AddComponent<Animator>(); E.animator.applyRootMotion = false; E.animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; E.matieres = new[] { Mat("MAT_Ecorce"), Mat("MAT_FX_Coupe") }; E.peau = fbx.GetComponentInChildren<SkinnedMeshRenderer>(); E.peau.sharedMaterial = E.matieres[0]; E.peau.updateWhenOffscreen = true; E.peau.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        E.animator = fbx.GetComponent<Animator>(); if (!E.animator) E.animator = fbx.AddComponent<Animator>(); E.animator.applyRootMotion = false; E.animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; E.matieres = new[] { Mat("MAT_Ecorce"), Mat("MAT_FX_Coupe") }; E.peau = fbx.GetComponentInChildren<SkinnedMeshRenderer>(); E.peau.sharedMaterial = Mat("MAT_Ecorce_Vif"); E.peau.updateWhenOffscreen = true; E.peau.reflectionProbeUsage = ReflectionProbeUsage.Off;
         var clips = AssetDatabase.LoadAllAssetsAtPath(R + "Modele/Ecorce.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToDictionary(c => c.name); E.repos = clips["Repos"]; E.marche = clips["Marche"]; E.attaque = clips["Attaque"];
         var x = new GameObject("Lueur"); x.transform.SetParent(E.peau.bones.First(b => b.name == "coeur"), false); var L = E.lueur = x.AddComponent<Light>(); L.type = LightType.Point; L.range = 3.2f; L.color = new Color(.10f, .95f, .78f); L.shadows = LightShadows.None;
         var tete = E.peau.bones.First(b => b.name == "tete"); var car = AssetDatabase.LoadAssetAtPath<Mesh>(R + "Effets/Oeil.asset"); if (!car) { car = new Mesh { name = "Oeil", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, uv = new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }, colors = Enumerable.Repeat(new Color(.12f, 1, .82f, 1), 4).ToArray(), triangles = new[] { 0, 2, 1, 0, 3, 2 } }; AssetDatabase.CreateAsset(car, R + "Effets/Oeil.asset"); }
@@ -309,7 +311,7 @@ public static partial class Construire
         var so = Shader.Find("Orc/Solide"); var ec = Mat("MAT_Ecorce"); var bruit = ec.GetTexture("_Bruit"); Material Neuf(string n) { var m = Mat(n); if (m) return m; m = new Material(so) { name = n }; AssetDatabase.CreateAsset(m, R + $"Materiaux/{n}.mat"); return mats[n] = m; }
         var sol = Mat("MAT_Sol"); var (c, s, b) = (sol.GetTexture("_BaseMap"), sol.GetTexture("_SpecGlossMap"), sol.GetTexture("_BumpMap")); sol.shader = Shader.Find("Orc/Sol"); sol.shaderKeywords = new string[0]; sol.renderQueue = -1; sol.SetTexture("_Bruit", bruit); sol.SetTexture("_BaseMap", c); sol.SetTexture("_SpecGlossMap", s); sol.SetTexture("_BumpMap", b);
         var ra = Neuf("MAT_Racine"); ra.shaderKeywords = new[] { "_S_BOIS" }; ra.SetTexture("_Bruit", bruit); ra.SetVector("_C1", Hex("241B13")); ra.SetVector("_C2", Hex("75614B")); ra.SetVector("_Etire", new(9, 9, 9)); var os = Neuf("MAT_Os"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0);
-        var D = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Combo.asset"); Joncher(D); EditorUtility.SetDirty(D); Etalonner(AssetDatabase.LoadAssetAtPath<VolumeProfile>(R + "Effets/Post.asset")); foreach (var m in new[] { sol, ra, os }) EditorUtility.SetDirty(m); AssetDatabase.SaveAssets();
+        Entier(ra); Entier(os); var D = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Combo.asset"); Joncher(D); EditorUtility.SetDirty(D); Etalonner(AssetDatabase.LoadAssetAtPath<VolumeProfile>(R + "Effets/Post.asset")); foreach (var m in new[] { sol, ra, os }) EditorUtility.SetDirty(m); AssetDatabase.SaveAssets();
     }
     static void Rendu()
     {

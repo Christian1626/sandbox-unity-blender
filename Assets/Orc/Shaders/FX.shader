@@ -78,7 +78,7 @@ Shader "Orc/FX"
             struct Bouf { float2 p; float r, ag, n, d, sol, l; float3 q; };
             Bouf Bouffee(V i, float erosion)
             {
-                Bouf b; b.p = i.uv.xy; b.r = length(b.p); b.ag = saturate(i.uv.z); float g = i.uv.w;
+                Bouf b = (Bouf)0; b.p = i.uv.xy; b.r = length(b.p); b.ag = saturate(i.uv.z); float g = i.uv.w; [branch] if (b.r * 1.22 + b.ag * erosion - .44 >= 1. || i.ws.y <= 0. || b.ag >= 1.) return b;      // empty whatever the noise says
                 float3 q = float3(b.p * float2(1.15, .62), 0.) + float3(g * 13., g * 7. - b.ag * .75, g * 3. + b.ag * .5); q += (BruitCoul(q, 1.7, 2, .55) - .5) * .95; b.q = q;
                 q *= 2.1; b.l = Niveau(q); b.sol = Lis(i.ws.y, 0., .22); b.n = 0.; float vide = b.r * 1.22 + b.ag * erosion - .44;
                 // two octaves out of seven tell where the puff is surely empty: 2.539 is the sum of all the weights, .42 what the other five can add
@@ -136,6 +136,7 @@ Shader "Orc/FX"
                 float c = saturate(d * (1.25 - a.k * 1.5)); return Add(Pal(.2 + c * .75), c * c * _Force * a.ne * (1. - Lis(a.k, .6, 1.)));
             #endif
             #elif defined(_G_ONDE)
+                { float k = (_T - _T0) / _Vie; [branch] if (k < -.001 || k >= 1. || length(i.obj.xy) > _Rayon * (1. - pow(1. - saturate(k), 2.6)) * 1.275) return 0.; }      // not born, over, or further than the noise can push the front: twenty of these discs lie on top of each other
                 Ray a = Rayons(i, 4., 11.); float front = _Rayon * (1. - pow(1. - a.k, 2.6)), e = front + (a.st - .5) * front * .55 - a.r;
                 float c = Lis(e, 0., .16) * exp(max(e, 0.) * -2.2 / (.15 + a.st * .7)) * Lis(a.st, .30, .62) * (1. - a.k); return Add(Pal(.3 + c * .6), c * _Force * a.ne);
             #elif defined(_G_SUIE)

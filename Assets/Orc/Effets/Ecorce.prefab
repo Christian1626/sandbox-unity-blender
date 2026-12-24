@@ -581,7 +581,7 @@ PrefabInstance:
     - target: {fileID: -7849431526828562291, guid: 28b4c2fe343e44f088dc87609d3561c4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 5119a3b708f714032a0dd7044db74d0f, type: 2}
+      objectReference: {fileID: 2100000, guid: 7f083486f7964a5a824eb2d8dc72f976, type: 2}
     - target: {fileID: 919132149155446097, guid: 28b4c2fe343e44f088dc87609d3561c4, type: 3}
       propertyPath: m_Name
       value: Ecorce

@@ -19,6 +19,7 @@ Shader "Orc/Solide"
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
         #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE _S_COLOSSE
+        #pragma shader_feature_local_fragment _ _ENTIER                          // cannot burn: a living husk, the roots and skulls of the floor
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
@@ -58,6 +59,15 @@ Shader "Orc/Solide"
         float _Cendre;                                                                // set piece by piece: 1, killed by the moon beam, burns silver instead of red
         float3 Feu(float t) { return lerp(Pal(t), float3(.30, .29, .60) * (.55 + t), _Cendre); }
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
+        /// How far the fire still is from p; cuts out what it has eaten. A pixel that may be cut hides nothing on Apple graphics cards: every layer behind it is lit for nothing, half the picture time with fifty husks.
+        float Ronger(float3 p)
+        {
+        #if defined(_ENTIER)
+            return 1.;
+        #else
+            float d = Brule(p); clip(d); return d;
+        #endif
+        }
         ENDHLSL
         Pass
         {
@@ -113,12 +123,12 @@ Shader "Orc/Solide"
                 [branch] if (em > 0.) { braise = Croute(float3(i.mat.xy, couche * .37), 1. - saturate(dot(n, v)), em, s.albedo, s.metallic, pente); s.smoothness = lerp(s.smoothness, .34, em); } n = Bosses(n, i.ws, p.xy, i.mat.xy, pente);
                 [branch] if (_Chaleur + _Coupe > 0.) { float l = distance(i.ws.xz, _OrcVue.xz), front = lerp(.7, 3.6, _Coupe), lame = step(.001, _Coupe) * Lis(l, .95, 1.35) * (1. - Lis(l, front - .30, front)), noir = max(_Chaleur * (1. - Lis(i.ws.y, .04, .62)), lame), h = noir * saturate(.40 + .34 * lame + (1.25 - .70 * lame) * LIRE(float3(i.mat.xy * 5., _Time.y * .8), 0).x + .55 * LIRE(float3(i.mat.xy * 17., 3.), 0).y); braise += Pal(.24 + .40 * h) * h * h * (1.5 + .9 * lame) + Pal(.72) * Gauss(l - front + .15, .13) * step(.001, _Coupe) * step(.95, l) * 1.5; s.albedo *= 1. - .88 * noir; s.metallic *= 1. - noir; em = max(em, noir); }        // the blade reddened by the floor under his feet, or by the whirlwind (_Coupe): the fire runs from the hilt to the tip
             #elif defined(_S_ECORCE)
-                float d = Brule(p); clip(d); float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); m.g = SAMPLE_TEXTURE2D_LOD(_Metal, sampler_Couleur, i.mat.xy, 1.).g; s.albedo = saturate(SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy).rgb * 1.35); s.smoothness = m.r;      // the eyes must not fade away with distance
+                float d = Ronger(p); float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); m.g = SAMPLE_TEXTURE2D_LOD(_Metal, sampler_Couleur, i.mat.xy, 1.).g; s.albedo = saturate(SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy).rgb * 1.35); s.smoothness = m.r;      // the eyes must not fade away with distance
                 float3 r = UnpackNormal(SAMPLE_TEXTURE2D(_Normale, sampler_Couleur, i.mat.xy)), tg = normalize(i.tan.xyz); n = normalize(tg * r.x + cross(n, tg) * i.tan.w * r.y + n * r.z);
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4)) * lerp(1., .25, _Cendre);
                 s.emission = lerp(float3(.10, .95, .78), float3(.62, .022, .006), _Rage) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Feu(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8) + Pal(.50) * pow(1. - saturate(dot(n, v)), 2.2) * _Vise * (.8 + .3 * sin(_Time.y * 9.));      // the one the red strip will catch
             #elif defined(_S_BOIS)
-                float d = Brule(p); clip(d); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
+                float d = Ronger(p); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;
                 s.emission = Feu(saturate(.50 + ch * .3 + fl * .28)) * (lis * 2.4 + fl * 1.1 + step(.15, ch) * ch * Lis(b, .38, .62) * 1.8); n = Relief(n, i.ws, b * .02 * .8);
             #elif defined(_S_ROCHE)
@@ -190,7 +200,7 @@ Shader "Orc/Solide"
             float4 fs(V i) : SV_Target
             {
             #if defined(_S_BOIS) || defined(_S_ECORCE)
-                clip(Brule(i.obj));
+                Ronger(i.obj);
             #endif
                 return 0;
             }
@@ -205,7 +215,7 @@ Shader "Orc/Solide"
             float4 fd(V i) : SV_Target
             {
             #if defined(_S_BOIS) || defined(_S_ECORCE)
-                clip(Brule(i.obj));
+                Ronger(i.obj);
             #endif
                 return i.cs.z;
             }
