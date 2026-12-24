@@ -133,6 +133,7 @@ public class Ecorce : MonoBehaviour
     /// The living body becomes one still piece, in the pose of this very frame.
     void Mourir()
     {
+        if (Musique.I) Musique.I.Tuer();
         var m = new Mesh(); peau.BakeMesh(m, true); m.subMeshCount = 2; var t = peau.transform; Creer(m, transform.InverseTransformPoint(t.position), Quaternion.Inverse(transform.rotation) * t.rotation); Cacher(); tAttaque = -1; retour = Random.Range(1f, 2.5f);
     }
     /// coup 0, 1 or 2. q turns the recorded frame of the hit onto the real one.

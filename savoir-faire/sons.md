@@ -10,6 +10,7 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 | Rien de pénible à écouter en jouant longtemps. | tous les sons | premiers sons, 2026-12-22 |
 | Pas de nappe métallique en fond. | ambiance | première brume sonore, refusée |
 | L'ambiance va avec le lieu : nuit, brume, bois mort. | ambiance | 2026-12-22 |
+| Un son qui se répète à chaque mort ou à chaque coup ne doit pas tinter : ni note tenue, ni métal qui résonne. Répété vite, il devient une cloche. | morts, impacts, tout son joué en rafale | coup de tambour le plus fort de l'exemple de musique, 2026-12-24 |
 | Proposer 3 sons vraiment différents, sur une page où tout s'écoute, avant d'intégrer. | tout nouveau son | lames et ambiances, 2026-12-22 |
 
 ## Pièges constatés
@@ -40,6 +41,14 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 - **Sources** (OpenGameArt) : pas, [footsteps leather cloth armor](https://opengameart.org/content/footsteps-leather-cloth-armor) ; frottement, [pings and metal filing](https://opengameart.org/content/31-pings-and-metal-filing-sounds) ; bois, [75 breaking falling hit](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) ; voix de guerrier, [male grunt yelling](https://opengameart.org/content/male-gruntyelling-sounds) ; voix d'ogre, [RPG sound pack](https://opengameart.org/content/rpg-sound-pack).
 - **Fabrication** : `Sons.cs`, calé sur l'image V du combo.
 
+### Musique de combat, tambours de guerre (idée validée le 2026-12-24)
+- **Principe** : une jauge de rythme, pas un total. Chaque mort la remplit (+1, ou +1,5 à moins de 0,5 s de la précédente) ; après 3 s sans mort, elle se vide en 10 s. Tambour grave à 3, tambours rapides à 8, cors à 15, sur 18. Chaque mort joue aussi un tambour calé sur la double croche suivante ; plusieurs morts font un roulement.
+- **Sources** (CC0) : [VCSL](https://github.com/sgossner/VCSL) et [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), vrais tambours, bois, enclume, contrebasse et cuivres.
+- **Fabrication** : `../blender/orc_sons/musique/outils/composer.py <dossier>` avec le Python de Blender. 112,5 à la noire, boucles de 8 mesures (17,07 s), les trois à la même longueur. Dans le jeu : `Musique.cs`, sons dans `Assets/Orc/Resources/Musique/`, touche M pour couper.
+- **Essais** : `outils/spam.mjs` clique « Une mort » 7 fois par seconde sur la page d'écoute et enregistre : à relancer pour tout nouveau coup.
+- **Pièges** : sans fenêtre active, Unity débranche le clavier (`InputSystem.EnableDevice` dans un test). `OnAudioFilterRead` à côté de l'`AudioListener` n'accepte aucune `AudioSource` sur le même objet. La jauge change un peu l'image (contraste, couleurs, lueur de la lame) : mettre `Musique.I.enabled = false` pour comparer deux captures.
+- **Refusé** : une note de tuba et de trombone, plus un tambour de frein, dans les deux coups les plus forts : en rafale, on entendait une cloche.
+- **Écarté** : morceaux tout faits en fondu ; battement de cœur et vent, sans musique.
+
 ### Reste à faire
 - Sons propres à l'Écorcé : il emprunte l'impact sur bois, `06-Lame-Revers` (ancien son, côté « arcane ») et la voix d'ogre.
-- Musique qui monte avec les morts : idée de l'utilisateur, 2026-12-22, pas commencée.

@@ -36,6 +36,7 @@ public class Orc : MonoBehaviour
         sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
         foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        cam.gameObject.AddComponent<Musique>();                                                 // after the one that Preparer kills
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
 
@@ -56,6 +57,7 @@ public class Orc : MonoBehaviour
         var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed, regarde = !tourne && s != null && s.middleButton.isPressed, bouge = tourne; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
         if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
+        if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Musique.I.enabled = !Musique.I.enabled;   // the letter M, which moves from one layout to the other
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed || k.rightArrowKey.isPressed, k.qKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -85,7 +87,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "M", "Musique de combat : ", "Échap", "Quitter" };
     bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -95,7 +97,7 @@ public class Orc : MonoBehaviour
         if (Event.current.type != EventType.Repaint) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
         GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
-        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i] == "B  N" ? TOUCHES[i + 1] + Arene.I.monstres : TOUCHES[i + 1], gris); }
+        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i] == "B  N" ? TOUCHES[i + 1] + Arene.I.monstres : TOUCHES[i] == "M" ? TOUCHES[i + 1] + (Musique.I.enabled ? "oui" : "non") : TOUCHES[i + 1], gris); }
         // frame rate, top left: average over half a second, so that it can be read
         float ecoule = Time.unscaledTime - debutFps; if (ecoule >= .5f) { fps = $"{(Time.frameCount - imageFps) / ecoule:0} FPS"; imageFps = Time.frameCount; debutFps = Time.unscaledTime; }
         r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);
@@ -216,6 +218,6 @@ public class Orc : MonoBehaviour
     {
         float o = donnees.auraOpacite.Lire(V) * poids * .3f;   // full strength, the night veil turned the blade into a flat yellow shape
         aura.enabled = o > .01f; bloc.SetFloat("_Opacite", o); bloc.SetFloat("_Teinte", donnees.auraTeinte.Lire(V) * .75f); bloc.SetFloat("_T", V); aura.SetPropertyBlock(bloc);
-        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
+        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI) * (1 + .8f * Musique.I.Force); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
     }
 }
