@@ -1,12 +1,13 @@
-// The orc on fire: how far the fire has spread on him, and what it does to his skin, his cloths and his blade. Needs FxCommun.hlsl first.
+// The orc under the basalt: how far the heat has spread on him, and what it does to his skin. His face, his hair and his cloths stay as they are. Needs FxCommun.hlsl first.
 #ifndef ORC_EMBRASE
 #define ORC_EMBRASE
 float4 _OrcFeu;                                                                // where the fire starts, and the radius it has reached
+float4 _OrcTete;                                                               // his head: centre and radius
 float _OrcBraise;                                                              // 1 on fire, down to 0 when it dies out
 float Embrasement(float3 ws)
 {
     if (_OrcBraise <= 0.) return 0.; float b = LIRE(ws * 2.3 - float3(0, _Time.y * .5, 0), 0).x;
-    return (1. - Lis(distance(ws, _OrcFeu.xyz) + b * .30, _OrcFeu.w - .30, _OrcFeu.w)) * Lis(_OrcBraise * 1.5 + b * .5, .25, .75);
+    return (1. - Lis(distance(ws, _OrcFeu.xyz) + b * .30, _OrcFeu.w - .30, _OrcFeu.w)) * Lis(_OrcBraise * 1.5 + b * .5, .25, .75) * Lis(distance(ws, _OrcTete.xyz) + b * .04, _OrcTete.w * .92, _OrcTete.w * 1.15);
 }
 /// Distance to the edge of the plate, which plate, and the way to that edge.
 float Plaque(float2 x, out float id, out float2 vers)

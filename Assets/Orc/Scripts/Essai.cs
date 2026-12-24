@@ -33,10 +33,10 @@ public class Essai : MonoBehaviour
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
-        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
-        else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") Sortileges(o);
+        else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") Sortileges(o);
         else if (sequence == "monstres") Monstres(o, t);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
@@ -62,7 +62,7 @@ public class Essai : MonoBehaviour
         {
             if (n == 0) { Ecorce.Tous[0].Placer(new(3.5f, 0, 6)); Ecorce.Tous[1].Placer(new(-3, 0, 6)); } var k = new KeyboardState(); if (n is 20 or 21) k.Press(Key.Digit1); if (n is 60 or 61) k.Press(Key.Digit2); if (n is 100 or 101) k.Press(Key.Digit3); if (n is >= 150 and < 200) k.Press(Key.W); if (n is 160 or 161) k.Press(Key.Space); InputSystem.QueueStateEvent(Keyboard.current, k);
             var p = Arene.I.cam.WorldToScreenPoint(Ecorce.Tous[0].Buste); var m = new MouseState { position = new Vector2(p.x, p.y) }; if (n is 172 or 173) m = m.WithButton(MouseButton.Left); InputSystem.QueueStateEvent(Mouse.current, m);
-            if (n % 10 == 0) notes.Add($"  {n} arme={o.sorts.Arme} glisse={o.sorts.Glisse} V={o.V:0.0} frappe={o.Frappe} muet={string.Join("", Ecorce.Tous.Select(x => x.Muet ? 1 : 0))} rage={Ecorce.Tous.Count(x => x.Provoque)} mages={Ecorce.Tous.Count(x => x.Mage)}/{Ecorce.Tous.Count}");
+            if (n % 10 == 0) notes.Add($"  {n} arme={o.sorts.colosse.Tient} glisse={o.sorts.Glisse} V={o.V:0.0} frappe={o.Frappe} muet={string.Join("", Ecorce.Tous.Select(x => x.Muet ? 1 : 0))} rage={Ecorce.Tous.Count(x => x.Provoque)} mages={Ecorce.Tous.Count(x => x.Mage)}/{Ecorce.Tous.Count}");
         }
         else if (sequence == "reel")                                             // the real devices, through the Input System
         {
@@ -83,7 +83,8 @@ public class Essai : MonoBehaviour
             Arene.I.recul = new[] { new Vector3(-.75f, .10f, 1), new Vector3(-.75f, .10f, -.6f), new Vector3(1, .12f, -.25f) }[k].normalized; Arene.I.distanceVideo = new[] { 8f, 6.5f, 9f }[k]; Arene.I.viseeFixe = (k == 1 ? e : a) + Vector3.up * 1.35f; o.sorts.touche = n switch { 20 => 1, 70 => 2, 200 => 3, 300 => 4, _ => 0 }; if (n == 20) Ecorce.fige = true; if (n == 150) Ecorce.fige = false; if (n > 299) o.axePilote = Vector2.up;
         }
         else if (sequence == "cri") { if (n == 0) Mettre(new(-3, 0, 4), new(2.5f, 0, 5), new(5, 0, 8), new(-6, 0, 9), new(0, 0, 11)); o.axePilote = n < 60 ? Vector2.up : Vector2.zero; o.courirPilote = true; if (n == 30) o.sorts.touche = 1; }
-        else if (sequence == "armure") { if (n == 0) Mettre(new(-1.5f, 0, 3), new(1.7f, 0, 3.4f), new(0, 0, 6)); if (n == 20) o.sorts.touche = 2; o.axePilote = n is > 60 and < 110 ? Vector2.right : Vector2.zero; o.clicPilote = n == 300; }
+        else if (sequence is "armure" or "armure_pres") { if (n == 0 && sequence != "armure") Arene.I.distance = 4.4f; if (n == 0) Mettre(new(-1.5f, 0, 3), new(1.7f, 0, 3.4f), new(0, 0, 6)); if (n == 20) o.sorts.touche = 2; o.axePilote = n is > 60 and < 110 ? Vector2.right : Vector2.zero; o.clicPilote = n == 300; if (n % 10 == 0 && n < 240) notes.Add($"  {n} {o.sorts.colosse.Etat}"); }
+        else if (sequence == "colosse") { if (n == 0) Mettre(new(-1.5f, 0, 9), new(1.7f, 0, 9.4f), new(0, 0, 13)); if (n is 20 or 130) o.sorts.touche = n == 20 ? 2 : 4; o.axePilote = n is > 70 and < 160 ? Vector2.up : Vector2.zero; o.courirPilote = true; o.tenuPilote = n is > 175 and < 260; }      // he runs in it, surfs, then the three blows
         else if (sequence == "bande") { if (n == 0) { Mettre(new(1.5f, 0, 7), new(-3, 0, 6)); Ecorce.Tous[0].Enchanter(true); } if (n == 110) o.sorts.touche = 3; if (o.Sonne && !touche) notes.Add($"  {n} touche par {(Ecorce.Tous.Exists(x => x.Attaque) ? "griffes ou boule" : "boule")}"); touche = o.Sonne; }
         else if (sequence == "horde") { if (n == 0) { Arene.I.Peupler(60); for (int i = 0; i < Ecorce.Tous.Count; i++) Ecorce.Tous[i].Placer(Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * (4 + i * .17f)); } o.sorts.touche = n switch { 60 => 2, 90 => 1, 170 => 4, _ => 0 }; if (n > 165) o.axePilote = Vector2.up; o.tenuPilote = n > 185; }
         else if (sequence is "tornade" or "lacher" or "glissade" or "meute")      // still for a second, then he walks with it; "lacher": let go early, then a blow; "glissade": the surf cuts it; "meute": sixty of them, armour on

@@ -85,6 +85,9 @@ public class Sons
     public void Bander() { Jouer(lame, lames[0], .8f); lame.pitch *= 1.45f; }
     public void Serrer(bool brise) { Grave(lames[1], 1.5f, .7f); if (brise) { Grave(bois, 1.9f, .9f, .02f); Grave(dalles, 1.6f, .5f, .03f); } }
     public void Embraser() { Grave(dalles, .75f, .8f); Grave(lames[2], .40f, .8f); }
+    /// Blocks slam onto him, lower and lower; then his steps; p from 0 to 1.
+    public void Plaquer(float p) { Grave(dalles, 1.7f - .8f * p, .45f + .4f * p); if (p > .9f) Grave(lames[1], .45f, .8f); }
+    public void Fouler() => Grave(dalles, Random.Range(.8f, 1f), .32f);
     public void Surfer() { Jouer(lame, lames[2], .9f); lame.pitch *= 1.2f; Grave(lames[1], .55f, .8f); }
 
     /// The whip of beads: it flies, cracks, ties one after the other, pulls; they land; the cut runs along the thread.

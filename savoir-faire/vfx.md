@@ -23,6 +23,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un sort qui monte en puissance commence banal (la lame, sa traînée, un peu de poussière) et finit énorme. L'écart entre les deux fait l'effet. | tout sort tenu ou chargé, tout effet qui grandit | tornade de l'orc : « au début c'est un truc passique et après c'est énorme et wtf », 2026-12-24 |
 | Entre le début banal et la fin énorme, une vraie étape de transition qu'on a le temps de voir (ici, l'épée en feu). Mieux vaut un sort plus long qu'un saut trop rapide. | tout sort qui monte en puissance | tornade : « il manque une transition avec l'épée en feu », 2026-12-24 |
 | Un sort de défense doit rendre le personnage visiblement plus costaud : silhouette plus large et plus massive, plaques épaisses, pose et pas plus lourds, coups encaissés qui se voient. Des flammes posées sur le même corps disent « il brûle », pas « il est blindé ». | armures, boucliers, transformations | armure de feu : « trop basique, on a pas vraiment l'impression qu'il est plus costaud », 2026-12-24 |
+| Une matière posée sur l'orc a le même niveau de détail que lui : vraie texture scannée, relief sculpté, arêtes ébréchées, fissures, strates. Des faces plates avec un bruit calculé et un dégradé de lave font « cheap ». | blocs, plaques, débris, dalles, tout objet solide d'un sort | colosse de basalte v1 : « améliorer les détails et texture ça fait cheap », 2026-12-24 |
 | L'orc est dans l'effet, c'est son geste qui le fabrique. Garder une ouverture côté caméra pour qu'on le voie dedans. | tout effet plus grand que le personnage | tornade : « vraiment lui dans la tournade », 2026-12-24 |
 | Une lame de feu lancée doit trancher : fine, presque à plat, bord net. La grandeur vient de la largeur et de la vitesse, pas de la hauteur. | croissants, lames d'énergie, coups à distance | salve de l'orc : « moins de hauteur, plus tranchant », 2026-12-24 |
 | Fin et tranchant ne veut pas dire nu. Une bande dégradée avec un fil blanc et des étincelles est trop basique : il faut un dessin propre au sort et plusieurs couches qui vivent (matière, lambeaux, sillage, sol, impacts). Affiner un sort ne doit pas lui faire perdre son côté grandiose. | lames, traînées, projectiles | salve de l'orc, version 2 : « beaucoup trop basique », 2026-12-24 |
@@ -60,6 +61,12 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Brume enroulée sans fin** : elle se plie en rideaux verticaux de plus en plus fins. Borner l'angle, l'enroulement ralentit.
 - **Sol éclairé en rouge sous une brume bleue** : l'ajout donne du violet. Multiplier la couleur de la brume au lieu d'y ajouter du feu.
 - **Flou de choc sur une grande surface de feu** : le jaune se mélange au rouge en moutarde. Le diviser par deux quand l'effet remplit l'écran.
+- **Pierre qui a l'air de glace** : le liseré de lune couvre des faces plates entières, la roche vire au bleu clair. Le baisser (0,22 au lieu de 0,8) et éteindre le brillant.
+- **Armure de blocs qui ressemble à des galets ou à des écailles** : peu de blocs, gros, de tailles très inégales, faces plates et arêtes biseautées. La lave au fond des joints, jamais sur la face.
+- **Lampe chaude au-dessus d'une pierre sombre** : elle la peint en orange. La placer basse et derrière.
+- **Pierre chaude qui refroidit en rose saumon** : un rouge ajouté sur une pierre claire, sous une lune bleue. Faire tomber la lueur au carré, et la garder près de la lave.
+- **Roche sculptée qui devient du bruit vue de loin** : beaucoup de petits morceaux, d'éclats et de fissures. Garder un ou deux grands plans par bloc et des joints fins ; le détail reste dans le relief cuit.
+- **Cailloux en dés à 20 faces dans un sort** : `Sortileges()` lisait la forme brute de `fx.json`. Les formes sculptées de `roches.json` doivent la remplacer, comme dans `Demesure`.
 - **Commentaire `//` au milieu d'une longue ligne** : il avale la suite sans erreur. Le choc du surf en est mort pendant une version.
 - **Effet réutilisé qui garde la taille de sa dernière sortie** : remettre l'échelle à chaque lancer.
 - **Or qui vire au citron** : les deux faces d'une étincelle s'ajoutent. Baisser sa force, et garder un vert à 40 % du rouge en couleurs linéaires.
@@ -121,3 +128,13 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Corrigé à l'audit** : main ouverte et perles sorties de l'avant-bras, morts en chaîne brûlées au blanc, caméra trop secouée.
 - **Écarté** : perles géantes, collier géant, fouet de feu.
 - **Coût** : pire image à 27 ms pendant le sort, contre 45 avant l'audit ; 95 % sous 20 ms (1080p, éditeur, dix monstres, Mac chargé par d'autres programmes).
+
+### Colosse de basalte, armure de l'orc (seconde version, 2026-12-24)
+- **Skills** : `vfx-combat-lostark`.
+- **Références** : [roches d'Alen Vejzovic](https://80.lv/articles/alen-vejzovic-howp-to-build-3d-rocks) et [roches de Paragon](https://80.lv/articles/paragon-rock-workflow-lv-80-tutorial/) (grands plans d'abord, relief pris sur un scan, éclats en dernier), [démon de feu stylisé](https://80.lv/articles/sculpting-and-texturing-a-stylized-fire-demon), [lave de Nature Manufacture](https://80.lv/articles/making-lava-for-games/).
+- **Textures** : [dark_rock_02](https://polyhaven.com/a/dark_rock_02) (relief et couleur) et [seaside_rock](https://polyhaven.com/a/seaside_rock) (grain fin), Poly Haven, CC0. Les télécharger dans `../blender/orc_blademaster_opus_unity/ref/` pour relancer le script.
+- **Fabrication** : `colosse.py` taille 97 blocs sur le corps au repos, les sculpte à 4 mm, les allège (5,6 millions de triangles à 83 000) et cuit couleur, relief et creux. Environ 70 s ; `couleur` en dernier argument ne refait que les couleurs. `Colosse.cs` anime, un os par bloc. Menu Orc > « 7 Sorts ».
+- **Ce qui marche** : la silhouette change vraiment (15 % plus grand, épaules larges), le sol casse à chaque pas, la lave seulement au fond des joints.
+- **Refusé** : peau de feu sur le même corps (« trop basique ») ; blocs lisses à bruit calculé (« ça fait cheap »). Écarté avant d'être montré : beaucoup de petits morceaux et de fissures.
+- **Sons** : encore empruntés aux autres sorts.
+- **Coût** : 13 à 17 ms par image en 1080p, contre 12,8 pour les blocs lisses ; 28 ms avec 60 monstres, comme avant (Mac chargé par d'autres programmes).

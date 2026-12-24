@@ -18,7 +18,7 @@ public static partial class Construire
     [Serializable] class JStudio { public string nom; public float[] dir, couleur, energie; }
     [Serializable] class JAura { public string nom, mat; public Canal[] canaux; }
     [Serializable] class JContact { public float v; public float[] p, d, n, pied; }
-    [Serializable] class JForme { public string nom; public float[] sommets, normales, uv; public int[] tris; }
+    [Serializable] class JForme { public string nom; public float[] centre, dehors, sommets, normales, uv, fond; public int[] tris; }
     [Serializable] class JCam { public float[] pos, vise; public float focale, capteur; }
     [Serializable] class J { public JObjet[] objets; public JLum[] lumieres; public JStudio[] studio; public JAura[] aura; public Canal[] globaux; public float[] racine, lame, impact; public Coup[] coups; public JContact[] contacts; public JCam camera; public JForme[] formes; }
     static J j; static Texture3D bruit; static readonly Dictionary<string, Material> mats = new();
@@ -45,8 +45,8 @@ public static partial class Construire
     }
     static void Regler(string f)
     {
-            var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Clamp;
-            t.textureCompression = f.Contains("Orc") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; t.alphaSource = TextureImporterAlphaSource.FromInput;
+            var t = (TextureImporter)AssetImporter.GetAtPath(f); bool n = f.Contains("Normale"), coul = f.Contains("Couleur"); t.textureType = n ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = coul; t.maxTextureSize = 8192; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = f.Contains("Grain") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.textureCompression = f.Contains("Orc") || f.Contains("Colosse") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; t.alphaSource = TextureImporterAlphaSource.FromInput;
             if (f.Contains("Meches")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .45f; }                                             // single hairs do not vanish with distance
             if (f.Contains("Matieres")) { var s = new TextureImporterSettings(); t.ReadTextureSettings(s); s.textureShape = TextureImporterShape.Texture2DArray; s.flipbookColumns = 1; s.flipbookRows = 8; s.wrapMode = TextureWrapMode.Repeat; t.SetTextureSettings(s); }
             t.SaveAndReimport();

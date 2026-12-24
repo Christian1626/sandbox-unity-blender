@@ -6,6 +6,7 @@ Shader "Orc/Solide"
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
         [NoScaleOffset] _Couleur ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _Metal ("Metal (R), creux (G), hauteur (B), lissage (A)", 2D) = "black" {}  [NoScaleOffset] _Matieres ("Grain des matieres : pente (RG), clarte (B), rugosite (A)", 2DArray) = "" {}
         [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0  [NoScaleOffset] _Collier ("Perles du collier, sur l'atlas", 2D) = "black" {}
+        [NoScaleOffset] _Grain ("Grain de roche : pente (RG), clarte (B), rugosite (A)", 2D) = "grey" {}  _Scan ("Force du grain", Float) = 0
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Etire ("Etirement du bruit", Vector) = (4,4,4,0)
         _Chaude ("0 rien, 1 cratere, 2 age", Float) = 0  _Coupe ("", Float) = 0  _Chaleur ("", Float) = 0  _Brulure ("", Float) = 0  _Flash ("", Float) = 0  _Lueur ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
         _T ("", Float) = 0  _Gravite ("", Float) = 0  _Frein ("", Float) = 1  _Etirement ("", Float) = 0  _Grossit ("", Float) = 0  _SolY ("", Float) = 0  _Turbulence ("", Float) = 0  _Panneau ("", Float) = 0  _Suivre ("", Float) = 0  _Boucle ("", Float) = 0
@@ -17,16 +18,21 @@ Shader "Orc/Solide"
         HLSLINCLUDE
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
-        #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE
+        #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE _S_COLOSSE
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
         #include "Embrase.hlsl"
+        float _ColChaud[128]; float4 _ColTour[128];                              // heat and rotation of each block of the armour, see Colosse.cs
         float4 _OrcVue;                                                          // chest of the orc
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
-        struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
+        struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5;
+        #if defined(_S_COLOSSE)
+            nointerpolation float ton : TEXCOORD6;                               // no two stones have the same shade
+        #endif
+        };
         TEXTURE2D(_Collier); float4 _Collier_TexelSize; float _SansCollier;           // the necklace leaves his neck while he uses it as a whip, see Lien.cs
         V Sommet(A i)
         {
@@ -40,13 +46,15 @@ Shader "Orc/Solide"
             if (_SansCollier > .5 && LOAD_TEXTURE2D_LOD(_Collier, uint2(i.u0.xy * _Collier_TexelSize.zw), 0).r > .5) o.ws = float3(0, -50, 0);
         #elif defined(_S_ROCHE)
             o.mat = float3(i.u0.xy, 0.);
+        #elif defined(_S_COLOSSE)
+            int bloc = (int)round(i.u0.z); o.obj = i.u1.xyz; o.mat = float3(i.u0.xy, _ColChaud[bloc]); o.age = i.u1.w; o.tan = _ColTour[bloc]; o.ton = lerp(.72, 1.45, i.u0.w);      // place in the pose the blocks were cut on, atlas, heat, way out of the body
         #elif defined(_S_ECORCE)
             o.mat = float3(i.u0.xy, 0.); o.tan = float4(TransformObjectToWorldDir(i.tan.xyz), i.tan.w * GetOddNegativeScale());
         #endif
         #endif
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
-        TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres);
+        TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres); TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Scan;
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
         ENDHLSL
         Pass
@@ -64,6 +72,12 @@ Shader "Orc/Solide"
             {
                 float3 dx = ddx(ws), dy = ddy(ws), rx = cross(dy, n), ry = cross(n, dx); float det = dot(dx, rx); float3 g = sign(det) * (ddx(h) * rx + ddy(h) * ry); return normalize(abs(det) * n - g);
             }
+            /// Scanned rock laid from the three sides. xyz: slope to take off the normal, w: lightness.
+            float4 Roche(float3 p, float3 n)
+            {
+                float3 w = pow(abs(n), 4.); w /= w.x + w.y + w.z; float4 a = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.zy) * 2. - 1., b = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xz) * 2. - 1., c = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xy) * 2. - 1.;
+                return float4(float3(0, a.g, a.r) * w.x + float3(b.r, 0, b.g) * w.y + float3(c.r, c.g, 0) * w.z, a.b * w.x + b.b * w.y + c.b * w.z);
+            }
         #if defined(_S_ORC)
             // The arena stays a dark night: these lights only exist for the orc.
             // repeats per metre, relief, lightness, roughness: none, skin, leather, hide, coarse cloth, fine cloth, steel, gold, lacquer
@@ -75,6 +89,11 @@ Shader "Orc/Solide"
                 float2 g = float2(H(float2(t.x, 0)) - H(float2(-t.x, 0)), H(float2(0, t.y)) - H(float2(0, -t.y))) / (2. * t) * .0045;
                 float3 px = ddx(ws), py = ddy(ws), rx = cross(py, n), ry = cross(n, px); float det = dot(px, rx); float3 s = sign(det) * ((dot(g, dx) + dot(pente, ddx(m))) * rx + (dot(g, dy) + dot(pente, ddy(m))) * ry); float l = length(s) / max(abs(det), 1e-12); return normalize(abs(det) * n - s * min(1., .8 / max(l, 1e-5)));
             }
+        #endif
+        #if defined(_S_COLOSSE)
+            float3 Bord(float3 lisse, float3 n) { return n; }                             // the outline light follows the sculpted relief
+        #else
+            float3 Bord(float3 lisse, float3 n) { return normalize(lisse); }
         #endif
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
@@ -88,7 +107,7 @@ Shader "Orc/Solide"
             #if defined(_S_ORC)
                 float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, p.xy); s.albedo = SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, p.xy).rgb; s.metallic = m.r; s.smoothness = m.a; s.occlusion = smoothstep(.05, .85, m.g);
                 int couche = (int)round(i.mat.z); float4 gr = GRAIN[couche], d = couche > 0 ? SAMPLE_TEXTURE2D_ARRAY(_Matieres, sampler_Matieres, i.mat.xy * gr.x, couche - 1) * 2. - 1. : 0.;
-                s.albedo *= max(0., 1. + d.b * gr.z); s.smoothness = saturate(s.smoothness - d.a * gr.w); bool tissu = couche == 4 || couche == 5; float em = Embrasement(i.ws); float3 braise = 0.; float2 pente = -d.rg * gr.y;
+                s.albedo *= max(0., 1. + d.b * gr.z); s.smoothness = saturate(s.smoothness - d.a * gr.w); bool tissu = couche == 4 || couche == 5; float em = couche > 0 && couche < 4 ? Embrasement(i.ws) : 0.; float3 braise = 0.; float2 pente = -d.rg * gr.y;
                 [branch] if (em > 0.) { braise = Croute(float3(i.mat.xy, couche * .37), 1. - saturate(dot(n, v)), em, s.albedo, s.metallic, pente); s.smoothness = lerp(s.smoothness, .34, em); } n = Bosses(n, i.ws, p.xy, i.mat.xy, pente);
                 [branch] if (_Chaleur + _Coupe > 0.) { float l = distance(i.ws.xz, _OrcVue.xz), front = lerp(.7, 3.6, _Coupe), lame = step(.001, _Coupe) * Lis(l, .95, 1.35) * (1. - Lis(l, front - .30, front)), noir = max(_Chaleur * (1. - Lis(i.ws.y, .04, .62)), lame), h = noir * saturate(.40 + .34 * lame + (1.25 - .70 * lame) * LIRE(float3(i.mat.xy * 5., _Time.y * .8), 0).x + .55 * LIRE(float3(i.mat.xy * 17., 3.), 0).y); braise += Pal(.24 + .40 * h) * h * h * (1.5 + .9 * lame) + Pal(.72) * Gauss(l - front + .15, .13) * step(.001, _Coupe) * step(.95, l) * 1.5; s.albedo *= 1. - .88 * noir; s.metallic *= 1. - noir; em = max(em, noir); }        // the blade reddened by the floor under his feet, or by the whirlwind (_Coupe): the fire runs from the hilt to the tip
             #elif defined(_S_ECORCE)
@@ -104,7 +123,17 @@ Shader "Orc/Solide"
                 // a torn slab: the walked face as the floor, layered broken sides, worn pale edges, scorched foot
                 float3 g = p + frac(sin(dot(UNITY_MATRIX_M._m03_m13_m23, float3(12.9, 7.2, 4.1))) * 43.) * 9.; float b = Bruit(g, 5., 6, .62), c1 = Bruit(g * float3(1, 1, 4.2), 4., 4, .6), f = Bruit(g, 26., 5, .72), plat = Lis(i.mat.y, .72, .93), use = Lis(i.mat.x + (f - .5) * .6, .10, .55);
                 s.albedo = lerp(lerp(float3(.028, .029, .034), float3(.125, .122, .126), Lis(c1 * .40 + f * .60, .36, .64)), lerp(float3(.022, .026, .034), float3(.082, .092, .110), Lis(b, .3, .7)), plat); s.albedo = lerp(s.albedo, float3(.19, .19, .195), use * .55) * lerp(.45, 1., Lis(i.ws.y, -.05, .30)); s.smoothness = lerp(.14, .34, plat); s.occlusion = saturate(1. + min(i.mat.x, 0.) * .7) * lerp(.4, 1., Lis(i.ws.y, -.05, .22));
-                n = Relief(n, i.ws, (lerp(c1, b, plat) * .030 + f * .0085) * lerp(1., .45, plat)); s.emission = s.albedo * LueurLave(i.ws, n) * .42 * lerp(1., .35, plat);
+                n = Relief(n, i.ws, (lerp(c1, b, plat) * .030 + f * .0085) * lerp(1., .45, plat));
+                [branch] if (_Scan > 0.) { float3 no = TransformWorldToObjectDir(n), pu = EnUnity(p); float4 r1 = Roche(pu * 1.3, no), r2 = Roche(pu * 4.1 + .37, no); no = normalize(no + (r1.xyz * .9 + r2.xyz * .5) * _Scan * lerp(1., .6, plat)); n = TransformObjectToWorldDir(no); float k1 = r1.w * .75 + r2.w * .45; s.albedo *= max(.25, 1. + k1 * 1.3 * _Scan); s.occlusion *= saturate(1. + min(k1, 0.) * .8); s.smoothness = saturate(s.smoothness - .15 * k1); }      // the slabs of the spells: scanned rock at two scales
+                s.emission = s.albedo * LueurLave(i.ws, n) * .42 * lerp(1., .35, plat);
+            #elif defined(_S_COLOSSE)
+                // basalt sculpted and baked by colosse.py: colour and hot cracks, then normal in the axes of the block and hollows. The scanned grain is for the close-ups
+                float4 c = SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy), m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); float3 no = normalize(m.rgb * 2. - 1.); float4 g = Roche(p * 2.6, no); no = normalize(no + g.xyz * .55); float4 q = i.tan; n = no + 2. * cross(q.xyz, cross(q.xyz, no) + q.w * no);
+                s.albedo = c.rgb * (i.ton * max(.2, 1. + g.w * .9)); s.occlusion = lerp(.42, 1., m.a); s.smoothness = saturate(.30 - .22 * g.w - .12 * m.a);
+                // the lava is behind the stone: it fills the joints, climbs in the hollows and the cracks, and dark scabs float on it
+                float vif = Lis(LIRE(p * 1.1 - float3(0, 0, _Time.y * .35), 0).z, -.35, .45), croute = LIRE(p * 4.5 + float3(0, _Time.y * .10, 0), 0).x + .35 * LIRE(p * 15., 0).y, prof = i.age + (m.a - .55) * .34 + g.w * .08, fond = 1. - Lis(prof, .0, .40);
+                float T = _OrcBraise * max(fond * (.64 + .40 * vif) - Lis(croute, .08, .34) * .30 * (1. - .7 * vif), c.a * (.16 + .70 * vif)) + i.mat.z * (.12 + .55 * (1. - m.a) + .30 * fond + .35 * c.a - .20 * Lis(croute, -.1, .3));
+                T = min(T, .92) - .52 * fond * Lis(croute + g.w * .9, -.02, .30) * (1. - .35 * vif); s.emission = Incandescence(clamp(T * 1.05, 0., .90)) + s.albedo * float3(5.6, 1.0, .12) * (_OrcBraise * (.5 + .5 * vif) * exp(-max(i.age, 0.) * 4.6) + i.mat.z * i.mat.z * .32 * (1. - .6 * Lis(i.age, .2, .9)));                  // and warms the stone next to it
             #else
                 float b = Bruit(p, 4., 7, .65); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .3, .7)); s.smoothness = .28; float h = 0.;
                 if (_Chaude > 1.5) h = (1. - Lis(i.age, 0., .45)) * Lis(b, .42, .6); else if (_Chaude > .5) h = _Lueur * (1. - Lis(p.z, -.13, -.02)) * Lis(b, .3, .6) * (1. - Lis(distance(i.ws, _Imp.xyz), .3, 1.9));
@@ -120,8 +149,17 @@ Shader "Orc/Solide"
                 k.bakedGI = Ambiance(n); float rug = 1. - s.smoothness; float3 f0 = lerp(.04, s.albedo, s.metallic), fr = f0 + (max(s.smoothness, f0) - f0) * pow(1. - saturate(dot(n, v)), 4.);
                 float4 c = float4(Eclairage(k, s, false, 1., ombre), 1.); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
                 c.rgb = Doux(c.rgb + (1. - .88 * em) * Lisere(n, v, ombre) * s.occlusion + (1. - .92 * em) * Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); c.rgb += braise + (PalOr(.55) * pow(1. - saturate(dot(n, v)), 3.) * .8 + s.albedo * 1.6) * _Lueur; return c;
-            #elif defined(_S_ECORCE)
-                k.bakedGI = Ambiance(n); float3 e = s.emission; s.emission = 0.; return float4(e + Doux(Eclairage(k, s, false, 1., ombre) + Lisere(normalize(face ? i.n : -i.n), v, ombre) * .8), 1.);
+            #elif defined(_S_ECORCE) || defined(_S_COLOSSE)
+            #if defined(_S_COLOSSE)
+                const float LIS = .62;                                                        // at full strength the stone looks like ice
+            #else
+                const float LIS = .8;
+            #endif
+                k.bakedGI = Ambiance(n); float3 e = s.emission; s.emission = 0.;
+            #if defined(_S_COLOSSE)
+                e += Decor(reflect(-v, n), .62) * (.035 + .16 * pow(1. - saturate(dot(n, v)), 4.)) * s.occlusion;      // the sky on the broken faces
+            #endif
+                return float4(e + Doux(Eclairage(k, s, false, 1., ombre) + Lisere(Bord(face ? i.n : -i.n, n), v, ombre) * LIS * s.occlusion), 1.);
             #else
                 float3 c = Eclairage(k, s, false, Clair(Trouee(i.ws)), ombre); return float4(c + Lisere(n, v, ombre) * .22, 1.);
             #endif

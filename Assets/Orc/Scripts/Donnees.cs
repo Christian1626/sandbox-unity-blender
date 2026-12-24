@@ -29,7 +29,8 @@ public class Donnees : ScriptableObject
     public Canal racine, lame;                 // root motion (x, y, z, yaw) every 0.25 frame; blade base and tip every 0.125 frame
     public Coup[] coups; public Contact[] contacts; public Vector3 impact;
     public Effet[] demesure;                   // oversized layers: crescent, ring, charge, blast, rift, burst on a monster. See Editor/Demesure.cs
-    public Effet[] sorts; public AnimationClip surf; public Material bande, embrase, flamme, flammeFroide, orbe, mur, escarbille, tornade, faux, coque, roche; public Mesh carte; public Mesh[] dalles;   // spells: pulse, wake, start of the surf, fire armour, burning claw, broken magic, one turn of the whirlwind, the tornado bursts out, it lets go. See Editor/Sortileges.cs
+    public Effet[] sorts; public AnimationClip surf; public Material bande, flamme, flammeFroide, orbe, mur, escarbille, tornade, faux, coque, roche; public Mesh carte; public Mesh[] dalles;   // spells: pulse, wake, start of the surf, fire armour, burning claw, broken magic, one turn of the whirlwind, the tornado bursts out, it lets go, a heavy step, the armour bursts. See Editor/Sortileges.cs
+    public Mesh colosse; public Material basalte; public string[] colosseOs; public Vector3[] colosseCentres, colosseDehors;   // armour: one mesh, then for each block the bone it sits on, its place and its way out in the rest pose
     public Effet[] salves; public AnimationClip salve; public Canal salveAvance; public Material salveLame;   // the salvo: one effect per crescent, metres walked at each video frame. See Editor/Salves.cs
     public Effet[] liens; public Mesh perle; public Material matPerle, fil, paillette;   // the link: a knot, the crack of the whip, feet that plough the floor, a cut that arrives; one bead of his necklace. See Editor/Liens.cs
     public Canal auraOpacite, auraTeinte, lamePos, lameEnergie, secx, secy, focale; public Canal[] studio;

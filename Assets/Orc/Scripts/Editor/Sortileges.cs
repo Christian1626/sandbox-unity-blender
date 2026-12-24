@@ -8,23 +8,26 @@ public static partial class Construire
 {
     [MenuItem("Orc/7 Sorts")] public static void Sortileges()
     {
-        Lire(); bruit = AssetDatabase.LoadAssetAtPath<Texture3D>(R + "Effets/Bruit.asset"); var D = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Combo.asset");
+        Lire(); var roc = JsonUtility.FromJson<J>(System.IO.File.ReadAllText(R + "Effets/roches.json")).formes; j.formes = j.formes.Select(f => roc.FirstOrDefault(r => r.nom == f.nom) ?? f).ToArray();      // the sculpted pebble, not the bare icosahedron of the first combo
+        bruit = AssetDatabase.LoadAssetAtPath<Texture3D>(R + "Effets/Bruit.asset"); var D = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Combo.asset");
         Material M(string nom, Shader s, params string[] cles)
         {
             string f = R + $"Materiaux/{nom}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(f); if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, f); } m.shader = s; m.shaderKeywords = cles; m.SetTexture("_Bruit", bruit); EditorUtility.SetDirty(m); return mats[nom] = m;
         }
         Shader fx = Shader.Find("Orc/FX"), so = Shader.Find("Orc/Sort");
         foreach (var (n, g, v) in new[] { ("Feu", "FEU", "_V_GRAIN"), ("Etincelle", "ETINCELLE", "_V_GRAIN"), ("Halo", "HALO", "_V_CARTE"), ("Etoile", "ETOILE", "_V_CARTE") }) M($"MAT_FX_{n}_Froid", fx, "_G_" + g, v).SetFloat("_Froid", 1); mats["MAT_FX_Feu_Froid"].SetFloat("_Coeur", 1); M("MAT_FX_Feu_Sort", fx, "_G_FEU", "_V_GRAIN").SetFloat("_Coeur", 1); M("MAT_FX_Etincelle_Sort", fx, "_G_ETINCELLE", "_V_GRAIN").SetFloat("_Coeur", 1);
-        D.embrase = M("MAT_FX_Embrase", so, "_M_EMBRASE"); D.flamme = M("MAT_FX_Flamme", so, "_M_FLAMME"); D.flammeFroide = M("MAT_FX_Flamme_Froide", so, "_M_FLAMME"); D.flammeFroide.SetFloat("_Froid", 1); D.orbe = M("MAT_FX_Orbe", so, "_M_ORBE"); D.mur = M("MAT_FX_Mur", so, "_M_MUR"); D.faux = M("MAT_FX_Faux", so, "_M_FAUX"); D.tornade = M("MAT_FX_Tornade", Shader.Find("Orc/Tornade")); D.coque = M("MAT_FX_Tornade_Coque", Shader.Find("Orc/TornadeCoque")); D.roche = AssetDatabase.LoadAssetAtPath<Material>(R + "Materiaux/MAT_Roche.mat"); D.bande = M("MAT_Bande", Shader.Find("Orc/Bande")); D.bande.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png"));
+        D.flamme = M("MAT_FX_Flamme", so, "_M_FLAMME"); D.flammeFroide = M("MAT_FX_Flamme_Froide", so, "_M_FLAMME"); D.flammeFroide.SetFloat("_Froid", 1); D.orbe = M("MAT_FX_Orbe", so, "_M_ORBE"); D.mur = M("MAT_FX_Mur", so, "_M_MUR"); D.faux = M("MAT_FX_Faux", so, "_M_FAUX"); D.tornade = M("MAT_FX_Tornade", Shader.Find("Orc/Tornade")); D.coque = M("MAT_FX_Tornade_Coque", Shader.Find("Orc/TornadeCoque")); foreach (var f in System.IO.Directory.GetFiles(R + "Textures", "T_Colosse_*.png")) Regler(f); Texture2D Tx(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/T_Colosse_{n}.png");
+        D.basalte = M("MAT_Basalte", Shader.Find("Orc/Solide"), "_S_COLOSSE"); D.basalte.SetTexture("_Couleur", Tx("Couleur")); D.basalte.SetTexture("_Metal", Tx("Relief")); D.basalte.SetTexture("_Grain", Tx("Grain")); D.roche = M("MAT_Roche_Sort", Shader.Find("Orc/Solide"), "_S_ROCHE"); D.roche.SetTexture("_Grain", Tx("Grain")); D.roche.SetFloat("_Scan", 1); D.bande = M("MAT_Bande", Shader.Find("Orc/Bande")); D.bande.SetTexture("_Matieres", AssetDatabase.LoadAssetAtPath<Texture2DArray>(R + "Textures/T_Orc_Matieres.png"));
         D.escarbille = M("MAT_FX_Escarbille", Shader.Find("Orc/Lueur")); D.escarbille.SetFloat("_Force", 3); D.escarbille.SetVector("_Teinte", new Vector4(1, .20f, .025f, 1));
         D.carte = AssetDatabase.LoadAssetAtPath<Mesh>(R + "Effets/Oeil.asset"); D.surf = AssetDatabase.LoadAllAssetsAtPath(R + "Modele/Orc.fbx").OfType<AnimationClip>().First(c => c.name == "Surf");
         O.Clear(); Lu.Clear(); rangs.Clear(); de = new System.Random(1789);
-        groupe = "X_Cri"; Pulsion(); groupe = "X_Sillage"; Sillage(); groupe = "X_Depart"; Depart(); groupe = "X_Armure"; Armer(); groupe = "X_Riposte"; Griller(); groupe = "X_Brise"; Briser(); groupe = "X_Tour"; Balayage(); groupe = "X_Geante"; Dechainer(); groupe = "X_Fin"; Disperser();
+        groupe = "X_Cri"; Pulsion(); groupe = "X_Sillage"; Sillage(); groupe = "X_Depart"; Depart(); groupe = "X_Armure"; Armer(); groupe = "X_Riposte"; Griller(); groupe = "X_Brise"; Briser(); groupe = "X_Tour"; Balayage(); groupe = "X_Geante"; Dechainer(); groupe = "X_Fin"; Disperser(); groupe = "X_Pas"; Fouler(); groupe = "X_Eclat"; Eclater();
         foreach (var o in O.Where(o => o.mat == "MAT_FX_Etincelle")) o.mat += "_Sort";                                  // warmer than the ones of the combo: these spells are seen from close
         j.objets = O.ToArray(); j.lumieres = Lu.ToArray(); j.camera = new() { pos = new[] { 0, 4.2f, -8.6f }, vise = new[] { 0, 1.7f, 0 } };
         var boite = AssetDatabase.LoadAssetAtPath<Donnees>(R + "Effets/Sorts.asset"); if (!boite) { boite = ScriptableObject.CreateInstance<Donnees>(); AssetDatabase.CreateAsset(boite, R + "Effets/Sorts.asset"); } foreach (var m in AssetDatabase.LoadAllAssetsAtPath(R + "Effets/Sorts.asset").OfType<Mesh>().ToArray()) Object.DestroyImmediate(m, true);
-        D.dalles = JsonUtility.FromJson<J>(System.IO.File.ReadAllText(R + "Effets/roches.json")).formes.Where(x => x.nom.StartsWith("FX_Roche_")).Select(x => Maille(new() { nom = "Dalle_" + x.nom, genre = "maille", mat = "MAT_Rocher", coup = "Decor", sommets = x.sommets, normales = x.normales, uv = x.uv, tris = x.tris, tv = new float[0] }, boite)).ToArray();      // slabs that the tornado tears off
-        D.sorts = new[] { "X_Cri", "X_Sillage", "X_Depart", "X_Armure", "X_Riposte", "X_Brise", "X_Tour", "X_Geante", "X_Fin" }.Select(g => Groupe(g, boite, rangs, null)).ToArray(); EditorUtility.SetDirty(D); AssetDatabase.SaveAssets();
+        D.dalles = roc.Where(x => x.nom.StartsWith("FX_Roche_")).Select(x => Maille(new() { nom = "Dalle_" + x.nom, genre = "maille", mat = "MAT_Rocher", coup = "Decor", sommets = x.sommets, normales = x.normales, uv = x.uv, tris = x.tris, tv = new float[0] }, boite)).ToArray();      // slabs that the tornado tears off
+        Colosser(D, boite);
+        D.sorts = new[] { "X_Cri", "X_Sillage", "X_Depart", "X_Armure", "X_Riposte", "X_Brise", "X_Tour", "X_Geante", "X_Fin", "X_Pas", "X_Eclat" }.Select(g => Groupe(g, boite, rangs, null)).ToArray(); EditorUtility.SetDirty(D); AssetDatabase.SaveAssets();
     }
     static Canal Taille3(params float[] k) => Suite("ech", 3, v => { float s = Lisse(v, k); return new[] { s, s, s }; });
 
@@ -59,20 +62,49 @@ public static partial class Construire
         Semis("Poussiere", "MAT_FX_Poussiere", 16, 40, i => { var g = Arriere(1.3f, 3, 10); g.p.y = .3f; g.vie = Al(.6f, 1.2f); g.taille = Al(.8f, 1.6f); g.tour = Al(0, 6.3f); return g; }, 0, 3, carte: true); Lampe("Lumiere", FEU, Pos(0, .7f, -.8f), Cles("energie", -1, 0, 0, 2400, 5, 900, 14, 0));
     }
 
-    // ------------------------------------------------------------------ 2. armour: embers are sucked in from the floor, the chest catches fire, a ring at his feet
+    // ------------------------------------------------------------------ 2. armour of basalt
+    /// All the blocks in one mesh, one bone each. uv: atlas, which block, chance; then the place in the pose they were cut on, and the way out of the body.
+    static void Colosser(Donnees D, Object boite)
+    {
+        var F = JsonUtility.FromJson<J>(System.IO.File.ReadAllText(R + "Effets/colosse.json")).formes; List<Vector3> v = new(), n = new(); var u = new List<Vector4>(); var q = new List<Vector4>(); var t = new List<int>(); var w = new List<BoneWeight>(); var h = new System.Random(3);
+        for (int i = 0; i < F.Length; i++) { var f = F[i]; int b0 = v.Count, nb = f.sommets.Length / 3; float x = (float)h.NextDouble(); Vector3 c = V3(f.centre); for (int k = 0; k < nb; k++) { var p = V3(f.sommets, k); v.Add(p); n.Add(V3(f.normales, k)); u.Add(new(f.uv[2 * k], f.uv[2 * k + 1], i, x)); p += c; q.Add(new(p.x, p.y, p.z, f.fond[k])); w.Add(new() { boneIndex0 = i, weight0 = 1 }); } t.AddRange(f.tris.Select(k => b0 + k)); }
+        var m = new Mesh { name = "Colosse", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, u); m.SetUVs(1, q); m.SetTriangles(t, 0); m.boneWeights = w.ToArray(); m.bindposes = Enumerable.Repeat(Matrix4x4.identity, F.Length).ToArray(); m.RecalculateBounds(); AssetDatabase.AddObjectToAsset(m, boite);
+        D.colosse = m; D.colosseOs = F.Select(f => f.nom).ToArray(); D.colosseCentres = F.Select(f => V3(f.centre)).ToArray(); D.colosseDehors = F.Select(f => V3(f.dehors)).ToArray();
+    }
+    /// The floor gives way under him: dust, gravel sucked in with the slabs, sparks where they slam.
     static void Armer()
     {
-        Semis("Braises", "MAT_FX_Etincelle", 260, 330, i => { var p = Rond(Al(0, 6.3f), Al(1.4f, 3.4f), Al(.03f, 1.2f)); var b = Rond(Al(0, 6.3f), Al(0, .3f), Al(.7f, 1.9f)); float vie = Al(.16f, .34f); return new() { p = p, v = (b - p) / vie, ne = Al(-4, 9), vie = vie, taille = Taille() }; }, 0, .01f, .6f, c: Val("trait", 1));
-        Semis("Plaques", "MAT_Pierre", 46, 0, i => { var p = Rond(Al(0, 6.3f), Al(.9f, 2.4f), .05f); var b = Rond(Al(0, 6.3f), Al(.1f, .3f), Al(.5f, 1.9f)); float vie = Al(.18f, .36f); return new() { p = p, v = (b - p) / vie + Vector3.up * 1.5f, axe = new(Al(-1, 1), Al(-1, 1), Al(-1, 1)), ne = Al(-3, 8), vie = vie, taille = Al(.05f, .13f) }; }, 9, .01f, 0, .03f, c: Val("chaude", 1.2f));
-        Semis("Gerbe", "MAT_FX_Feu_Sort", 46, 317, i => { float a = i * 2.39996f; return new() { p = Rond(a, Al(.15f, .45f), Al(.3f, 1.9f)), v = Rond(a + 1.1f, Al(1.5f, 4.5f), Al(1, 5)), axe = new(0, 1, 0), ne = 9 * Al(0, 1) * Al(0, 1), vie = Al(.25f, .6f), taille = Al(.45f, 1.05f), tour = Al(-.5f, .5f) }; }, -1.5f, 2.8f, turbulence: .4f, carte: true);
-        Copier("FX_C3_Onde", "Onde", 0, 17, 21, Pos(0, .04f, 0), Val("graine", 91), Val("vie", 16), Val("t0", -.5f), Val("rayon", 4.4f), Val("force", 1.2f), Ech(1)); Copier("FX_C3_Halo", "Halo", 0, 8, 350, Pos(0, 1.4f, .2f), Taille3(0, 1.6f, 8, 2.4f), Cles("force", 0, .26f, 3, .20f, 8, 0));
-        Etincelles("Etincelles", 190, 332, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, .3f, Al(.4f, 1.9f)), v = Rond(a, Al(1, 7), Al(1, 8)), ne = Al(0, 6), vie = Al(.4f, 1.1f), taille = Taille() }; });
+        Semis("Plaques", "MAT_Pierre", 110, 0, i => { var p = Rond(Al(0, 6.3f), Al(.9f, 2.4f), .05f); var b = Rond(Al(0, 6.3f), Al(.1f, .3f), Al(.5f, 1.9f)); float vie = Al(.18f, .36f); return new() { p = p, v = (b - p) / vie + Vector3.up * 1.5f, axe = Random3(), ne = Al(-2, 11), vie = vie, taille = Al(.03f, .10f) }; }, 9, .01f, 0, .03f, c: Val("chaude", 0));
+        Semis("Pierres", "MAT_Pierre", 70, 0, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, Al(.9f, 2.3f), .03f), v = Rond(a, Al(.5f, 3), Al(2, 6)), axe = Random3(), ne = Al(0, 9), vie = Al(.5f, 1), taille = Al(.02f, .08f) }; }, 12, .5f, 0, .03f, c: Val("chaude", 0));
+        Semis("Poussiere", "MAT_FX_Poussiere", 26, 40, i => { float a = i * 2.39996f; return new() { p = Rond(a, Al(.9f, 2), .25f), v = Rond(a, Al(1, 4), Al(.4f, 1.8f)), ne = Al(0, 9), vie = Al(.7f, 1.4f), taille = Al(.8f, 1.7f), tour = Al(0, 6.3f) }; }, 0, 2.6f, carte: true);
+        Copier("FX_C3_Halo", "Halo", 13, 20, 350, Pos(0, 1.4f, .2f), Taille3(13, 1.6f, 20, 2.6f), Cles("force", 13, .18f, 15, .12f, 20, 0));
+        Etincelles("Etincelles", 210, 332, i => { float a = Al(0, 6.3f), t = Al(0, 1); return new() { p = Rond(a, .45f, Mathf.Lerp(.1f, 2, t)), v = Rond(a, Al(1, 7), Al(0, 5)), ne = 7 + 9 * t + Al(-1, 1), vie = Al(.3f, .9f), taille = Taille() }; });
+    }
+    /// One heavy step.
+    static void Fouler()
+    {
+        Semis("Pierres", "MAT_Pierre", 26, 0, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, Al(.1f, .35f), .03f), v = Rond(a, Al(.6f, 2.8f), Al(1.2f, 3.8f)), axe = Random3(), ne = Al(0, 1), vie = Al(.35f, .7f), taille = Al(.015f, .05f) }; }, 11, .6f, 0, .02f, c: Val("chaude", 0));
+        Semis("Poussiere", "MAT_FX_Poussiere", 8, 36, i => { float a = i * 2.39996f; return new() { p = Rond(a, .3f, .15f), v = Rond(a, Al(1.5f, 3.2f), Al(.1f, .7f)), ne = Al(0, 1), vie = Al(.45f, .85f), taille = Al(.45f, .95f), tour = Al(0, 6.3f) }; }, 0, 3, carte: true);
+        Etincelles("Etincelles", 24, 331, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, .2f, .05f), v = Rond(a, Al(.6f, 3), Al(.6f, 3.2f)), ne = Al(0, 1), vie = Al(.25f, .6f), taille = Taille() }; });
+        Semis("Miettes", "MAT_Pierre", 24, 0, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, Al(.45f, .75f), Al(.5f, 1.8f)), v = Rond(a, Al(.2f, 1), Al(-.2f, .5f)), axe = Random3(), ne = Al(0, 3), vie = Al(.45f, .8f), taille = Al(.010f, .032f) }; }, 11, .4f, 0, .02f, c: Val("chaude", 0));      // shaken off the armour
+    }
+    /// The armour bursts: what is seen of the blast; the blocks themselves are moved by Colosse.cs.
+    static void Eclater()
+    {
+        Copier("FX_C3_Couronne_Sombre", "Sombre", 0, 26, 20, Pos(0, .03f, 0), Val("graine", 19), Val("vie", 24), Val("t0", -.5f), Ech(1.2f)); Copier("FX_C3_Onde", "Onde", 0, 23, 22, Pos(0, .05f, 0), Val("graine", 61), Val("vie", 22), Val("t0", -.3f), Val("rayon", 5), Val("force", 1.3f), Ech(1.7f));
+        Copier("FX_C3_Halo", "Halo", 0, 8, 350, Pos(0, 1.3f, 0), Taille3(0, 2.2f, 8, 3.6f), Cles("force", 0, .65f, 2, .36f, 8, 0)); Copier("FX_C2_Etoile", "Etoile", 0, 4, 353, Pos(0, 1.3f, 0), Ech(4.5f), Cles("force", 0, 1, 4, 0));
+        Etincelles("Etincelles", 420, 332, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, .4f, Al(.2f, 2)), v = Rond(a, Al(4, 19), Al(-1, 9)), ne = Al(0, 2), vie = Al(.4f, 1.3f), taille = Taille() }; });
+        Semis("Feu", "MAT_FX_Feu_Sort", 60, 317, i => { float a = i * 2.39996f; var g = new Un() { p = Rond(a, Al(.3f, .8f), Al(.3f, 1.9f)), v = Rond(a, Al(5, 14), Al(-.5f, 5)), ne = Al(0, 2.5f), vie = Al(.18f, .45f), taille = Al(.5f, 1.25f), tour = Al(-.3f, .3f) }; g.axe = g.v.normalized; return g; }, -1, 3.2f, turbulence: .4f, carte: true);
+        Semis("Pierres", "MAT_Pierre", 150, 0, i => { float a = Al(0, 6.3f); return new() { p = Rond(a, Al(.3f, .7f), Al(.2f, 2)), v = Rond(a, Al(4, 15), Al(0, 7)), axe = Random3(), ne = Al(0, 1), vie = Al(.8f, 1.7f), taille = Al(.03f, .10f) }; }, 13, .5f, 0, .03f, c: Val("chaude", 1.2f));
+        Semis("Poussiere", "MAT_FX_Poussiere", 30, 40, i => { float a = i * 2.39996f; return new() { p = Rond(a, Al(.6f, 1.6f), Al(.2f, .7f)), v = Rond(a, Al(8, 18), Al(.2f, 1.6f)), ne = Al(0, 2), vie = Al(.8f, 1.7f), taille = Al(1, 2.3f), tour = Al(0, 6.3f) }; }, 0, 3, carte: true);
+        Lampe("Lumiere", FEU, Pos(0, 1.4f, 0), Cles("energie", -1, 0, 0, 2400, 5, 900, 18, 0));
     }
     /// The claw that touched him: +Z is the monster.
     static void Griller()
     {
         Copier("FX_C2_Halo", "Halo", 0, 7, 352, Pos(0, 0, 0), Ech(1.6f), Cles("force", 0, 1, 6, 0)); Copier("FX_C2_Etoile", "Etoile", 0, 4, 353, Pos(0, 0, 0), Ech(3), Cles("force", 0, 1.4f, 4, 0));
-        Semis("Feu", "MAT_FX_Feu_Sort", 44, 317, i => { float a = Al(0, 6.3f), r = Al(0, .35f); return new() { p = new(Mathf.Sin(a) * r, Mathf.Cos(a) * r, Al(-.2f, .3f)), v = new(Mathf.Sin(a) * Al(.5f, 3), Al(.5f, 4.5f), Al(0, 6)), axe = new(0, 1, 0), ne = Al(-1, 9), vie = Al(.25f, .7f), taille = Al(.4f, .95f), tour = Al(-.6f, .6f) }; }, -1.5f, 2.6f, turbulence: .4f, carte: true);
+        Semis("Eclats", "MAT_Pierre", 46, 0, i => new() { p = Random3() * .12f, v = Random3() * 3.5f + new Vector3(0, Al(1, 4), Al(1, 6)), axe = Random3(), ne = Al(0, 1), vie = Al(.6f, 1.2f), taille = Al(.02f, .08f) }, 12, .5f, 0, .03f, c: Val("chaude", 1.2f));
+        Semis("Feu", "MAT_FX_Feu_Sort", 20, 317, i => { float a = Al(0, 6.3f), r = Al(0, .35f); return new() { p = new(Mathf.Sin(a) * r, Mathf.Cos(a) * r, Al(-.2f, .3f)), v = new(Mathf.Sin(a) * Al(.5f, 3), Al(.5f, 4.5f), Al(0, 6)), axe = new(0, 1, 0), ne = Al(-1, 9), vie = Al(.25f, .7f), taille = Al(.4f, .95f), tour = Al(-.6f, .6f) }; }, -1.5f, 2.6f, turbulence: .4f, carte: true);
         Etincelles("Etincelles", 150, 333, i => new() { p = Random3() * .1f, v = Random3() * 5 + new Vector3(0, Al(0, 4), Al(1, 10)), ne = Al(0, 1), vie = Al(.3f, 1), taille = Taille() }); Lampe("Lumiere", FEU, Pos(0, .2f, 0), Cles("energie", -1, 0, 0, 2600, 6, 900, 20, 0));
     }
     static Vector3 Random3() => new(Al(-1, 1), Al(-1, 1), Al(-1, 1));
