@@ -42,6 +42,8 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Dents sur les bords d'un relief creusé** : avancer d'un texel au plus par pas, et ne pas dériver (`ddx`) une position déjà creusée.
 - **Dent de scie, frange, plumes** : un sillage coupé en mèches de même longueur ressemble à des plumes ou à un rideau. Une grande variation lente (quelques langues longues, des trous) par-dessus la fine.
 - **Flammes couleur olive** : de la suie à demi transparente posée sur une flamme dorée. Les nappes superposées doivent refroidir au même endroit.
+- **Halo posé sur une lame noire** : il la brunit. Le dessiner derrière elle, et garder le noir tout à fait opaque.
+- **Éclats en losanges alignés** : ils font bijou. Des épines longues, courbes et inégales, qui dépassent du fil.
 - **Étincelles lancées vers l'avant** : vues de dos, elles deviennent des aiguilles verticales. Les lancer le long du fil.
 - **Lave en filet de girafe** : un Voronoï régulier se voit. Tordre le motif et faire varier la largeur des veines.
 
@@ -98,3 +100,12 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Essais écartés** : lave en filet régulier ; lave trop sombre et parois couleur liège ; faille étroite, invisible depuis la caméra du jeu.
 - **Limites** : deux failles ouvertes au plus ; le tracé ne suit pas les joints des dalles ; pierre des blocs un peu floue de très près ; la charge garde ses fissures à plat.
 - **Coût** : environ +1 à 2 ms par image en 1080p, faille ouverte, sur RX 6950 XT (même passage, avant et après fermeture, un autre jeu tournait).
+
+### La salve, trois croissants de feu (choisie le 2026-12-24)
+- **Skills** : `vfx-combat-lostark`.
+- **Références** : clips Lost Ark de gamevfxdb, étudiés image par image : [Berserker](https://gamevfxdb.com/clip/t4kdme) (traits de pinceau rouges et noirs, sol qui reste en braise), [Blade](https://gamevfxdb.com/clip/O0LLe0) (brins serrés, halo, noir derrière), [Ragna Break](https://gamevfxdb.com/clip/bpU6iJ), [Flash Slash](https://gamevfxdb.com/clip/6q9OAv) (étoile qui court sur l'arc).
+- **Fabrication** : `Salve.cs`, `SalveLame.shader`, `Salve.hlsl`, `Editor/Salves.cs` (menu Orc > « 8 Salve »). Geste : `salve.py` puis `salve_fbx.py`.
+- **Ce qui marche** : la lame n'est pas une forme, ce sont quatre coups de pinceau qui repassent toutes les 0,44 s, chacun différent, plus des brins et deux étoiles qui filent sur le fil. Le sillage reste fixé au sol et passe du blanc au rouge puis au noir.
+- **Refusé** : vague de 3 m de haut, bande dégradée à fil blanc, lame noire à dents régulières.
+- **Méthode de validation** : après trois refus, trois lames différentes jouables dans le jeu, la touche du sort passant à la suivante. Choix fait en un message.
+- **Coût** : 17 à 21 ms par image pendant le sort, contre 12 à 13 au repos (1080p, dix monstres, Mac chargé par d'autres programmes).
