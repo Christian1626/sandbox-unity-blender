@@ -27,6 +27,10 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Un changement doit rester réversible tant qu'il n'est pas validé : sauvegarde de l'ancienne version, script de bascule ou interrupteur. | Les choix se font après essai en jeu. |
 | Textures et sons : CC0 ou domaine public seulement, source et licence notées dans la recette. | Le dépôt GitHub est public. |
 
+## Skills Unity installés (2026-12-24)
+
+Dix skills officiels de `Unity-Technologies/skills` (Unity Companion License), au niveau du projet dans `.agents/skills` (liens dans `.claude/skills`), versions figées dans `skills-lock.json` : `light-scene`, `urp-postprocessing`, `validate-urp-render-graph-renderer-feature`, `route-audio-to-mixer-groups`, `optimize-audio`, `fix-3d-physics-collisions`, `initialize-ai-navigation`, `analyze-profiler-captures`, `project-auditor-fixes`, `unity-cli`. Écartés : 2D, XR, achats intégrés, multijoueur, Web. Aucun encore utilisé : noter dans la recette ceux qui servent vraiment. `unity-cli` installe la CLI par `curl https://unity.com/install.sh | bash` : demander avant.
+
 ## Pièges constatés
 
 - Un contrôle trop parfait est suspect : vérifier qu'il échoue sur une version connue mauvaise.
