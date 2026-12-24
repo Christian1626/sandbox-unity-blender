@@ -12,6 +12,9 @@ float3 Pal(float x) { x = saturate(x) * 4.; int i = min((int)x, 3); return lerp(
 /// The husks and their magic: the same ramp in cold light.
 static const float3 PALF[5] = { float3(.002, .008, .012), float3(.004, .095, .150), float3(.035, .560, .500), float3(.300, 1., .820), float3(.860, 1., .940) };
 float3 PalFroid(float x) { x = saturate(x) * 4.; int i = min((int)x, 3); return lerp(PALF[i], PALF[i + 1], x - i); }
+/// The beads of the orc: gold, never orange, that one is for the sword.
+static const float3 PALO[5] = { float3(.012, .005, .001), float3(.200, .078, .008), float3(.900, .385, .045), float3(1., .600, .160), float3(1., .880, .600) };
+float3 PalOr(float x) { x = saturate(x) * 4.; int i = min((int)x, 3); return lerp(PALO[i], PALO[i + 1], x - i); }
 #define FROID float3(0.099899, 0.745404, 1.000000) // #59E0FF
 #define FUM_C float3(0.144128, 0.127438, 0.138432) // #6A6468
 #define FUM_S float3(0.002732, 0.002428, 0.003347) // #09080B

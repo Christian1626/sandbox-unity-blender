@@ -21822,6 +21822,15 @@ MonoBehaviour:
     - 1.301
     - 1.3
   salveLame: {fileID: 2100000, guid: d287c947468e845e2b992f63eff225fd, type: 2}
+  liens:
+  - {fileID: 5698709579219992858, guid: b2da73b0ae3dd47ada6a8a2329735ec9, type: 3}
+  - {fileID: 3551703980679255018, guid: eb6b77e00d9c44fb4958147b3bcd48b3, type: 3}
+  - {fileID: 6918994821679619541, guid: bdd3cb260d0274b08b0c1f5fcfaa63e3, type: 3}
+  - {fileID: 6520558179242135406, guid: 30924eacd4a994af4987244084d543d1, type: 3}
+  perle: {fileID: 692898572075727403, guid: f8be8d654a4ec4ffd83c486491282b7c, type: 2}
+  matPerle: {fileID: 2100000, guid: 3227912f1f2be4b9485ff5cad559020c, type: 2}
+  fil: {fileID: 2100000, guid: ec342b27523954841ae798a9882411fa, type: 2}
+  paillette: {fileID: 2100000, guid: ed19c5375b7c84201acd3e15a99d6e6d, type: 2}
   auraOpacite:
     n: opacite
     l: 1

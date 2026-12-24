@@ -5,7 +5,7 @@ Shader "Orc/Solide"
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
         [NoScaleOffset] _Couleur ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _Metal ("Metal (R), creux (G), hauteur (B), lissage (A)", 2D) = "black" {}  [NoScaleOffset] _Matieres ("Grain des matieres : pente (RG), clarte (B), rugosite (A)", 2DArray) = "" {}
-        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0
+        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0  [NoScaleOffset] _Collier ("Perles du collier, sur l'atlas", 2D) = "black" {}
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Etire ("Etirement du bruit", Vector) = (4,4,4,0)
         _Chaude ("0 rien, 1 cratere, 2 age", Float) = 0  _Coupe ("", Float) = 0  _Chaleur ("", Float) = 0  _Brulure ("", Float) = 0  _Flash ("", Float) = 0  _Lueur ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
         _T ("", Float) = 0  _Gravite ("", Float) = 0  _Frein ("", Float) = 1  _Etirement ("", Float) = 0  _Grossit ("", Float) = 0  _SolY ("", Float) = 0  _Turbulence ("", Float) = 0  _Panneau ("", Float) = 0  _Suivre ("", Float) = 0  _Boucle ("", Float) = 0
@@ -27,6 +27,7 @@ Shader "Orc/Solide"
         float4 _OrcVue;                                                          // chest of the orc
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; float4 tan : TANGENT; };
         struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float3 ws : TEXCOORD1; float3 n : TEXCOORD2; float age : TEXCOORD3; float3 mat : TEXCOORD4; float4 tan : TEXCOORD5; };
+        TEXTURE2D(_Collier); float4 _Collier_TexelSize; float _SansCollier;           // the necklace leaves his neck while he uses it as a whip, see Lien.cs
         V Sommet(A i)
         {
             V o; o.age = 0.; o.mat = 0.; o.tan = 0.;
@@ -36,6 +37,7 @@ Shader "Orc/Solide"
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.obj = EnBlender(i.pos.xyz);
         #if defined(_S_ORC)
             o.obj = i.u0.xyz; o.mat = float3(i.u1.xy, i.u2.x);                            // atlas, metres, which surface
+            if (_SansCollier > .5 && LOAD_TEXTURE2D_LOD(_Collier, uint2(i.u0.xy * _Collier_TexelSize.zw), 0).r > .5) o.ws = float3(0, -50, 0);
         #elif defined(_S_ROCHE)
             o.mat = float3(i.u0.xy, 0.);
         #elif defined(_S_ECORCE)
@@ -117,7 +119,7 @@ Shader "Orc/Solide"
             #if defined(_S_ORC)
                 k.bakedGI = Ambiance(n); float rug = 1. - s.smoothness; float3 f0 = lerp(.04, s.albedo, s.metallic), fr = f0 + (max(s.smoothness, f0) - f0) * pow(1. - saturate(dot(n, v)), 4.);
                 float4 c = float4(Eclairage(k, s, false, 1., ombre), 1.); if (tissu) c.rgb += s.albedo * pow(1. - saturate(dot(n, v)), 3.) * .55 * s.occlusion;      // fibres catch the light at grazing angles
-                c.rgb = Doux(c.rgb + (1. - .88 * em) * Lisere(n, v, ombre) * s.occlusion + (1. - .92 * em) * Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); c.rgb += braise; return c;
+                c.rgb = Doux(c.rgb + (1. - .88 * em) * Lisere(n, v, ombre) * s.occlusion + (1. - .92 * em) * Decor(reflect(-v, n), rug) * fr * s.occlusion / (1. + rug * rug * rug * rug)); c.rgb += braise + (PalOr(.55) * pow(1. - saturate(dot(n, v)), 3.) * .8 + s.albedo * 1.6) * _Lueur; return c;
             #elif defined(_S_ECORCE)
                 k.bakedGI = Ambiance(n); float3 e = s.emission; s.emission = 0.; return float4(e + Doux(Eclairage(k, s, false, 1., ombre) + Lisere(normalize(face ? i.n : -i.n), v, ombre) * .8), 1.);
             #else

@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
 /// World of Warcraft controls: Z/S forward and back, Q/D side step, A/E and the arrows turn (side step while the right button is held), right button drag turns the orc and the camera, middle button drag turns the camera alone until the next move. The orc runs, Shift walks.
-/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking. 1 to 5 and Space cast: see Sorts.
+/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking. 1 to 6 and Space cast: see Sorts.
 /// The combo clip, the root motion, the blade path and the effects all share V, the video frame of the validated render: they cannot drift apart.
 [RequireComponent(typeof(CharacterController))]
 public class Orc : MonoBehaviour
@@ -113,7 +113,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Armure de feu", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Armure de feu", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "7", "Lien : attirer (souris)", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
     bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -200,7 +200,7 @@ public class Orc : MonoBehaviour
     void Lame(float v, out Vector3 a, out Vector3 b) { var L = donnees.lame; a = ancre + ancreR * L.Vec(v, .125f); b = ancre + ancreR * new Vector3(L.Lire(v, 3, .125f), L.Lire(v, 4, .125f), L.Lire(v, 5, .125f)); }
     void Toucher((float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d) t)
     {
-        sons.Toucher(); Gerbe(t.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(t.d, Vector3.up) + Vector3.up * .01f)); if (coup < 2) { Arene.I.Ralentir(.40f, .11f); Arene.I.Percuter(t.p, coup == 0 ? .022f : .034f); }
+        if (t.m.Condamne) return; sons.Toucher(); Gerbe(t.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(t.d, Vector3.up) + Vector3.up * .01f)); if (coup < 2) { Arene.I.Ralentir(.40f, .11f); Arene.I.Percuter(t.p, coup == 0 ? .022f : .034f); }
         if (coup == 2) { t.m.Trancher(2, t.p, t.n, ancreR); return; }
         var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
         t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);

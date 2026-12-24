@@ -113,7 +113,7 @@ using UnityEngine.Rendering.Universal;
         // the last blow needs room: the camera climbs and steps back while it lasts
         float loin = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, loin, ref ampVit, loin > ampleur ? .30f : .60f, 99, reel);
         // the tornado is five times as tall as him: twice as far, and the view levels out so that it towers over the picture
-        float geante = video ? 0 : Orc.I.sorts.tornade.Recul; large = Mathf.SmoothDamp(large, geante, ref largeVit, geante > large ? .32f : .55f, 99, reel); float salve = video ? 0 : Orc.I.sorts.salve.Recul; ample = Mathf.SmoothDamp(ample, salve, ref ampleVit, salve > ample ? .24f : .50f, 99, reel);      // room for the last crescent of the salvo
+        float geante = video ? 0 : Orc.I.sorts.tornade.Recul; large = Mathf.SmoothDamp(large, geante, ref largeVit, geante > large ? .32f : .55f, 99, reel); float salve = video ? 0 : Mathf.Max(Orc.I.sorts.salve.Recul, Orc.I.sorts.lien.Recul); ample = Mathf.SmoothDamp(ample, salve, ref ampleVit, salve > ample ? .24f : .50f, 99, reel);      // room for the last crescent of the salvo
 
         // behind the orc plus the free look, or the exact framing of the video
         if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;

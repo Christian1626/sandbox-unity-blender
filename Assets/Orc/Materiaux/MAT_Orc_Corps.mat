@@ -28,6 +28,10 @@ Material:
         m_Texture: {fileID: 11700000, guid: c4bb69edbffbf402aa7c4d2992d35fc7, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Collier:
+        m_Texture: {fileID: 2800000, guid: f3bd516e62cbe43389c78b0ee7068377, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Couleur:
         m_Texture: {fileID: 2800000, guid: 3841ce1ddef304bd9ab93c431f5e98a3, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -40,12 +44,17 @@ Material:
         m_Texture: {fileID: 2800000, guid: 323d215db024f4e5498a88b6afe07127, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Normale:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Boucle: 0
     - _Brulure: 0
     - _Chaleur: 0
     - _Chaude: 0
+    - _Coeur: 1
     - _Coupe: 0
     - _Etirement: 0
     - _Flash: 0
@@ -54,10 +63,12 @@ Material:
     - _Grossit: 0
     - _Lueur: 0
     - _Panneau: 0
+    - _Rage: 0
     - _SolY: 0
     - _Suivre: 0
     - _T: 0
     - _Turbulence: 0
+    - _Vise: 0
     m_Colors:
     - _C1: {r: 0, g: 0, b: 0, a: 0}
     - _C2: {r: 1, g: 1, b: 1, a: 1}

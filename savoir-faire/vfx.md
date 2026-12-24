@@ -61,6 +61,9 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Sol éclairé en rouge sous une brume bleue** : l'ajout donne du violet. Multiplier la couleur de la brume au lieu d'y ajouter du feu.
 - **Flou de choc sur une grande surface de feu** : le jaune se mélange au rouge en moutarde. Le diviser par deux quand l'effet remplit l'écran.
 - **Commentaire `//` au milieu d'une longue ligne** : il avale la suite sans erreur. Le choc du surf en est mort pendant une version.
+- **Effet réutilisé qui garde la taille de sa dernière sortie** : remettre l'échelle à chaque lancer.
+- **Or qui vire au citron** : les deux faces d'une étincelle s'ajoutent. Baisser sa force, et garder un vert à 40 % du rouge en couleurs linéaires.
+- **Monstres tués d'affilée qui figent l'image** : une coupe prend environ 10 ms. La calculer sur un autre fil juste avant, pose tenue, et remplir les listes au chargement.
 
 ## Recettes
 
@@ -109,3 +112,12 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Refusé** : vague de 3 m de haut, bande dégradée à fil blanc, lame noire à dents régulières.
 - **Méthode de validation** : après trois refus, trois lames différentes jouables dans le jeu, la touche du sort passant à la suivante. Choix fait en un message.
 - **Coût** : 17 à 21 ms par image pendant le sort, contre 12 à 13 au repos (1080p, dix monstres, Mac chargé par d'autres programmes).
+
+### Le lien, fouet de perles (demandé le 2026-12-24, sons provisoires)
+- **Skills** : aucun skill de VFX chargé. Sources de `vfx-combat-lostark` consultées.
+- **Références** : [City of Brass](https://www.gamedeveloper.com/design/how-a-whip-came-to-define-i-city-of-brass-i-combat) (le fouet déplace et sonne, l'épée tue), [claquement d'un fouet](https://www.scientificamerican.com/article/true-cause-of-whips-crack) (une boucle court de la main à la pointe et accélère). Lues en texte, aucun clip étudié.
+- **Fabrication** : `Lien.cs`, `Lien.shader`, `Editor/Liens.cs` (menu Orc > « 10 Lien »). Perle et collier pris sur le modèle de l'orc, collier caché à son cou tant que le fouet est sorti. Troisième palette, l'or, dans `Palette.hlsl`.
+- **Ce qui marche** : un saut de fil de plus en plus rapide, des monstres qui penchent et traînent au sol, des morts en chaîne qui montent en puissance avec un court ralenti sur la dernière, une attaque possible pendant la traction.
+- **Corrigé à l'audit** : main ouverte et perles sorties de l'avant-bras, morts en chaîne brûlées au blanc, caméra trop secouée.
+- **Écarté** : perles géantes, collier géant, fouet de feu.
+- **Coût** : pire image à 27 ms pendant le sort, contre 45 avant l'audit ; 95 % sous 20 ms (1080p, éditeur, dix monstres, Mac chargé par d'autres programmes).

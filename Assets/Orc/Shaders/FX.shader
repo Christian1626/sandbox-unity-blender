@@ -8,7 +8,7 @@ Shader "Orc/FX"
         _Trou ("", Float) = 0  _Trait ("", Float) = 0  _T0 ("", Float) = 0  _Rayon ("", Float) = 1  _Chaleur ("", Float) = 1  _Teinte ("", Float) = .5  _Tete ("", Float) = 1
         _Lueur ("", Float) = 0  _Fondu ("", Float) = 1  _Avance ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
         _Gravite ("", Float) = 0  _Frein ("", Float) = 1  _Etirement ("", Float) = 0  _Grossit ("", Float) = 0  _SolY ("", Float) = 0  _Turbulence ("", Float) = 0  _Panneau ("", Float) = 0  _Suivre ("", Float) = 0  _Boucle ("", Float) = 0
-        _OpFum ("", Float) = .8  _LueurFum ("", Float) = 1  _FumC ("", Vector) = (0,0,0,0)  _FumS ("", Vector) = (0,0,0,0)  _Froid ("Palette froide", Float) = 0  _Coeur ("Filaments du feu", Float) = 0
+        _OpFum ("", Float) = .8  _LueurFum ("", Float) = 1  _FumC ("", Vector) = (0,0,0,0)  _FumS ("", Vector) = (0,0,0,0)  _Froid ("Palette : 1 froide, 2 or", Float) = 0  _Coeur ("Filaments du feu", Float) = 0
     }
     SubShader
     {
@@ -24,7 +24,7 @@ Shader "Orc/FX"
             #pragma shader_feature_local _ _V_CARTE _V_GRAIN _V_RUBAN
             #pragma shader_feature_local _G_PLAT _G_PLAT_SOMBRE _G_ARC _G_ARC_SOMBRE _G_FIL _G_FEU _G_FUMEE _G_HALO _G_ETOILE _G_COURONNE _G_COURONNE_SOMBRE _G_ONDE _G_SUIE _G_LAVE _G_FISSURE _G_COLONNE _G_ECLAIR _G_ECLAIR_FROID _G_AURA _G_ETINCELLE _G_TRAINEE _G_VOILE
             #include "FxCommun.hlsl"
-            float3 Teinter(float x) { return _Froid > .5 ? PalFroid(x) : Pal(x); }
+            float3 Teinter(float x) { return _Froid > 1.5 ? PalOr(x) : _Froid > .5 ? PalFroid(x) : Pal(x); }
             #define Pal(x) Teinter(x)
             struct A { float4 pos : POSITION; float3 n : NORMAL; float4 u0 : TEXCOORD0; float4 u1 : TEXCOORD1; float4 u2 : TEXCOORD2; float4 u3 : TEXCOORD3; };
             struct V { float4 cs : SV_POSITION; float3 obj : TEXCOORD0; float4 uv : TEXCOORD1; float3 ws : TEXCOORD2; float3 n : TEXCOORD3; };
@@ -157,7 +157,7 @@ Shader "Orc/FX"
             #elif defined(_G_AURA)
                 float n = Bruit(i.obj + float3(0., 0., _T * -.12), 7., 4, .6), f = 1. - Facing(normalize(i.n), normalize(_WorldSpaceCameraPos - i.ws), .35), c = saturate((Lis(n, .35, .65) + f * .25) * _Opacite); return Add(Pal(.3 + c * (_Teinte - .3)), c * 1.3);
             #elif defined(_G_ETINCELLE)
-                float a = saturate(i.uv.z); return Add(Vif(Pal(lerp(.74, .36, a) - _Coeur * .20 * (1. - a)) * lerp(2.2 - _Coeur * .8, 1.3, a)), 1. - Lis(a, .55, 1.));
+                float a = saturate(i.uv.z); return Add(Vif(Pal(lerp(.74, .36, a) - _Coeur * .20 * (1. - a)) * lerp(2.2 - _Coeur * .8, 1.3, a) * (_Froid > 1.5 ? .42 : 1.)), 1. - Lis(a, .55, 1.));      // both faces of a needle add up: full strength, gold turned to lemon
             #elif defined(_G_TRAINEE)
                 // body of fire on a ribbon: torn tail, cutting edge at side 1 (or in the middle when _Trait is 1), black rags around it
                 float a = (_T - i.uv.z) / _Vie, ne = step(-.001, a); a = saturate(a); float s = i.uv.y * _Longueur, v = i.uv.w; float3 g = BruitCoul(float3(s * .55 - _T * .05, v * .8, _Graine), 1., 2, .55) - .5;

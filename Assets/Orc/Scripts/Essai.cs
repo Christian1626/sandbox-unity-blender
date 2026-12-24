@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 [DefaultExecutionOrder(-1000)]
 public class Essai : MonoBehaviour
 {
-    static Essai courant; static float fixe; static InputSettings.BackgroundBehavior fond; static InputSettings.EditorInputBehaviorInPlayMode vue; string dossier, sequence, note; float[] images; int n = -1, prochaine; bool aPrendre; float dtVu; Vector3 avant; RenderTexture rt; Texture2D tx, un; readonly List<string> notes = new(); readonly List<(int n, float bas, float force)> lame = new(); Traine traine; readonly List<(int n, float tour, float corps)> gestes = new(); Quaternion lameAvant; Transform[] os; readonly List<(float t, float V, double ms, float dt)> durees = new(); readonly System.Diagnostics.Stopwatch chrono = new();
+    static Essai courant; static float fixe; static InputSettings.BackgroundBehavior fond; static InputSettings.EditorInputBehaviorInPlayMode vue; string dossier, sequence, note; float[] images; int n = -1, prochaine; bool aPrendre; float dtVu; Vector3 avant; RenderTexture rt; Texture2D tx, un; readonly List<string> notes = new(); readonly List<(int n, float bas, float force)> lame = new(); Traine traine; readonly List<(int n, float tour, float corps)> gestes = new(); Quaternion lameAvant; Transform[] os; readonly List<(float t, float V, double ms, float dt)> durees = new(); readonly List<(int n, double ms, int gc, double coupe)> pires = new(); int gc; double coupe; readonly System.Diagnostics.Stopwatch chrono = new();
 
     public static void Lancer(string sequence, string dossier, string images, bool cadreVideo)
     {
@@ -26,17 +26,17 @@ public class Essai : MonoBehaviour
     void Update()
     {
         // the picture of the previous frame is ready: reading one pixel waits for the graphics card, so the time covers processor and graphics together
-        var a = RenderTexture.active; RenderTexture.active = rt; un.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); if (n > 2) durees.Add((n / 60f, Orc.I.V, chrono.Elapsed.TotalMilliseconds, dtVu));
+        var a = RenderTexture.active; RenderTexture.active = rt; un.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); if (n > 2) durees.Add((n / 60f, Orc.I.V, chrono.Elapsed.TotalMilliseconds, dtVu)); if (durees.Count > 0) { int g = System.GC.CollectionCount(0); double c = Decoupe.duree; pires.Add((n, durees[^1].ms, g - gc, c - coupe)); gc = g; coupe = c; }
         if (aPrendre) { tx.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); File.WriteAllBytes(Path.Combine(dossier, $"{prochaine++:00}.png"), tx.EncodeToPNG()); notes.Add(note); aPrendre = false; }
         RenderTexture.active = a; if (prochaine >= images.Length) { Finir(); return; } chrono.Restart(); n++; Jouer(Orc.I, n / 60f);
     }
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
-        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
-        else if (sequence is "cri" or "armure" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") Sortileges(o);
+        else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") Sortileges(o);
         else if (sequence == "monstres") Monstres(o, t);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
@@ -96,12 +96,21 @@ public class Essai : MonoBehaviour
         {
             bool face = sequence == "salve_face"; if (n == 0) { for (int i = 0; i < Ecorce.Tous.Count; i++) Ecorce.Tous[i].Placer(face ? new(-3 + i, 0, 60) : new((i * 5 % 11 - 5) * 1.4f, 0, 5 + i * 2)); } if (face) { Ecorce.fige = true; Arene.I.recul = new Vector3(.75f, .16f, 1).normalized; Arene.I.distanceVideo = 7.5f; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.3f; } o.sorts.touche = n == 20 ? 6 : 0;
         }
+        else if (sequence.StartsWith("lien")) Lier(o);
         else if (sequence == "profil")                                           // the same from the front and close, to judge the pose
         {
             if (n == 0) Mettre(new Vector3(-3, 0, 12)); Ecorce.fige = true; Arene.I.recul = new Vector3(-.75f, .16f, 1).normalized; Arene.I.distanceVideo = 7.5f; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.5f; o.sorts.touche = n == 20 ? 5 : 0;
         }
         else if (sequence == "surf") { if (n == 0) Mettre(new(-.6f, 0, 5.6f), new(.7f, 0, 6.6f), new(-.4f, 0, 10.6f), new(1.3f, 0, 10.8f)); if (n == 20) o.sorts.touche = 4; o.axePilote = Vector2.up; o.courirPilote = true; o.clicPilote = n is 46 or 60; }
         else { if (n == 0) { Mettre(new(-3, 0, 5), new(3, 0, 6), new(0, 0, 8.5f), new(-6, 0, 9)); Ecorce.Tous[2].Enchanter(true); } o.courirPilote = true; o.sorts.touche = n switch { 60 => 1, 90 => 2, 130 => 3, 200 => 4, _ => 0 }; o.axePilote = n is > 190 and < 240 ? Vector2.up : Vector2.zero; o.tenuPilote = n > 222; }
+    }
+    /// The link. "lien": eight of them ahead, then the first blow; "lien_ecrase": the slam; "lien_vite": he does not wait, a click while the thread jumps, one while they are dragged; "lien_face": from the front and close; "lien_course": he runs, then the surf goes through them; "lien_dos": all around him; "lien_seul": he does nothing, the beads come home; "lien_horde": sixty of them.
+    void Lier(Orc o)
+    {
+        bool face = sequence == "lien_face", dos = sequence == "lien_dos", horde = sequence == "lien_horde", court = sequence is "lien_course" or "lien_horde"; var L = o.sorts.lien;
+        if (n == 0) { if (horde) Arene.I.Peupler(60); for (int i = 0; i < Ecorce.Tous.Count; i++) { Ecorce.Tous[i].Placer(horde || dos ? Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * (5 + i * (dos ? .7f : .22f)) : new(new[] { 1.5f, -2.5f, 4.5f, -5, 0, 6.5f, -7, 2.5f, -30, 30 }[i], 0, new[] { 7, 8.5f, 9.5f, 11, 11.5f, 13, 13.5f, 14.5f, 30, 30 }[i])); Ecorce.Tous[i].Enchanter(i == 3); } }
+        if (face) { Arene.I.recul = new Vector3(-.80f, .14f, 1).normalized; Arene.I.distanceVideo = 7; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.4f; } var p = Arene.I.cam.WorldToScreenPoint(Ecorce.Tous[0].Buste); o.sorts.souris = new Vector2(p.x, p.y); o.sorts.touche = n == 20 ? 7 : n == 112 && sequence == "lien_course" ? 4 : 0; o.axePilote = court || dos && n > 130 ? Vector2.up : Vector2.zero; o.courirPilote = true;
+        o.clicPilote = n == 104 && (sequence is "lien" or "lien_dos" or "lien_horde") || n is 50 or 72 && sequence == "lien_vite"; o.tenuPilote = sequence == "lien_ecrase" && n > 104 && n < 190; if (n is >= 20 and < 340 && n % 6 == 0) notes.Add($"  {n} {L.Etat} distances {string.Join(" ", Ecorce.Tous.Where(e => e.Vivant && (e.lie || n > 100 && n < 130)).Take(8).Select(e => Vector3.Distance(e.transform.position, o.transform.position).ToString("0.0")))}");
     }
     /// "monstres": they come out of the mist and claw a motionless orc, then it fights back.
     int coups; bool touche; Vector3 ou;
@@ -139,7 +148,7 @@ public class Essai : MonoBehaviour
     void Finir()
     {
         Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = Ecorce.fige = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
-        notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
+        notes.Add("  pires images : " + string.Join(", ", pires.Skip(2).OrderByDescending(x => x.ms).Take(9).OrderBy(x => x.n).Select(x => $"{x.n} {x.ms:0} ms{(x.coupe > 0 ? $" dont coupe {x.coupe:0.0}" : "")}{(x.gc > 0 ? " +memoire" : "")}"))); notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
         if (lame.Count > 0) { var lo = lame.OrderBy(x => x.bas).First(); var hi = lame.OrderBy(x => x.bas).Last(); notes.Add($"lame hors combo : point le plus bas de {lo.bas:0} mm (image {lo.n}) a {hi.bas:0} mm (image {hi.n}), {lame.Count(x => x.bas is < -30 or > 45) * 100f / lame.Count:0.0}% des images hors contact, force max {lame.Max(x => x.force):0.00}"); }
         if (gestes.Count > 0) { var a = gestes.OrderBy(x => -x.tour).Take(4).ToList(); var b = gestes.OrderBy(x => x.corps).First(); notes.Add($"lame : rotation max par image {string.Join(", ", a.Select(x => $"{x.tour:0} deg (image {x.n})"))}, au plus pres des os {b.corps * 100:0} cm (image {b.n})"); }
         File.WriteAllLines(Path.Combine(dossier, "fini.txt"), notes); Destroy(rt); Destroy(gameObject);

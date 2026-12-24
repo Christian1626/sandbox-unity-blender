@@ -87,6 +87,14 @@ public class Sons
     public void Embraser() { Grave(dalles, .75f, .8f); Grave(lames[2], .40f, .8f); }
     public void Surfer() { Jouer(lame, lames[2], .9f); lame.pitch *= 1.2f; Grave(lames[1], .55f, .8f); }
 
+    /// The whip of beads: it flies, cracks, ties one after the other, pulls; they land; the cut runs along the thread.
+    public void Balancer() { Jouer(lame, lames[0], .8f); lame.pitch *= 1.7f; }
+    public void Claquer() { Grave(bois, 2.4f, 1); Grave(lames[1], 2.1f, .7f); Grave(dalles, 1.5f, .35f); }
+    public void Nouer(int i) => Grave(bois, 1.5f + .11f * i, .45f);
+    public void Tirer() { Grave(lames[2], .70f, .9f); Grave(dalles, .60f, .8f, .06f); Jouer(voix, guerrier, .8f); prochaineVoix = Time.time + 6; }
+    public void Poser(int i) => Grave(dalles, 1.25f - .05f * i, .35f);
+    public void Egrener(int i) { Jouer(contact, bois, .8f); contact.pitch *= 1 + .07f * i; Grave(lames[1], 1.2f + .08f * i, .5f); }
+
     /// One turn of the whirlwind, louder and lower as it grows; then the moment where it becomes a tornado.
     public void Tournoyer(float p) { boisJoue = false; Jouer(lame, lames[1], .7f); lame.pitch *= 1.15f - .25f * p; Grave(lames[2], .75f - .35f * p, .35f + .6f * p); }
     public void Dechainer() { Jouer(voix, ogre); voix.pitch *= .7f; Grave(dalles, .38f, 1); Grave(lames[2], .30f, 1); prochaineVoix = Time.time + 4; }
