@@ -1,0 +1,866 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1298736198151121171
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 376983692614374128}
+  - component: {fileID: 7965963141054169142}
+  - component: {fileID: 453974061460234295}
+  m_Layer: 0
+  m_Name: FX_X_Acier1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &376983692614374128
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298736198151121171}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5141531178621217200}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7965963141054169142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298736198151121171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe332fafe9376492b95a743da6e3a495, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Effet
+  pistes:
+  - rendu: {fileID: 0}
+    lumiere: {fileID: 1524625377479746840}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 0.3
+      - 4.4
+    rot:
+      n: 
+      l: 1
+      d: []
+    ech:
+      n: 
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: energie
+      l: 1
+      d:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.051394258
+      - 0.20354164
+      - 0.453389
+      - 0.7978832
+      - 1.2339712
+      - 1.7585998
+      - 2.3687158
+      - 3.061266
+      - 3.833198
+      - 4.6814575
+      - 5.602992
+      - 6.594749
+      - 7.6536746
+      - 8.776714
+      - 9.960818
+      - 11.202931
+      - 12.5
+      - 13.848973
+      - 15.246794
+      - 16.690414
+      - 18.176775
+      - 19.702831
+      - 21.265518
+      - 22.861795
+      - 24.488602
+      - 26.142887
+      - 27.821596
+      - 29.521677
+      - 31.240078
+      - 32.973743
+      - 34.71962
+      - 36.47466
+      - 38.2358
+      - 40
+      - 41.7642
+      - 43.525345
+      - 45.280376
+      - 47.026257
+      - 48.759922
+      - 50.478325
+      - 52.178402
+      - 53.857113
+      - 55.5114
+      - 57.13821
+      - 58.734478
+      - 60.29717
+      - 61.823227
+      - 63.30959
+      - 64.753204
+      - 66.15103
+      - 67.5
+      - 68.797066
+      - 70.039185
+      - 71.22328
+      - 72.34633
+      - 73.40525
+      - 74.39701
+      - 75.31854
+      - 76.1668
+      - 76.938736
+      - 77.63129
+      - 78.2414
+      - 78.76603
+      - 79.20212
+      - 79.546616
+      - 79.796455
+      - 79.94861
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 80
+      - 79.89728
+      - 79.59491
+      - 79.10156
+      - 78.42593
+      - 77.576675
+      - 76.5625
+      - 75.392075
+      - 74.07407
+      - 72.61719
+      - 71.03009
+      - 69.32147
+      - 67.5
+      - 65.57436
+      - 63.55324
+      - 61.445312
+      - 59.25926
+      - 57.00376
+      - 54.6875
+      - 52.319153
+      - 49.90741
+      - 47.460938
+      - 44.988426
+      - 42.498554
+      - 40
+      - 37.50145
+      - 35.011574
+      - 32.539062
+      - 30.092598
+      - 27.68084
+      - 25.3125
+      - 22.996239
+      - 20.740738
+      - 18.554688
+      - 16.446762
+      - 14.425635
+      - 12.5
+      - 10.67853
+      - 8.969908
+      - 7.3828125
+      - 5.925927
+      - 4.6079254
+      - 3.4375
+      - 2.4233246
+      - 1.5740728
+      - 0.8984375
+      - 0.40509224
+      - 0.10272026
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+  impact: {x: 0.1, y: 0, z: 3.4}
+  fin: 140
+  fondu0: 98
+  fondu1: 137
+  enBoucle: 0
+--- !u!114 &453974061460234295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298736198151121171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a58892eb34c2a4c4e9e9bb03cb3203a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Crevasse
+  carte: {fileID: 2800000, guid: d6422b82100404ef1aa29a6b3b377019, type: 2}
+  champs: {fileID: 2800000, guid: 23291bf7706ea45caafffd69733d6da4, type: 2}
+  tete:
+    n: tete
+    l: 1
+    d:
+    - 99
+  chaleur:
+    n: chaleur
+    l: 1
+    d:
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.8
+    - 0.7997616
+    - 0.79905283
+    - 0.7978832
+    - 0.7962624
+    - 0.7942
+    - 0.7917056
+    - 0.7887888
+    - 0.7854592
+    - 0.7817264
+    - 0.7776
+    - 0.7730896
+    - 0.7682048
+    - 0.7629552
+    - 0.7573504
+    - 0.7514
+    - 0.7451136
+    - 0.73850083
+    - 0.7315712
+    - 0.7243344
+    - 0.71680003
+    - 0.70897764
+    - 0.70087683
+    - 0.6925072
+    - 0.6838784
+    - 0.675
+    - 0.66588163
+    - 0.6565328
+    - 0.64696324
+    - 0.6371824
+    - 0.6272
+    - 0.6170256
+    - 0.60666883
+    - 0.5961392
+    - 0.5854464
+    - 0.57460004
+    - 0.5636096
+    - 0.5524848
+    - 0.5412352
+    - 0.52987045
+    - 0.5184
+    - 0.5068336
+    - 0.49518082
+    - 0.48345122
+    - 0.4716544
+    - 0.4598
+    - 0.4478976
+    - 0.4359568
+    - 0.42398724
+    - 0.4119984
+    - 0.4
+    - 0.38800165
+    - 0.3760128
+    - 0.36404324
+    - 0.35210237
+    - 0.3402
+    - 0.3283456
+    - 0.31654882
+    - 0.3048192
+    - 0.29316646
+    - 0.28159997
+    - 0.2701296
+    - 0.2587648
+    - 0.2475152
+    - 0.2363904
+    - 0.22540002
+    - 0.2145536
+    - 0.20386076
+    - 0.1933312
+    - 0.18297438
+    - 0.17280002
+    - 0.16281763
+    - 0.15303679
+    - 0.14346719
+    - 0.13411842
+    - 0.125
+    - 0.11612163
+    - 0.10749283
+    - 0.09912324
+    - 0.091022395
+    - 0.08319998
+    - 0.075665615
+    - 0.06842881
+    - 0.061499216
+    - 0.054886438
+    - 0.048600007
+    - 0.042649604
+    - 0.037044812
+    - 0.031795215
+    - 0.0269104
+    - 0.022399997
+    - 0.018273592
+    - 0.014540816
+    - 0.011211204
+    - 0.008294391
+    - 0.005800009
+    - 0.0037375928
+    - 0.0021167756
+    - 0.00094718934
+    - 0.00023841858
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+  entaille: 1
+  debut: 0
+--- !u!1 &3135129974111231243
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5141531178621217200}
+  - component: {fileID: 1524625377479746840}
+  m_Layer: 0
+  m_Name: X_Acier1_Lumiere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5141531178621217200
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3135129974111231243}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 376983692614374128}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &1524625377479746840
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3135129974111231243}
+  m_Enabled: 0
+  serializedVersion: 13
+  m_Type: 2
+  m_Color: {r: 1, g: 0.56572837, b: 0.27169973, a: 1}
+  m_Intensity: 0
+  m_Range: 18
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.802082
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1

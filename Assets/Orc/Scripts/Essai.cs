@@ -33,10 +33,10 @@ public class Essai : MonoBehaviour
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
-        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
-        else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde") Sortileges(o);
+        else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote") Sortileges(o);
         else if (sequence == "monstres") Monstres(o, t);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
@@ -98,6 +98,12 @@ public class Essai : MonoBehaviour
             bool face = sequence == "salve_face"; if (n == 0) { for (int i = 0; i < Ecorce.Tous.Count; i++) Ecorce.Tous[i].Placer(face ? new(-3 + i, 0, 60) : new((i * 5 % 11 - 5) * 1.4f, 0, 5 + i * 2)); } if (face) { Ecorce.fige = true; Arene.I.recul = new Vector3(.75f, .16f, 1).normalized; Arene.I.distanceVideo = 7.5f; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.3f; } o.sorts.touche = n == 20 ? 6 : 0;
         }
         else if (sequence.StartsWith("lien")) Lier(o);
+        else if (sequence is "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote")      // held to the end, tapped, against sixty, then alone from the front and close to the flat
+        {
+            bool seul = sequence is "acier_face" or "acier_cote"; if (n == 0) { if (sequence == "acier_horde") Arene.I.Peupler(60); for (int i = 0; i < Ecorce.Tous.Count; i++) Ecorce.Tous[i].Placer(seul ? new(-3 + i, 0, 60) : sequence == "acier_horde" ? Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * (5 + i * .22f) : new((i * 5 % 11 - 5) * .9f, 0, 6 + i * 1.5f)); }
+            if (seul) { Ecorce.fige = true; Arene.I.recul = (sequence == "acier_face" ? new Vector3(-.8f, .20f, 1) : new Vector3(-.8f, .30f, -.6f)).normalized; Arene.I.distanceVideo = sequence == "acier_face" ? 11 : 6.5f; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.6f + (sequence == "acier_cote" ? new Vector3(3, -1, -3.6f) : Vector3.back); }
+            o.sorts.touche = n == 20 ? 8 : 0; o.sorts.tenir = n >= 20 && n < (sequence == "acier_court" ? 30 : 130); if (n > 20 && n % 4 == 0 && o.sorts.acier.Tient) notes.Add($"  {n} {o.sorts.acier.Etat}");
+        }
         else if (sequence == "profil")                                           // the same from the front and close, to judge the pose
         {
             if (n == 0) Mettre(new Vector3(-3, 0, 12)); Ecorce.fige = true; Arene.I.recul = new Vector3(-.75f, .16f, 1).normalized; Arene.I.distanceVideo = 7.5f; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.5f; o.sorts.touche = n == 20 ? 5 : 0;

@@ -1,0 +1,3950 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &242503356720200842
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5323635155291273761}
+  - component: {fileID: 2847481211042558085}
+  - component: {fileID: 7757373989131091501}
+  m_Layer: 0
+  m_Name: X_Acier3_Blocs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5323635155291273761
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242503356720200842}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &2847481211042558085
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242503356720200842}
+  m_Mesh: {fileID: -7220855634026140043, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &7757373989131091501
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242503356720200842}
+  m_Enabled: 0
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: eab9c82a676c045d1a7168516df38ed6, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &571456189798587352
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7572614193799199824}
+  - component: {fileID: 1450288031255971392}
+  - component: {fileID: 2189979944879405384}
+  m_Layer: 0
+  m_Name: X_Acier3_Murs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7572614193799199824
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571456189798587352}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1450288031255971392
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571456189798587352}
+  m_Mesh: {fileID: 500488915385076239, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &2189979944879405384
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571456189798587352}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 7279b5dd39cae41b9b59bff3c91a48ae, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 41
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2539059537709187568
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3381618828406383289}
+  - component: {fileID: 3457963569359967557}
+  - component: {fileID: 6070400672352120747}
+  m_Layer: 0
+  m_Name: X_Acier3_Braises
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3381618828406383289
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2539059537709187568}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &3457963569359967557
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2539059537709187568}
+  m_Mesh: {fileID: -1489375377354065378, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &6070400672352120747
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2539059537709187568}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: c9ef120ba45324f2693cba0fb8acdf61, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 335
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2687362834713070509
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7895542162844925910}
+  - component: {fileID: 4267970185790529836}
+  - component: {fileID: 983318462947323779}
+  m_Layer: 0
+  m_Name: X_Acier3_Halo
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7895542162844925910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2687362834713070509}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4267970185790529836
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2687362834713070509}
+  m_Mesh: {fileID: -6722649288971341283, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &983318462947323779
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2687362834713070509}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e39df7c3e54724b97a36e8310f78e891, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 350
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &3520120262269836199
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6601737706187155765}
+  - component: {fileID: 2514490835645235535}
+  - component: {fileID: 1297756490483077650}
+  m_Layer: 0
+  m_Name: X_Acier3_Rideau
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6601737706187155765
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3520120262269836199}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &2514490835645235535
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3520120262269836199}
+  m_Mesh: {fileID: -5027868375377216884, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &1297756490483077650
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3520120262269836199}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 7279b5dd39cae41b9b59bff3c91a48ae, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 42
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5228982690121085415
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1264974763636925979}
+  - component: {fileID: 3177543420714184906}
+  - component: {fileID: 6943252254615575781}
+  m_Layer: 0
+  m_Name: FX_X_Acier3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1264974763636925979
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5228982690121085415}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5323635155291273761}
+  - {fileID: 6654910351937049092}
+  - {fileID: 4040244845578589095}
+  - {fileID: 1062540216684735178}
+  - {fileID: 7572614193799199824}
+  - {fileID: 6601737706187155765}
+  - {fileID: 3116659617510403344}
+  - {fileID: 3381618828406383289}
+  - {fileID: 7895542162844925910}
+  - {fileID: 2213235000815811363}
+  - {fileID: 4051595950464194427}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3177543420714184906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5228982690121085415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe332fafe9376492b95a743da6e3a495, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Effet
+  pistes:
+  - rendu: {fileID: 7757373989131091501}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 16
+    - n: frein
+      l: 1
+      d:
+      - 0.35
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.06
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: chaude
+      l: 1
+      d:
+      - 0.9
+  - rendu: {fileID: 7735700907362763424}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 14
+    - n: frein
+      l: 1
+      d:
+      - 0.5
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.03
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: chaude
+      l: 1
+      d:
+      - 0.9
+  - rendu: {fileID: 3385386136814234898}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 9.8
+    - n: frein
+      l: 1
+      d:
+      - 2.4
+    - n: etirement
+      l: 1
+      d:
+      - 0.95
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.01
+    - n: turbulence
+      l: 1
+      d:
+      - 0.5
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: trait
+      l: 1
+      d:
+      - 1
+  - rendu: {fileID: 8240707120491766476}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 5
+    - n: frein
+      l: 1
+      d:
+      - 2.6
+    - n: etirement
+      l: 1
+      d:
+      - 0.7
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.01
+    - n: turbulence
+      l: 1
+      d:
+      - 0.3
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+    - n: trait
+      l: 1
+      d:
+      - 1
+  - rendu: {fileID: 2189979944879405384}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 0
+    - n: frein
+      l: 1
+      d:
+      - 3
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 1
+    - n: sol
+      l: 1
+      d:
+      - -5
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 1
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 1297756490483077650}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 6
+    - n: frein
+      l: 1
+      d:
+      - 2.2
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 1
+    - n: sol
+      l: 1
+      d:
+      - -5
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 1
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 4810857217881987011}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - 0
+    - n: frein
+      l: 1
+      d:
+      - 3
+    - n: etirement
+      l: 1
+      d:
+      - 0
+    - n: grossit
+      l: 1
+      d:
+      - 1
+    - n: sol
+      l: 1
+      d:
+      - -5
+    - n: turbulence
+      l: 1
+      d:
+      - 0
+    - n: panneau
+      l: 1
+      d:
+      - 1
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 6070400672352120747}
+    lumiere: {fileID: 0}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 1
+      d: []
+    rot:
+      n: rot
+      l: 1
+      d: []
+    ech:
+      n: ech
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: gravite
+      l: 1
+      d:
+      - -0.5
+    - n: frein
+      l: 1
+      d:
+      - 0.8
+    - n: etirement
+      l: 1
+      d:
+      - 0.1
+    - n: grossit
+      l: 1
+      d:
+      - 0
+    - n: sol
+      l: 1
+      d:
+      - 0.01
+    - n: turbulence
+      l: 1
+      d:
+      - 0.35
+    - n: panneau
+      l: 1
+      d:
+      - 0
+    - n: suivre
+      l: 1
+      d:
+      - 0
+  - rendu: {fileID: 983318462947323779}
+    lumiere: {fileID: 0}
+    v0: 0
+    v1: 6
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 0.8
+      - 4.6
+    rot:
+      n: rot
+      l: 4
+      d:
+      - 0.44287
+      - -0.35583
+      - 0.19724
+      - 0.79897
+    ech:
+      n: ech
+      l: 3
+      d:
+      - 2
+      - 2
+      - 2
+      - 2.0314815
+      - 2.0314815
+      - 2.0314815
+      - 2.1185186
+      - 2.1185186
+      - 2.1185186
+      - 2.25
+      - 2.25
+      - 2.25
+      - 2.4148147
+      - 2.4148147
+      - 2.4148147
+      - 2.6018517
+      - 2.6018517
+      - 2.6018517
+      - 2.8
+      - 2.8
+      - 2.8
+      - 2.998148
+      - 2.998148
+      - 2.998148
+      - 3.1851852
+      - 3.1851852
+      - 3.1851852
+      - 3.35
+      - 3.35
+      - 3.35
+      - 3.4814813
+      - 3.4814813
+      - 3.4814813
+      - 3.5685184
+      - 3.5685184
+      - 3.5685184
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+      - 3.6
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: force
+      l: 1
+      d:
+      - 0.26
+      - 0.24437499
+      - 0.21
+      - 0.175625
+      - 0.16
+      - 0.153125
+      - 0.13499999
+      - 0.109375
+      - 0.08
+      - 0.050625
+      - 0.024999999
+      - 0.006875
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+    - n: avance
+      l: 1
+      d:
+      - 4.9
+  - rendu: {fileID: 0}
+    lumiere: {fileID: 6127172021233610535}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 1.7
+      - 3
+    rot:
+      n: 
+      l: 1
+      d: []
+    ech:
+      n: 
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: energie
+      l: 1
+      d:
+      - 2100
+      - 2069.2
+      - 1985.6
+      - 1862.4
+      - 1712.8
+      - 1550
+      - 1387.2
+      - 1237.6
+      - 1114.4
+      - 1030.8
+      - 1000
+      - 999.16315
+      - 996.7066
+      - 992.71136
+      - 987.2584
+      - 980.42865
+      - 972.3032
+      - 962.96295
+      - 952.48895
+      - 940.9621
+      - 928.46344
+      - 915.074
+      - 900.87463
+      - 885.9464
+      - 870.37036
+      - 854.2274
+      - 837.5985
+      - 820.56476
+      - 803.207
+      - 785.6063
+      - 767.8436
+      - 750
+      - 732.1563
+      - 714.3937
+      - 696.79297
+      - 679.4353
+      - 662.4014
+      - 645.7726
+      - 629.62964
+      - 614.0536
+      - 599.12537
+      - 584.926
+      - 571.53656
+      - 559.0379
+      - 547.51105
+      - 537.03705
+      - 527.6968
+      - 519.57135
+      - 512.7416
+      - 507.28864
+      - 503.2934
+      - 500.83685
+      - 500
+      - 499.80777
+      - 499.23694
+      - 498.29633
+      - 496.99475
+      - 495.34097
+      - 493.3438
+      - 491.01212
+      - 488.3546
+      - 485.3802
+      - 482.09756
+      - 478.51562
+      - 474.64313
+      - 470.4889
+      - 466.0617
+      - 461.3704
+      - 456.42374
+      - 451.23056
+      - 445.79968
+      - 440.13986
+      - 434.25995
+      - 428.16873
+      - 421.875
+      - 415.38757
+      - 408.71524
+      - 401.86685
+      - 394.85117
+      - 387.67697
+      - 380.35312
+      - 372.8884
+      - 365.2916
+      - 357.57156
+      - 349.73703
+      - 341.79688
+      - 333.7599
+      - 325.6348
+      - 317.4305
+      - 309.1558
+      - 300.8194
+      - 292.4302
+      - 283.99698
+      - 275.52856
+      - 267.03372
+      - 258.52127
+      - 250
+      - 241.47874
+      - 232.96631
+      - 224.47142
+      - 216.003
+      - 207.56978
+      - 199.1806
+      - 190.84424
+      - 182.5695
+      - 174.36519
+      - 166.24013
+      - 158.20312
+      - 150.26299
+      - 142.42845
+      - 134.70837
+      - 127.11159
+      - 119.64687
+      - 112.323044
+      - 105.14885
+      - 98.13318
+      - 91.28472
+      - 84.61243
+      - 78.125
+      - 71.83128
+      - 65.74005
+      - 59.86011
+      - 54.20032
+      - 48.769413
+      - 43.57627
+      - 38.62962
+      - 33.93832
+      - 29.511093
+      - 25.35686
+      - 21.484375
+      - 17.902433
+      - 14.619827
+      - 11.645376
+      - 8.987904
+      - 6.65617
+      - 4.659027
+      - 3.0052662
+      - 1.7036796
+      - 0.76305866
+      - 0.19222498
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+  - rendu: {fileID: 0}
+    lumiere: {fileID: 936065234319073276}
+    v0: -999
+    v1: 9999
+    solide: 0
+    pos:
+      n: pos
+      l: 3
+      d:
+      - 0
+      - 1.7
+      - 7.4
+    rot:
+      n: 
+      l: 1
+      d: []
+    ech:
+      n: 
+      l: 1
+      d: []
+    lueur:
+      n: 
+      l: 1
+      d: []
+    valeurs:
+    - n: energie
+      l: 1
+      d:
+      - 2100
+      - 2078.3564
+      - 2018.5186
+      - 1928.125
+      - 1814.8148
+      - 1686.2268
+      - 1550
+      - 1413.7732
+      - 1285.1852
+      - 1171.875
+      - 1081.4814
+      - 1021.6435
+      - 1000
+      - 999.0781
+      - 996.375
+      - 991.9844
+      - 986
+      - 978.5156
+      - 969.625
+      - 959.4219
+      - 948
+      - 935.4531
+      - 921.875
+      - 907.3594
+      - 892
+      - 875.8906
+      - 859.125
+      - 841.7969
+      - 824
+      - 805.8281
+      - 787.375
+      - 768.7344
+      - 750
+      - 731.2656
+      - 712.625
+      - 694.1719
+      - 675.99994
+      - 658.2031
+      - 640.875
+      - 624.1094
+      - 608
+      - 592.6406
+      - 578.125
+      - 564.5469
+      - 552
+      - 540.5781
+      - 530.375
+      - 521.4844
+      - 514
+      - 508.01562
+      - 503.625
+      - 500.92188
+      - 500
+      - 499.80777
+      - 499.23694
+      - 498.29633
+      - 496.99475
+      - 495.34097
+      - 493.3438
+      - 491.01212
+      - 488.3546
+      - 485.3802
+      - 482.09756
+      - 478.51562
+      - 474.64313
+      - 470.4889
+      - 466.0617
+      - 461.3704
+      - 456.42374
+      - 451.23056
+      - 445.79968
+      - 440.13986
+      - 434.25995
+      - 428.16873
+      - 421.875
+      - 415.38757
+      - 408.71524
+      - 401.86685
+      - 394.85117
+      - 387.67697
+      - 380.35312
+      - 372.8884
+      - 365.2916
+      - 357.57156
+      - 349.73703
+      - 341.79688
+      - 333.7599
+      - 325.6348
+      - 317.4305
+      - 309.1558
+      - 300.8194
+      - 292.4302
+      - 283.99698
+      - 275.52856
+      - 267.03372
+      - 258.52127
+      - 250
+      - 241.47874
+      - 232.96631
+      - 224.47142
+      - 216.003
+      - 207.56978
+      - 199.1806
+      - 190.84424
+      - 182.5695
+      - 174.36519
+      - 166.24013
+      - 158.20312
+      - 150.26299
+      - 142.42845
+      - 134.70837
+      - 127.11159
+      - 119.64687
+      - 112.323044
+      - 105.14885
+      - 98.13318
+      - 91.28472
+      - 84.61243
+      - 78.125
+      - 71.83128
+      - 65.74005
+      - 59.86011
+      - 54.20032
+      - 48.769413
+      - 43.57627
+      - 38.62962
+      - 33.93832
+      - 29.511093
+      - 25.35686
+      - 21.484375
+      - 17.902433
+      - 14.619827
+      - 11.645376
+      - 8.987904
+      - 6.65617
+      - 4.659027
+      - 3.0052662
+      - 1.7036796
+      - 0.76305866
+      - 0.19222498
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+  impact: {x: 0.1, y: 0, z: 3.4}
+  fin: 165
+  fondu0: 122
+  fondu1: 162
+  enBoucle: 0
+--- !u!114 &6943252254615575781
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5228982690121085415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a58892eb34c2a4c4e9e9bb03cb3203a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Crevasse
+  carte: {fileID: 2800000, guid: d6422b82100404ef1aa29a6b3b377019, type: 2}
+  champs: {fileID: 2800000, guid: 23291bf7706ea45caafffd69733d6da4, type: 2}
+  tete:
+    n: tete
+    l: 1
+    d:
+    - 99
+  chaleur:
+    n: chaleur
+    l: 1
+    d:
+    - 1.05
+    - 1.0499767
+    - 1.0499078
+    - 1.0497943
+    - 1.0496374
+    - 1.0494385
+    - 1.0491984
+    - 1.0489185
+    - 1.0486
+    - 1.0482439
+    - 1.0478516
+    - 1.047424
+    - 1.0469625
+    - 1.0464681
+    - 1.0459422
+    - 1.0453857
+    - 1.0447999
+    - 1.0441861
+    - 1.0435452
+    - 1.0428786
+    - 1.0421875
+    - 1.0414728
+    - 1.0407358
+    - 1.0399779
+    - 1.0392
+    - 1.0384033
+    - 1.0375891
+    - 1.0367583
+    - 1.0359125
+    - 1.0350525
+    - 1.0341797
+    - 1.033295
+    - 1.0324
+    - 1.0314955
+    - 1.0305828
+    - 1.0296631
+    - 1.0287374
+    - 1.0278072
+    - 1.0268735
+    - 1.0259373
+    - 1.025
+    - 1.0240626
+    - 1.0231265
+    - 1.0221927
+    - 1.0212625
+    - 1.0203369
+    - 1.0194172
+    - 1.0185045
+    - 1.0175999
+    - 1.0167049
+    - 1.0158203
+    - 1.0149474
+    - 1.0140874
+    - 1.0132415
+    - 1.0124109
+    - 1.0115967
+    - 1.0108
+    - 1.010022
+    - 1.0092641
+    - 1.0085272
+    - 1.0078125
+    - 1.0071213
+    - 1.0064547
+    - 1.0058138
+    - 1.0052
+    - 1.0046142
+    - 1.0040578
+    - 1.0035318
+    - 1.0030375
+    - 1.002576
+    - 1.0021484
+    - 1.0017561
+    - 1.0014
+    - 1.0010815
+    - 1.0008016
+    - 1.0005615
+    - 1.0003625
+    - 1.0002056
+    - 1.0000921
+    - 1.0000232
+    - 1
+    - 0.9998484
+    - 0.9993994
+    - 0.9986618
+    - 0.9976443
+    - 0.9963557
+    - 0.9948047
+    - 0.993
+    - 0.99095047
+    - 0.98866475
+    - 0.9861516
+    - 0.98341984
+    - 0.9804781
+    - 0.9773353
+    - 0.974
+    - 0.97048104
+    - 0.96678716
+    - 0.9629271
+    - 0.95890963
+    - 0.95474344
+    - 0.9504373
+    - 0.946
+    - 0.9414402
+    - 0.93676674
+    - 0.93198836
+    - 0.9271137
+    - 0.9221516
+    - 0.9171108
+    - 0.912
+    - 0.906828
+    - 0.9016035
+    - 0.89633524
+    - 0.8910321
+    - 0.8857026
+    - 0.8803557
+    - 0.875
+    - 0.8696443
+    - 0.8642974
+    - 0.8589679
+    - 0.85366476
+    - 0.8483965
+    - 0.843172
+    - 0.838
+    - 0.8328892
+    - 0.8278484
+    - 0.8228863
+    - 0.81801164
+    - 0.81323326
+    - 0.8085598
+    - 0.804
+    - 0.7995627
+    - 0.79525656
+    - 0.79109037
+    - 0.7870729
+    - 0.78321284
+    - 0.77951896
+    - 0.776
+    - 0.7726647
+    - 0.76952183
+    - 0.76658016
+    - 0.7638484
+    - 0.76133525
+    - 0.75904953
+    - 0.75699997
+    - 0.7551953
+    - 0.75364435
+    - 0.7523557
+    - 0.7513382
+    - 0.7506006
+    - 0.75015163
+    - 0.75
+    - 0.7497765
+    - 0.749112
+    - 0.7480155
+    - 0.746496
+    - 0.7445625
+    - 0.742224
+    - 0.7394895
+    - 0.736368
+    - 0.7328685
+    - 0.729
+    - 0.7247715
+    - 0.720192
+    - 0.7152705
+    - 0.710016
+    - 0.7044375
+    - 0.698544
+    - 0.6923445
+    - 0.685848
+    - 0.6790635
+    - 0.672
+    - 0.66466653
+    - 0.657072
+    - 0.6492255
+    - 0.641136
+    - 0.6328125
+    - 0.624264
+    - 0.6154995
+    - 0.606528
+    - 0.5973585
+    - 0.588
+    - 0.5784615
+    - 0.568752
+    - 0.5588805
+    - 0.548856
+    - 0.5386875
+    - 0.528384
+    - 0.51795447
+    - 0.507408
+    - 0.4967535
+    - 0.486
+    - 0.4751565
+    - 0.46423203
+    - 0.4532355
+    - 0.44217598
+    - 0.43106252
+    - 0.419904
+    - 0.40870953
+    - 0.39748803
+    - 0.3862485
+    - 0.375
+    - 0.36375153
+    - 0.352512
+    - 0.34129053
+    - 0.33009598
+    - 0.31893748
+    - 0.307824
+    - 0.29676452
+    - 0.285768
+    - 0.27484354
+    - 0.26399994
+    - 0.2532465
+    - 0.24259199
+    - 0.2320455
+    - 0.221616
+    - 0.21131252
+    - 0.201144
+    - 0.19111946
+    - 0.181248
+    - 0.17153849
+    - 0.16200002
+    - 0.15264152
+    - 0.14347199
+    - 0.13450049
+    - 0.12573601
+    - 0.1171875
+    - 0.108864024
+    - 0.10077453
+    - 0.09292804
+    - 0.0853335
+    - 0.07799998
+    - 0.070936516
+    - 0.064152
+    - 0.057655513
+    - 0.051456034
+    - 0.045562506
+    - 0.039984003
+    - 0.03472951
+    - 0.029808015
+    - 0.0252285
+    - 0.020999998
+    - 0.017131492
+    - 0.013632014
+    - 0.010510504
+    - 0.007775992
+    - 0.005437508
+    - 0.0035039932
+    - 0.001984477
+    - 0.00088799
+    - 0.00022351742
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+  entaille: 1
+  debut: 0
+--- !u!1 &5285549962009172585
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2213235000815811363}
+  - component: {fileID: 6127172021233610535}
+  m_Layer: 0
+  m_Name: X_Acier3_Lumiere_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2213235000815811363
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5285549962009172585}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &6127172021233610535
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5285549962009172585}
+  m_Enabled: 0
+  serializedVersion: 13
+  m_Type: 2
+  m_Color: {r: 1, g: 0.56572837, b: 0.27169973, a: 1}
+  m_Intensity: 0
+  m_Range: 18
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.802082
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!1 &5955112453914523949
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4051595950464194427}
+  - component: {fileID: 936065234319073276}
+  m_Layer: 0
+  m_Name: X_Acier3_Lumiere_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4051595950464194427
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5955112453914523949}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &936065234319073276
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5955112453914523949}
+  m_Enabled: 0
+  serializedVersion: 13
+  m_Type: 2
+  m_Color: {r: 1, g: 0.56572837, b: 0.27169973, a: 1}
+  m_Intensity: 0
+  m_Range: 18
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.802082
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!1 &5963511804931289709
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1062540216684735178}
+  - component: {fileID: 5240277872776455126}
+  - component: {fileID: 8240707120491766476}
+  m_Layer: 0
+  m_Name: X_Acier3_Traits
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1062540216684735178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5963511804931289709}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5240277872776455126
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5963511804931289709}
+  m_Mesh: {fileID: -5920034161529894308, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &8240707120491766476
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5963511804931289709}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: c9ef120ba45324f2693cba0fb8acdf61, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 334
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6086080767927130684
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4040244845578589095}
+  - component: {fileID: 1050327659872394085}
+  - component: {fileID: 3385386136814234898}
+  m_Layer: 0
+  m_Name: X_Acier3_Etincelles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4040244845578589095
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6086080767927130684}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1050327659872394085
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6086080767927130684}
+  m_Mesh: {fileID: 375584623274021721, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &3385386136814234898
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6086080767927130684}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 196d958a68fd84b7b8d45a8c86a7e04c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 333
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8163475190433408411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6654910351937049092}
+  - component: {fileID: 1280324143327632408}
+  - component: {fileID: 7735700907362763424}
+  m_Layer: 0
+  m_Name: X_Acier3_Pierres
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6654910351937049092
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8163475190433408411}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1280324143327632408
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8163475190433408411}
+  m_Mesh: {fileID: 4081502678639416786, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &7735700907362763424
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8163475190433408411}
+  m_Enabled: 0
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: eab9c82a676c045d1a7168516df38ed6, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8430374012943680982
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3116659617510403344}
+  - component: {fileID: 5395071921017050667}
+  - component: {fileID: 4810857217881987011}
+  m_Layer: 0
+  m_Name: X_Acier3_Souffle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3116659617510403344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8430374012943680982}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1264974763636925979}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5395071921017050667
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8430374012943680982}
+  m_Mesh: {fileID: 1115033114891654743, guid: 1e798bd418fd7423cb02e9687ae298d1, type: 2}
+--- !u!23 &4810857217881987011
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8430374012943680982}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 7279b5dd39cae41b9b59bff3c91a48ae, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 43
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}

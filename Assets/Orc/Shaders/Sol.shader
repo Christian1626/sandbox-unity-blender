@@ -99,7 +99,7 @@ Shader "Orc/Sol"
             struct Failles { float2 q[2], b[2]; float o[2], L[2], vif[2]; };
             float Relief(Failles f, float y, float2 d0, float2 d1, float lod, out int k)
             {
-                float a = 0., b = 0.; [branch] if (f.vif[0] > .5) a = max(Carte(f.q[0] + f.b[0] * y + d0, lod) * f.o[0], f.L[0]); [branch] if (f.vif[1] > .5) b = max(Carte(f.q[1] + f.b[1] * y + d1, lod) * f.o[1], f.L[1]);
+                float a = 0., b = 0.; [branch] if (f.vif[0] > .5) a = max(Carte(f.q[0] + f.b[0] * y + d0, lod, _FailleV[0].w) * f.o[0], f.L[0]); [branch] if (f.vif[1] > .5) b = max(Carte(f.q[1] + f.b[1] * y + d1, lod, _FailleV[1].w) * f.o[1], f.L[1]);
                 k = f.vif[0] < .5 || (f.vif[1] > .5 && abs(b) > abs(a)) ? 1 : 0; return min(a, b) < -.04 ? min(a, b) : a + b;
             }
             Trou Creuser(float3 ws, float3 v)
@@ -108,7 +108,7 @@ Shader "Orc/Sol"
                 float px = length(max(abs(ddx(ws.xz)), abs(ddy(ws.xz)))), lod = clamp(log2(px / FAILLE_TEXEL) - .5, 0., 5.), bas = 0.; t.niv = log2(px * 8. + 1e-6); float2 biais = v.xz / max(v.y, .14); Failles f = (Failles)0; int i;
                 [unroll] for (int n = 0; n < 2; n++)
                 {
-                    float4 G = _FailleV[n]; float2 q0 = mul(_FailleM[n], float4(ws, 1.)).xz, c0 = Champs(q0, 1.); float o0 = Ouvert(G, c0.x), vif = G.w > .5 && Dedans(q0) && c0.y < 1.05 + length(biais) * .45 && o0 > .002 ? 1. : 0.;
+                    float4 G = _FailleV[n]; float2 q0 = mul(_FailleM[n], float4(ws, 1.)).xz, c0 = Champs(q0, 1., G.w); float o0 = Ouvert(G, c0.x), vif = G.w > .5 && Dedans(q0) && c0.y < 1.05 + length(biais) * .45 && o0 > .002 ? 1. : 0.;
                     f.q[n] = q0; f.b[n] = mul((float3x3)_FailleM[n], float3(biais.x, 0., biais.y)).xz; f.o[n] = o0; f.vif[n] = vif; f.L[n] = Niveau0(G); bas = min(bas, f.L[n] * vif);
                 }
                 [branch] if (f.vif[0] + f.vif[1] < .5) return t;
@@ -116,9 +116,9 @@ Shader "Orc/Sol"
                 int qui = 0; float long_ = (HAUT_MAX - bas), y = HAUT_MAX, ya = y, N = clamp(ceil(long_ * length(biais) / (FAILLE_TEXEL * max(exp2(lod), 1.))), 14., 128.), pas = long_ / N;
                 [loop] for (i = 0; i < 129; i++) { if (y <= bas || Relief(f, y, 0., 0., lod, qui) >= y) break; ya = y; y -= pas; }
                 float yb = max(y, bas); [loop] for (i = 0; i < 6; i++) { y = (ya + yb) * .5; if (Relief(f, y, 0., 0., lod, qui) >= y) yb = y; else ya = y; } y = yb; Relief(f, y, 0., 0., lod, qui);
-                float4 E = qui ? _FailleV[1] : _FailleV[0]; float3x3 M = qui ? (float3x3)_FailleM[1] : (float3x3)_FailleM[0]; float o = qui ? f.o[1] : f.o[0], L = qui ? f.L[1] : f.L[0]; float2 q = (qui ? f.q[1] : f.q[0]) + (qui ? f.b[1] : f.b[0]) * y, c = Champs(q, 0.);
-                t.vu = 1.; t.lave = Carte(q, lod) * o < L ? 1. : 0.; t.o = o; t.y = y; t.q = q; t.s = c.y; t.h = Chaud(E, c.x); t.p = ws + float3(biais.x, 0., biais.y) * y; t.p.y = ws.y + y;
-                float r = FAILLE_TEXEL * max(exp2(lod), 1.) * (y < -.09 ? 3. : 1.); float2 g = float2(Carte(q + float2(r, 0), lod) - Carte(q - float2(r, 0), lod), Carte(q + float2(0, r), lod) - Carte(q - float2(0, r), lod)) / (2. * r) * o; if (t.lave < .5) t.n = normalize(mul(float3(-g.x, 1., -g.y), M));
+                float4 E = qui ? _FailleV[1] : _FailleV[0]; float3x3 M = qui ? (float3x3)_FailleM[1] : (float3x3)_FailleM[0]; float o = qui ? f.o[1] : f.o[0], L = qui ? f.L[1] : f.L[0]; float2 q = (qui ? f.q[1] : f.q[0]) + (qui ? f.b[1] : f.b[0]) * y, c = Champs(q, 0., E.w);
+                t.vu = 1.; t.lave = Carte(q, lod, E.w) * o < L ? 1. : 0.; t.o = o; t.y = y; t.q = q; t.s = c.y; t.h = Chaud(E, c.x); t.p = ws + float3(biais.x, 0., biais.y) * y; t.p.y = ws.y + y;
+                float r = FAILLE_TEXEL * max(exp2(lod), 1.) * (y < -.09 ? 3. : 1.); float2 g = float2(Carte(q + float2(r, 0), lod, E.w) - Carte(q - float2(r, 0), lod, E.w), Carte(q + float2(0, r), lod, E.w) - Carte(q - float2(0, r), lod, E.w)) / (2. * r) * o; if (t.lave < .5) t.n = normalize(mul(float3(-g.x, 1., -g.y), M));
                 // does the moon get there
                 float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); float2 l0 = mul((float3x3)_FailleM[0], float3(l.x, 0., l.z)).xz, l1 = mul((float3x3)_FailleM[1], float3(l.x, 0., l.z)).xz; int z; [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (Relief(f, y, l0 * d, l1 * d, lod + 1., z) - y - l.y * d - .006) * 40.)); }
                 return t;

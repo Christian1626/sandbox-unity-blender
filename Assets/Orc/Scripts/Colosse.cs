@@ -52,7 +52,7 @@ public class Colosse : MonoBehaviour
     /// Over the pose: the back rounds, the arms stand away from the body, too thick to hang. His red plate grows to stay over the stone. The blows keep their own pose.
     public void Poser()
     {
-        float g = Mathf.SmoothStep(0, 1, grandi), w = g * (1 - Mathf.Max(Mathf.Max(orc.Poids, sorts.PoidsSurf), Mathf.Max(sorts.tornade.Poids, sorts.salve.Poids))); plaque.localScale = Vector3.one * (1 + .30f * g); if (w <= 0) return; var f = orc.transform.forward; var r = orc.transform.right;
+        float g = Mathf.SmoothStep(0, 1, grandi), w = g * (1 - Mathf.Max(Mathf.Max(orc.Poids, sorts.PoidsSurf), Mathf.Max(sorts.tornade.Poids, sorts.salve.Poids, sorts.acier.Poids))); plaque.localScale = Vector3.one * (1 + .30f * g); if (w <= 0) return; var f = orc.transform.forward; var r = orc.transform.right;
         foreach (var o in dos) o.rotation = Quaternion.AngleAxis(3.5f * w, r) * o.rotation; foreach (var o in brasG) o.rotation = Quaternion.AngleAxis(-22 * w, f) * o.rotation; foreach (var o in brasD) o.rotation = Quaternion.AngleAxis(12 * w, f) * o.rotation;
     }
     /// The floor breaks in a ring around him: the blocks come from there.

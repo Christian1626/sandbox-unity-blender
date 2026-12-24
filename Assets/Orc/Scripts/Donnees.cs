@@ -33,6 +33,7 @@ public class Donnees : ScriptableObject
     public Mesh colosse; public Material basalte; public string[] colosseOs; public Vector3[] colosseCentres, colosseDehors;   // armour: one mesh, then for each block the bone it sits on, its place and its way out in the rest pose
     public Effet[] salves; public AnimationClip salve; public Canal salveAvance; public Material salveLame;   // the salvo: one effect per crescent, metres walked at each video frame. See Editor/Salves.cs
     public Effet[] liens; public Mesh perle; public Material matPerle, fil, paillette;   // the link: a knot, the crack of the whip, feet that plough the floor, a cut that arrives; one bead of his necklace. See Editor/Liens.cs
+    public Effet[] aciers; public AnimationClip acier; public Canal acierAvance; public Material acierMatiere, acierTraine; public Mesh acierLame; public Vector3 acierPos, acierEchelle; public Quaternion acierRot; public Vector2[] acierFil; public float acierLong;   // the giant steel: trench, bite, slam, torn out; metres walked; the blade at full size, its place in the hand, its scale when it is as small as his sword, its edge. See Editor/Aciers.cs
     public Canal auraOpacite, auraTeinte, lamePos, lameEnergie, secx, secy, focale; public Canal[] studio;
     public Mesh[] racines; public Mesh crane; public Material bois, os;   // what lies on the floor of the arena
 }

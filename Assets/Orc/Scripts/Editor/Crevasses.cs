@@ -18,7 +18,7 @@ public static partial class Construire
     }
     static float Has(int x, int y, int k) { uint h = (uint)(x * 374761393 + y * 668265263 + k * 974634777); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xffffff) / 16777216f; }
     static Vector2 Coeur(int x, int y, float c, int k) => new((x + .5f + (Has(x, y, k) - .5f) * .86f) * c, (y + .5f + (Has(x, y, k + 1) - .5f) * .86f) * c);
-    static (Texture2D haut, Texture2D champs) Cuire(Vector3 I)
+    static (Texture2D haut, Texture2D champs) Cuire(Vector3 I, string nom = "Crevasse", float cratere = 1.05f, float fond = 1.05f)
     {
         // smooth fields first: signed distance to the edge, and how far along
         const int G = 768; var S = new float[G * G]; var F = new float[G * G]; var T = traits.ToArray(); var c0 = new Vector2(I.x, I.z);
@@ -26,7 +26,7 @@ public static partial class Construire
         {
             for (int x = 0; x < G; x++)
             {
-                var p = new Vector2(OX + (x + .5f) / G * COTE, OZ + (y + .5f) / G * COTE); var d = p - c0; float an = Mathf.Atan2(d.x, d.y), s = d.magnitude - (1.05f + .13f * Mathf.Sin(an * 3 + 1) + .09f * Mathf.Sin(an * 7 + 2)), f = 0;
+                var p = new Vector2(OX + (x + .5f) / G * COTE, OZ + (y + .5f) / G * COTE); var d = p - c0; float an = Mathf.Atan2(d.x, d.y), s = d.magnitude - (cratere + .13f * Mathf.Sin(an * 3 + 1) + .09f * Mathf.Sin(an * 7 + 2)), f = 0;
                 foreach (var t in T) { var ab = t.b - t.a; float k = Mathf.Clamp01(Vector2.Dot(p - t.a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f)), e = (p - t.a - ab * k).magnitude - Mathf.Lerp(t.la, t.lb, k); if (e < s) { s = e; f = Mathf.Lerp(t.fa, t.fb, k); } }
                 S[y * G + x] = s; F[y * G + x] = f;
             }
@@ -45,7 +45,7 @@ public static partial class Construire
             // chips along the edge, and the hole
             (Vector2 c, float d, int i, int k) m = (default, 9, 0, 0); int hx = Mathf.FloorToInt(w.x / PETIT), hy = Mathf.FloorToInt(w.y / PETIT); for (int k = -2; k <= 2; k++) for (int i = -2; i <= 2; i++) { var c = Coeur(hx + i, hy + k, PETIT, 31); float d = (w - c).magnitude; if (d < m.d) m = (c, d, hx + i, hy + k); }
             float sm = Bi(S, m.c), hm = Has(m.i, m.k, 41);
-            if (sm < 0) h = sm > -.13f && hm < .45f ? -Mathf.Lerp(.06f, .20f, Has(m.i, m.k, 42)) : -1.05f;
+            if (sm < 0) h = sm > -.13f && hm < .45f ? -Mathf.Lerp(.06f, .20f, Has(m.i, m.k, 42)) : fond < 1 ? -Mathf.Lerp(.34f, fond, -sm / .13f) : -fond;
             else
             {
                 float vide = 9; for (int k = -2; k <= 2; k++) for (int i = -2; i <= 2; i++) { if (i == 0 && k == 0) continue; var c = Coeur(m.i + i, m.k + k, PETIT, 31); if (Bi(S, c) < 0) vide = Mathf.Min(vide, Vector2.Dot((m.c + c) / 2 - w, (c - m.c).normalized)); }
@@ -57,7 +57,7 @@ public static partial class Construire
         var hauts = new Color[CARTE_N * CARTE_N]; Parallel.For(0, CARTE_N, y => { for (int x = 0; x < CARTE_N; x++) { float h = 0; for (int k = 0; k < 4; k++) h += Haut(new(OX + (x + .25f + .5f * (k & 1)) / CARTE_N * COTE, OZ + (y + .25f + .5f * (k >> 1)) / CARTE_N * COTE)); hauts[y * CARTE_N + x] = new Color(h / 4, 0, 0); } });
         const int C = 512; var champs = new Color[C * C]; for (int y = 0; y < C; y++) for (int x = 0; x < C; x++) { var p = new Vector2(OX + (x + .5f) / C * COTE, OZ + (y + .5f) / C * COTE); champs[y * C + x] = new Color(Bi(F, p), Mathf.Clamp(Bi(S, p), -2, 2), 0); }
         Texture2D Texture(string nom, int n, TextureFormat f, Color[] c) { var x = new Texture2D(n, n, f, true, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; x.SetPixels(c); x.Apply(true, false); return Sauver(x, R + $"Effets/{nom}.asset"); }
-        return (Texture("Crevasse_Haut", CARTE_N, TextureFormat.RHalf, hauts), Texture("Crevasse_Champs", C, TextureFormat.RGHalf, champs));
+        return (Texture(nom + "_Haut", CARTE_N, TextureFormat.RHalf, hauts), Texture(nom + "_Champs", C, TextureFormat.RGHalf, champs));
     }
     /// A slab torn out of the floor. Its walked face looks away from the hole.
     static void Roche(string nom, int modele, float t, Vector3 o, Quaternion q, Vector3 ech, float monte)

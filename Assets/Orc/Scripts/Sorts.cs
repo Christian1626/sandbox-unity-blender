@@ -2,16 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// Spells of the orc: 1 shout that provokes, 2 armour of basalt that bursts at the end (Colosse.cs), 3 red strip that gags the monster under the mouse, 4 whirlwind that grows into a tornado (Tornade.cs), 5 salvo of three crescents (Salve.cs), 7 whip of beads that ties the monsters together and drags them to him (Lien.cs), Space rides the blade. None of them stops him or takes the blade out of his hand.
+/// Spells of the orc: 1 shout that provokes, 2 armour of basalt that bursts at the end (Colosse.cs), 3 red strip that gags the monster under the mouse, 4 whirlwind that grows into a tornado (Tornade.cs), 5 salvo of three crescents (Salve.cs), 6 giant steel, held then let go (Acier.cs), 7 whip of beads that ties the monsters together and drags them to him (Lien.cs), Space rides the blade. None of them stops him or takes the blade out of his hand.
 /// The gestures are laid over any pose, so he can shout while running. The orc calls this script at the right moments of his own frame; LateUpdate only places what is seen.
 [DefaultExecutionOrder(60)] public class Sorts : MonoBehaviour
 {
-    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien } static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien" }, CLES = { "1", "2", "3", "Esp", "4", "5", "7" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12 }; static readonly int[] RANG = { 0, 1, 2, 6, 3, 4, 5 };
+    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier" }, CLES = { "1", "2", "3", "Esp", "4", "5", "7", "6" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16 }; static readonly int[] RANG = { 0, 1, 2, 7, 3, 4, 6, 5 };
     public const float DUREE_SURF = .50f; const float DUREE_RAGE = 7, DUREE_MUET = 5, PORTEE_BANDE = 16, TENIR = .10f;
-    Orc orc; Donnees d; readonly float[] pret = new float[7]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Lien lien; public Colosse colosse;
+    Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
     static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
-    /// Input of a test: 1 to 7, 5 is the tornado, 6 the salvo, 7 the link.
-    [System.NonSerialized] public int touche; [System.NonSerialized] public Vector2? souris;
+    /// Input of a test: 1 to 8, 5 is the tornado, 6 the salvo, 7 the link, 8 the giant steel, held as long as tenir.
+    [System.NonSerialized] public bool tenir; [System.NonSerialized] public int touche; [System.NonSerialized] public Vector2? souris;
 
     public void Preparer(Orc o, Camera cam)
     {
@@ -20,7 +20,7 @@ using UnityEngine.InputSystem;
         bloc = new(); sabre = System.Array.Find(o.animator.GetComponentsInChildren<SkinnedMeshRenderer>(), r => r.name.StartsWith("Orc_Sabre")); anneau = Rideau.Anneau("Anneau du cri", d.mur); sillage = Rideau.Trace(d.mur); lumiere = new GameObject("Lumiere du feu").AddComponent<Light>(); lumiere.type = LightType.Point; lumiere.color = new Color(1, .42f, .14f); lumiere.range = 9; lumiere.enabled = false;
         for (int i = 0; i < 2; i++) bandes.Add(global::Bande.Creer(d.bande)); for (int i = 0; i < 4; i++) orbes.Add(global::Orbe.Creer(d.carte, d.orbe));
         // everything is drawn once now: the graphics card builds its programs, not in the middle of a fight
-        for (int i = 0; i < d.sorts.Length; i++) Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam); colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam);
+        for (int i = 0; i < d.sorts.Length; i++) Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam); acier = gameObject.AddComponent<Acier>(); acier.Preparer(o, this, cam); lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam);
         Shader.SetGlobalFloat(BRAISE, 1); Shader.SetGlobalVector(FEU, new Vector4(0, 1, 0, 50)); foreach (var x in bandes) x.gameObject.SetActive(true); anneau.enabled = true; Escarbiller(orc.transform.position + Vector3.up, Vector3.up, 4); orbes[0].gameObject.SetActive(true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3, true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3); flammes.Simulate(.05f, true, false); froides.Simulate(.05f, true, false); escarbilles.Simulate(.05f, true, false); cam.Render(); anneau.enabled = false; escarbilles.Clear(); escarbilles.Play();
         Shader.SetGlobalFloat(BRAISE, 0); foreach (var x in bandes) x.gameObject.SetActive(false); orbes[0].gameObject.SetActive(false); flammes.Clear(); froides.Clear(); flammes.Play(); froides.Play();
     }
@@ -52,9 +52,9 @@ using UnityEngine.InputSystem;
     /// Called first in the frame. axe: where the player wants to go.
     public void Ecouter(Vector2 axe)
     {
-        int k = touche - 1; touche = 0; var c = Keyboard.current; if (!orc.pilote && c != null) k = c.digit1Key.wasPressedThisFrame ? 0 : c.digit2Key.wasPressedThisFrame ? 1 : c.digit3Key.wasPressedThisFrame ? 2 : c.spaceKey.wasPressedThisFrame ? 3 : c.digit4Key.wasPressedThisFrame ? 4 : c.digit5Key.wasPressedThisFrame ? 5 : c.digit7Key.wasPressedThisFrame ? 6 : -1; if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
+        int k = touche - 1; touche = 0; var c = Keyboard.current; if (!orc.pilote && c != null) k = c.digit1Key.wasPressedThisFrame ? 0 : c.digit2Key.wasPressedThisFrame ? 1 : c.digit3Key.wasPressedThisFrame ? 2 : c.spaceKey.wasPressedThisFrame ? 3 : c.digit4Key.wasPressedThisFrame ? 4 : c.digit5Key.wasPressedThisFrame ? 5 : c.digit7Key.wasPressedThisFrame ? 6 : c.digit6Key.wasPressedThisFrame ? 7 : -1; acier.Tenu = orc.pilote ? tenir : c != null && c.digit6Key.isPressed; if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
         cible = Time.time >= Mathf.Min(pret[2], pret[6]) ? Viser() : null; if (cible && !lien.Actif) cible.Viser();
-        if (k < 0 || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient)) return;
+        if (k < 0 || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient || acier.Tient)) return;
         switch ((S)k)
         {
             case S.Cri: tCri = 0; orc.sons.Crier(); Gester(CRI, 0); break;
@@ -62,6 +62,7 @@ using UnityEngine.InputSystem;
             case S.Bande: if (!cible) return; var b = bandes.Find(x => x.Libre); if (!b) return; tBande = 0; enVol = b; proie = cible; var v = proie.Source - orc.transform.position; Gester(LANCER, Mathf.Clamp(Vector3.SignedAngle(orc.transform.forward, Vector3.ProjectOnPlane(v, Vector3.up), Vector3.up), -110, 110)); orc.sons.Bander(); break;
             case S.Tornade: if (Glisse || !orc.Tourner()) return; tornade.Commencer(); orc.sons.Tournoyer(0); break;
             case S.Salve: if (Glisse || tornade.Tourne || !orc.Tourner()) return; salve.Commencer(); break;
+            case S.Acier: if (Glisse || tornade.Tourne || lien.Actif || acier.Tient || !orc.Tourner()) return; acier.Commencer(); break;
             case S.Lien: if (!cible || Glisse || !orc.Tourner()) return; lien.Commencer(cible); break;
             case S.Surf: if (!orc.Surfer(axe)) return; tornade.Lacher(.25f); tSurf = 0; attend = false; pas = 0; carre = 0; sillage.Commencer(); Lacher(); capVu = orc.transform.eulerAngles.y; orc.sons.Surfer(); Effet.Lancer(d.sorts[2], 0, orc.transform.position, orc.transform.rotation); Arene.I.Secouer(26, 33); break;
         }
@@ -95,7 +96,7 @@ using UnityEngine.InputSystem;
     void Bruler(float dt)
     {
         float f = colosse.Force, retour = colosse.Retour; bool b = f > 0; Shader.SetGlobalFloat(BRAISE, f); Vector3 ici = orc.transform.position; var fo = tornade.Foyer; if (salve.Foyer.y > fo.y) fo = salve.Foyer; Shader.SetGlobalVector(FOYER, fo.y > .85f * f ? new Vector4(ici.x, ici.z, fo.x, fo.y) : new Vector4(ici.x, ici.z, 2.9f, .85f * f));
-        float cri = tCri < TENIR ? 0 : Mathf.Exp(-(tCri - TENIR) * 6), fl = Mathf.PerlinNoise(Time.time * 9, 2); Brasier = new Vector4(ici.x, ici.y + 1.1f, ici.z, f * (.030f + .020f * fl + .10f * retour) + .16f * cri + .05f * PoidsSurf + tornade.Lueur); if (salve.Feu.w > Brasier.w) Brasier = salve.Feu;
+        float cri = tCri < TENIR ? 0 : Mathf.Exp(-(tCri - TENIR) * 6), fl = Mathf.PerlinNoise(Time.time * 9, 2); Brasier = new Vector4(ici.x, ici.y + 1.1f, ici.z, f * (.030f + .020f * fl + .10f * retour) + .16f * cri + .05f * PoidsSurf + tornade.Lueur); if (salve.Feu.w > Brasier.w) Brasier = salve.Feu; if (acier.Feu.w > Brasier.w) Brasier = acier.Feu;
         if (sabre) { bloc.Clear(); bloc.SetFloat(CHALEUR, chaleur); float coupe = Mathf.Max(tornade.Chaud, salve.Chaud); bloc.SetFloat(COUPE, coupe); sabre.SetPropertyBlock(chaleur + coupe > .01f ? bloc : null); }
         lumiere.enabled = b || PoidsSurf > .01f; if (!b) { lumiere.transform.position = ici - orc.transform.forward * 1.9f + Vector3.up * .45f; lumiere.intensity = PoidsSurf * (3.2f + 2.4f * fl); return; }
         Vector4 o = ici; o.w = .2f + colosse.Age * 6; Shader.SetGlobalVector(FEU, o);
@@ -156,27 +157,27 @@ using UnityEngine.InputSystem;
     /// Over the pose of the moment. While a blow or the surf holds the body, the arm is left alone.
     public void Poser(float dt)
     {
-        if (geste == null) return; tGeste += dt; if (tGeste >= geste[^1].t) { geste = null; return; } int i = 1; while (tGeste >= geste[i].t) i++; Cle a = geste[i - 1], b = geste[i]; float k = Mathf.SmoothStep(0, 1, (tGeste - a.t) / (b.t - a.t)), libre = 1 - Mathf.Max(Mathf.Max(orc.Poids, PoidsSurf), tornade.Poids, salve.Poids); float L(float x, float y) => Mathf.Lerp(x, y, k);
+        if (geste == null) return; tGeste += dt; if (tGeste >= geste[^1].t) { geste = null; return; } int i = 1; while (tGeste >= geste[i].t) i++; Cle a = geste[i - 1], b = geste[i]; float k = Mathf.SmoothStep(0, 1, (tGeste - a.t) / (b.t - a.t)), libre = 1 - Mathf.Max(Mathf.Max(orc.Poids, PoidsSurf), tornade.Poids, salve.Poids, acier.Poids); float L(float x, float y) => Mathf.Lerp(x, y, k);
         var R = orc.transform.rotation; Vector3 lat = R * Vector3.right; float dos = L(a.dos, b.dos) * (.4f + .6f * libre), vr = L(a.vrille, b.vrille) * libre, tr = geste == CRI && tGeste is > .16f and < .5f ? 1.2f * Mathf.Sin(tGeste * 95) : 0; void Tourner(int o, float ang, Vector3 axe) => os[o].rotation = Quaternion.AngleAxis(ang, axe) * os[o].rotation;
         for (int o = 0; o < 3; o++) { Tourner(o, dos / 3, lat); Tourner(o, vr / 3, Vector3.up); } Tourner(3, (L(a.tete, b.tete) + tr) * .4f - dos * .30f, lat); Tourner(4, (L(a.tete, b.tete) + tr) * .6f - dos * .30f - vr * .1f, lat); Tourner(5, L(a.gueule, b.gueule), lat);
         float w = L(a.w, b.w) * libre; if (w < .001f) return; var S = R * Quaternion.Euler(0, versCible, 0); void Pointer(int o, int fin, Vector3 vers, int jumeau) { var q = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(os[fin].position - os[o].position, S * vers), w); os[o].rotation = q * os[o].rotation; if (jumeau >= 0) os[jumeau].rotation = q * os[jumeau].rotation; }
         Pointer(8, 9, Vector3.Slerp(a.haut, b.haut, k), 7); Pointer(9, 10, Vector3.Slerp(a.bas, b.bas, k), -1);
     }
     /// Once per frame, before the orc takes his pose.
-    public void Avancer(float dt) { Crier(dt); Lancer(dt); Glisser(dt); colosse.Avancer(dt); tornade.Avancer(dt); salve.Avancer(dt); lien.Avancer(dt); }
+    public void Avancer(float dt) { Crier(dt); Lancer(dt); Glisser(dt); colosse.Avancer(dt); tornade.Avancer(dt); salve.Avancer(dt); lien.Avancer(dt); acier.Avancer(dt); }
     void LateUpdate()
     {
-        float dt = Time.deltaTime; if (dt <= 0 || !orc) return; salve.Dessiner(dt); colosse.Dessiner(dt); Bruler(dt); tornade.Dessiner(dt); lien.Dessiner(dt);
+        float dt = Time.deltaTime; if (dt <= 0 || !orc) return; salve.Dessiner(dt); acier.Dessiner(dt); colosse.Dessiner(dt); Bruler(dt); tornade.Dessiner(dt); lien.Dessiner(dt);
         foreach (var e in Ecorce.Tous) if (e.Mage && Random.value < dt * 26) Souffler(e.Bois(Random.Range(-1f, 1f)), e.Vitesse * .85f, 1, !e.Provoque, .26f, .03f, .28f, .6f);   // cold fire in the antlers: this one casts
     }
 
     // ------------------------------------------------------------------ on screen
     GUIStyle gros, petit; void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !orc) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); float X = 1080f * Screen.width / Screen.height / 2 - 7 * 41;
-        for (int i = 0; i < 7; i++)
+        if (Event.current.type != EventType.Repaint || !orc) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); float X = 1080f * Screen.width / Screen.height / 2 - 8 * 41;
+        for (int i = 0; i < 8; i++)
         {
-            var r = new Rect(X + 82 * RANG[i], 1080 - 92, 72, 72); float att = Mathf.Clamp(pret[i] - Time.time, 0, 99), k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif; GUI.color = Color.white; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
+            var r = new Rect(X + 82 * RANG[i], 1080 - 92, 72, 72); float att = Mathf.Clamp(pret[i] - Time.time, 0, 99), k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
             Plein(r, actif ? new Color(.62f, .16f, .02f, .85f) : new Color(.02f, .03f, .06f, .62f)); if (k > 0) Plein(new Rect(r.x, r.y + r.height * (1 - k), r.width, r.height * k), new Color(0, 0, 0, .45f)); else GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, .9f), 2, 8);
             gros.normal.textColor = k > 0 ? new Color(1, 1, 1, .45f) : new Color(1, .78f, .42f); GUI.Label(new Rect(r.x, r.y + 8, r.width, 34), k > 0 && att > .95f ? $"{att:0}" : CLES[i], gros); petit.normal.textColor = new Color(1, 1, 1, k > 0 ? .45f : .85f); GUI.Label(new Rect(r.x, r.y + 44, r.width, 20), NOMS[i], petit);
         }

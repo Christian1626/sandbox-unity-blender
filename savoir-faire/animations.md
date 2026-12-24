@@ -15,6 +15,7 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 | Reprendre la main vite après un coup : une touche de direction coupe la fin du geste. | personnage joué | 2026-12-22 |
 | Une attaque de base ne doit pas être trop simple. | attaques | combo de trois coups, 2026-12-21 |
 | L'orc ne lâche pas son arme pendant un sort, sinon le personnage perd sa dynamique. Exception : un sort dont le but est de lancer la lame, et elle revient toute seule. | tous les sorts | taunt « lame plantée » refusé, 2026-12-23 ; lancer d'épée demandé, 2026-12-24 |
+| Une épée frappe avec le tranchant, jamais avec le plat. Vérifier l'orientation de la lame à l'impact, image par image, sur les maquettes aussi. | toutes les armes tranchantes | lame géante de l'orc : « il tape avec le plat et non avec la tranche », 2026-12-24 |
 | Un taunt est un cri rapide avec une pulsion, pas une pose. | taunt, cris | sorts, 2026-12-23 |
 | Un sort de déplacement est court et s'enchaîne tout de suite avec une attaque. | déplacements rapides | surf sur la lame, 2026-12-23 |
 
