@@ -18,6 +18,8 @@ public class Orc : MonoBehaviour
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5]; readonly float[] parts = new float[5]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
     float vitesse, cote, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
     readonly List<(float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
+    /// The second hero, while she stands in for him.
+    [System.NonSerialized] public Veuve veuve;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
@@ -35,7 +37,7 @@ public class Orc : MonoBehaviour
     {
         sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); Voile.Preparer(transform, cam); Veuve.Preparer(this, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
         cam.gameObject.AddComponent<Musique>();                                                 // after the one that Preparer kills
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
@@ -44,6 +46,7 @@ public class Orc : MonoBehaviour
     {
         float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); 
         if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
+        if (veuve) { if (clic || tenu) veuve.Lancer(); clic = tenu = false; if (veuve.Incante) axe = Vector2.zero; }
         if ((clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
         Ravager(); Vector3 depart = transform.position;
@@ -58,6 +61,8 @@ public class Orc : MonoBehaviour
         if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Musique.I.enabled = !Musique.I.enabled;   // the letter M, which moves from one layout to the other
+        if (k != null && k.hKey.wasPressedThisFrame) Voile.Soigner(veuve ? veuve.transform : transform);                     // to try the heal, until the second hero can cast it
+        if (k != null && !frappe && k.vKey.wasPressedThisFrame) Veuve.Basculer(this);
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed || k.rightArrowKey.isPressed, k.qKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -79,7 +84,7 @@ public class Orc : MonoBehaviour
         vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 25 : 14));
         // the path follows the keys at once and the body catches up, always through the front: no curve when a side step starts or changes side. A stop first spends its speed in the same direction
         if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * 620), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
+        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * (veuve && veuve.Incante ? 42 : 620)), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
     }
     void Deplacer(Vector3 d)
     {
@@ -87,7 +92,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "M", "Musique de combat : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "H", "Soin, à l'essai", "V", "La Veuve ou l'orc, à l'essai", "B  N", "Ennemis, moins ou plus : ", "M", "Musique de combat : ", "Échap", "Quitter" };
     bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -185,19 +190,20 @@ public class Orc : MonoBehaviour
     /// Clawed: the combo breaks and the orc staggers back one step. Nothing stops the final slam. d: direction of the blow, on the floor.
     public void Encaisser(Vector3 d)
     {
-        if (Time.time < abri) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2) return;
+        if (Time.time < abri) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2 || veuve && veuve.Incante) return;
         if (frappe) { frappe = suite = false; prevus.Clear(); elan.V = 1e6f; foreach (var e in outre) e.V = 1e6f; } sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
     }
     /// The blow bends the back and throws the head, on top of any pose.
     void Flechir()
     {
-        float t = Time.time - tChoc; if (t > .6f) return; echine ??= System.Array.ConvertAll(new[] { "spine_01", "spine_02", "spine_03", "neck", "head" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), x => x.name == n));
+        float t = Time.time - tChoc; if (t > .6f) return; var qui = veuve ? veuve.animator : animator; if (echine == null || !echine[0].IsChildOf(qui.transform)) echine = System.Array.ConvertAll(new[] { "spine_01", "spine_02", "spine_03", "neck", "head" }, n => System.Array.Find(qui.GetComponentsInChildren<Transform>(), x => x.name == n));
         float a = 9 * Mathf.SmoothStep(0, 1, t / .07f) * (1 - Mathf.SmoothStep(0, 1, (t - .07f) / .5f)); var q = Quaternion.AngleAxis(a, Vector3.Cross(Vector3.up, choc)); foreach (var o in echine) o.rotation = q * o.rotation;
     }
 
     // ------------------------------------------------------------------ pose
     void Poser(float dt, bool deplace)
     {
+        if (veuve) { veuve.Poser(dt, vitesse); return; }
         float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt;
         float suivante = phase + dt * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
         if (deplace && !frappe && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);

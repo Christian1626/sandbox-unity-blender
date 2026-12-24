@@ -12,7 +12,7 @@ using UnityEngine.Rendering.Universal;
     public Vector3 recul = new(-.6303f, .5299f, .5673f);   // direction from the target to the camera
     [Range(10, Ecorce.MAX), Tooltip("Monstres présents en même temps : chaque mort est remplacé. En jeu : touches B et N.")] public int monstres = 10; Ecorce[] horde;
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
-    float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
+    float epaule, epauleVit, secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
     void Awake()
     {
@@ -111,12 +111,13 @@ using UnityEngine.Rendering.Universal;
         Ecorce.Brumer();
 
         // the last blow needs room: the camera climbs and steps back while it lasts
-        float large = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, large, ref ampVit, large > ampleur ? .30f : .60f, 99, reel);
+        bool tir = !video && Orc.I.veuve && Orc.I.veuve.rayon.Tire; float large = !video && V >= 38 && V < 86 ? 1 : tir ? .1f : 0; epaule = Mathf.SmoothDamp(epaule, tir ? 1 : 0, ref epauleVit, .34f, 99, reel);      // steps aside and looks across, or the Veuve would hide her own beam
+        ampleur = Mathf.SmoothDamp(ampleur, large, ref ampVit, large > ampleur ? .30f : .60f, 99, reel);
 
         // behind the orc plus the free look, or the exact framing of the video
-        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x;
+        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x - 15 * epaule;
         point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur), sx = 0, sy = 0;
-        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(inclinaison + Orbite.y + 11 * ampleur, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f + Quaternion.Euler(0, lacet, 0) * Vector3.forward * (1.6f * ampleur); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(inclinaison + Orbite.y + 11 * ampleur, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * 1.75f + Quaternion.Euler(0, lacet, 0) * new Vector3(1.7f * epaule, 0, 1.6f * ampleur); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
         if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;

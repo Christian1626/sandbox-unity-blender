@@ -19,6 +19,9 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un effet au sol creuse le sol : vraie profondeur, parois de pierre, dalles cassées. Une image posée à plat fait « low quality ». | fissures, cratères, impacts au sol | failles de lave, 2026-12-23 |
 | La lave reste bien lumineuse, vue de la caméra du jeu. | lave, braises, sol en feu | failles de lave, 2026-12-23 |
 | Des bords nets, sans crénelage. | découpes et effets au sol | failles de lave, 2026-12-23 |
+| Un sort lancé en boucle reste stylé mais petit : une aura courte autour du personnage touché, jamais un effet qui remplit l'écran. | soins et sorts sans temps de recharge | soin de la Veuve de lune, cinq versions grandioses jugées trop grandes, 2026-12-24 |
+| Un rayon n'est pas un tube : à largeur constante la perspective en fait un cône aux bords tirés à la règle. L'élargir en avançant, faire vivre sa surface, déchirer ses bords, laisser des volutes s'en détacher | rayon, jet, souffle, tout effet long vu de dos | rayon de la Veuve, 2026-12-24 |
+| Un astre ou un objet invoqué est un vrai volume : bombé, éclairé de côté avec une part d'ombre, relief qui change la silhouette, et il bouge en profondeur. Un disque de face, même avec des cratères dessinés, fait « juste une image ». | lune du rayon, sceaux, boucliers, portails | 2026-12-24 |
 
 ## Pièges constatés
 
@@ -30,7 +33,14 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Première apparition** : un effet ou un monstre compilé au premier usage fige le jeu 1,5 à 2 s. Le préparer au démarrage (`Ecorce.Preparer`).
 - **Relief au sol, vu à 16°** : des dalles trop hautes ou une faille étroite cachent la lave. Faille large, lave haute, bords bas.
 - **Dents sur les bords d'un relief creusé** : avancer d'un texel au plus par pas, et ne pas dériver (`ddx`) une position déjà creusée.
+- **Lueur uniforme dans un creux** : sur une paroi raide elle fait un aplat à bord droit, avec des dents. La casser avec le grain de la pierre, l'affaiblir sur les parois, et lire la pente plus large à cet endroit.
 - **Lave en filet de girafe** : un Voronoï régulier se voit. Tordre le motif et faire varier la largeur des veines.
+- **Une couche présente dans le code peut être invisible** : figer l'effet, cacher une couche à la fois et mesurer les pixels qui changent, vue du jeu (`Essai`, séquence `rayon_audit`). Mettre un témoin qui ne cache rien au début et à la fin : s'ils diffèrent, la scène n'est pas figée et la mesure ne vaut rien.
+- **Débris noirs sur noir** : la matière standard d'URP ne reçoit pas la lumière des sorts. Prendre `Orc/Solide`.
+- **Étincelles fines** : sous deux pixels de large elles se cassent en pointillés. Fixer une taille minimale à l'écran, puis varier leur force et les éteindre par la transparence.
+- **Globe qui reste plat** : éclairé de face, son relief disparaît. Lumière rasante sur le côté vu, part d'ombre franche, liseré du rayon derrière. Les vrais cratères de la Lune sont trop petits à l'écran : en ajouter de grands sur la face que voit la caméra, fonds à peine plus sombres, sinon on obtient un gruyère ou un crâne.
+- **Touches testées sans fenêtre** : Unity coupe clavier et souris. `InputSystem.EnableDevice` sur les deux, et une touche connue comme témoin (`Essai`, séquence `rayon_reel`).
+- **Étincelles qui fuient dans l'axe du regard** : ce ne sont plus que des points. Autour d'un rayon vu de dos, dessiner les rubans dans le shader.
 
 ## Recettes
 
@@ -70,3 +80,18 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Essais écartés** : lave en filet régulier ; lave trop sombre et parois couleur liège ; faille étroite, invisible depuis la caméra du jeu.
 - **Limites** : deux failles ouvertes au plus ; le tracé ne suit pas les joints des dalles ; pierre des blocs un peu floue de très près ; la charge garde ses fissures à plat.
 - **Coût** : environ +1 à 2 ms par image en 1080p, faille ouverte, sur RX 6950 XT (même passage, avant et après fermeture, un autre jeu tournait).
+
+### Voile de soin de la Veuve (validé le 2026-12-24)
+- **Skills** : aucun skill de VFX chargé.
+- **Fabrication** : `Voile.cs`, `Voile.shader` (bande de dentelle qui s'enroule), `VoilePeau.shader` (plaies d'or qui se referment sur le corps), `Editor/Soins.cs`, menu Orc > « 8 Soin ». Dentelle dessinée par `../blender/veuve_de_lune/sorts/dentelle.py`. Touche H, à l'essai : ne rend pas encore de vie.
+- **Ce qui marche** : la bande serre d'un coup au moment du soin, ses bouts traînent et claquent, elle suit le corps quand il se baisse, et change de sens à chaque soin.
+- **Refusé** : cinq versions grandioses, trop grandes pour un sort lancé en boucle. **Écarté** : croissants en orbite, couture d'or, phalènes, gouttes d'argent.
+- **Coût** : +1,4 ms en médiane, +2,1 ms lancé toutes les 0,5 s. Pas optimisé. Pas encore de son.
+
+### Rayon de la Veuve, Pleine lune (validé le 2026-12-24)
+- **Skills** : aucun skill de VFX chargé.
+- **Sources** : [cartes de la Lune de la NASA](https://svs.gsfc.nasa.gov/4720) (domaine public), couleur et relief.
+- **Fabrication** : `Rayon.cs` (horloge : tir à 0,62 s, fin à 2,80 s), `Rayon.shader` (rayon, rubans, halo, anneaux), `Editor/Globe.cs` (globe de 40 plaques et cœur), `LunePierre.shader` (assemblage, fissures, chute), `Sillon.shader` et `Sol.shader` (sol labouré), `Editor/Veuves.cs`, menu Orc > « 9 Veuve ». Texture du globe : `../blender/veuve_de_lune/modele/scripts/globe_texture.py`, qui ajoute de grands cratères.
+- **Contrôle** : `Essai`, séquences `rayon`, `rayon_cote`, `rayon_jeu` (combat), `rayon_audit` (une couche cachée à la fois), `rayon_reel` (vraies touches).
+- **Refusé** : tube droit, « trop conique » ; lune en disque gravé, « juste une image ». **Écarté** pour le globe : plaques régulières (ballon de foot), cratères en étoile, lumière de face (relief perdu), fonds de cratère noirs (crâne).
+- **Coût** : combat entier à 12,4 ms par image avec le globe, 12,2 avant. Parois du sillon corrigées ensuite : à remesurer, machine au calme.

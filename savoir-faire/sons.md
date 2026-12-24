@@ -50,5 +50,12 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 - **Refusé** : une note de tuba et de trombone, plus un tambour de frein, dans les deux coups les plus forts : en rafale, on entendait une cloche.
 - **Écarté** : morceaux tout faits en fondu ; battement de cœur et vent, sans musique.
 
+### Rayon de la Veuve, Pierre de lune (choisi le 2026-12-24)
+- **Sources** (domaine public ou CC0) : [galets roulés par la mer](https://archive.org/details/aporee_27992_32262) pour la charge et la tenue, [roche brisée](https://opengameart.org/content/breaking-rock) et [bloc déplacé](https://opengameart.org/content/moving-boulder) pour le tir et les pierres qui retombent, [vêlage de glacier](https://archive.org/details/noaa-pmel-acoustics-a53jd33calving-3x) et [foudre](https://archive.org/details/aporee_50432_57522) pour le grave.
+- **Fabrication** : `../blender/orc_sons/rayon/rayon_sons.py`, fonction `pierre` ; prises d'origine dans `src/` à côté. Un seul clip de 5,4 s, calé sur l'horloge de `Rayon.cs` (tir à 0,62 s, fin à 2,80 s) : changer l'un oblige à refaire l'autre.
+- **Présentation** : une vidéo du sort en combat, quatre pistes qui se changent pendant la lecture (`mixer.py`, avec l'ambiance et les impacts du jeu).
+- **Écarté** : Glace du lac (le conseil de l'agent), Orage. Gardés dans `orc_sons/rayon/out/`.
+- **Leçon** : le son choisi raconte la matière que l'on voit. Pierre qui s'arrache, éclate et retombe, donc la lune est faite de pierres qui font pareil.
+
 ### Reste à faire
 - Sons propres à l'Écorcé : il emprunte l'impact sur bois, `06-Lame-Revers` (ancien son, côté « arcane ») et la voix d'ogre.

@@ -16,6 +16,10 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 | Garder la silhouette crantée de la lame : les effets du combo en dépendent. | arme de l'orc | validée le 2026-12-22 |
 | Placer chaque accessoire là où il serait vraiment attaché : le ruban est au bout du pommeau, pas au milieu du manche. | rubans, sangles, bijoux | orc v2 |
 | Le monstre doit aller avec l'orc et l'arène, et sa silhouette doit se lire dans la brume. | monstres | Écorcé |
+| Le second héros (lanceur de sorts et soigneur) est une femme morte-vivante, embaumée, avec un bâton porté dans le dos : la Veuve de lune, croissant d'argent et magie blanc argenté. | second héros | choisie parmi quatre bâtons, le sablier refusé, 2026-12-23 |
+| Cheveux, bottes et voiles se finissent au niveau de la planche : mèches libres et ondulées à pointes argentées, plis et couches du cuir, tissu fin plissé et usé. Un volume juste mais lisse ne suffit pas. | tout personnage | Veuve de lune v1, 2026-12-23 |
+| De face, le modèle doit être aussi beau que la planche : comparer visage, buste et silhouette en grand, même échelle, et corriger avant de montrer et avant d'animer. | tout personnage | Veuve de lune v2, 2026-12-23 |
+| Le visage porte le caractère : sculpter les plans (pommettes, joues creuses, arcades, lèvres), peindre ombres et grain de peau, encadrer par les cheveux. Un visage lisse et simple est refusé. | tout personnage | Veuve de lune v2, 2026-12-23 |
 
 ## Pièges constatés
 
@@ -26,6 +30,8 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 - **Textures** : donner plus de pixels au visage et aux mains, moins aux cheveux. L'atlas du corps n'était rempli qu'à 23 %.
 - **Couleurs** : les mesurer sur la maquette. La peau semblait trop jaune ; elle avait la bonne teinte (45°), mais était trop claire et trop uniforme.
 - **Os et corne** : sans texture libre trouvée, une matière calculée passe si elle a moins de grain que le bois, plus d'ivoire et peu de fissures.
+- **Maquettes dessinées par GPT Sol** : les vues se contredisent (bâton sur une épaule de face, sur l'autre de dos). Il compte mal (quatre plaques au lieu de trois) et inverse les mains. Contrôler côté gauche et droit, nombre de pièces et hauteurs avant de modéliser. Un gros plan de l'image validée, joint à la demande, corrige mieux qu'une phrase.
+- **Taille à côté de l'orc** : il mesure 2,18 m debout, mais son crâne est à 2,00 m en garde. Comparer à la garde, celle qu'on voit en jeu.
 - **Monstre découpable** : la lame le tranche en direct. Sections fermées, UV et normales interpolées à la coupe (`Decoupe.cs`).
 
 ## Recettes
@@ -73,3 +79,10 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 - **Ce qui marche dans la brume** : les yeux d'abord, puis la silhouette, et un cœur qui luit dans la cage thoracique.
 - **Corrigé en route** : os trop proche du bois, traits cyan trop forts sur le torse, bois trop sombre et yeux perdus une fois dans Unity.
 - **Écarté** : fantôme trop cartoon ; dix autres concepts dessinés par Copilot. La Meute et le Colosse restent des idées.
+
+### Veuve de lune, second héros (2026-12-24)
+- **Références** : planche dessinée par GPT Sol via Copilot (`../blender/veuve_de_lune/planches`), comparée de face, en grand.
+- **Sources** : tête et mains parties du modèle de base de Blender Studio (CC0) ; mêmes matières ambientCG (CC0) que l'orc v3.
+- **Fabrication** : `../blender/veuve_de_lune/modele/scripts/` : `faire.sh` (pièces en parallèle), `modele.py`, `verif.py`, `rig.py` (134 os), `anim.py` (repos, marche, course, incantation), puis `jeu.py` avec `maille`, `cuire`, `fbx`. De 681 000 à 237 000 triangles. Cheveux par la méthode de l'orc v3.
+- **Avant de commiter un FBX** : Blender y écrit le chemin complet du fichier d'origine. Le remplacer, le dépôt est public.
+- **Refusé** : v1, visage lisse et cheveux, bottes et voiles trop simples.

@@ -43,6 +43,8 @@ Shader "Orc/Solide"
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
         TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres);
+        float _Cendre;                                                                // set piece by piece: 1, killed by the moon beam, burns silver instead of red
+        float3 Feu(float t) { return lerp(Pal(t), float3(.30, .29, .60) * (.55 + t), _Cendre); }
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
         ENDHLSL
         Pass
@@ -88,12 +90,12 @@ Shader "Orc/Solide"
             #elif defined(_S_ECORCE)
                 float d = Brule(p); clip(d); float4 m = SAMPLE_TEXTURE2D(_Metal, sampler_Couleur, i.mat.xy); m.g = SAMPLE_TEXTURE2D_LOD(_Metal, sampler_Couleur, i.mat.xy, 1.).g; s.albedo = saturate(SAMPLE_TEXTURE2D(_Couleur, sampler_Couleur, i.mat.xy).rgb * 1.35); s.smoothness = m.r;      // the eyes must not fade away with distance
                 float3 r = UnpackNormal(SAMPLE_TEXTURE2D(_Normale, sampler_Couleur, i.mat.xy)), tg = normalize(i.tan.xyz); n = normalize(tg * r.x + cross(n, tg) * i.tan.w * r.y + n * r.z);
-                float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4));
-                s.emission = float3(.10, .95, .78) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Pal(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8);
+                float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4)) * lerp(1., .25, _Cendre);
+                s.emission = float3(.10, .95, .78) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Feu(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8);
             #elif defined(_S_BOIS)
                 float d = Brule(p); clip(d); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;
-                s.emission = Pal(saturate(.50 + ch * .3 + fl * .28)) * (lis * 2.4 + fl * 1.1 + step(.15, ch) * ch * Lis(b, .38, .62) * 1.8); n = Relief(n, i.ws, b * .02 * .8);
+                s.emission = Feu(saturate(.50 + ch * .3 + fl * .28)) * (lis * 2.4 + fl * 1.1 + step(.15, ch) * ch * Lis(b, .38, .62) * 1.8); n = Relief(n, i.ws, b * .02 * .8);
             #elif defined(_S_ROCHE)
                 // a torn slab: the walked face as the floor, layered broken sides, worn pale edges, scorched foot
                 float3 g = p + frac(sin(dot(UNITY_MATRIX_M._m03_m13_m23, float3(12.9, 7.2, 4.1))) * 43.) * 9.; float b = Bruit(g, 5., 6, .62), c1 = Bruit(g * float3(1, 1, 4.2), 4., 4, .6), f = Bruit(g, 26., 5, .72), plat = Lis(i.mat.y, .72, .93), use = Lis(i.mat.x + (f - .5) * .6, .10, .55);

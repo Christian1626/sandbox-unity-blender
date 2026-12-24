@@ -14,6 +14,7 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 | Enchaînement fluide entre les attaques : ralentir à l'impact, ne jamais figer. | tous les combos | combo VFX, 2026-12-22 |
 | Reprendre la main vite après un coup : une touche de direction coupe la fin du geste. | personnage joué | 2026-12-22 |
 | Une attaque de base ne doit pas être trop simple. | attaques | combo de trois coups, 2026-12-21 |
+| La Veuve de lune garde toujours son bâton dans le dos : elle incante mains nues. | second héros, tous ses sorts | 2026-12-23 |
 
 ## Pièges constatés
 
