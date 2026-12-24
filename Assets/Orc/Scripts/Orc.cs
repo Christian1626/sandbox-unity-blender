@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
 /// World of Warcraft controls: Z/S forward and back, Q/D side step, A/E and the arrows turn (side step while the right button is held), right button drag turns the orc and the camera, middle button drag turns the camera alone until the next move. The orc runs, Shift walks.
-/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking. 1 to 7 and Space cast: see Sorts.
+/// Left click strikes straight ahead, click again to chain the three hits, or hold the button to keep attacking. 1 to 7 and Space cast, until the player changes them: see Sorts and Raccourcis.
 /// The combo clip, the root motion, the blade path and the effects all share V, the video frame of the validated render: they cannot drift apart.
 [RequireComponent(typeof(CharacterController))]
 public class Orc : MonoBehaviour
@@ -57,26 +57,34 @@ public class Orc : MonoBehaviour
         Vitesse = dt > 0 ? (transform.position - depart) / dt : Vector3.zero;
         poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); sorts.Poser(dt); sorts.tornade.Poser(dt); sorts.colosse.Poser(); Flechir(); Aura();
     }
+    /// Every launch starts silent, before the first sound of the scene. Never remembered: L turns the sound on.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Muet() => AudioListener.volume = 0;
     void Lire(out Vector2 axe, out bool courir, out bool clic)
     {
         if (pilote) { axe = axePilote; courir = courirPilote; clic = clicPilote; tenu = tenuPilote; clicPilote = false; return; }
         var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed, regarde = !tourne && s != null && s.middleButton.isPressed, bouge = tourne; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
+        if (Raccourcis.Regle)                                                                    // he stands still, the keys go to the spells and the clicks to the menu
+        {
+            if (Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s?.WarpCursorPosition(curseur); }
+            Vector2 p = s != null ? s.position.ReadValue() : default; if (s != null && s.leftButton.wasPressedThisFrame) surAide = SurAide(p); if (surAide && s.leftButton.wasPressedThisFrame) Cliquer(p); else Raccourcis.Regler(k, s != null ? sorts.Sous(p) : -1); return;
+        }
         if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
-        if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Musique.I.enabled = !Musique.I.enabled;   // the letter M, which moves from one layout to the other
-        if (k != null && k.hKey.wasPressedThisFrame) Voile.Soigner(veuve ? veuve.transform : transform);                     // to try the heal, until the second hero can cast it
-        if (k != null && !frappe && !sorts.Occupe && k.vKey.wasPressedThisFrame) Veuve.Basculer(this);
+        if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
+        if (k != null && k.lKey.wasPressedThisFrame) Agir("L"); if (k != null && k.kKey.wasPressedThisFrame) { Agir("K"); return; }
+        if (Raccourcis.Appuyee(Raccourcis.SOIN)) Voile.Soigner(veuve ? veuve.transform : transform);                     // to try the heal, until the second hero can cast it
+        if (k != null && k.vKey.wasPressedThisFrame) Agir("V");
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
-            float tour = Axe(k.eKey.isPressed || k.rightArrowKey.isPressed, k.qKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
+            float tour = Axe(k.eKey.isPressed && !Raccourcis.Prend(Key.E) || k.rightArrowKey.isPressed, k.qKey.isPressed && !Raccourcis.Prend(Key.Q) || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
             axe = new Vector2(Mathf.Clamp(Axe(k.dKey.isPressed, k.aKey.isPressed) + (tourne ? tour : 0), -1, 1), Axe(k.wKey.isPressed || k.upArrowKey.isPressed, k.sKey.isPressed || k.downArrowKey.isPressed)); courir = !k.shiftKey.isPressed; bouge |= tour != 0 || axe != Vector2.zero;
         }
         if (s != null)
         {
-            clic = s.leftButton.wasPressedThisFrame; if (clic) { surAide = !tourne && SurAide(s.position.ReadValue()); if (surAide) aide = !aide; } clic &= !surAide; tenu = s.leftButton.isPressed && !surAide; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); } if (regarde) Arene.I.Orbiter(s.delta.ReadValue() * sensibilite);
+            clic = s.leftButton.wasPressedThisFrame; if (clic) { surAide = !tourne && SurAide(s.position.ReadValue()); if (surAide) Cliquer(s.position.ReadValue()); } clic &= !surAide; tenu = s.leftButton.isPressed && !surAide; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); } if (regarde) Arene.I.Orbiter(s.delta.ReadValue() * sensibilite);
             if ((tourne || regarde) && Cursor.lockState != CursorLockMode.Locked) { curseur = s.position.ReadValue(); Cursor.lockState = CursorLockMode.Locked; } else if (!tourne && !regarde && Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s.WarpCursorPosition(curseur); }
         }
-        if (bouge && !regarde) Arene.I.Rentrer();
+        tenu |= Raccourcis.Tenue(Raccourcis.RAYON); if (bouge && !regarde) Arene.I.Rentrer();
     }
     Vector2 curseur;
 
@@ -121,8 +129,16 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Colosse de basalte", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "6", "Acier géant : maintenir, lâcher", "7", "Lien : attirer (souris)", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "H", "Soin, à l'essai", "V", "La Veuve ou l'orc, à l'essai", "B  N", "Ennemis, moins ou plus : ", "M", "Musique de combat : ", "Échap", "Quitter" };
-    bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    const int MENU = 4; bool aide = true;                                             // the first lines are clicked as well
+    /// What the menu does, by its key or by a click on its line.
+    void Agir(string t)
+    {
+        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") AudioListener.volume = AudioListener.volume > 0 ? 0 : 1; else if (t == "M") Musique.I.enabled = !Musique.I.enabled;
+    }
+    void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * 1080 / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => AudioListener.volume > 0 ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "B  N" => Arene.I.monstres.ToString(), _ => "" };
+    bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
     bool SurAide(Vector2 p) => Aide.Contains(new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height);
@@ -131,7 +147,11 @@ public class Orc : MonoBehaviour
         if (Event.current.type != EventType.Repaint) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
         GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
-        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i] == "B  N" ? TOUCHES[i + 1] + Arene.I.monstres : TOUCHES[i] == "M" ? TOUCHES[i + 1] + (Musique.I.enabled ? "oui" : "non") : TOUCHES[i + 1], gris); }
+        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2)
+            {
+                string t = TOUCHES[i]; bool vif = t == "K" && Raccourcis.Regle; if (i < 2 * MENU) { GUI.color = Color.white; GUI.DrawTexture(new Rect(r.x + 6, r.y + 37 + 13 * i, r.width - 12, 24), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, vif ? .4f : .14f), 0, 5); }
+                Ecrire(14, 36 + 13 * i, t[0] == '#' ? Raccourcis.Nom(t[1] - '0') : t, vif ? Color.white : or); Ecrire(112, 36 + 13 * i, TOUCHES[i + 1] + Etat(t), gris);
+            }
         // frame rate, top left: average over half a second, so that it can be read
         float ecoule = Time.unscaledTime - debutFps; if (ecoule >= .5f) { fps = $"{(Time.frameCount - imageFps) / ecoule:0} FPS"; imageFps = Time.frameCount; debutFps = Time.unscaledTime; }
         r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);

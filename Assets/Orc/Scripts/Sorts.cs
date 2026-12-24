@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// Spells of the orc: 1 shout that provokes, 2 armour of basalt that bursts at the end (Colosse.cs), 3 red strip that gags the monster under the mouse, 4 whirlwind that grows into a tornado (Tornade.cs), 5 salvo of three crescents (Salve.cs), 6 giant steel, held then let go (Acier.cs), 7 whip of beads that ties the monsters together and drags them to him (Lien.cs), Space rides the blade. None of them stops him or takes the blade out of his hand.
+/// Spells of the orc: keys at first, see Raccourcis.cs: 1 shout that provokes, 2 armour of basalt that bursts at the end (Colosse.cs), 3 red strip that gags the monster under the mouse, 4 whirlwind that grows into a tornado (Tornade.cs), 5 salvo of three crescents (Salve.cs), 6 giant steel, held then let go (Acier.cs), 7 whip of beads that ties the monsters together and drags them to him (Lien.cs), Space rides the blade. None of them stops him or takes the blade out of his hand.
 /// The gestures are laid over any pose, so he can shout while running. The orc calls this script at the right moments of his own frame; LateUpdate only places what is seen.
 [DefaultExecutionOrder(60)] public class Sorts : MonoBehaviour
 {
-    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier" }, CLES = { "1", "2", "3", "Esp", "4", "5", "7", "6" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16 }; static readonly int[] RANG = { 0, 1, 2, 7, 3, 4, 6, 5 };
+    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } public static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier", "Lune", "Soin" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16, global::Rayon.TOTAL, 1 }; static readonly int[] RANG = { 0, 1, 2, 7, 3, 4, 6, 5, 0, 1 };
     public const float DUREE_SURF = .50f; const float DUREE_RAGE = 7, DUREE_MUET = 5, PORTEE_BANDE = 16, TENIR = .10f;
     Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
     static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
@@ -55,7 +55,7 @@ using UnityEngine.InputSystem;
     /// Called first in the frame. axe: where the player wants to go.
     public void Ecouter(Vector2 axe)
     {
-        int k = touche - 1; touche = 0; var c = Keyboard.current; if (!orc.pilote && c != null) k = c.digit1Key.wasPressedThisFrame ? 0 : c.digit2Key.wasPressedThisFrame ? 1 : c.digit3Key.wasPressedThisFrame ? 2 : c.spaceKey.wasPressedThisFrame ? 3 : c.digit4Key.wasPressedThisFrame ? 4 : c.digit5Key.wasPressedThisFrame ? 5 : c.digit7Key.wasPressedThisFrame ? 6 : c.digit6Key.wasPressedThisFrame ? 7 : -1; acier.Tenu = orc.pilote ? tenir : c != null && c.digit6Key.isPressed; if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
+        int k = touche - 1; touche = 0; if (!orc.pilote && Keyboard.current != null) k = Raccourcis.Sort(); acier.Tenu = orc.pilote ? tenir : Raccourcis.Tenue((int)S.Acier); if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
         cible = Time.time >= Mathf.Min(pret[2], pret[6]) ? Viser() : null; if (cible && !lien.Actif) cible.Viser();
         if (k < 0 || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient || acier.Tient)) return;
         switch ((S)k)
@@ -175,14 +175,21 @@ using UnityEngine.InputSystem;
     }
 
     // ------------------------------------------------------------------ on screen
+    /// In units of a screen 1080 high. The Widow has her own two.
+    Rect Case(int i) => new(540f * Screen.width / Screen.height - 41 * (orc.veuve ? Raccourcis.TOUS - Raccourcis.ORC : Raccourcis.ORC) + 82 * RANG[i], 1080 - 92, 72, 72);
+    (int de, int fin) Barre => orc.veuve ? (Raccourcis.ORC, Raccourcis.TOUS) : (0, Raccourcis.ORC);
+    /// The spell under the mouse, -1 for none.
+    public int Sous(Vector2 p) { p = new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height; var (de, fin) = Barre; for (int i = de; i < fin; i++) if (Case(i).Contains(p)) return i; return -1; }
     GUIStyle gros, petit; void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !orc || orc.veuve) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); float X = 1080f * Screen.width / Screen.height / 2 - 8 * 41;
-        for (int i = 0; i < 8; i++)
+        if (Event.current.type != EventType.Repaint || !orc) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var (de, fin) = Barre; int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
+        for (int i = de; i < fin; i++)
         {
-            var r = new Rect(X + 82 * RANG[i], 1080 - 92, 72, 72); float att = Mathf.Clamp(pret[i] - Time.time, 0, 99), k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
-            Plein(r, actif ? new Color(.62f, .16f, .02f, .85f) : new Color(.02f, .03f, .06f, .62f)); if (k > 0) Plein(new Rect(r.x, r.y + r.height * (1 - k), r.width, r.height * k), new Color(0, 0, 0, .45f)); else GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, .9f), 2, 8);
-            gros.normal.textColor = k > 0 ? new Color(1, 1, 1, .45f) : new Color(1, .78f, .42f); GUI.Label(new Rect(r.x, r.y + 8, r.width, 34), k > 0 && att > .95f ? $"{att:0}" : CLES[i], gros); petit.normal.textColor = new Color(1, 1, 1, k > 0 ? .45f : .85f); GUI.Label(new Rect(r.x, r.y + 44, r.width, 20), NOMS[i], petit);
+            var r = Case(i); float att = i == Raccourcis.RAYON ? orc.veuve.rayon.Attente : i < Raccourcis.ORC ? Mathf.Clamp(pret[i] - Time.time, 0, 99) : 0, k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white;
+            Plein(r, i == sous ? new Color(.45f, .22f, .05f, .9f) : actif ? new Color(.62f, .16f, .02f, .85f) : new Color(.02f, .03f, .06f, .62f)); if (k > 0) Plein(new Rect(r.x, r.y + r.height * (1 - k), r.width, r.height * k), new Color(0, 0, 0, .45f)); else GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, .9f), 2, 8);
+            gros.normal.textColor = i == sous ? Color.white : k > 0 ? new Color(1, 1, 1, .45f) : new Color(1, .78f, .42f); string cle = k > 0 && att > .95f && !Raccourcis.Regle ? $"{att:0}" : Raccourcis.Nom(i); gros.fontSize = cle.Length > 4 ? 13 : 22; GUI.Label(new Rect(r.x, r.y + 8, r.width, 34), cle, gros); petit.normal.textColor = new Color(1, 1, 1, k > 0 ? .45f : .85f); GUI.Label(new Rect(r.x, r.y + 44, r.width, 20), NOMS[i], petit);
         }
+        if (!Raccourcis.Regle) return; var b = new Rect(540f * Screen.width / Screen.height - 300, 1080 - 176, 600, 68); GUI.color = Color.white; Plein(b, new Color(.02f, .03f, .06f, .82f)); petit.normal.textColor = new Color(1, .78f, .42f); GUI.Label(new Rect(b.x, b.y + 10, b.width, 22), Raccourcis.Avis ?? "Souris sur un sort, puis appuie sur sa nouvelle touche", petit);
+        petit.normal.textColor = new Color(1, 1, 1, .85f); GUI.Label(new Rect(b.x, b.y + 36, b.width, 22), "Échap : terminer      Retour arrière : touches d'origine", petit);
     }
 }
