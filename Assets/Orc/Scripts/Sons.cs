@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 [System.Serializable]
@@ -8,6 +10,7 @@ public class Sons
     public AudioClip bois, dalles, guerrier, ogre;
 
     AudioSource[] graves; int tour;
+    readonly AudioSource[] billes = new AudioSource[12]; Dictionary<string, AudioClip> perles; int bille;
     AudioSource pas, traine, lame, contact, sol, voix;
     float prochainFrottement, prochaineVoix;
     bool boisJoue;
@@ -23,6 +26,7 @@ public class Sons
             return source;
         }
         pas = Canal(); traine = Canal(); lame = Canal(); contact = Canal(); sol = Canal(); voix = Canal(); graves = new[] { Canal(), Canal(), Canal(), Canal() };
+        for (int i = 0; i < billes.Length; i++) billes[i] = Canal(); perles = Resources.LoadAll<AudioClip>("Lien").ToDictionary(c => c.name);
         var fond = Canal();
         fond.clip = ambiance;
         fond.loop = true;
@@ -90,13 +94,22 @@ public class Sons
     public void Fouler() => Grave(dalles, Random.Range(.8f, 1f), .32f);
     public void Surfer() { Jouer(lame, lames[2], .9f); lame.pitch *= 1.2f; Grave(lames[1], .55f, .8f); }
 
-    /// The whip of beads: it flies, cracks, ties one after the other, pulls; they land; the cut runs along the thread.
-    public void Balancer() { Jouer(lame, lames[0], .8f); lame.pitch *= 1.7f; }
-    public void Claquer() { Grave(bois, 2.4f, 1); Grave(lames[1], 2.1f, .7f); Grave(dalles, 1.5f, .35f); }
-    public void Nouer(int i) => Grave(bois, 1.5f + .11f * i, .45f);
-    public void Tirer() { Grave(lames[2], .70f, .9f); Grave(dalles, .60f, .8f, .06f); Jouer(voix, guerrier, .8f); prochaineVoix = Time.time + 6; }
-    public void Poser(int i) => Grave(dalles, 1.25f - .05f * i, .35f);
-    public void Egrener(int i) { Jouer(contact, bois, .8f); contact.pitch *= 1 + .07f * i; Grave(lames[1], 1.2f + .08f * i, .5f); }
+    /// The whip of beads has its own recordings, and twelve channels: a chain of deaths would cut itself short on fewer.
+    void Perle(string nom, float gain = 1, float hauteur = 1, float retard = 0)
+    {
+        var s = billes[bille++ % billes.Length]; s.clip = perles[nom]; s.pitch = hauteur; s.volume = gain; s.PlayDelayed(retard);
+    }
+    /// It flies, cracks, ties one after the other, pulls; they land; the cut runs along the thread; the beads come home.
+    public void Balancer() => Perle("lance");
+    public void Claquer() => Perle("claque", 1, Random.Range(.97f, 1.03f));
+    /// i: how many are tied, from two to eight.
+    public void Nouer(int i) => Perle("noeud" + (1 + (i - 2) % 4), .62f + .06f * i, .88f + .055f * i);
+    public void Tirer() { Perle("tire"); Jouer(voix, guerrier, .8f); prochaineVoix = Time.time + 6; }
+    public void Poser(int i) => Perle("pose" + (1 + i % 3), .8f, Random.Range(.93f, 1.07f));
+    /// n: how many died before, i: how far from the first one along the thread. The last of them scatters the beads.
+    public void Egrener(int n, int i, bool dernier) { if (dernier) Perle("fin"); else Perle("rompt" + (1 + n % 4), .72f + .06f * Mathf.Min(i, 4), Random.Range(.95f, 1.05f) * (.94f + .035f * i)); }
+    /// They need .58 s to come back; the recording clacks shut at .53 s.
+    public void Rentrer() => Perle("retour", 1, 1, .05f);
 
     /// One turn of the whirlwind, louder and lower as it grows; then the moment where it becomes a tornado.
     public void Tournoyer(float p) { boisJoue = false; Jouer(lame, lames[1], .7f); lame.pitch *= 1.15f - .25f * p; Grave(lames[2], .75f - .35f * p, .35f + .6f * p); }

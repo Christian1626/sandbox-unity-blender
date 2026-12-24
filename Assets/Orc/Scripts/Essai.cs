@@ -17,6 +17,7 @@ public class Essai : MonoBehaviour
     {
         var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
+        AudioListener.volume = 0;                                                               // silent: tests run while someone works on this computer
         Application.runInBackground = true; fond = InputSystem.settings.backgroundBehavior; vue = InputSystem.settings.editorInputBehaviorInPlayMode; if (sequence.Contains("reel")) { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; }   // this editor runs without the focus
         fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
          Orc.I.pilote = !sequence.Contains("reel"); if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
@@ -33,7 +34,7 @@ public class Essai : MonoBehaviour
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
-        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "rayon_jeu" or "rayon_reel") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "rayon_jeu" or "rayon_reel" or "heros_reel") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
         else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote") Sortileges(o);
@@ -66,6 +67,11 @@ public class Essai : MonoBehaviour
         {
             if (n == 0) { InputSystem.EnableDevice(Keyboard.current); InputSystem.EnableDevice(Mouse.current); }      // Unity turns them off when it has no window
             var k = new KeyboardState(); if (n is 60 or 61 or 160 or 161 or 420 or 421) k.Press(Key.V); InputSystem.QueueStateEvent(Keyboard.current, k); var m = new MouseState { position = new Vector2(960, 540) }; if (n is 120 or 121) m = m.WithButton(MouseButton.Left); InputSystem.QueueStateEvent(Mouse.current, m); if (n % 20 == 0) notes.Add($"  {n} veuve {(bool)o.veuve} incante {o.veuve && o.veuve.Incante} son {(o.veuve && o.veuve.rayon.son.isPlaying ? o.veuve.rayon.son.time.ToString("0.00") : "-")}");
+        }
+        else if (sequence == "heros_reel")                                      // the real keys of both heroes: V during the salvo (refused), V after it, a shout and a surf while the Widow is out (nothing), then the orc again and his shout
+        {
+            if (n == 0) { InputSystem.EnableDevice(Keyboard.current); InputSystem.EnableDevice(Mouse.current); }
+            var k = new KeyboardState(); if (n is 60 or 61) k.Press(Key.Digit5); if (n is 100 or 101 or 260 or 261 or 380 or 381) k.Press(Key.V); if (n is 290 or 291 or 410 or 411) k.Press(Key.Digit1); if (n is 320 or 321) k.Press(Key.Space); InputSystem.QueueStateEvent(Keyboard.current, k); if (n % 10 == 0) notes.Add($"  {n} veuve {(bool)o.veuve} occupe {o.sorts.Occupe} glisse {o.sorts.Glisse}");
         }
         else if (sequence == "rayon_jeu")                                       // a real fight: she casts whenever she can, facing the closest husk, then the orc comes back
         {
@@ -192,7 +198,7 @@ public class Essai : MonoBehaviour
     }
     void Finir()
     {
-        Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = Ecorce.fige = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
+        AudioListener.volume = 1; Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = Ecorce.fige = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
         notes.Add("  pires images : " + string.Join(", ", pires.Skip(2).OrderByDescending(x => x.ms).Take(9).OrderBy(x => x.n).Select(x => $"{x.n} {x.ms:0} ms{(x.coupe > 0 ? $" dont coupe {x.coupe:0.0}" : "")}{(x.gc > 0 ? " +memoire" : "")}"))); notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
         if (lame.Count > 0) { var lo = lame.OrderBy(x => x.bas).First(); var hi = lame.OrderBy(x => x.bas).Last(); notes.Add($"lame hors combo : point le plus bas de {lo.bas:0} mm (image {lo.n}) a {hi.bas:0} mm (image {hi.n}), {lame.Count(x => x.bas is < -30 or > 45) * 100f / lame.Count:0.0}% des images hors contact, force max {lame.Max(x => x.force):0.00}"); }
         if (gestes.Count > 0) { var a = gestes.OrderBy(x => -x.tour).Take(4).ToList(); var b = gestes.OrderBy(x => x.corps).First(); notes.Add($"lame : rotation max par image {string.Join(", ", a.Select(x => $"{x.tour:0} deg (image {x.n})"))}, au plus pres des os {b.corps * 100:0} cm (image {b.n})"); }

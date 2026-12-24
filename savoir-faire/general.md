@@ -15,6 +15,7 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Pour un choix de forme ou de style, proposer d'abord (3 options, une recommandée) et attendre l'accord. | arme, monstre, son, décor, sort | lame de l'orc, sons ; pour les sorts, trois maquettes dessinées par sort, 2026-12-23 |
 | Quand il demande d'autres idées, les faire vraiment différentes, pas des variantes de la même. | concepts | monstres, 2026-12-22 |
 | Ne jamais écraser un ancien aperçu ni une ancienne version : nouveau nom à chaque fois. | tout | VFX du combo, 2026-12-21 |
+| Les tests sont muets : aucun son ne sort du Mac pendant qu'un agent essaie le jeu. `Essai` coupe le son tout seul ; dans une copie lancée sans fenêtre, ajouter `EditorUtility.audioMasterMute = true`. | tout essai, capture ou mesure | deux éditeurs de test qui jouaient en même temps, 2026-12-24 |
 | Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. | rendu | 2026-12-22 |
 | Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
 

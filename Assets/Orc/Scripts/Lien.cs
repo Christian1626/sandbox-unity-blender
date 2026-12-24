@@ -109,7 +109,7 @@ public class Lien : MonoBehaviour
     }
     void Trancher(int i)
     {
-        var m = chaine[i]; m.p = m.e.Buste; m.mort = 0; m.e.lie = false; int reste = chaine.FindAll(x => x.mort < 0).Count; float gros = reste == 0 && chaine.Count > 2 ? 1.7f : .75f + .06f * (chaine.Count - reste); Jouer(3, m.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(m.p - orc.transform.position, Vector3.up) + Vector3.up * .01f), gros); if (gros > 1.6f) { Arene.I.Ralentir(.35f, .10f); Arene.I.Secouer(18, 30); } orc.sons.Egrener(Mathf.Abs(i - foyer)); Arene.I.Percuter(m.p, .02f);
+        var m = chaine[i]; m.p = m.e.Buste; m.mort = 0; m.e.lie = false; int reste = chaine.FindAll(x => x.mort < 0).Count; float gros = reste == 0 && chaine.Count > 2 ? 1.7f : .75f + .06f * (chaine.Count - reste); Jouer(3, m.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(m.p - orc.transform.position, Vector3.up) + Vector3.up * .01f), gros); if (gros > 1.6f) { Arene.I.Ralentir(.35f, .10f); Arene.I.Secouer(18, 30); } orc.sons.Egrener(chaine.Count - reste - 1, Mathf.Abs(i - foyer), gros > 1.6f); Arene.I.Percuter(m.p, .02f);
     }
     /// The cut runs both ways along the thread, one monster per picture at most.
     void Courir(float dt)
@@ -120,7 +120,7 @@ public class Lien : MonoBehaviour
     /// The living one closest to where the cut started, among those not ready yet if asked.
     int Proche(bool neuf) { int k = -1; for (int i = 0; i < chaine.Count; i++) if (chaine[i].mort < 0 && !(neuf && chaine[i].pret) && (k < 0 || Mathf.Abs(i - foyer) < Mathf.Abs(k - foyer))) k = i; return k; }
     static float Rang(int n) => .062f * n - .0025f * n * n;
-    void Lacher() { fin = 0; suivant = null; foreach (var m in chaine) m.e.lie = false; for (int i = 0; i < NB; i++) if (libre[i] < 0 && perles[i].localScale.x > .01f) Liberer(i, Random.insideUnitSphere * 1.2f + Vector3.up * Random.Range(.5f, 2.5f)); }
+    void Lacher() { orc.sons.Rentrer(); fin = 0; suivant = null; foreach (var m in chaine) m.e.lie = false; for (int i = 0; i < NB; i++) if (libre[i] < 0 && perles[i].localScale.x > .01f) Liberer(i, Random.insideUnitSphere * 1.2f + Vector3.up * Random.Range(.5f, 2.5f)); }
     void Ranger() { t = 99; chaine.Clear(); peau.enabled = ruban.enabled = lampe.enabled = false; Shader.SetGlobalFloat(SANS, 0); }
 
     // ------------------------------------------------------------------ the beads

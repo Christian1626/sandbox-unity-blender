@@ -57,5 +57,12 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 - **Écarté** : Glace du lac (le conseil de l'agent), Orage. Gardés dans `orc_sons/rayon/out/`.
 - **Leçon** : le son choisi raconte la matière que l'on voit. Pierre qui s'arrache, éclate et retombe, donc la lune est faite de pierres qui font pareil.
 
+### Le lien, Perles de bois (choisi le 2026-12-24)
+- **Sources** (CC0, bibliothèques de sons de cinéma de l'USC sur archive.org) : [boules de billard, prises de très près](https://archive.org/details/SSE_Library_SPORTS) pour les perles ; [fouets et flèche dans du bois](https://archive.org/details/SSE_Library_WEAPONS), [claquement de fouet](https://archive.org/details/GOLD_TAPE_39_Miscellaneous) ; [branche](https://archive.org/details/Red_Library_Foley_Props_4) et [éclats de bois](https://archive.org/details/GOLD_TAPE_26_Crashes) pour les morts. Ces bibliothèques sont la meilleure source trouvée à ce jour.
+- **Fabrication** : `../blender/orc_sons/lien/lien_sons.py`, fonction `perles` ; prises d'origine dans `src/` à côté. Seize clips courts, un par événement, dans `Assets/Orc/Resources/Lien/`, joués par `Sons.cs` sur douze canaux à part : le sort change de durée selon le joueur, un clip unique se décalerait.
+- **Calage** : le collier claque à 0,53 s du clip `retour`, les perles mettent 0,58 s à revenir. Changer leur vol oblige à changer ce retard.
+- **Contrôle** : `controle.py` mesure si une rafale tinte, avec la cloche refusée comme témoin, les niveaux en dBA et l'écart de timbre entre propositions. Sous 2 dB d'écart moyen, trois propositions se ressemblent : les refaire.
+- **Écarté** : Cordage (corde tendue, amarre, arbalète), Étincelle (arcs électriques, trop d'aigus au premier jet). Gardés dans `orc_sons/lien/out/`.
+
 ### Reste à faire
 - Sons propres à l'Écorcé : il emprunte l'impact sur bois, `06-Lame-Revers` (ancien son, côté « arcane ») et la voix d'ogre.

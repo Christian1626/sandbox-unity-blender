@@ -130,7 +130,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Méthode de validation** : après trois refus, trois lames différentes jouables dans le jeu, la touche du sort passant à la suivante. Choix fait en un message.
 - **Coût** : 17 à 21 ms par image pendant le sort, contre 12 à 13 au repos (1080p, dix monstres, Mac chargé par d'autres programmes).
 
-### Le lien, fouet de perles (demandé le 2026-12-24, sons provisoires)
+### Le lien, fouet de perles (demandé le 2026-12-24, sons dans [sons.md](sons.md))
 - **Skills** : aucun skill de VFX chargé. Sources de `vfx-combat-lostark` consultées.
 - **Références** : [City of Brass](https://www.gamedeveloper.com/design/how-a-whip-came-to-define-i-city-of-brass-i-combat) (le fouet déplace et sonne, l'épée tue), [claquement d'un fouet](https://www.scientificamerican.com/article/true-cause-of-whips-crack) (une boucle court de la main à la pointe et accélère). Lues en texte, aucun clip étudié.
 - **Fabrication** : `Lien.cs`, `Lien.shader`, `Editor/Liens.cs` (menu Orc > « 10 Lien »). Perle et collier pris sur le modèle de l'orc, collier caché à son cou tant que le fouet est sorti. Troisième palette, l'or, dans `Palette.hlsl`.
