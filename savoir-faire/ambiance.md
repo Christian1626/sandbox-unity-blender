@@ -12,6 +12,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Brume, ombres et lumière réagissent aux monstres comme à l'orc : creux autour du corps, sillage, ombres portées. | tout ce qui bouge | Écorcé, 2026-12-22 |
 | La carte est grande : pas de petit cercle qui bloque. | arène | 2026-12-22 |
 | Nombre de monstres réglable par le joueur, 10 par défaut. | horde | 2026-12-23 |
+| Donjon linéaire, comme dans WoW : un chemin, des boss dans un ordre fixe. Pas de zone ouverte où l'on choisit sa route. | plan d'un donjon | carte « Carrefour » jugée trop libre, 2026-12-23 |
 | Les éléments de décor restent dans la même direction artistique que le jeu. | décor | idées de décor, 2026-12-22 |
 
 ## Pièges constatés

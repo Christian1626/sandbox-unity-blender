@@ -19,6 +19,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un effet au sol creuse le sol : vraie profondeur, parois de pierre, dalles cassées. Une image posée à plat fait « low quality ». | fissures, cratères, impacts au sol | failles de lave, 2026-12-23 |
 | La lave reste bien lumineuse, vue de la caméra du jeu. | lave, braises, sol en feu | failles de lave, 2026-12-23 |
 | Des bords nets, sans crénelage. | découpes et effets au sol | failles de lave, 2026-12-23 |
+| Un sort qui vise un monstre doit marcher et se lire sur des monstres très différents. | interruption, marques, étourdissement | crâne coincé dans la gueule, propre à l'Écorcé, 2026-12-23 |
 | Un sort lancé en boucle reste stylé mais petit : une aura courte autour du personnage touché, jamais un effet qui remplit l'écran. | soins et sorts sans temps de recharge | soin de la Veuve de lune, cinq versions grandioses jugées trop grandes, 2026-12-24 |
 | Un rayon n'est pas un tube : à largeur constante la perspective en fait un cône aux bords tirés à la règle. L'élargir en avançant, faire vivre sa surface, déchirer ses bords, laisser des volutes s'en détacher | rayon, jet, souffle, tout effet long vu de dos | rayon de la Veuve, 2026-12-24 |
 | Un astre ou un objet invoqué est un vrai volume : bombé, éclairé de côté avec une part d'ombre, relief qui change la silhouette, et il bouge en profondeur. Un disque de face, même avec des cratères dessinés, fait « juste une image ». | lune du rayon, sceaux, boucliers, portails | 2026-12-24 |

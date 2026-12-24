@@ -14,6 +14,8 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 | Enchaînement fluide entre les attaques : ralentir à l'impact, ne jamais figer. | tous les combos | combo VFX, 2026-12-22 |
 | Reprendre la main vite après un coup : une touche de direction coupe la fin du geste. | personnage joué | 2026-12-22 |
 | Une attaque de base ne doit pas être trop simple. | attaques | combo de trois coups, 2026-12-21 |
+| L'orc ne lâche jamais son arme pendant un sort, sinon le personnage perd sa dynamique. | tous les sorts | taunt « lame plantée » refusé, 2026-12-23 |
+| Un taunt est un cri rapide avec une pulsion, pas une pose. | taunt, cris | sorts, 2026-12-23 |
 | La Veuve de lune garde toujours son bâton dans le dos : elle incante mains nues. | second héros, tous ses sorts | 2026-12-23 |
 
 ## Pièges constatés

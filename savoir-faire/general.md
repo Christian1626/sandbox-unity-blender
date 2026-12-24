@@ -12,7 +12,7 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Chercher des références avant de créer : clips image par image, techniques sur internet, vraies captures, vraies matières. | tout asset | VFX du combo, course, cheveux, Écorcé |
 | Se contrôler soi-même avant de montrer : chaque animation en grandes images, à intervalles réguliers, chaque changement seul puis tous ensemble. Lister les défauts, corriger, regarder encore. | tout visuel | lames en l'air du coup 1, visibles sur les planches de l'agent, 2026-12-22 |
 | Montrer un avant/après avec le même cadrage et la même pose. L'utilisateur garde ou jette, retouche par retouche. | tout changement visible ou sonore | orc v2, combat démesuré |
-| Pour un choix de forme ou de style, proposer d'abord (3 options, une recommandée) et attendre l'accord. | arme, monstre, son, décor | lame de l'orc, sons |
+| Pour un choix de forme ou de style, proposer d'abord (3 options, une recommandée) et attendre l'accord. | arme, monstre, son, décor, sort | lame de l'orc, sons ; pour les sorts, trois maquettes dessinées par sort, 2026-12-23 |
 | Quand il demande d'autres idées, les faire vraiment différentes, pas des variantes de la même. | concepts | monstres, 2026-12-22 |
 | Ne jamais écraser un ancien aperçu ni une ancienne version : nouveau nom à chaque fois. | tout | VFX du combo, 2026-12-21 |
 | Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. | rendu | 2026-12-22 |
