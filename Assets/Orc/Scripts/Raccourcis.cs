@@ -10,7 +10,7 @@ public static class Raccourcis
     public const int ORC = 8, RAYON = 8, SOIN = 9, TOUS = 10; const string CASE = "raccourcis";
     static readonly Key[] ORIGINE = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Space, Key.Digit4, Key.Digit5, Key.Digit7, Key.Digit6, Key.None, Key.H };   // the beam has the left click, a key is a bonus
     /// Used by the game itself. A and E (Q and E here, named after a US keyboard) are not in the list: the arrows and the mouse turn too, so a spell may take them.
-    static readonly Key[] PRISES = { Key.W, Key.A, Key.S, Key.D, Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.LeftShift, Key.RightShift, Key.LeftMeta, Key.RightMeta, Key.V, Key.B, Key.N, Key.L };
+    static readonly Key[] PRISES = { Key.W, Key.A, Key.S, Key.D, Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.LeftShift, Key.RightShift, Key.LeftMeta, Key.RightMeta, Key.V, Key.B, Key.N, Key.L, Key.F };
     static readonly Key[] touches = (Key[])ORIGINE.Clone();
     /// The player is changing the keys: no spell leaves, the hero stands still.
     public static bool Regle { get; private set; }
