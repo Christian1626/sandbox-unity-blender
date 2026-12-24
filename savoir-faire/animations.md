@@ -18,6 +18,7 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 | Une épée frappe avec le tranchant, jamais avec le plat. Vérifier l'orientation de la lame à l'impact, image par image, sur les maquettes aussi. | toutes les armes tranchantes | lame géante de l'orc : « il tape avec le plat et non avec la tranche », 2026-12-24 |
 | Un taunt est un cri rapide avec une pulsion, pas une pose. | taunt, cris | sorts, 2026-12-23 |
 | Un sort de déplacement est court et s'enchaîne tout de suite avec une attaque. | déplacements rapides | surf sur la lame, 2026-12-23 |
+| La Veuve de lune garde toujours son bâton dans le dos : elle incante mains nues. | second héros, tous ses sorts | 2026-12-23 |
 
 ## Pièges constatés
 

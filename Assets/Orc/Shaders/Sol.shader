@@ -16,6 +16,7 @@ Shader "Orc/Sol"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
+        #include "Sillon.hlsl"
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; };
         V vert(float4 p : POSITION) { V o; o.ws = TransformObjectToWorld(p.xyz); o.cs = TransformWorldToHClip(o.ws); return o; }
         ENDHLSL
@@ -77,7 +78,7 @@ Shader "Orc/Sol"
                 float3 c = lerp(Horizon(r) * 1.3, lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), Lis(h, .05, .55)) + float3(.60, .76, 1.) * lerp(.25, 1., Trouee(p)) * (smoothstep(.9970, .9992, m) * .9 + pow(m, 240.) * .30 + pow(m, 24.) * .07);
                 for (k = 0; k < _HordeN; k++) ombre = max(ombre, Corps(p, r, _Horde[k].xxy, .50, 2.1)); c *= 1. - .85 * ombre; c += RefletTornade(p, r) + RefletSalve(p, r);
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _Follets[k].w * step(0., t) * .12 / (.015 + dot(w, w) - t * t); }
-                for (k = 0; k < _HordeN; k++) { float3 w = _HordeLueur[k].xyz - p; float t = dot(w, r); c += (_HordeLueur[k].w < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(_HordeLueur[k].w) * step(0., t) * .10 / (.004 + dot(w, w) - t * t); } [branch] if (_OrcBraise > 0.) { float3 w = _OrcVue.xyz - p; float t = dot(w, r); c += float3(1., .20, .03) * _OrcBraise * step(0., t) * .16 / (.10 + dot(w, w) - t * t); } return c;
+                for (k = 0; k < _HordeN; k++) { float3 w = _HordeLueur[k].xyz - p; float t = dot(w, r); c += (_HordeLueur[k].w < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(_HordeLueur[k].w) * step(0., t) * .10 / (.004 + dot(w, w) - t * t); } [branch] if (_OrcBraise > 0.) { float3 w = _OrcVue.xyz - p; float t = dot(w, r); c += float3(1., .20, .03) * _OrcBraise * step(0., t) * .16 / (.10 + dot(w, w) - t * t); } return c + RefletRayon(p, r);
             }
             /// Heat left between the slabs by the shout (x, z, radius, strength) and by the orc on fire (same).
             float3 Rougir(float2 p, float joint, float salve)
@@ -86,7 +87,7 @@ Shader "Orc/Sol"
                 h = max(h, _OrcFoyer.w * (1. - Lis(distance(p, _OrcFoyer.xy) + n * .5, _OrcFoyer.z * .2, _OrcFoyer.z)) * (.75 + .45 * LIRE(float3(p * .9, _Time.y * .9), 0).z)); h = max(h, salve * (.75 + .6 * n)); h = saturate(h) ; float k = joint + m * .20; h *= .42 * Lis(k, .18, .60) + .78 * Lis(k, .62, 1.02) * (.7 + .6 * LIRE(float3(p * 2.7, _Time.y * .6), 0).w); return Incandescence(h * 1.15);
             }
             // ---- the rift: the eye goes down into the height map until it meets stone or lava
-            struct Trou { float3 p, n; float y, s, h, o, lave, vu, ombre, niv; float2 q; };
+            struct Trou { float3 p, n; float y, s, h, o, lave, vu, ombre, niv, lune; float2 q; };                      // lune: how much moonlight the beam left in the stone, plus one
             /// Noise with a level given by the footprint of the pixel on the flat floor: derivatives of a dug position jump at every edge and draw dots there.
             float BruitT(Trou t, float3 p, float ech, int det, float rug) { return BruitN(p * ech, det, rug, t.niv + log2(ech)); }
             float VoroBord2(float2 x, out float id)
@@ -123,6 +124,20 @@ Shader "Orc/Sol"
                 float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); float2 l0 = mul((float3x3)_FailleM[0], float3(l.x, 0., l.z)).xz, l1 = mul((float3x3)_FailleM[1], float3(l.x, 0., l.z)).xz; int z; [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (Relief(f, y, l0 * d, l1 * d, lod + 1., z) - y - l.y * d - .006) * 40.)); }
                 return t;
             }
+            /// The furrow of the moon beam: same walk down as above, in one map laid on the world.
+            Trou Labourer(float3 ws, float3 v)
+            {
+                Trou t = (Trou)0; t.p = ws; t.n = float3(0, 1, 0); t.s = 2.; t.ombre = 1.; float2 u = SillonUV(ws.xz), biais = v.xz / max(v.y, .14); float px = length(max(abs(ddx(ws.xz)), abs(ddy(ws.xz)))), lod = clamp(log2(px / SILLON_TEXEL) - .5, 0., 5.); t.niv = log2(px * 8. + 1e-6); int i;
+                [branch] if (any(u < .01) || any(u > .99) || SillonS(ws.xz).x > 1.10 + length(biais) * .62) return t;
+                float haut = SILLON_HAUT - SILLON_FOND, N = clamp(ceil(haut * length(biais) / (SILLON_TEXEL * max(exp2(lod), 1.))), 14., 128.), pas = haut / N, y = SILLON_HAUT, ya = y;
+                [loop] for (i = 0; i < 129; i++) { if (y <= SILLON_FOND || SillonY(ws.xz + biais * y, lod) >= y) break; ya = y; y -= pas; }
+                float yb = max(y, SILLON_FOND); [loop] for (i = 0; i < 6; i++) { y = (ya + yb) * .5; if (SillonY(ws.xz + biais * y, lod) >= y) yb = y; else ya = y; } y = yb;
+                float2 q = ws.xz + biais * y, c = SillonS(q); t.vu = 1.; t.o = _SillonV.w; t.y = y; t.q = q; t.s = c.x; t.p = float3(q.x, ws.y + y, q.y); t.lune = 1. + exp(-max(_SillonT.x - c.y, 0.) * 1.35) * step(.01, c.y);
+                float r = SILLON_TEXEL * max(exp2(lod), 1.) * (y < -.09 ? 1.6 : 1.); t.n = normalize(float3(SillonY(q - float2(r, 0), lod) - SillonY(q + float2(r, 0), lod), 2. * r, SillonY(q - float2(0, r), lod) - SillonY(q + float2(0, r), lod)));
+                [branch] if (t.n.y < .55) { r *= 2.4; float m = lod + 1.3; t.n = normalize(float3(SillonY(q - float2(r, 0), m) - SillonY(q + float2(r, 0), m), 2. * r, SillonY(q - float2(0, r), m) - SillonY(q + float2(0, r), m))); }      // a steep side is a staircase of texels: read it wider
+                float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (SillonY(q + l.xz * d, lod + 1.) - y - l.y * d - .006) * 40.)); }
+                return t;
+            }
             /// Molten rock under a crust that thickens as it cools. Returns the glow; the crust itself is lit like stone.
             float3 Lave(Trou t, inout float3 alb, inout float3 n, inout float lisse)
             {
@@ -136,7 +151,7 @@ Shader "Orc/Sol"
             }
             float4 frag(V i) : SV_Target
             {
-                float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.; Dalle d = Dalles(p, dx, dy); float libre = 1.;
+                float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); [branch] if (t.vu < .5 && _SillonV.w > .001) t = Labourer(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.; Dalle d = Dalles(p, dx, dy); float libre = 1.;
                 float joint = 1. - saturate(dot(d.alb, .3333) / .030), f = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + .12 * LIRE(float3(p * 1.9, 7.), 0).z + .22 * joint;   // water finds the joints first
                 float eau = Lis(f, .33, .36) * loin, mouille = Lis(f, .0, .34) * loin; d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .74, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), .45 * mouille));
                 Dalle nu = d; Feuille(i.ws.xz, 5.4, .4, d.alb, d.n, d.lisse, libre); Feuille(i.ws.xz, 4.4, 1.7, d.alb, d.n, d.lisse, libre); { float g = step(.75, loin); d.alb = lerp(nu.alb, d.alb, g); d.n = lerp(nu.n, d.n, g); d.lisse = lerp(nu.lisse, d.lisse, g); libre = lerp(1., libre, g); } eau *= libre;
@@ -148,7 +163,8 @@ Shader "Orc/Sol"
                     {
                         // broken stone: layered, paler than the walked face; scorched on the lip
                         float3 b = float3(t.q.x, t.y, t.q.y); float mur = saturate(max(1. - Lis(t.n.y, .45, .85), Lis(-t.y, .05, .09))), g1 = BruitT(t, b * float3(1, 3.4, 1), 6., 4, .6), g2 = BruitT(t, b, 26., 3, .6); float fente = Lis(abs(LIRE(b * float3(2.6, 7., 2.6) + 3., 0).x), .0, .055) * Lis(abs(LIRE(b * float3(6., 2.2, 6.) + 8., 0).y), .0, .04); float3 casse = lerp(float3(.020, .021, .025), float3(.135, .130, .132), Lis(g1 * .45 + g2 * .55, .36, .64)) * lerp(.30, 1., fente);
-                        float suie = (1. - Lis(t.s + (g1 - .5) * .35, .0, .34)) * saturate(t.o) * .62; d.alb = lerp(d.alb, casse, mur) * (1. - suie); d.lisse = lerp(d.lisse, .16, max(mur, suie)); float3 r = (LIRE(b * 7., 0).xyz * .5 + LIRE(b * 23., 0).xyz * .35) * mur; d.n = normalize(t.n + float3(d.n.x, 0., d.n.z) * (1. - mur) + r); creux = saturate(exp(min(t.y, 0.) * 4.5));
+                        float suie = (1. - Lis(t.s + (g1 - .5) * .35, .0, .34)) * saturate(t.o) * (t.lune > .5 ? .18 : .62); d.alb = lerp(d.alb, casse, mur) * (1. - suie); d.lisse = lerp(d.lisse, .16, max(mur, suie)); float3 r = (LIRE(b * 7., 0).xyz * .5 + LIRE(b * 23., 0).xyz * .35) * mur; d.n = normalize(t.n + float3(d.n.x, 0., d.n.z) * (1. - mur) + r); creux = saturate(exp(min(t.y, 0.) * (t.lune > .5 ? 2.6 : 4.5)));
+                        [branch] if (t.lune > 1.01) { float k = t.lune - 1.; feu = float3(.40, .38, 1.) * k * (exp(-abs(LIRE(b * 2.7 + 5., 0).x + LIRE(b * 9., 0).y * .22) / .030) * Lis(-t.y, .03, .16) * .85 + (Lis(-t.y, .22, .55) * .16 + Gauss(t.s, .07) * .25) * lerp(1., .15, 1. - Lis(t.n.y, .15, .65)) * Lis(g1 * .5 + g2 * .5, .30, .62)); }      // moonlight left in the cracks
                     }
                 }
                 [branch] if (_OrcOnde.w + _OrcFoyer.w + _SalCap[0].w + _SalCap[1].w + _SalCap[2].w > .01)

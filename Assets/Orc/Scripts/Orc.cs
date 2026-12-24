@@ -18,6 +18,8 @@ public class Orc : MonoBehaviour
     PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[9]; readonly float[] parts = new float[9]; Transform[] bras; readonly Quaternion[] pose = new Quaternion[4]; float vieux, reste; CharacterController corps; MaterialPropertyBlock bloc;
     float vitesse, cote, phase, tRepos, poids; bool frappe, suite, tenu; int coup; Vector3 ancre; Quaternion ancreR = Quaternion.identity; Effet elan;
     readonly List<(float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d)> prevus = new(); bool calcule, explose;
+    /// The second hero, while she stands in for him.
+    [System.NonSerialized] public Veuve veuve;
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
@@ -35,14 +37,17 @@ public class Orc : MonoBehaviour
     {
         sons.Preparer(gameObject);
         var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); Voile.Preparer(transform, cam); Veuve.Preparer(this, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        cam.gameObject.AddComponent<Musique>();                                                 // after the ones that the two Preparer kill
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
 
     void Update()
     {
-        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); sorts.Ecouter(axe); sorts.Avancer(dt);
-        if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; } if (sorts.salve.Tient && sorts.salve.V > Salve.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.salve.Rompre(); if (sorts.acier.Tient && sorts.acier.V > Acier.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.acier.Rompre(); if (sorts.tornade.Tourne || sorts.salve.Tient || sorts.acier.Tient) clic = tenu = false;
+        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); if (!veuve) sorts.Ecouter(axe); sorts.Avancer(dt);
+        if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
+        if (veuve) { if (clic || tenu) veuve.Lancer(); clic = tenu = false; if (veuve.Incante) axe = Vector2.zero; }
+        if (sorts.salve.Tient && sorts.salve.V > Salve.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.salve.Rompre(); if (sorts.acier.Tient && sorts.acier.V > Acier.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.acier.Rompre(); if (sorts.tornade.Tourne || sorts.salve.Tient || sorts.acier.Tient) clic = tenu = false;
         if (sorts.Sauter(clic && sorts.Glisse)) { recul = transform.forward * sorts.VitesseSurf * .55f; Commencer(4); }                    // off the blade straight into the first blow, which keeps the speed
         else if (!sorts.Glisse && (clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
@@ -58,6 +63,9 @@ public class Orc : MonoBehaviour
         var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed, regarde = !tourne && s != null && s.middleButton.isPressed, bouge = tourne; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
         if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
+        if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Musique.I.enabled = !Musique.I.enabled;   // the letter M, which moves from one layout to the other
+        if (k != null && k.hKey.wasPressedThisFrame) Voile.Soigner(veuve ? veuve.transform : transform);                     // to try the heal, until the second hero can cast it
+        if (k != null && !frappe && !sorts.Occupe && k.vKey.wasPressedThisFrame) Veuve.Basculer(this);
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed || k.rightArrowKey.isPressed, k.qKey.isPressed || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -79,7 +87,7 @@ public class Orc : MonoBehaviour
         vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 25 : 14));
         // the path follows the keys at once and the body catches up, always through the front: no curve when a side step starts or changes side. A stop first spends its speed in the same direction
         if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * 620), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
+        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * (veuve && veuve.Incante ? 42 : 620)), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
     }
     // ------------------------------------------------------------------ surf
     /// Starts the ride, towards the keys or straight ahead. Not from the top of the slam.
@@ -113,7 +121,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Colosse de basalte", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "6", "Acier géant : maintenir, lâcher", "7", "Lien : attirer (souris)", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "1", "Cri : provoquer", "2", "Colosse de basalte", "3", "Bande : museler (souris)", "4", "Tornade, encore : lâcher", "5", "Salve : trois croissants", "6", "Acier géant : maintenir, lâcher", "7", "Lien : attirer (souris)", "Espace", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "H", "Soin, à l'essai", "V", "La Veuve ou l'orc, à l'essai", "B  N", "Ennemis, moins ou plus : ", "M", "Musique de combat : ", "Échap", "Quitter" };
     bool aide = true, surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -123,7 +131,7 @@ public class Orc : MonoBehaviour
         if (Event.current.type != EventType.Repaint) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
         GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
-        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i] == "B  N" ? TOUCHES[i + 1] + Arene.I.monstres : TOUCHES[i + 1], gris); }
+        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2) { Ecrire(14, 36 + 13 * i, TOUCHES[i], or); Ecrire(112, 36 + 13 * i, TOUCHES[i] == "B  N" ? TOUCHES[i + 1] + Arene.I.monstres : TOUCHES[i] == "M" ? TOUCHES[i + 1] + (Musique.I.enabled ? "oui" : "non") : TOUCHES[i + 1], gris); }
         // frame rate, top left: average over half a second, so that it can be read
         float ecoule = Time.unscaledTime - debutFps; if (ecoule >= .5f) { fps = $"{(Time.frameCount - imageFps) / ecoule:0} FPS"; imageFps = Time.frameCount; debutFps = Time.unscaledTime; }
         r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);
@@ -213,19 +221,20 @@ public class Orc : MonoBehaviour
     /// Clawed: the combo breaks and the orc staggers back one step. Nothing stops the final slam, nor the giant steel. d: direction of the blow, on the floor.
     public void Encaisser(Vector3 d, Ecorce qui)
     {
-        if (Time.time < abri || sorts.Riposter(d, qui)) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2 || sorts.acier.Tient) return;
+        if (Time.time < abri || sorts.Riposter(d, qui)) return; abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2 || sorts.acier.Tient || veuve && veuve.Incante) return;
         Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
     }
     /// The blow bends the back and throws the head, on top of any pose.
     void Flechir()
     {
-        float t = Time.time - tChoc; if (t > .6f) return; echine ??= System.Array.ConvertAll(new[] { "spine_01", "spine_02", "spine_03", "neck", "head" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), x => x.name == n));
+        float t = Time.time - tChoc; if (t > .6f) return; var qui = veuve ? veuve.animator : animator; if (echine == null || !echine[0].IsChildOf(qui.transform)) echine = System.Array.ConvertAll(new[] { "spine_01", "spine_02", "spine_03", "neck", "head" }, n => System.Array.Find(qui.GetComponentsInChildren<Transform>(), x => x.name == n));
         float a = 9 * Mathf.SmoothStep(0, 1, t / .07f) * (1 - Mathf.SmoothStep(0, 1, (t - .07f) / .5f)); var q = Quaternion.AngleAxis(a, Vector3.Cross(Vector3.up, choc)); foreach (var o in echine) o.rotation = q * o.rotation;
     }
 
     // ------------------------------------------------------------------ pose
     void Poser(float dt, bool deplace)
     {
+        if (veuve) { veuve.Poser(dt, vitesse); return; }
         float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt;
         float suivante = phase + dt / Taille * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
         if (deplace && !frappe && !sorts.Glisse && !sorts.tornade.Tourne && !sorts.salve.Tient && !sorts.acier.Tient && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
@@ -246,6 +255,6 @@ public class Orc : MonoBehaviour
     {
         float o = donnees.auraOpacite.Lire(V) * poids * .3f;   // full strength, the night veil turned the blade into a flat yellow shape
         aura.enabled = o > .01f; bloc.SetFloat("_Opacite", o); bloc.SetFloat("_Teinte", donnees.auraTeinte.Lire(V) * .75f); bloc.SetFloat("_T", V); aura.SetPropertyBlock(bloc);
-        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
+        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI) * (1 + .8f * Musique.I.Force); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
     }
 }

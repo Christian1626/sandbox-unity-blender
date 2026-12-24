@@ -17,10 +17,10 @@ public class Essai : MonoBehaviour
     {
         var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
-        Application.runInBackground = true; fond = InputSystem.settings.backgroundBehavior; vue = InputSystem.settings.editorInputBehaviorInPlayMode; if (sequence.StartsWith("reel")) { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; }   // this editor runs without the focus
+        Application.runInBackground = true; fond = InputSystem.settings.backgroundBehavior; vue = InputSystem.settings.editorInputBehaviorInPlayMode; if (sequence.Contains("reel")) { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; }   // this editor runs without the focus
         fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
-         Orc.I.pilote = !sequence.StartsWith("reel"); if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
-        if (sequence.StartsWith("reel")) { Time.captureDeltaTime = 1 / 60f; return; }                   // while paused, the devices talk to the editor and not to the game
+         Orc.I.pilote = !sequence.Contains("reel"); if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
+        if (sequence.Contains("reel")) { Time.captureDeltaTime = 1 / 60f; return; }                   // while paused, the devices talk to the editor and not to the game
         EditorApplication.isPaused = true; for (int i = 0; i < 2700 && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
     }
     void Update()
@@ -33,7 +33,7 @@ public class Essai : MonoBehaviour
     void Jouer(Orc o, float t)
     {
         if (sequence == "detail") { Detail(o); return; }
-        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
+        if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "rayon_jeu" or "rayon_reel") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
         else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote") Sortileges(o);
@@ -46,6 +46,32 @@ public class Essai : MonoBehaviour
         else if (sequence == "traine")                                          // game camera: walk, run, sharp turn while running, stop
         {
             if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(-3, 0, -9.5f); c.enabled = true; } o.axePilote = t < 4.6f ? Vector2.up : Vector2.zero; o.courirPilote = t > 1.2f; if (t is > 2.6f and < 3.6f) o.cap += 2.4f;
+        }
+        else if (sequence == "soin")                                            // quick heal: close view, run from the game camera, in the middle of the combo, then cast again and again
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(0, 0, -9); c.enabled = true; Arene.I.distance = 5.2f; Arene.I.inclinaison = 9; }
+            if (n is 24 or 126 or 222 or 300 or 420 or 540 or 570 or 600 or 630 or 660) { Random.InitState(n); Voile.Soigner(o.transform); } if (n == 190) { Arene.I.distance = 9; Arene.I.inclinaison = 16; }
+            o.axePilote = n is >= 205 and < 345 ? Vector2.up : Vector2.zero; o.courirPilote = true; if (n is >= 262 and < 300) o.cap += 1.4f;
+            if (n == 350) for (int i = 0; i < 3; i++) { var q = o.donnees.contacts[i].p; q.y = 0; Ecorce.Tous[i].Placer(o.transform.position + Quaternion.Euler(0, o.cap, 0) * q); } o.clicPilote = n is 396 or 408 or 436;
+        }
+        else if (sequence is "rayon" or "rayon_cote" or "rayon_audit")                                           // the Veuve: stands, walks, runs, stops, then her moon beam swept over husks
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = new Vector3(0, 0, -11); c.enabled = true; Veuve.Basculer(o); }
+            o.axePilote = n is >= 24 and < 100 ? Vector2.up : Vector2.zero; o.courirPilote = n >= 60; o.clicPilote = n == 140; if (n is >= 196 and < 290 && Time.timeScale > 0) o.cap += .34f;
+            if (n == 104) { var ou = new[] { (4.2f, -2f), (6.8f, 5f), (5.4f, 14f), (8.6f, 17f), (6.6f, 25f), (9.8f, 30f) }; for (int i = 0; i < ou.Length; i++) Ecorce.Tous[i].Placer(o.transform.position + Quaternion.Euler(0, ou[i].Item2, 0) * Vector3.forward * ou[i].Item1); }
+            if (sequence == "rayon_audit") AuditerRayon(o);
+            if (sequence == "rayon_cote") { Arene.I.recul = new Vector3(.78f, .20f, -.60f).normalized; Arene.I.distanceVideo = 5.4f; Arene.I.viseeFixe = o.transform.position + new Vector3(.9f, 1.25f, 1.3f); }      // framed as the picture that was chosen
+        }
+        else if (sequence == "rayon_reel")                                      // the real keys: V, a click, V again during the spell (refused), V after it
+        {
+            if (n == 0) { InputSystem.EnableDevice(Keyboard.current); InputSystem.EnableDevice(Mouse.current); }      // Unity turns them off when it has no window
+            var k = new KeyboardState(); if (n is 60 or 61 or 160 or 161 or 420 or 421) k.Press(Key.V); InputSystem.QueueStateEvent(Keyboard.current, k); var m = new MouseState { position = new Vector2(960, 540) }; if (n is 120 or 121) m = m.WithButton(MouseButton.Left); InputSystem.QueueStateEvent(Mouse.current, m); if (n % 20 == 0) notes.Add($"  {n} veuve {(bool)o.veuve} incante {o.veuve && o.veuve.Incante} son {(o.veuve && o.veuve.rayon.son.isPlaying ? o.veuve.rayon.son.time.ToString("0.00") : "-")}");
+        }
+        else if (sequence == "rayon_jeu")                                       // a real fight: she casts whenever she can, facing the closest husk, then the orc comes back
+        {
+            if (n == 0) Veuve.Basculer(o); var e = Ecorce.Tous.Where(x => x.Vivant).OrderBy(x => Vector3.Distance(x.transform.position, o.transform.position)).FirstOrDefault(); if (e) { var v = e.transform.position - o.transform.position; o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg, 2); }
+            if (n < 1500) o.clicPilote = n > 300 && n % 10 == 0; else { if (!o.veuve || n == 1500) o.tenuPilote = n > 1530; o.clicPilote = false; if (n >= 1500 && o.veuve) Veuve.Basculer(o); }
+            if (n % 60 == 0) notes.Add($"  {t:0}s vivants {Ecorce.Tous.Count(x => x.Vivant)} attaquent {Ecorce.Tous.Count(x => x.Attaque)} tir {o.veuve && o.veuve.Incante} veuve {(bool)o.veuve} choc {o.Sonne}");
         }
         else if (sequence == "tenu") o.tenuPilote = n < 330;                     // held button: 1, 2, 3, then 1 again
         else if (sequence == "marche") { o.axePilote = t < 1 ? Vector2.up : t < 2 ? Vector2.down : t < 3 ? Vector2.right : t < 4 ? new Vector2(-1, 1) : Vector2.zero; o.courirPilote = t > 2; }   // forward, back, side step, diagonal
@@ -118,6 +144,18 @@ public class Essai : MonoBehaviour
         if (n == 0) { if (horde) Arene.I.Peupler(60); for (int i = 0; i < Ecorce.Tous.Count; i++) { Ecorce.Tous[i].Placer(horde || dos ? Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * (5 + i * (dos ? .7f : .22f)) : new(new[] { 1.5f, -2.5f, 4.5f, -5, 0, 6.5f, -7, 2.5f, -30, 30 }[i], 0, new[] { 7, 8.5f, 9.5f, 11, 11.5f, 13, 13.5f, 14.5f, 30, 30 }[i])); Ecorce.Tous[i].Enchanter(i == 3); } }
         if (face) { Arene.I.recul = new Vector3(-.80f, .14f, 1).normalized; Arene.I.distanceVideo = 7; Arene.I.viseeFixe = o.transform.position + Vector3.up * 1.4f; } var p = Arene.I.cam.WorldToScreenPoint(Ecorce.Tous[0].Buste); o.sorts.souris = new Vector2(p.x, p.y); o.sorts.touche = n == 20 ? 7 : n == 112 && sequence == "lien_course" ? 4 : 0; o.axePilote = court || dos && n > 130 ? Vector2.up : Vector2.zero; o.courirPilote = true;
         o.clicPilote = n == 104 && (sequence is "lien" or "lien_dos" or "lien_horde") || n is 50 or 72 && sequence == "lien_vite"; o.tenuPilote = sequence == "lien_ecrase" && n > 104 && n < 190; if (n is >= 20 and < 340 && n % 6 == 0) notes.Add($"  {n} {L.Etat} distances {string.Join(" ", Ecorce.Tous.Where(e => e.Vivant && (e.lie || n > 100 && n < 130)).Take(8).Select(e => Vector3.Distance(e.transform.position, o.transform.position).ToString("0.0")))}");
+    }
+    /// "rayon_audit": freezes the beam 10 frames before the first picture, then hides one layer at a time, 14 frames each. The first and the last hide nothing: their pictures must be the same.
+    List<(string nom, System.Action<bool> cacher)> couches;
+    void AuditerRayon(Orc o)
+    {
+        const int PAS = 14; int k = n - (int)(images[0] * 2 - 10); if (k < 0) return; Time.timeScale = 0; if (couches == null)
+        {
+            var y = o.veuve.rayon; System.Action<bool> R(params Renderer[] l) => b => { foreach (var x in l) x.forceRenderingOff = b; }; System.Action<bool> L(Light l) { var c = l.color; return b => l.color = b ? Color.black : c; } System.Action<bool> G(string nom) { var v = Shader.GetGlobalVector(nom); return b => Shader.SetGlobalVector(nom, b ? new Vector4(v.x, v.y, v.z, 0) : v); }
+            var blocs = y.GetComponentsInChildren<MeshRenderer>().Where(x => x.name == "Bloc").Cast<Renderer>().ToArray(); couches = new() { ("temoin", _ => { }), ("faisceau", R(y.faisceau)), ("globe", R(y.globe)), ("halo et anneaux", R(y.disque)) };
+            foreach (var p in new[] { y.etincelles, y.echardes, y.pierres, y.feuilles, y.poudre, y.halo }) couches.Add(($"{p.name} x{p.particleCount}", R(p.GetComponent<Renderer>()))); couches.Add(("lampe", L(y.lampe))); couches.Add(("eclat", L(y.eclat))); couches.Add(("lumiere du rayon", G("_RayonA"))); couches.Add(("sillon", G("_SillonV"))); couches.Add(($"blocs x{blocs.Length}", R(blocs))); var tout = couches.Skip(1).Select(x => x.cacher).ToArray(); couches.Add(("tout", b => { foreach (var x in tout) x(b); })); couches.Add(("temoin 2", _ => { }));
+        }
+        int e = k / PAS; if (k % PAS != 0) return; if (e > 0 && e <= couches.Count) { couches[e - 1].cacher(false); var d = durees.Skip(durees.Count - PAS + 4).Select(x => x.ms).OrderBy(x => x).ToList(); notes.Add($"COUCHE {e - 1} {d[d.Count / 2]:0.00} ms sans {couches[e - 1].nom}"); } if (e < couches.Count) couches[e].cacher(true); else { Time.timeScale = 1; prochaine = images.Length; }
     }
     /// "monstres": they come out of the mist and claw a motionless orc, then it fights back.
     int coups; bool touche; Vector3 ou;

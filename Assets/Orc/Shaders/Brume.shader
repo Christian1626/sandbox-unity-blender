@@ -7,6 +7,8 @@ Shader "Orc/Brume"
     #pragma target 4.5
     #include "Ciel.hlsl"
     #include "Tornade.hlsl"
+    #include "Rayon.hlsl"
+    #include "Sillon.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
     #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
@@ -85,6 +87,10 @@ Shader "Orc/Brume"
                     float roule = s * Gauss(cote - .12, .24) * (1. - Lis(p.y, .7, 1.8)) * saturate(d * 4.); d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;
                 } }
                 float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3., _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3);   // the blast sweeps the ground and piles the mist up in a ring
+                [branch] if (_SillonT.y > .001 && p.y < 2.6)                              // the moon beam cuts a trench wherever it has swept and rolls the mist up on both sides
+                {
+                    float x = SillonS(p.xz).x + a.z * .9 + b.y * .45, bas = _SillonT.y * (1. - Lis(p.y + a.x * .8, 1.2, 2.6)), bourre = bas * Gauss(x - 1., .55) * Lis(b.z * .7 + a.w * .8, -.12, .45) * (1. - Lis(p.y + b.x * .7, .35, 1.25)); d = d * (1. - .93 * bas * (1. - Lis(x, .1, .9))) + bourre * .55; remous += bourre * .40;
+                }
                 return d + .017 * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
             }
             float4 frag(Varyings i) : SV_Target
@@ -106,7 +112,7 @@ Shader "Orc/Brume"
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
                         for (int h = 0; h < _HordeN; h++) { float3 w = _HordeLueur[h].xyz - p; float f = _HordeLueur[h].w; e += (f < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(f) / (.03 + dot(w, w) * 5.); }                     // below zero: provoked, red
-                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
+                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
                         T *= 1. - a; if (T < .02) break;
                     }
                 }

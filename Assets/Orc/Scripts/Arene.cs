@@ -12,7 +12,7 @@ using UnityEngine.Rendering.Universal;
     public Vector3 recul = new(-.6303f, .5299f, .5673f);   // direction from the target to the camera
     [Range(10, Ecorce.MAX), Tooltip("Monstres présents en même temps : chaque mort est remplacé. En jeu : touches B et N.")] public int monstres = 10; Ecorce[] horde;
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
-    float secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
+    float epaule, epauleVit, secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce");
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
     void Awake()
     {
@@ -111,16 +111,17 @@ using UnityEngine.Rendering.Universal;
         Ecorce.Brumer();
 
         // the last blow needs room: the camera climbs and steps back while it lasts
-        float loin = !video && V >= 38 && V < 86 ? 1 : 0; ampleur = Mathf.SmoothDamp(ampleur, loin, ref ampVit, loin > ampleur ? .30f : .60f, 99, reel);
+        bool tir = !video && Orc.I.veuve && Orc.I.veuve.rayon.Tire; epaule = Mathf.SmoothDamp(epaule, tir ? 1 : 0, ref epauleVit, .34f, 99, reel);      // steps aside and looks across, or the Veuve would hide her own beam
+        float loin = !video && V >= 38 && V < 86 ? 1 : tir ? .1f : 0; ampleur = Mathf.SmoothDamp(ampleur, loin, ref ampVit, loin > ampleur ? .30f : .60f, 99, reel);
         // the tornado is five times as tall as him: twice as far, and the view levels out so that it towers over the picture
         float geante = video ? 0 : Orc.I.sorts.tornade.Recul; large = Mathf.SmoothDamp(large, geante, ref largeVit, geante > large ? .32f : .55f, 99, reel); float salve = video ? 0 : Mathf.Max(Orc.I.sorts.salve.Recul, Orc.I.sorts.lien.Recul); ample = Mathf.SmoothDamp(ample, salve, ref ampleVit, salve > ample ? .24f : .50f, 99, reel);      // room for the last crescent of the salvo
         var place = video ? Vector3.zero : Orc.I.sorts.acier.Cadre; cadre = Vector3.SmoothDamp(cadre, place, ref cadreVit, place.x > 0 ? .26f : .50f, 99, reel);                       // the giant steel: seen from right behind, 9 m of blade would only be a line
         tourne = Mathf.SmoothDamp(tourne, video ? 0 : Orc.I.sorts.acier.Lacet, ref tourneVit, place.x > 0 ? .16f : .42f, 999, reel);
 
         // behind the orc plus the free look, or the exact framing of the video
-        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x - tourne;
+        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x - tourne - 15 * epaule;
         point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur + .52f * large + .34f * ample + .50f * cadre.x), sx = 0, sy = 0;
-        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y, 7, .75f * large) + 11 * ampleur + 11 * ample + 12 * cadre.x, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + 2.3f * large + .15f * ample - .5f * cadre.x) + Quaternion.Euler(0, lacet, 0) * Vector3.forward * (1.6f * ampleur + 2.2f * ample) + Quaternion.Euler(0, Orc.I.cap, 0) * new Vector3(cadre.y, 0, cadre.z); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y, 7, .75f * large) + 11 * ampleur + 11 * ample + 12 * cadre.x, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + 2.3f * large + .15f * ample - .5f * cadre.x) + Quaternion.Euler(0, lacet, 0) * new Vector3(1.7f * epaule, 0, 1.6f * ampleur + 2.2f * ample) + Quaternion.Euler(0, Orc.I.cap, 0) * new Vector3(cadre.y, 0, cadre.z); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
         if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;

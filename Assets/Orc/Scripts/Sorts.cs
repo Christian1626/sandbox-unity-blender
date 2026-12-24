@@ -48,6 +48,9 @@ using UnityEngine.InputSystem;
     public Vector4 Brasier { get; private set; }
     public Orbe Orbe() => orbes.Find(o => o.Libre);
 
+    /// A spell holds his body, or covers it: the other hero cannot take his place now.
+    public bool Occupe => geste != null || Glisse || tornade.Tourne || salve.Tient || acier.Tient || lien.Actif || colosse.Force > 0;
+
     // ------------------------------------------------------------------ keys
     /// Called first in the frame. axe: where the player wants to go.
     public void Ecouter(Vector2 axe)
@@ -174,7 +177,7 @@ using UnityEngine.InputSystem;
     // ------------------------------------------------------------------ on screen
     GUIStyle gros, petit; void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !orc) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); float X = 1080f * Screen.width / Screen.height / 2 - 8 * 41;
+        if (Event.current.type != EventType.Repaint || !orc || orc.veuve) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); float X = 1080f * Screen.width / Screen.height / 2 - 8 * 41;
         for (int i = 0; i < 8; i++)
         {
             var r = new Rect(X + 82 * RANG[i], 1080 - 92, 72, 72); float att = Mathf.Clamp(pret[i] - Time.time, 0, 99), k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
