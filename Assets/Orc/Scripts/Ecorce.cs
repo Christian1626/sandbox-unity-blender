@@ -91,6 +91,8 @@ public class Ecorce : MonoBehaviour
     void OnEnable() { if (Tous.Count == 0) leves = 0; Tous.Add(this); Brancher(); while (morceaux.Count > 0) Retirer(morceaux[0]); if (vivant) Cacher(); tAttaque = -1; }
     /// Those still in the mist come out one after the other: whatever their number, all are there in 12 s.
     public static void Etaler() { int i = 0; foreach (var e in Tous) if (!e.vivant) e.retour = .6f + 12f * i++ / Tous.Count; }
+    /// The orc has been put somewhere else: they all go, and come out of the mist one after the other around him.
+    public static void Disperser() { foreach (var e in Tous.ToArray()) { e.gameObject.SetActive(false); e.gameObject.SetActive(true); } Etaler(); }
     void OnDisable() { Oublier(); Tous.Remove(this); lie = false; Debrancher(); }
     void Cacher() { Montrer(false); Vitesse = Vector3.zero; }
     void Montrer(bool b) { lie = traine = false; vivant = peau.enabled = corps.enabled = lueur.enabled = b; foreach (var y in yeux) y.enabled = b; }
@@ -102,7 +104,7 @@ public class Ecorce : MonoBehaviour
         bool devant = leves++ % 4 != 3; Vector3 orc = Orc.I.transform.position, place = orc; float note = -1;
         for (int i = 0; i < 16; i++)
         {
-            Vector3 d = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward, p = Porte.Naissance(orc + d * NAISSANCE, orc); float n = NAISSANCE; foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.ici)); foreach (var r in Arene.I.Rochers) { var x = new Vector3(r.x - orc.x, 0, r.y - orc.z); if (x.sqrMagnitude < 180 && Vector3.Angle(d, x) < 9) n *= .5f; } if (n > note) { note = n; place = p; }
+            Vector3 d = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward, p = Porte.Naissance(orc + d * NAISSANCE, orc); float n = NAISSANCE; if (Acte1.I) { p = Acte1.Naissance(p, orc, devant); d = Plat(p - orc); n = Mathf.Min(n, d.magnitude); } foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.ici)); foreach (var r in Arene.I.Rochers) { var x = new Vector3(r.x - orc.x, 0, r.y - orc.z); if (x.sqrMagnitude < 180 && Vector3.Angle(d, x) < 9) n *= .5f; } if (n > note) { note = n; place = p; }
         }
         Placer(place); Enchanter(leves % 4 == 2 && Tous.FindAll(e => e.Mage).Count <= Tous.Count / 8);
     }
@@ -128,9 +130,9 @@ public class Ecorce : MonoBehaviour
         else if (mage && !enrage && !Muet && (tSort >= 0 || dist < VISEE)) Incanter(dt, d);
         else
         {
-            Vector3 cap = d / Mathf.Max(dist, .01f);                                             // straight to the orc, but apart from the others and around the rocks
+            Vector3 va = Plat(Acte1.Vers(avant, Orc.I.transform.position) - avant), cap = va.normalized;                      // straight to the orc, or along the road when it bends; but apart from the others and around the rocks
             foreach (var e in Tous) { if (!e.vivant) continue; float ex = avant.x - e.ici.x, ez = avant.z - e.ici.z; if (ex * ex + ez * ez > 3.62f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude; if (l < 1.9f) cap += x / Mathf.Max(l, .05f) * (1.9f - l) * 1.3f; }
-            foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, d) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, d) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
+            foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, va) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, va) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
             pause -= dt; bool pret = dist < PORTEE; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Griffent < (enrage ? 6 : 2)) { tAttaque = 0; griffe = false; } }
             else if (pause <= 0) { Tourner(cap, (enrage ? 300 : 110) * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3, 7, dist)) * (1 + .75f * ton); }   // two claw at the same time at most, six when provoked
         }
@@ -139,7 +141,7 @@ public class Ecorce : MonoBehaviour
         foreach (var e in Tous) { if (!e.vivant) continue; float ex = la.x - e.ici.x, ez = la.z - e.ici.z; if (ex * ex + ez * ez > 1.33f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude; if (l < 1.15f && dist > Plat(o - e.ici).magnitude) la += x / Mathf.Max(l, .05f) * Mathf.Min(1.15f - l, 2 * dt); } transform.position = la;   // a crowd never walks through itself: the one further from the orc gives way
         plie = Mathf.MoveTowards(plie, vent, dt * 4); if (vent > 0) { Vector3 x = Plat(oeil - transform.position); float l = Mathf.Max(x.magnitude, .1f); x /= l; transform.position += (x * Mathf.Clamp((l - 2.2f) / dt, -5, 8.5f * vent) + new Vector3(x.z, 0, -x.x) * (5.5f * vent)) * dt; vent = 0; }
         if (traine) { transform.position = but; Tourner(d, 1200 * dt); } float pd = Mathf.Min(dt, .03f); vIncline += ((44 * tire - incline) * 320 - vIncline * 12) * pd; incline += vIncline * pd; animator.transform.SetLocalPositionAndRotation(Vector3.up * haut, Quaternion.Euler(incline, 0, 0)); traine = false; tire = haut = 0;      // a spring: it leans, comes back too far, settles
-        transform.position = Porte.Retenir(transform.position); ici = transform.position; Vitesse = dt > 0 ? (ici - avant) / dt : Vector3.zero; Poser();
+        transform.position = Acte1.Retenir(Porte.Retenir(transform.position), .5f); ici = transform.position; Vitesse = dt > 0 ? (ici - avant) / dt : Vector3.zero; Poser();
     }
     static int Griffent { get { int n = 0; foreach (var e in Tous) if (e.Attaque) n++; return n; } }
     void Tourner(Vector3 vers, float max) { if (vers.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(Plat(vers)), max); }
@@ -295,7 +297,7 @@ public class Ecorce : MonoBehaviour
     void Update()
     {
         V += Time.deltaTime * 30; if (mort != null) return; if (vivant) { Vivre(Time.deltaTime); return; } if (fente > 0) Fendre();
-        if (morceaux.Count == 0) { if (!fige && (retour -= Time.deltaTime) <= 0) Naitre(); return; }
+        if (morceaux.Count == 0) { if (!fige && !Acte1.Calme && (retour -= Time.deltaTime) <= 0) Naitre(); return; }
         for (int i = morceaux.Count - 1; i >= 0; i--)
         {
             var m = morceaux[i]; if (V > m.feu1) { Retirer(m); continue; }

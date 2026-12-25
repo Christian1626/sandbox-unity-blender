@@ -1,10 +1,11 @@
 // Floor of the arena: the baked slabs, then what the night left on them. Everything but the slabs is drawn from the place in the world, so nothing repeats.
+// In act 1 the painted map of Acte1.hlsl lays bare earth, paving, ash and the black water of the lake over them, each one starting with the low places.
 Shader "Orc/Sol"
 {
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
-        [NoScaleOffset] _BaseMap ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _SpecGlossMap ("Lissage (A)", 2D) = "black" {}  [NoScaleOffset][Normal] _BumpMap ("Relief cuit", 2D) = "bump" {}
+        [NoScaleOffset] _BaseMap ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _SpecGlossMap ("Lissage (A)", 2D) = "black" {}  [NoScaleOffset][Normal] _BumpMap ("Relief cuit", 2D) = "bump" {}  [NoScaleOffset] _Grain ("Grain de la pierre : pente (RG), clarte (B), rugosite (A)", 2D) = "grey" {}
     }
     SubShader
     {
@@ -30,7 +31,7 @@ Shader "Orc/Sol"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
-            TEXTURE2D(_BaseMap); TEXTURE2D(_SpecGlossMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_BaseMap); TEXTURE2D(_SpecGlossMap); TEXTURE2D(_BumpMap); TEXTURE2D(_Grain); SAMPLER(sampler_BaseMap); TEXTURE2D(_Reflet); TEXTURE2D_FLOAT(_RefletProf); float _RefletVif; TEXTURE2D(_Traces); float4 _TracesV;
             float _OrcBraise; float4 _OrcOnde, _OrcFoyer, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100], _HordeCases[961], _HordeCoin; int _HordeN;                       // same values as in Brume.shader
             float2 Tourne(float2 x, float a) { float s, c; sincos(a, s, c); return float2(c * x.x - s * x.y, s * x.x + c * x.y); }
             float3 Hash(float2 c) { float3 q = frac(float3(c.xyx) * float3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return frac((q.xxy + q.yzz) * q.zyx); }
@@ -88,6 +89,77 @@ Shader "Orc/Sol"
                 for (k = 0; k < _HordeN; k++) ombre = max(ombre, Corps(p, r, _Horde[k].xxy, .50, 2.1)); c *= 1. - .85 * ombre; c += RefletTornade(p, r) + RefletSalve(p, r);
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _Follets[k].w * step(0., t) * .12 / (.015 + dot(w, w) - t * t); }
                 for (k = 0; k < _HordeN; k++) { float3 w = _HordeLueur[k].xyz - p; float t = dot(w, r); c += (_HordeLueur[k].w < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(_HordeLueur[k].w) * step(0., t) * .10 / (.004 + dot(w, w) - t * t); } [branch] if (_OrcBraise > 0.) { float3 w = _OrcVue.xyz - p; float t = dot(w, r); c += float3(1., .20, .03) * _OrcBraise * step(0., t) * .16 / (.10 + dot(w, w) - t * t); } return c + RefletRayon(p, r);
+            }
+            // ---- act 1: the black lake, two fingers deep. What it mirrors is drawn by Reflet.cs
+            float Net(float px, float e) { return max(log2(px * e * 8.) - .5, 0.); }                     // level of the noise read at the scale e, for a pixel px metres wide
+            /// Rings of the lake: they run further than in a puddle. Slope of the surface.
+            float2 RondsLac(float2 p, float px)
+            {
+                float t = _Time.y; float2 d = p - _OrcVue.xz; float r = max(length(d), .02), n = saturate(1.6 - px * 11.); float2 s = d / r * sin(r * 19. - t * 7.) * exp(-r * .50) * Lis(r, .12, .6) * (.50 + .50 * saturate(_Sillage[0].z)) * .15 * n;
+                int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) { int k = (u & 127) - 1; d = p - _Horde[k].xy; r = max(length(d), .02); s += d / r * sin(r * 26. - t * 11. + k) * exp(-r * 1.3) * Lis(r, .1, .4) * (1. - Lis(r, 1.7, 2.5)) * saturate(length(_Horde[k].zw) * .6 + .12) * .11 * n; } }
+                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .30 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .21 + Hash(c).z) * 3.); if (h.z > .42) continue; float u = frac(t * .21 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .30; r = max(length(d), .01); s += d / r * sin((r - u * 1.7) * 38.) * Gauss(r - u * 1.7, .16) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .075 * n; }
+                return s;
+            }
+            /// The mirror seen by a ripple of this slope: where the bent ray would land, as far as the undisturbed one goes, so that a foot stays joined to its reflection.
+            float3 Plan(float3 ws, float3 v, float2 pente, float flou)
+            {
+                float2 u = ComputeNormalizedDeviceCoordinates(ws, UNITY_MATRIX_VP); float D = distance(ws, _WorldSpaceCameraPos), brut = SAMPLE_TEXTURE2D_LOD(_RefletProf, sampler_PointClamp, u, 0).r, t = clamp(LinearEyeDepth(brut, _ZBufferParams) / max(dot(v, UNITY_MATRIX_V[2].xyz), .05) - D, 0., 70.);
+                float3 n = normalize(float3(-pente.x, 1., -pente.y)), r = reflect(-v, n), x = ws + float3(r.x, -abs(r.y), r.z) * t; u = ComputeNormalizedDeviceCoordinates(x, UNITY_MATRIX_VP); float e = flou * abs(UNITY_MATRIX_P._m11) * t / (t + D); float3 c = 0.;
+                [unroll] for (int k = -2; k <= 2; k++) c += SAMPLE_TEXTURE2D_LOD(_Reflet, sampler_LinearClamp, clamp(u + float2(0., e * k * .5), .002, .998), 0).rgb * (k == 0 ? .28 : abs(k) == 1 ? .22 : .14);
+                float loin = brut == UNITY_RAW_FAR_CLIP_VALUE ? 0. : 1. - exp(-max(t - 6., 0.) * .0075); return lerp(c, Horizon(float3(r.x, 0., r.z)), loin);                                  // the way back goes through mist too; the sky has its own
+            }
+            /// Colour of the lake at ws. bord: 1 over deep water, 0 where the stone comes out.
+            float3 Lac(float3 ws, float3 v, float px)
+            {
+                float2 p = ws.xz; float t = _Time.y, risee = .30 + 1.5 * Lis(LIRE(float3(p * .055 + t * .010, t * .012), 0).x, .02, .42), l1 = Net(px, .9), l2 = Net(px, 3.4);
+                float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); float2 onde = RondsLac(p, px); s += onde;
+                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .012, .085) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
+            }
+            // ---- act 1: what covers the slabs. Each layer fills the low places first, then spreads by patches, so that one ground creeps into the next
+            /// How much of a layer lies here. w: what the map wants; h: height of what is under, 0 in the joints; n: slow noise.
+            float Couvrir(float w, float h, float n) { return w <= .004 ? 0. : 1.10 * w - .36 - .34 * h + .52 * n; }
+            /// Small things strewn about, one at most per cell: xy slope of its round top, z how much of the pixel it takes, w its number. taille: half length over the cell; long_: how much longer than wide.
+            float4 Semer(float2 p, float ech, float graine, float densite, float taille, float long_, float px)
+            {
+                float2 q = p * ech + graine * 7.7, c = floor(q); float3 h = Hash(c + graine * 31.), g = Hash(c - graine * 17.); if (h.z > densite) return 0.; float k = taille * lerp(.45, 1., g.z); float2 x = Tourne(q - c - .5 - (h.xy - .5) * (1. - 2. * taille), -g.x * TWO_PI) / k; x.y *= long_; x += .34 * LIRE(float3(q * 1.9, graine), 0).xy;
+                float2 ax = abs(x); float r = lerp(length(x), max(ax.x + .42 * ax.y, ax.y), .7), e = px * ech / k, a = saturate((1. - r) / max(e, .05) + .3) * saturate(1.5 - e * .8); float2 n = Tourne(x * float2(1., long_), g.x * TWO_PI) * min(1., 1.2 / max(r, .5)); return float4(n * a, a, g.y);
+            }
+            /// Lays earth, paving and ash over the slabs. joint: 1 in what is still a hole afterwards; os, cendre: bone dust and ash on this pixel.
+            void Terrain(float2 p, float2 dx, float2 dy, float px, float4 a, inout Dalle d, inout float joint, inout float libre)
+            {
+                float h = 1. - joint; float4 g0 = LIRE(float3(p * .31, 21.), 0), g1 = LIRE(float3(p * 1.15, 14.), Net(px, 1.15)), g2 = LIRE(float3(p * 4.6, 5.), Net(px, 4.6)), g3 = LIRE(float3(p * 17., 8.), Net(px, 17.)); float lent = g0.x + .55 * g1.x + .22 * g2.x;
+                // bare earth, trodden and grey: crumbs, pebbles, moss where it is thin, bone dust and splinters where it is thick
+                Pave o = (Pave)0; float pose = 0.; [branch] if (a.a > .004) { o = Paver(p); pose = Pose(o); }
+                float ep = max(Couvrir(a.b * .87, h, lent), Couvrir(min(a.a * 1.25, 1.), h, lent) * step(.004, a.a)), t = Lis(ep, 0., .10);
+                [branch] if (t > .001)
+                {
+                    float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, p * .47, dx * .47, dy * .47) * 2. - 1.; float mince = 1. - Lis(ep, .10, .42), v = saturate(.42 + .55 * g1.y + .30 * g2.y + .16 * g3.x + r.b * .55);
+                    float3 k = lerp(float3(.0125, .0112, .0105), float3(.078, .069, .061), v), n = float3(g1.z * .16 + g2.z * .20 + g3.z * .11 + r.r * .8, 1., g1.w * .16 + g2.w * .20 + g3.w * .11 + r.g * .8);
+                    float os = Lis(g0.y + .45 * g1.w + .30 * g2.w + .14 * g3.y + .2 * r.b, .08, .42) * (1. - mince) * Lis(a.b, .25, .95); k = lerp(k, float3(.300, .285, .250) * (.62 + .5 * v), os * .72);
+                    float mousse = Lis(g0.w + .5 * g1.x + .35 * g2.y + mince * .42, .14, .50) * (1. - os) * (1. - .5 * a.a); k = lerp(k, lerp(float3(.012, .018, .008), float3(.058, .074, .031), saturate(.45 + .5 * g2.x + .7 * g3.y)), mousse * .85); n.xz *= 1. + .4 * mousse;
+                    float4 c = Semer(p, 3.4, 1., .26 * (1. - a.a * .5), .24, 1.35, px); k = lerp(k * (1. - .5 * saturate(c.z * 2.)), lerp(DAL_1, DAL_2, .25 + .6 * c.w), c.z); n = lerp(n, float3(c.x * .8, 1., c.y * .8), c.z);
+                    c = Semer(p, 1.9, 2., .17 * Lis(a.b, .2, .9), .26, 4., px); k = lerp(k, float3(.330, .305, .250) * (.55 + .5 * c.w), c.z); n = lerp(n, float3(c.x * .7, 1., c.y * .7), c.z);
+                    d.alb = lerp(d.alb, k, t); d.n = normalize(lerp(d.n, n, t)); d.lisse = lerp(d.lisse, .20 + .10 * (1. - v), t); joint *= 1. - t; h = lerp(h, .55 + .3 * g1.x, t); libre *= 1. - .8 * t;
+                }
+                // paving of the guards: worn hollow along its middle, each stone set a little askew, some cracked
+                [branch] if (pose > .5)
+                {
+                    float bord = o.d + .012 * g3.x + .010 * g2.y, casse = o.h.y > .84 ? abs(dot(o.x, Tourne(float2(1., 0.), o.h.x * 9.)) - (o.h.z - .5) * .4 + .16 * g1.y + .07 * g2.x) : 1.; bord = min(bord, casse - .004); float2 u = Tourne(p, floor(o.h.x * 4.) * 1.5708 + (o.h.y - .5) * .5) * .42 + o.h.xy * 7.; float s, co; sincos(floor(o.h.x * 4.) * 1.5708 + (o.h.y - .5) * .5, s, co);
+                    float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, u, Tourne(dx, 0.) * .42, dy * .42) * 2. - 1.; float2 rn = float2(co * r.r + s * r.g, -s * r.r + co * r.g); float pav = Lin(bord, .010 - px, .032 + px), arete = (1. - Lis(bord, .02, .085)) * saturate(1.4 - px * 14.), use = Gauss(o.axe + .6 * g0.x, 2.6);
+                    float2 e = abs(o.x.x) * .7 > abs(o.x.y) ? float2(sign(o.x.x), 0.) : float2(0., sign(o.x.y)), w = e.x * float2(_ActeAxe.y, -_ActeAxe.x) + e.y * _ActeAxe.xy;
+                    float3 k = lerp(DAL_1 * .9, DAL_2 * 1.12, saturate(.40 + (o.h.x - .5) * .62 + r.b * .55 + .16 * g1.x + .16 * use)) * (1. + .30 * arete * (1. - Lis(bord, .0, .03))), n = float3((o.h.y - .5) * .10 + w.x * arete * .42 + rn.x * .8 + g2.z * .06, 1., (o.h.z - .5) * .10 + w.y * arete * .42 + rn.y * .8 + g2.w * .06);
+                    float mousse = Lis(g0.z + .4 * g1.y + .3 * arete, .30, .62) * (1. - use); k = lerp(k, float3(.034, .044, .020) * (.6 + .8 * saturate(.5 + g2.x)), mousse * .7);
+                    d.alb = lerp(d.alb * .55, k, pav); d.n = normalize(lerp(d.n, n, pav)); d.lisse = lerp(d.lisse, lerp(.40, .62, use) - r.a * .12 - .2 * mousse, pav); joint = 1. - pav; h = pav; libre = lerp(libre, 1., pav * .6);
+                }
+                // ash: powder fine as snow, blown into the joints and behind the edges first; black stone where the wind has swept it
+                float ec = Couvrir(a.g, h, lent) + .16 * dot(d.n.xz, float2(.86, .51)) + .05 * g2.y + .03 * g3.w; float2 marque = 0.; { float2 q = abs(p - _TracesV.xy) * _TracesV.z; [branch] if (_TracesV.w > .5 && max(q.x, q.y) < .49) { float2 u = p * _TracesV.z; float m = SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u, 0).r, e = .035 * _TracesV.z; marque = float2(SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(e, 0.), 0).r, SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(0., e), 0).r) - m; ec -= m * (.62 + .35 * g2.x + .30 * g3.y); } } t = Lis(ec, 0., max(.045, px * .8));      // feet and blade push it aside, down to the stone
+                [branch] if (t > .001)
+                {
+                    float2 pe = float2(LIRE(float3((p + float2(.12, 0.)) * 1.15, 14.), Net(px, 1.15)).x - g1.x, LIRE(float3((p + float2(0., .12)) * 1.15, 14.), Net(px, 1.15)).x - g1.x) * 1.15 + marque * .9; float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, p * .83, dx * .83, dy * .83) * 2. - 1.; float fond = 1. - Lis(ec, .02, .15), v = saturate(.58 + .26 * g1.y + .16 * g2.x + .10 * g3.z + .22 * r.b);
+                    float3 k = lerp(float3(.215, .226, .250), float3(.430, .446, .478), v) * lerp(1., .72, fond), n = float3(-pe.x + g2.z * .07 + g3.z * .05 + r.r * .34, 1., -pe.y + g2.w * .07 + g3.w * .05 + r.g * .34); float4 c = Semer(p, 2.7, 3., .12, .13, 2.2, px); k = lerp(k, float3(.020, .019, .020), c.z * .9); n = lerp(n, float3(c.x * .6, 1., c.y * .6), c.z);
+                    c = Semer(p, 9., 4., .13, .17, 1.4, px); k = lerp(k, float3(.030, .029, .031), c.z * .75); d.alb = lerp(d.alb * lerp(1., .42, Lis(a.g, .1, .7)), k, t); d.n = normalize(lerp(d.n, n, t)); d.lisse = lerp(d.lisse * .7, .10, t); joint *= 1. - t; libre *= 1. - .92 * t;
+                }
+                else d.alb *= lerp(1., .42, Lis(a.g, .1, .7));                                              // soot on what is left bare
             }
             /// Heat left between the slabs by the shout (x, z, radius, strength) and by the orc on fire (same).
             float3 Rougir(float2 p, float joint, float salve)
@@ -160,10 +232,13 @@ Shader "Orc/Sol"
             }
             float4 frag(V i) : SV_Target
             {
-                float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); [branch] if (t.vu < .5 && _SillonV.w > .001) t = Labourer(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.; Dalle d = Dalles(p, dx, dy); float libre = 1.;
-                float joint = 1. - saturate(dot(d.alb, .3333) / .030), f = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + .12 * LIRE(float3(p * 1.9, 7.), 0).z + .22 * joint;   // water finds the joints first
-                float eau = Lis(f, .33, .36) * loin, mouille = Lis(f, .0, .34) * loin; d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .74, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), .45 * mouille));
-                Dalle nu = d; Feuille(i.ws.xz, 5.4, .4, d.alb, d.n, d.lisse, libre); Feuille(i.ws.xz, 4.4, 1.7, d.alb, d.n, d.lisse, libre); { float g = step(.75, loin); d.alb = lerp(nu.alb, d.alb, g); d.n = lerp(nu.n, d.n, g); d.lisse = lerp(nu.lisse, d.lisse, g); libre = lerp(1., libre, g); } eau *= libre;
+                float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); [branch] if (t.vu < .5 && _SillonV.w > .001) t = Labourer(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.;
+                float px = max(length(dx), length(dy)), fe = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + .12 * LIRE(float3(p * 1.9, 7.), 0).z, lac = 0.; float4 acte = 0.;
+                [branch] if (_ActeCarteV.w > .5) { acte = ActeSol(p); fe += ActeEau(p, acte); lac = _RefletVif * smoothstep(.02, .30, acte.r); [branch] if (lac > .999 && fe > .37 && t.vu < .5) return float4(Doux(Lac(i.ws, v, px)), 1.); }      // deep water: nothing of the stone shows, nothing else to work out
+                Dalle d = Dalles(p, dx, dy); float libre = 1.;
+                float joint = 1. - saturate(dot(d.alb, .3333) / .030); [branch] if (acte.g + acte.b + acte.a > .004) Terrain(p, dx, dy, px, acte, d, joint, libre); float f = fe + .22 * joint;   // water finds the joints first
+                float eau = Lis(f, .33, .36) * loin, mouille = Lis(f, .0, .34) * loin; d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .50 + .24 * libre, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), (.85 - .40 * libre) * mouille));
+                Dalle nu = d; float place = libre; libre = 1.; Feuille(i.ws.xz, 5.4, .4, d.alb, d.n, d.lisse, libre); Feuille(i.ws.xz, 4.4, 1.7, d.alb, d.n, d.lisse, libre); { float g = step(.75, loin); d.alb = lerp(nu.alb, d.alb, g); d.n = lerp(nu.n, d.n, g); d.lisse = lerp(nu.lisse, d.lisse, g); libre = lerp(1., libre, g); } { d.alb = lerp(nu.alb, d.alb, place); d.n = normalize(lerp(nu.n, d.n, place)); d.lisse = lerp(nu.lisse, d.lisse, place); libre = lerp(1., libre, place); } eau *= libre;
                 float3 feu = 0.; float creux = 1.;
                 [branch] if (t.vu > .5)
                 {
@@ -189,7 +264,7 @@ Shader "Orc/Sol"
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
                 float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
                 float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)) * t.ombre, ombre) * (1. - pose);
-                [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); c = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); } return float4(Doux(c) + feu, 1.);
+                [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); float3 e = c; [branch] if (lac < .999) e = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); [branch] if (lac > .001) e = lerp(e, lerp(c, Lac(i.ws, v, px), eau), lac); c = e; } return float4(Doux(c) + feu, 1.);
             }
             ENDHLSL
         }

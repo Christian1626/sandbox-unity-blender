@@ -50,6 +50,7 @@ using UnityEngine.Rendering;
     public static void Cadrer(Vector3 vise, float pente, float lacet, ref Quaternion q, ref float dist)
     {
         if (!I) return; float place = 99; var dos = new Ray(vise, Quaternion.Euler(0, lacet, 0) * Vector3.back); foreach (var p in I.pierres) if (p.Raycast(dos, out var h, 20)) place = Mathf.Min(place, h.distance + .25f);      // the boxes stand a little in front of the stone
+        place = Mathf.Min(place, Acte1.Recul(vise, dos.direction));
         I.libre = Mathf.SmoothDamp(Mathf.Min(I.libre, 20), Mathf.Min(place, 20), ref I.libreVit, place < I.libre ? .05f : .25f); place = Mathf.Max(I.libre, .3f); if (dist * Mathf.Cos(pente * Mathf.Deg2Rad) <= place) return;
         pente = Mathf.Clamp(Mathf.Acos(Mathf.Min(place / dist, 1)) * Mathf.Rad2Deg, pente, 80); q = Quaternion.Euler(pente, lacet, 0); dist = Mathf.Min(dist, place / Mathf.Cos(pente * Mathf.Deg2Rad));
     }
