@@ -35,6 +35,7 @@ public class Semis
     public Semis(Acte1 a, List<Vector3> deja)
     {
         acte = a; racine = new GameObject("Semis").transform; racine.SetParent(a.transform); foreach (var o in deja) Occuper(o.x, o.y, o.z + .3f);
+        var os = System.Array.Find(Acte1.TABLE, l => l.nom == "Ossuaire"); for (float x = 4; x <= 13; x += 3) for (float z = 28; z <= 42; z += 2.8f) { var p = os.centre + os.sens * new Vector3(x, 0, z); Occuper(p.x, p.z, 2.5f); }      // the giant skull lies there, past the way out of the ossuary, and has to be seen
         // every spot of the act that is near enough to the road, in a random order
         var coins = new List<Coin>(); a.Etendue(out var bas, out float cote); const float PAS = 1.5f; for (float z = 0; z < cote; z += PAS) for (float x = 0; x < cote; x += PAS) { var p = new Vector3(bas.x + x + Al(0, PAS), 0, bas.y + z + Al(0, PAS)); float b = a.Bord(p); if (b < -PROFOND || !a.Devant(p)) continue; coins.Add(new Coin { p = p, b = b, s = a.Long(p), a = Al(0, 1), c = Al(0, 1) }); }
         for (int i = coins.Count - 1; i > 0; i--) { int j = h.Next(i + 1); (coins[i], coins[j]) = (coins[j], coins[i]); }
