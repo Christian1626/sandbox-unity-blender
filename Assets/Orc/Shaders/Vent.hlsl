@@ -9,7 +9,7 @@ float2 Vent(float3 p)
     float g = LIRE(float3(p.xz * .11 - VENT_DIR * _Time.y * .42, _Time.y * .05), 0).x, f = LIRE(float3(p.xz * .8 - VENT_DIR * _Time.y * 1.5, 4.), 0).y; return VENT_DIR * (.10 + .34 * saturate(g + .35)) + float2(-VENT_DIR.y, VENT_DIR.x) * f * .09 + VENT_DIR * f * .08;
 }
 /// Push of the blast that runs over the ground, outwards.
-float2 Souffle(float2 p) { float2 d = p - _BrumeSouffle.xy; float r = max(length(d), .01), e = r - _BrumeSouffle.z; return d / r * _BrumeSouffle.w * (Gauss(e, 2.2) * 1.3 + .35 * step(e, 0.) * exp(e * .25)); }
+float2 Souffle(float2 p) { float2 d = p - _BrumeSouffle.xy; float r = max(length(d), .01), e = r - _BrumeSouffle.z; return d / r * _BrumeSouffle.w * (Gauss(e, 2.2) * 1.3 + .35 * step(e, 0.) * exp(min(e, 0.) * .25)); }
 float3 Hash3(uint n) { n = n * 747796405u + 2891336453u; uint3 k = uint3(n, n * 1664525u + 1013904223u, n * 22695477u + 1u); k ^= k >> 16; k *= 0x45d9f3bu; k ^= k >> 16; k *= 0x45d9f3bu; k ^= k >> 16; return (k & 0xffffffu) / 16777216.; }
 /// The copy of p closest to c, in a world that repeats every m metres.
 float2 Replier(float2 p, float2 c, float m) { return p + m * round((c - p) / m); }

@@ -34,8 +34,9 @@ Shader "Orc/Acte1_Pierre"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 70., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
+            [branch] if (ws.y < .02) clip(ws.y - .009 * saturate((SAMPLE_TEXTURE2D_LOD(_Grain, sampler_Grain, ws.xz * .9, log2(max(distance(ws, _WorldSpaceCameraPos), 5.) * .2)).b - .5) * 2.5 + .5));      // the last two centimetres above the ground crumble into it: scraped stone and earth have no clean edge
         }
         ENDHLSL
         Pass
@@ -48,13 +49,15 @@ Shader "Orc/Acte1_Pierre"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
-            // the fill light on what faces the player: .62 is the gate; the guards and the great iron are what he must see first
-            #if defined(_R_FER)
-            #define FORCE 1.25
-            #elif defined(_R_BOIS) || defined(_R_TAILLE)
-            #define FORCE .92
+            // FORCE: the fill light on what faces the player; .62 is the stone of the gate. LOIN: iron and wood are lit when he is near them and dark shapes against the mist beyond 25 m. AIR: how much of that mist they take
+            #if defined(_R_FER) || defined(_R_BOIS)
+            #define FORCE 1.1
+            #define LOIN .30
+            #define AIR .006
             #else
-            #define FORCE .66
+            #define FORCE .62
+            #define LOIN 1.
+            #define AIR .014
             #endif
             float3 Azimut(float2 e) { e = e * 4. - 2.; float f = min(dot(e, e), 3.999); return float3(e.x * sqrt(1. - f * .25), 1. - f * .5, e.y * sqrt(1. - f * .25)); }
             float4 Roche(float3 p, float3 n)                                      // same as in Nature.shader
@@ -82,7 +85,7 @@ Shader "Orc/Acte1_Pierre"
                 // stone of the gate, older: long dark runs of water, pale rounds of lichen, moss on what looks up and in the folds, a few cracks
                 float4 r1 = Roche(p * .40 + id * 7.3, plat), r2 = Roche(p * 1.7 + id * 3.1, plat); float k1 = r1.w * .7 + r2.w * .5, b = Bruit(p, .55, 2, .6); float3 q = p * 1.1 + id * 5.; float l = Niveau(q); float4 z = LIRE(q, l);
                 float fente = (1. - Lis(abs(z.x + .35 * LIRE(q * 3.1, l + 1.6).y), .004, .045)) * Lis(z.z, .02, .20) * (1. - Lis(l, 1.5, 3.)), coule = Lis(LIRE(float3(p.x * 1.9, p.y * .13, p.z * 1.9), 0).x + .4 * LIRE(float3(p.x * 6., p.y * .3, p.z * 6.), 0).y, .02, .34);
-                float t = LIRE(p * 1.45 + 3.7, 0).x + .65 * LIRE(p * 4.1, 0).y, lichen = Lis(t + k1 * .40, .16, .44) * Lis(fin, .35, .8) * _Lichen;
+                float t = LIRE(p * .62 + 3.7, 0).x + .55 * LIRE(p * 2.3, 0).y, lichen = Lis(t + k1 * .35, .20, .36) * Lis(fin, .35, .8) * _Lichen;
                 lune = saturate(i.uv.x < -.5 ? 1. : i.uv.x);
             #if defined(_R_TAILLE)
                 lune = i.g.x; float terre = 0.;
@@ -90,15 +93,18 @@ Shader "Orc/Acte1_Pierre"
                 float terre = saturate(i.uv.y);
             #endif
                 float arete = Lis(use + k1 * .22, .14, .42), mousse = Lis(no.y + (b - .5) * 1.5 - arete * .3 + (1. - fin) * .45, .62, 1.); no = normalize(no + r1.xyz * _Grossier + r2.xyz * .65); float pied = Lis(i.ws.y + (b - .5) * .8, -.05, 1.1);
-                s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(b * .60 + (id - .5) * .75 + .06 + k1 * .60)) * max(.3, 1. + k1 * .9); s.albedo = lerp(s.albedo, float3(.205, .212, .222), arete * .38); s.albedo *= (1. - .55 * coule) * (1. - .75 * fente) * lerp(.60, 1., pied) * lerp(.40, 1., fin); s.albedo = lerp(s.albedo, float3(.215, .222, .215) * (.75 + r2.w), lichen * .58);
+                s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(b * .60 + (id - .5) * .75 + .06 + k1 * .60)) * max(.3, 1. + k1 * .9); s.albedo = lerp(s.albedo, float3(.205, .212, .222), arete * .38); s.albedo *= (1. - .55 * coule) * (1. - .75 * fente) * lerp(.60, 1., pied) * lerp(.40, 1., fin); s.albedo = lerp(s.albedo, float3(.215, .222, .215) * (.75 + r2.w), lichen * .62);
                 s.albedo = lerp(s.albedo, lerp(float3(.018, .024, .014), float3(.070, .082, .044), saturate(.5 + r2.w)), mousse * .7); s.albedo = lerp(s.albedo, lerp(float3(.012, .008, .006), float3(.072, .043, .028), saturate(.35 + r2.w * .9 + use)), terre);      // terre: earth turned over not long ago
                 s.smoothness = lerp(lerp(.55, .22 + .26 * coule, pied) * (1. - .6 * max(mousse, lichen)), .10, terre); lis = lerp(.40, .05, terre);
             #endif
                 s.occlusion = i.c.g * lerp(.35, 1., fin); float3 n = normalize(TransformObjectToWorldNormal(no));
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre, clair = 0.; [branch] if (lune > 0.) clair = lune * Clair(Trouee(i.ws));
-                float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a * FORCE); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
-                float3 c = Eclairage(k, s, false, clair, ombre); c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * lerp(1., .35, saturate((loin - 14.) / 26.)) * s.occlusion);        // far away the rim is thinner than a pixel: it would only dot the edges
-                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
+                float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a * FORCE * lerp(1., LOIN, saturate((loin - 11.) / 14.))); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
+                float3 c = Eclairage(k, s, false, clair, ombre); c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * lerp(1., LOIN, saturate((loin - 14.) / 20.)) * s.occlusion);        // far away the rim of a pole is thinner than a pixel: it would only dot its edges
+                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * AIR));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
+            #if defined(_P_FONDU)
+                c = Partir(c, i.ws);
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL

@@ -28,7 +28,7 @@ Shader "Orc/Acte1 Os"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 70., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
         ENDHLSL
@@ -65,7 +65,7 @@ Shader "Orc/Acte1 Os"
               #if defined(_O_BLOC)
                 g1 = Enrobe(p * .27 + id * 3., no, c1); g2 = Enrobe(p * .93 + id * 7., no, c2); no = normalize(no + g1.xyz * .95 + g2.xyz * .55); n = normalize(TransformObjectToWorldNormal(no));
               #else
-                float2 u = i.uv.xy + id * float2(3.7, 9.1); g1 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u); g2 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u * float2(3., 2.7) + .37); c1 = g1.a; c2 = g2.a; float2 q = (g1.rg * 2. - 1.) + (g2.rg * 2. - 1.) * .5 * _Fin; float fin = 1. - Lis(loin, 14., 40.); q *= lerp(.45, 1., fin);
+                float2 u = i.uv.xy + id * float2(3.7, 9.1); g1 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u); g2 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u * float2(3., 2.7) + .37); c1 = g1.a; c2 = g2.a; float2 q = (g1.rg * 2. - 1.) + (g2.rg * 2. - 1.) * .5 * _Fin; float fin = 1. - Lis(loin, 14., 40.); q *= lerp(.45, 1., fin) * lerp(.35, 1., _Fin);       // _Fin 0: the painted bed under the antlers, felt as depth only
                 // the way the texture runs, from how it moves across the screen
                 float3 dx = ddx(i.ws), dy = ddy(i.ws), m = normalize(i.n); float2 tx = ddx(u), ty = ddy(u); float3 ry = cross(dy, m), rx = cross(m, dx), T = ry * tx.x + rx * ty.x, B = ry * tx.y + rx * ty.y; float e = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); n = normalize(m - (T * q.x + B * q.y) * e * .85); g1.w = g1.b * 2. - 1.; g2.w = g2.b * 2. - 1.;
               #endif
@@ -73,13 +73,16 @@ Shader "Orc/Acte1 Os"
                 s.albedo = lerp(_C1.rgb, _C2.rgb, ton) * lerp(.22, 1., creux); s.albedo *= lerp(float3(1.07, 1., .90), float3(.94, 1., 1.05), saturate(id * 1.2 - .1)) * lerp(.45, 1., i.c.g);
                 float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age); s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
                 float mousse = Lis(n.y * .50 + age * .40 + (gros - .5) * 2.6 + (b - .5) * .9 + g2.w * .25 - use * .3, .52, .80) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .009), float3(.082, .098, .040), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);
-                s.smoothness = lerp(.18, .42, creux * saturate(.5 + use)) * (1. - .75 * mousse) * (1. - .5 * pied); lis = .46 * (1. - .6 * mousse);
+                s.smoothness = lerp(.18, .42, creux * saturate(.5 + use)) * (1. - .75 * mousse) * (1. - .5 * pied) * lerp(.4, 1., _Fin); lis = .46 * (1. - .6 * mousse) * lerp(.2, 1., _Fin);
             #endif
                 s.occlusion = i.c.g; float cuite = lerp(1., i.uv.z, Lis(loin, 15., 22.)), ombre, clair = Clair(Trouee(i.ws)) * cuite;                                      // the real shadows stop at 24 m
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.;
                 float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(k, s, false, clair, ombre); ombre *= cuite; c = Doux(c + Lisere(n, v, ombre) * lis * s.occlusion);
                 float2 a = normalize(-v.xz), mm = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, mm) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, same as Orc/Porte
+            #if defined(_P_FONDU)
+                c = Partir(c, i.ws);
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL

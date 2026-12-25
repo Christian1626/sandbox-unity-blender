@@ -1,6 +1,6 @@
 // Old wood of act 1: the gorge of roots, the edge of the road, the roots sown around the gorge. Default: bark, along the strands; _P_PIERRE: stones and torn earth.
 // Vertex colour, baked by blender/acte1_bois/scripts: wear (.5 none, above: crest or torn wood, below: hollow), sky seen, which strand, share of the fill light that gets there. uv: place on the scanned bark, y along the strand. uv2: x how burnt (bark) or how much earth (stone), y share of the moon, only read where the game draws no more shadows.
-// Light, mist and fill (_Appoint, set by Porte.cs) as in Porte.shader. _P_FONDU, _Fondu01: a piece between the camera and the orc.
+// Light, mist and fill (_Appoint, set by Porte.cs) as in Porte.shader. _P_FONDU, _Fondu01: a piece between the camera and the orc, or one about to be out of reach of the camera, at 90 m.
 Shader "Orc/Acte1_Bois"
 {
     Properties
@@ -25,10 +25,10 @@ Shader "Orc/Acte1_Bois"
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 t : TANGENT; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; };
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float4 t : TEXCOORD3; float4 uv : TEXCOORD4; };
         V Sommet(A i) { V o; o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.t = float4(TransformObjectToWorldDir(i.t.xyz), i.t.w * GetOddNegativeScale()); o.c = i.c; o.uv = float4(i.uv, i.w); o.cs = TransformWorldToHClip(o.ws); return o; }
-        void Fondre(float4 cs)
+        void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
         ENDHLSL
@@ -49,7 +49,7 @@ Shader "Orc/Acte1_Bois"
             }
             float4 frag(V i) : SV_Target
             {
-                Fondre(i.cs); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 n0 = normalize(i.n), n = n0; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, b = Bruit(i.ws, .62, 3, .6);
+                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 n0 = normalize(i.n), n = n0; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, b = Bruit(i.ws, .62, 3, .6);
             #if defined(_P_PIERRE)
                 // stone as in Nature.shader; earth: darker, crumbly, with small stones that show through
                 float terre = i.uv.z; float4 r1 = Roche(i.ws * lerp(.55, .8, terre) + id * 7.3, n0), r2 = Roche(i.ws * lerp(2.3, 3.4, terre) + id * 3.1, n0); n = normalize(n0 + r1.xyz * .85 + r2.xyz * .6); float k1 = r1.w * .7 + r2.w * .5, arete = Lis(use + k1 * .25, .08, .40) * (1. - terre), mousse = Lis(n.y + (b - .5) * 1.7 - arete * .35, .62, .98) * lerp(1., .55, terre), pied = Lis(i.ws.y + (b - .5) * .4, -.05, .5);
@@ -66,10 +66,14 @@ Shader "Orc/Acte1_Bois"
                 s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .010), float3(.062, .080, .038), saturate(.45 + g.b * .6 + (b - .5))), mousse * .85) * lerp(.55, 1., pied);
                 s.occlusion = i.c.g * saturate(1. + min(k, 0.) * .85) * lerp(1., lerp(.45, 1., tuile), brule); s.smoothness = lerp(lerp(.46, .24, pied) - g.a * .10, .40 * tuile + .08, brule) * (1. - .6 * mousse); lis = lerp(.42, .22, brule);
             #endif
+                { float3 nx = ddx(n), ny = ddy(n); float va = dot(nx, nx) + dot(ny, ny), ru = 1. - s.smoothness; ru *= ru; s.smoothness = 1. - sqrt(sqrt(saturate(ru * ru + min(va, .35)))); lis /= 1. + 12. * va; }      // relief smaller than a pixel: duller, or it twinkles
                 InputData kd = (InputData)0; kd.positionWS = i.ws; kd.positionCS = i.cs; kd.normalWS = n; kd.viewDirectionWS = v; kd.shadowCoord = TransformWorldToShadowCoord(i.ws); kd.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); kd.bakedGI = SampleSH(n); kd.shadowMask = 1.; kd.preExposureMultiplier = 1.;
                 float ombre, cuite = lerp(1., i.uv.w, Lis(loin, 16., 23.)); float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(kd, s, false, cuite * Clair(Trouee(i.ws)), ombre); c = Doux(c + Lisere(n, v, ombre * cuite) * lis * s.occlusion);
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, as in Porte.shader
+            #if defined(_P_FONDU)
+                c = Partir(c, i.ws);
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL
@@ -92,7 +96,7 @@ Shader "Orc/Acte1_Bois"
             HLSLPROGRAM
             #pragma vertex Sommet
             #pragma fragment fd
-            float4 fd(V i) : SV_Target { Fondre(i.cs); return i.cs.z; }
+            float4 fd(V i) : SV_Target { Fondre(i.cs, i.ws); return i.cs.z; }
             ENDHLSL
         }
     }

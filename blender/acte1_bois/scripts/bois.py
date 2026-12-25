@@ -136,10 +136,12 @@ def branche(S, p, d, r, L, h, rang=0, brule=0., casse=.35, monte=.06, coude=.5, 
             j = h.integers(max(1, len(P)//4), len(P)); t = nrm(P[j]-P[j-1]); x = nrm(np.cross(t, h.normal(size=3))); branche(S, P[j], t*h.uniform(.6, 1.1)+x*h.uniform(.5, .9)+Z*monte*2, R[j]*h.uniform(.42, .68), L*h.uniform(.28, .55), h, rang+1, brule, casse, monte, coude*.7, tombe)
 def ergots(S, X, R, nb, h, brule=0., bas=.6):
     """Broken twigs left along the wood: what makes its edge bite against the sky."""
-    for _ in range(nb):
+    for k in range(nb):
         j = h.integers(1, len(X)-1); t = nrm(X[j]-X[j-1]); x = nrm(np.cross(t, h.normal(size=3))); r = min(R[j]*h.uniform(.10, .22), .10)+.012
         if X[j][2] < bas: continue
-        d = nrm(x+t*h.uniform(-.2, .7)); L = h.uniform(.35, 1.0)*(.5+R[j]); p = X[j]+x*R[j]*.72; S.brin([p, p+d*L*.5+h.normal(size=3)*.05, p+d*L+h.normal(size=3)*.12*L], [r*1.25, r*.8, r*.35], amp=.12, bout='casse' if r > .055 and h.random() < .5 else 'pointe', brule=brule)
+        d = nrm(x+t*h.uniform(-.2, .7)); L = h.uniform(.35, 1.0)*(.5+R[j]); p = X[j]+x*R[j]*.72; v, b, n = len(S.V), len(S.B), S.n; S.brin([p, p+d*L*.5+h.normal(size=3)*.05, p+d*L+h.normal(size=3)*.12*L], [r*1.25, r*.8, r*.35], amp=.12, bout='casse' if r > .055 and h.random() < .5 else 'pointe', brule=brule)
+        if k: del S.V[v:], S.B[b:]; S.n = n                                                    # seen end on they look like dark lozenges: one is enough, the others are only drawn to keep the shape of everything after them
+
 def tronc(S, G, R, nb=5, tors=.16, racines=None, evite=None, tete='casse', brule=0., ouvre=None, coeur=True, vide=(), noeuds=1, pied=True, epingle=0, dent=.9):
     """A bundle of strands round the curve G. racines: length of the roots, or nothing. tete: what the strands do at the far end: casse, fondu (thin out inside the bundle), racines, or a function(p, d, r, k). ouvre: how far they part, along the trunk. vide: strands left out, a cleft."""
     h = S.h; X, RR = courbe(G, R, lambda q: 0*q+.55); n = len(X); t, u, v = repere(X); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; o = 1+np.interp(L/L[-1], np.linspace(0, 1, len(ouvre)), ouvre) if ouvre is not None else np.ones(n); a0 = h.random()*6.3; faits = []
