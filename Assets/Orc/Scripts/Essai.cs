@@ -17,7 +17,7 @@ public class Essai : MonoBehaviour
     {
         var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
-        Raccourcis.Origine(); AudioListener.volume = 0;                                                               // silent: tests run while someone works on this computer
+        Raccourcis.Origine(); AudioListener.volume = 0; if (Acte1.I) Acte1.I.Reveiller();                                                               // silent: tests run while someone works on this computer
         Application.runInBackground = true; fond = InputSystem.settings.backgroundBehavior; vue = InputSystem.settings.editorInputBehaviorInPlayMode; if (sequence.Contains("reel")) { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; }   // this editor runs without the focus
         fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
          Orc.I.pilote = !sequence.Contains("reel"); if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);

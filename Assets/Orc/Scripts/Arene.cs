@@ -52,12 +52,17 @@ using UnityEngine.Rendering.Universal;
             var b = L[1 + h.Next(rocs)].bounds; var t = Jeter(donnees.crane, donnees.os).transform; float a = Alea(0, 360); var q = Quaternion.Euler(Alea(-8, 24), Alea(0, 360), i % 3 == 0 ? Alea(-12, 12) : Alea(60, 105) * (i % 2 * 2 - 1)); float bas = 9; foreach (var v in donnees.crane.vertices) bas = Mathf.Min(bas, (q * v).y);
             t.SetPositionAndRotation(new Vector3(b.center.x, -bas - .11f, b.center.z) + Quaternion.Euler(0, a, 0) * Vector3.forward * (Mathf.Max(b.extents.x, b.extents.z) + .18f), q);
         }
-        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); var porte = Resources.Load<Porte>("Porte"); if (porte && Acte1.Voulu) new GameObject("Acte 1").AddComponent<Acte1>(); if (porte) porte = Instantiate(porte); nature = gameObject.AddComponent<Nature>(); nature.Planter(this, rocs); int np = porte ? porte.piliers.Length : 0; Rochers = new Vector3[rocs + nature.Troncs.Length + np]; for (int i = 1; i < decor.Length; i++) decor[i].gameObject.SetActive(Porte.Libre(sol[i].position)); for (int i = 0; i < rocs; i++) Cerner(i); nature.Troncs.CopyTo(Rochers, rocs); for (int i = 0; i < np; i++) { var p = porte.piliers[i].transform.position; Rochers[^(i + 1)] = new(p.x, p.z, Porte.PILIER); }
+        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); var porte = Resources.Load<Porte>("Porte"); if (porte && Acte1.Voulu) new GameObject("Acte 1").AddComponent<Acte1>(); if (porte) porte = Instantiate(porte); nature = gameObject.AddComponent<Nature>(); nature.Planter(this, rocs); piliers = porte ? System.Array.ConvertAll(porte.piliers, p => new Vector3(p.transform.position.x, p.transform.position.z, Porte.PILIER)) : new Vector3[0]; Rochers = new Vector3[rocs]; for (int i = 1; i < decor.Length; i++) decor[i].gameObject.SetActive(Libre(i, sol[i].position)); for (int i = 0; i < rocs; i++) Cerner(i); Cerner();
     }
+    Vector3[] piliers;
+    /// All that a husk has to walk around: rocks, trunks, what stands in the places of act 1, pillars of the gate.
+    public void Cerner() { var autres = Acte1.I ? Acte1.I.Obstacles : System.Array.Empty<Vector3>(); int n = rocs + nature.Troncs.Length, m = n + autres.Length; if (Rochers.Length != m + piliers.Length) { var l = Rochers; System.Array.Resize(ref l, m + piliers.Length); Rochers = l; } nature.Troncs.CopyTo(Rochers, rocs); autres.CopyTo(Rochers, n); piliers.CopyTo(Rochers, m); }
+    /// May this rock, root or skull lie there? On the road of act 1 only what is low, and nothing in the water of the lake.
+    bool Libre(int i, Vector3 p) => Porte.Libre(p) && Acte1.Libre(p, i <= rocs ? sol[i].localScale.x + .6f : 0);
     void Cerner(int i) { var b = decor[i + 1].bounds; Rochers[i] = new(b.center.x, b.center.z, decor[i + 1].gameObject.activeSelf ? Mathf.Max(b.extents.x, b.extents.z) : -99); }
     void Suivre(Vector3 c)
     {
-        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) sol[i].gameObject.SetActive(Porte.Libre(q)); if (i > 0 && i <= rocs) Cerner(i - 1); } }
+        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) sol[i].gameObject.SetActive(Libre(i, q)); if (i > 0 && i <= rocs) Cerner(i - 1); } }
         nature.Troncs.CopyTo(Rochers, rocs);
     }
     void Eclairer(float v, bool video)
@@ -88,6 +93,8 @@ using UnityEngine.Rendering.Universal;
     public Vector2 Orbite { get; private set; } Vector2 orbiteVit; bool rentre;
     public void Orbiter(Vector2 d) { Orbite = new(Mathf.DeltaAngle(0, Orbite.x + d.x), Mathf.Clamp(inclinaison + Orbite.y - d.y, -20, 80) - inclinaison); orbiteVit = Vector2.zero; rentre = false; }
     public void Rentrer() => rentre = true;
+    /// The orc has been put somewhere else: the camera is there at once.
+    public void Rejoindre() { point = cible.position; vit = Vector3.zero; zoomVu = distance; Orbite = orbiteVit = Vector2.zero; rentre = false; }
     void OnDisable() { Time.timeScale = 1; Shader.SetGlobalVector(ECRAN, Vector4.zero); sillage.Effacer(); }
     /// Plays the recorded shake between two video frames.
     public void Secouer(float v0, float v1) { secV = v0; secFin = v1; }
@@ -121,9 +128,9 @@ using UnityEngine.Rendering.Universal;
         tourne = Mathf.SmoothDamp(tourne, video ? 0 : Orc.I.sorts.acier.Lacet, ref tourneVit, place.x > 0 ? .16f : .42f, 999, reel);
 
         // behind the orc plus the free look, or the exact framing of the video
-        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x - tourne - 15 * epaule;
-        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * (1 + .42f * ampleur + .52f * large + .34f * ample + .50f * cadre.x), sx = 0, sy = 0;
-        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y, 7, .75f * large) + 11 * ampleur + 11 * ample + 12 * cadre.x, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + 2.3f * large + .15f * ample - .5f * cadre.x) + Quaternion.Euler(0, lacet, 0) * new Vector3(1.7f * epaule, 0, 1.6f * ampleur + 2.2f * ample) + Quaternion.Euler(0, Orc.I.cap, 0) * new Vector3(cadre.y, 0, cadre.z); if (!video) Porte.Cadrer(vise, Mathf.DeltaAngle(0, q.eulerAngles.x), lacet, ref q, ref dist); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
+        if (rentre) Orbite = Vector2.SmoothDamp(Orbite, Vector2.zero, ref orbiteVit, .18f); float lacet = Orc.I.cap + Orbite.x - tourne - 15 * epaule; var cad = video || !Acte1.I ? Vector3.up : Acte1.I.Cadrer(cible.position, reel);
+        point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * cad.y * (1 + .42f * ampleur + .52f * large + .34f * ample + .50f * cadre.x), sx = 0, sy = 0;
+        var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y + cad.x, 7, .75f * large) + 11 * ampleur + 11 * ample + 12 * cadre.x, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + cad.z + 2.3f * large + .15f * ample - .5f * cadre.x) + Quaternion.Euler(0, lacet, 0) * new Vector3(1.7f * epaule, 0, 1.6f * ampleur + 2.2f * ample) + Quaternion.Euler(0, Orc.I.cap, 0) * new Vector3(cadre.y, 0, cadre.z); if (!video) Porte.Cadrer(vise, Mathf.DeltaAngle(0, q.eulerAngles.x), lacet, ref q, ref dist); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
         if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;

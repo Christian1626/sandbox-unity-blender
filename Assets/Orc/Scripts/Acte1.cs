@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// Act 1: one road, from the black lake to the gate of antlers. TABLE says where everything is; the walkable ground, the painted floor, the places, the framing of the camera and the way of the husks all come from it. Added by Arene.
 /// Frame of the act: x to the right, z towards the gate, in metres. The moon stands Porte.LUNE degrees to the left of z. The game starts at the origin of the world, in the lake.
@@ -10,24 +11,24 @@ using UnityEngine;
     /// False: the endless arena of before, nothing else to change.
     public static bool Voulu = true;
 
-    /// One line of the table. x, z, cap: its centre and its heading in the frame of the act. forme: its walkable ground in its own frame, a chain of discs (x, z, radius) and the straight sides between two of them; the last disc of a place is joined to the first one of the next. sol: water, ash, bare earth, paving, as in _ActeCarte.
+    /// One line of the table. x, z, cap: its centre and its heading in the frame of the act. forme: its walkable ground in its own frame, a chain of discs (x, z, radius) and the straight sides between two of them; the last disc of a place is joined to the first one of the next. sol: water, ash, bare earth, paving, as in _ActeCarte. cadre: what the place adds to the view of the player: degrees of pitch, distance (times), height of what it looks at. foret: how thick the forest is around it, and how many metres its own scenery keeps for itself beyond the edge.
     public class Place
     {
-        public readonly string nom, titre; public readonly float x, z, cap; public readonly Vector4 sol; public readonly Vector3[] forme;
-        public Lieu lieu; public Vector3 centre; public Quaternion sens; public float s0, s1;                                       // put on the road at launch; s0, s1: where it starts and ends along the road
-        public Place(string nom, string titre, float x, float z, float cap, Vector4 sol, params Vector3[] forme) { this.nom = nom; this.titre = titre; this.x = x; this.z = z; this.cap = cap; this.sol = sol; this.forme = forme; }
+        public readonly string nom, titre; public readonly float x, z, cap; public readonly Vector4 sol; public readonly Vector3 cadre; public readonly Vector2 foret; public readonly Vector3[] forme;
+        public Lieu lieu; public Vector3 centre; public Quaternion sens; public float s0, s1; public Bounds boite;                                       // put on the road at launch; s0, s1: where it starts and ends along the road
+        public Place(string nom, string titre, float x, float z, float cap, Vector4 sol, Vector3 cadre, Vector2 foret, params Vector3[] forme) { this.nom = nom; this.titre = titre; this.x = x; this.z = z; this.cap = cap; this.sol = sol; this.cadre = cadre; this.foret = foret; this.forme = forme; }
     }
     static Vector3 P(float x, float z, float r) => new(x, z, r);
     public static readonly Place[] TABLE =
     {
-        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0),     P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
-        new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0),  P(0, -20, 4.5f), P(0, 20, 4.5f)),
-        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0),     P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
-        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0),  Riviere()),
-        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0),   P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
-        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0),     P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
-        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1),     P(0, -28, 5), P(0, 28, 5)),
-        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1),     P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
+        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(-12, 1.18f, 1.2f), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
+        new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(-3, .95f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
+        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(-9, 1.12f, .8f), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
+        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(-3, .95f, 0), new(1, 5), Riviere()),
+        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(-5, 1.08f, .4f), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
+        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(-5, 1.08f, .4f), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
+        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(-9, 1.05f, .9f), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
+        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(-10, 1.12f, 1), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
     };
     /// The dry bed winds, and is straight again at both ends.
     static Vector3[] Riviere() { var l = new Vector3[15]; for (int i = 0; i < 15; i++) { float z = 4 * i - 28, c = Mathf.Cos(Mathf.PI * z / 56); l[i] = P(6 * Mathf.Sin(2 * Mathf.PI * z / 56) * c * c, z, 4.5f); } return l; }
@@ -43,13 +44,17 @@ using UnityEngine;
     {
         I = this; var L = RenderSettings.sun.transform.forward; tour = Quaternion.Euler(0, Mathf.Atan2(-L.x, -L.z) * Mathf.Rad2Deg + Porte.LUNE, 0);
         foreach (var l in TABLE) { l.centre = tour * new Vector3(l.x, 0, l.z); l.sens = tour * Quaternion.Euler(0, l.cap, 0); } origine = -(TABLE[0].centre + TABLE[0].sens * Vector3.forward * DEPART);
-        var r = new List<Vector3>(); var bouts = new List<int>(); foreach (var l in TABLE) { l.centre += origine; bouts.Add(r.Count); foreach (var p in l.forme) { var m = l.centre + l.sens * new Vector3(p.x, 0, p.y); r.Add(new(m.x, m.z, p.z)); } bouts.Add(r.Count - 1); }
-        route = r.ToArray(); ou = new float[route.Length]; for (int i = 1; i < ou.Length; i++) ou[i] = ou[i - 1] + ((Vector2)(route[i] - route[i - 1])).magnitude;
+        var ro = new List<Vector3>(); var bouts = new List<int>(); foreach (var l in TABLE) { l.centre += origine; bouts.Add(ro.Count); foreach (var p in l.forme) { var m = l.centre + l.sens * new Vector3(p.x, 0, p.y); ro.Add(new(m.x, m.z, p.z)); } bouts.Add(ro.Count - 1); }
+        route = ro.ToArray(); ou = new float[route.Length]; for (int i = 1; i < ou.Length; i++) ou[i] = ou[i - 1] + ((Vector2)(route[i] - route[i - 1])).magnitude;
         for (int i = 0; i < TABLE.Length; i++) { TABLE[i].s0 = ou[bouts[2 * i]]; TABLE[i].s1 = ou[bouts[2 * i + 1]]; } joints = new float[TABLE.Length - 1]; for (int i = 0; i < joints.Length; i++) joints[i] = (TABLE[i].s1 + TABLE[i + 1].s0) / 2;
-        Porte.Poser(TABLE[^1].centre, tour.eulerAngles.y); Peindre(); foreach (var l in TABLE) { var g = Resources.Load<GameObject>("Acte1/" + l.nom); if (!g) continue; g = Instantiate(g, l.centre, l.sens, transform); l.lieu = g.TryGetComponent<Lieu>(out var x) ? x : g.AddComponent<Lieu>(); }      // a place that has not been made yet is only its floor
+        Porte.Poser(TABLE[^1].centre, tour.eulerAngles.y); Peindre(); bloc = new(); var ob = new List<Vector3>(); foreach (var l in TABLE)
+        {
+            var g = Resources.Load<GameObject>("Acte1/" + l.nom); if (!g) continue; g = Instantiate(g, l.centre, l.sens, transform); l.lieu = g.TryGetComponent<Lieu>(out var x) ? x : g.AddComponent<Lieu>();      // a place that has not been made yet is only its floor
+            foreach (var o in l.lieu.obstacles) { var p = l.centre + l.sens * new Vector3(o.x, 0, o.y); ob.Add(new(p.x, p.z, o.z)); } l.boite = new Bounds(l.centre, Vector3.one); foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true)) { l.boite.Encapsulate(r.bounds); Compter(r, System.Array.IndexOf(l.lieu.hauts, r) >= 0); }
+        }
+        semis = new Semis(this, ob); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
-    /// He wakes up in the water, looking at the castle.
-    void Start() { var v = TABLE[^1].centre - Orc.I.transform.position; Orc.I.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; Orc.I.transform.rotation = Quaternion.Euler(0, Orc.I.cap, 0); }
+    void Start() => Aller(0);
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
 
     // ------------------------------------------------------------------ the road
@@ -76,15 +81,120 @@ using UnityEngine;
     public float Rang(float s, float sur) { float r = 0; foreach (var j in joints) r += Mathf.SmoothStep(0, 1, (s - j) / sur + .5f); return r; }
     static Vector4 Sol(float rang) { int i = Mathf.Min((int)rang, TABLE.Length - 2); return Vector4.Lerp(TABLE[i].sol, TABLE[i + 1].sol, rang - i); }
 
+    // ------------------------------------------------------------------ where one can walk
+    /// Metres inside the walkable ground, negative outside.
+    public float Bord(Vector3 p) { float x = Mathf.Clamp((p.x - coin.x) / maille - .5f, 0, N - 1.001f), z = Mathf.Clamp((p.z - coin.y) / maille - .5f, 0, N - 1.001f); int i = (int)x, j = (int)z, k = j * N + i; x -= i; z -= j; return Mathf.Lerp(Mathf.Lerp(champ[k], champ[k + 1], x), Mathf.Lerp(champ[k + N], champ[k + N + 1], x), z); }
+    /// The shortest way inside from p.
+    public Vector3 Dedans(Vector3 p) { float e = maille; var d = new Vector3(Bord(p + Vector3.right * e) - Bord(p - Vector3.right * e), 0, Bord(p + Vector3.forward * e) - Bord(p - Vector3.forward * e)); if (d.sqrMagnitude < 1e-6f) d = Point(Long(p), out _) - p; d.y = 0; return d.normalized; }
+    /// Keeps a body of this radius on the walkable ground and out of what stops the feet. It slides along: the part of its step that goes along the edge is kept.
+    public static Vector3 Retenir(Vector3 p, float rayon)
+    {
+        if (!I) return p; for (int k = 0; k < 5; k++)
+        {
+            bool libre = true; foreach (var o in I.obstacles) { float x = p.x - o.x, z = p.z - o.y, r = o.z + rayon, d = x * x + z * z; if (d >= r * r) continue; d = Mathf.Max(Mathf.Sqrt(d), .01f); p.x = o.x + x / d * r; p.z = o.y + z / d * r; libre = false; }
+            float b = I.Bord(p) - rayon; if (b < -.001f) { p += I.Dedans(p) * -b; libre = false; } if (libre) break;
+        }
+        return p;
+    }
+    /// May something lie there? haut: how wide it is when it is tall, and then it stays off the road; 0 for what is low, which only keeps out of the water.
+    public static bool Libre(Vector3 p, float haut) => !I || (haut > 0 ? I.Bord(p) < -haut : I.Peint(p).r < 90);
+    Color32 Peint(Vector3 p) => peint[Mathf.Clamp((int)((p.z - coin.y) / maille), 0, N - 1) * N + Mathf.Clamp((int)((p.x - coin.x) / maille), 0, N - 1)];
+    /// Where a husk at p has to walk to reach o: straight to it when the way stays on the ground, along the middle of the road when a bend lies between them.
+    public static Vector3 Vers(Vector3 p, Vector3 o)
+    {
+        if (!I) return o; for (int i = 1; i < 5; i++) if (I.Bord(Vector3.Lerp(p, o, i / 5f)) < 0) { float a = I.Long(p); return I.Point(a + Mathf.Clamp(I.Long(o) - a, -5, 5), out _); } return o;
+    }
+    /// A place to be born: p if one can stand there and be seen from the orc o, else on the road, in front of him or not, across its whole width.
+    public static Vector3 Naissance(Vector3 p, Vector3 o, bool devant)
+    {
+        if (!I) return p; if (I.Bord(p) > 1 && I.Bord(Vector3.Lerp(p, o, .5f)) > 0) return Retenir(p, .9f);
+        float s = I.Long(o); I.Point(s, out var sens); float vers = devant ? Mathf.Sign(Vector3.Dot(sens, Orc.I.transform.forward)) : Random.value < .5f ? -1 : 1; if (s + vers * LOIN < 0 || s + vers * LOIN > I.Bout) vers = -vers; p = I.Point(s + vers * LOIN, out sens); float large = Mathf.Max(I.Bord(p) - 1, 0); return Retenir(p + Vector3.Cross(Vector3.up, sens) * Random.Range(-large, large), .9f);
+    }
+    const float LOIN = 12.4f, VOISIN = 40;                                                               // a husk is born that far; what is within 40 m of the orc counts
+    Vector3[] tous = new Vector3[0], obstacles = new Vector3[0]; Vector3 ici = Vector3.one * 1e6f, la = Vector3.one * 1e6f;
+    /// What stops the feet around the orc: x, z, radius. Arene adds them to its rocks.
+    public Vector3[] Obstacles => obstacles;
+    /// Every few metres he walks: what is near enough to count.
+    void Voisiner(Vector3 o) { if ((o - ici).sqrMagnitude < 9) return; ici = o; obstacles = System.Array.FindAll(tous, t => (t.x - o.x) * (t.x - o.x) + (t.y - o.z) * (t.y - o.z) < (VOISIN + t.z) * (VOISIN + t.z)); Arene.I.Cerner(); }
+
+    // ------------------------------------------------------------------ the start, and the view
+    /// The horde waits: he has just woken up. Until he has walked ten metres, or struck.
+    public static bool Calme => I && I.calme; bool calme; Vector3 reveil; float vue, vueVit, attente;
+    public void Reveiller() { calme = false; vue = attente = 0; }
+    static readonly Vector3 OUVERTURE = new(-18, 1.5f, 2.6f), PIED = new(-20, 1.1f, 2.4f);                 // framing of the first picture: wide and low, castle and moon above him; and of the foot of the gate, which is as high as eight orcs
+    /// What the place where the orc stands adds to the view. It slides with his steps along the road: nothing to cross, nothing that moves when he does not.
+    public Vector3 Cadrer(Vector3 o, float dt)
+    {
+        if (calme && ((o - reveil).magnitude > 10 || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; attente -= dt; if ((o - reveil).magnitude > .3f || !calme) attente = 0; vue = Mathf.SmoothDamp(vue, attente > 0 ? 1 : 0, ref vueVit, .9f, 9, dt);      // the first picture lasts as long as he looks at it, seven seconds at most
+        float s = Long(o), r = Rang(s, 32); int i = Mathf.Min((int)r, TABLE.Length - 2); var c = Vector3.Lerp(TABLE[i].cadre, TABLE[i + 1].cadre, r - i); c = Vector3.Lerp(c, PIED, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(TABLE[^1].s0 - 8, Bout - 8, s))); return Vector3.Lerp(c, OUVERTURE, vue);
+    }
+    /// Room behind what the camera looks at, before it goes deep into the trees or the walls: they melt around it, up to a point.
+    public static float Recul(Vector3 vise, Vector3 dos) { if (!I) return 99; float a = 9; for (float t = 0; t < 20; t += .5f) { float b = I.Bord(vise + dos * t) + DEHORS; if (b < 0) return Mathf.Max(t - .5f * b / (b - a), .3f); a = b; } return 99; }
+    const float DEHORS = 2.5f;
+    /// Puts him at the start of a place, to look at them one after the other. The first one is the start of the game.
+    void Aller(int i)
+    {
+        var l = TABLE[i]; Vector3 p = i == 0 ? Vector3.zero : Point(l.s0 + 1, out _), v = TABLE[^1].centre - p; if (i > 0) { Point(l.s0 + 6, out v); } var o = Orc.I; var cc = o.GetComponent<CharacterController>(); cc.enabled = false; o.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, o.cap, 0)); cc.enabled = true;
+        calme = i == 0; reveil = p; vue = i == 0 ? 1 : 0; attente = 7; vueVit = 0; Arene.I.Rejoindre(); Ecorce.Disperser();
+    }
+    /// The next place, or the one before.
+    public static void Sauter(int pas) { if (I) I.Aller(Mathf.Clamp(I.Courant + pas, 0, TABLE.Length - 1)); }
+    int Courant => Mathf.RoundToInt(Rang(Long(Orc.I.transform.position), 1));
+    public static string Titre => I ? TABLE[I.Courant].titre : "–";
+
+    // ------------------------------------------------------------------ what melts, what sleeps
+    /// One piece of the scenery. gene: may stand between the camera and the orc.
+    class Piece { public MeshRenderer r; public Material[] plein, fondu; public float vu = 1; public bool gene, loin; }
+    readonly List<Piece> pieces = new(); readonly Dictionary<Material, Material> faits = new(); MaterialPropertyBlock bloc; int ronde; static readonly int FONDU = Shader.PropertyToID("_Fondu01");
+    /// The same material, able to melt: a pixel that may be dropped costs more, so only while it is needed. Null when its shader cannot.
+    Material Fondre(Material m) { if (!m) return m; if (faits.TryGetValue(m, out var x)) return x; foreach (var k in new[] { "_P_FONDU", "_N_FONDU" }) if (m.shader.keywordSpace.FindKeyword(k).isValid) { x = new Material(m); x.EnableKeyword(k); break; } return faits[m] = x; }
+    public void Compter(MeshRenderer r, bool gene) { var p = new Piece { r = r, plein = r.sharedMaterials, gene = gene }; p.fondu = System.Array.ConvertAll(p.plein, Fondre); if (System.Array.Exists(p.fondu, m => !m)) p.fondu = null; pieces.Add(p); }
+    /// Does it hide the orc o from the camera c, or is the lens in it? By its box, which turns with it.
+    static bool Gene(MeshRenderer r, Vector3 c, Vector3 o)
+    {
+        var t = r.transform; var b = r.localBounds; Vector3 e = t.lossyScale, a = t.InverseTransformPoint(c), z = t.InverseTransformPoint(o) - a; b.Expand(new Vector3(1 / e.x, 1 / e.y, 1 / e.z)); return b.Contains(a) || b.IntersectRay(new Ray(a, z), out float d) && d < z.magnitude * .93f;
+    }
+    void Montrer(Vector3 o, Vector3 c)
+    {
+        bool choc = Arene.I.cam.clearFlags == CameraClearFlags.SolidColor;                              // the white flash of the slam shows nothing of the scenery
+        foreach (var l in TABLE) if (l.lieu) { bool pres = !choc && l.boite.SqrDistance(c) < 92 * 92; if (l.lieu.gameObject.activeSelf != pres) l.lieu.gameObject.SetActive(pres); } if (choc) return;      // in a straight line, for the road bends: the camera draws nothing beyond 90 m
+        ronde = (ronde + 1) % 8; for (int i = 0; i < pieces.Count; i++)
+        {
+            var p = pieces[i]; bool tour = i % 8 == ronde; if (!tour && !(p.gene && (p.vu < 1 || (p.r.bounds.center - o).sqrMagnitude < 900))) continue; if (!p.r.gameObject.activeInHierarchy) continue;
+            if (tour) { bool loin = p.r.bounds.SqrDistance(c) > 56 * 56; if (loin != p.loin) { p.loin = loin; if (p.vu >= 1 && p.fondu != null) p.r.sharedMaterials = loin ? p.fondu : p.plein; } }      // far away it melts into the mist before the camera stops drawing
+            if (!p.gene) continue; float veut = Gene(p.r, c, o + Vector3.up * 1.2f) ? 0 : 1; if (p.vu == veut) continue; p.vu = Mathf.MoveTowards(p.vu, veut, Time.deltaTime * 3); bool plein = p.vu >= 1;
+            p.r.shadowCastingMode = p.vu <= 0 || p.fondu == null && p.vu < .5f ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; if (p.fondu == null) continue; p.r.sharedMaterials = plein && !p.loin ? p.plein : p.fondu; bloc.SetFloat(FONDU, p.vu); p.r.SetPropertyBlock(plein ? null : bloc);
+        }
+    }
+
+    // ------------------------------------------------------------------ what Semis asks
+    Semis semis; public Semis Semis => semis;
+    public void Etendue(out Vector2 bas, out float cote) { bas = coin; cote = maille * N; }
+    T Entre<T>(float s, float sur, System.Func<Place, T> f, System.Func<T, T, float, T> g) { float r = Rang(s, sur); int i = Mathf.Min((int)r, TABLE.Length - 2); return g(f(TABLE[i]), f(TABLE[i + 1]), r - i); }
+    /// How thick the forest is along the road. Things change around the middle of the way between two places, after the ground and before the air.
+    public float Bois(float s) => Mathf.Max(Entre(s, 26, l => l.foret.x, Mathf.Lerp), Etroit(s) * .85f);
+    public float Cendre(float s) => Entre(s, 24, l => l.sol.y, Mathf.Lerp);
+    /// 1 where the road is a path, 0 where it opens.
+    public float Etroit(float s) { int i = 1; while (i < ou.Length - 1 && ou[i] < s) i++; return Mathf.InverseLerp(9, 6, Mathf.Lerp(route[i - 1].z, route[i].z, Mathf.InverseLerp(ou[i - 1], ou[i], s))); }
+    /// Metres that a place which has been made keeps for its own scenery beyond the edge.
+    public float Marge(float s) { foreach (var l in TABLE) if (l.lieu && s > l.s0 - 1 && s < l.s1 + 1) return l.foret.y; return 0; }
+    /// On this side of the wall, and not on the forecourt? The gate is not there yet when all this is sown.
+    public bool Devant(Vector3 p) { var g = TABLE[^1]; p = Quaternion.Inverse(g.sens) * (p - g.centre); return p.z < -4.5f && !(p.z > -38 && Mathf.Abs(p.x) < 12.5f); }
+    /// Would something tall hide the castle from somebody who enters a place that opens?
+    public bool Vue(Vector3 p)
+    {
+        foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, TABLE[^1].centre - e) < 7) return true; } return false;
+    }
+
     // ------------------------------------------------------------------ what the shaders read: see Acte1.hlsl
     static readonly int CARTE = Shader.PropertyToID("_ActeCarte"), BORD = Shader.PropertyToID("_ActeBord"), CARTEV = Shader.PropertyToID("_ActeCarteV"), CHATEAU = Shader.PropertyToID("_ActeChateau"), AIR = Shader.PropertyToID("_ActeAir");
-    const int N = 1024; const float AUTOUR = 45, CHATEAU_HAUT = 80, CHATEAU_LOIN = 60; float[] champ; Vector2 coin; float maille; Texture2D carte, bord;      // side of the map; ground painted around the road; height of the castle, and how far behind the gate it stands
-    static float Bruit(float x, float z, float e) => Mathf.PerlinNoise(x * e + 57.3f, z * e + 91.7f) * 2 - 1;
+    const int N = 1024; const float AUTOUR = 45, CHATEAU_HAUT = 80, CHATEAU_LOIN = 60; float[] champ; Color32[] peint; Vector2 coin; float maille; Texture2D carte, bord;      // side of the map; ground painted around the road; height of the castle, and how far behind the gate it stands
+    public static float Bruit(float x, float z, float e) => Mathf.PerlinNoise(x * e + 57.3f, z * e + 91.7f) * 2 - 1;
     /// The ground changes first: 5 m before the middle of the way between two places, by tongues some fifteen metres long and patches of a few metres, over about 30 m.
     void Peindre()
     {
         Vector2 a = route[0], b = a; foreach (var p in route) { a = Vector2.Min(a, (Vector2)p - Vector2.one * p.z); b = Vector2.Max(b, (Vector2)p + Vector2.one * p.z); } float cote = Mathf.Max(b.x - a.x, b.y - a.y) + 2 * AUTOUR; coin = (a + b - Vector2.one * cote) / 2; maille = cote / N;
-        champ = new float[N * N]; var sol = new Color32[N * N]; var bords = new ushort[N * N]; Parallel.For(0, N, j =>
+        champ = new float[N * N]; var sol = peint = new Color32[N * N]; var bords = new ushort[N * N]; Parallel.For(0, N, j =>
         {
             for (int i = 0; i < N; i++)
             {
@@ -98,7 +208,7 @@ using UnityEngine;
     }
     void LateUpdate()
     {
-        Vector3 o = Arene.I.cible.position, c = Arene.I.cam.transform.position; float s = Long(o); foreach (var l in TABLE) if (l.lieu) { bool pres = s > l.s0 - 90 && s < l.s1 + 90; if (l.lieu.gameObject.activeSelf != pres) l.lieu.gameObject.SetActive(pres); }      // the camera draws nothing beyond 90 m
+        Vector3 o = Arene.I.cible.position, c = Arene.I.cam.transform.position; Voisiner(o); if ((c - la).sqrMagnitude > 9) { la = c; semis.Montrer(c); } Montrer(o, c);
         // the air changes last, 8 m after the middle, and all at once: the same four weights as the floor
         Shader.SetGlobalVector(AIR, Sol(Rang(Long(c) - 8, 34)));
         // the castle that the sky draws, until the mist lets the real gate through
