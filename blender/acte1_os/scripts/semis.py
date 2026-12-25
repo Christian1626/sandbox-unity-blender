@@ -9,7 +9,7 @@ def pieces(h):
     T = Tas(); [ajoute(T, o.eclat(h, h.uniform(.3, 1.1), h.uniform(.07, .15)), xz=h.normal(size=2)*.75, enf=.03) for _ in range(9)]; A['Eclats'] = T, 0
     T = Tas(); P, F = o.vertebre(h, True); P, F = P, F; S = Tas(); plusSDF(S, P, F, 3, .5, .6); ajoute(T, S, rot(1, 1.15)@rot(0, .3), e=.62, enf=.30); A['Vertebre'] = T, 1.0
     T = Tas(); [ajoute(T, o.os_long(h, l, r), tour()@rot(0, .04), xz=p, enf=r*.9) for l, r, p in ((2.3, .17, (0, 0)), (1.5, .12, (.7, .5)), (1.1, .10, (-.6, .4)))]; ajoute(T, o.eclat(h, .8, .12), xz=(.2, -.7)); A['Os_longs'] = T, 0
-    T = Tas(); S, _ = o.cote('b', 0, 1, 7.5, h, casse=.62, gros=.62, x0=0, bas=1); c = S.tout().mean(0); S.P = [p-c for p in S.P]; ajoute(T, S, rot(2, .6)@rot(1, .28)@rot(0, 1.30), e=.72, enf=.16, q=.30, age=.2);          # fallen, one end in the earth: upright it looked planted by hand
+    T = Tas(); S, _ = o.cote('b', 0, 1, 7.5, h, casse=.62, gros=.62, x0=0, bas=1); c = S.tout().mean(0); S.P = [p-c for p in S.P]; ajoute(T, S, rot(2, .6)@rot(1, .03)@rot(0, 1.53), e=.72, enf=.20, q=.30, age=.2);          # fallen, one end in the earth: upright it looked planted by hand
     ajoute(T, o.eclat(h, .9, .14), xz=(1.1, .3)); A['Cote_cassee'] = T, .75
     T = Tas(); S = o.petite_cote(h, 3.6, .19); T.poser(S, rot(2, .4)@rot(0, 1.05)@rot(1, -.12), (-1.6, -.7, -.30), 1., age=.2); S = o.petite_cote(h, 2.7, .15); T.poser(S, rot(2, 1.3)@rot(0, -1.15)@rot(1, .10), (.3, -.4, -.22), 1., age=.2); ajoute(T, o.eclat(h, .6, .1), xz=(-.6, .6)); A['Cotes_enfouies'] = T, .45
     T = Tas(); P, F = o.vertebre(h, False); S = Tas(); plusSDF(S, P, F, 3, .5, .7); ajoute(T, S, rot(2, .7)@rot(1, .5), e=.95, enf=.75); A['Vertebre_dressee'] = T, 1.3
