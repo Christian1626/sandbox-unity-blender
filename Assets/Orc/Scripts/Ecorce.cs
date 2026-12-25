@@ -117,6 +117,7 @@ public class Ecorce : MonoBehaviour
     {
         var e = Tous[0]; float r = e.retour; e.Placer(Orc.I.transform.position + Orc.I.transform.forward * 3); Animer(); cam.Render(); var m = e.Cuire(); Decoupe.Chauffer(m, ENSEMBLE); Destroy(m); e.acheve = true; e.Trancher(1, e.buste.position, Vector3.up, Quaternion.identity); e.acheve = false; cam.Render(); while (e.morceaux.Count > 0) e.Retirer(e.morceaux[0]); e.retour = r;
     }
+    float coince, detour, cote;
     void Vivre(float dt)
     {
         Vector3 avant = transform.position, d = Plat(Orc.I.transform.position - avant); float dist = d.magnitude, allure = 0; presence = Mathf.MoveTowards(presence, 1, dt); tRepos += dt; bool enrage = Provoque; ton = Mathf.MoveTowards(ton, enrage ? 1 : 0, dt / .22f);
@@ -130,9 +131,11 @@ public class Ecorce : MonoBehaviour
         else if (mage && !enrage && !Muet && (tSort >= 0 || dist < VISEE)) Incanter(dt, d);
         else
         {
-            Vector3 va = Plat(Acte1.Vers(avant, Orc.I.transform.position) - avant), cap = va.normalized;                      // straight to the orc, or along the road when it bends; but apart from the others and around the rocks
+            Vector3 va = Quaternion.Euler(0, (detour -= dt) > 0 ? cote : 0, 0) * Plat(Acte1.Vers(avant, Orc.I.transform.position) - avant), cap = va.normalized; bool contre = false;                      // straight to the orc, or along the road when it bends; but apart from the others and around the rocks
             foreach (var e in Tous) { if (!e.vivant) continue; float ex = avant.x - e.ici.x, ez = avant.z - e.ici.z; if (ex * ex + ez * ez > 3.62f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude; if (l < 1.9f) cap += x / Mathf.Max(l, .05f) * (1.9f - l) * 1.3f; }
-            foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, va) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, va) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
+            foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, va) < 0) { contre = true; x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, va) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
+            // caught between two obstacles, or in the middle of a long one: it goes round, by one side or the other, for a few steps
+            if (Acte1.I && contre && pause <= 0 && dist >= PORTEE && Vitesse.sqrMagnitude < .09f) { if ((coince += dt) > .8f) { coince = 0; cote = Random.value < .5f ? 95 : -95; detour = Random.Range(1.2f, 4f); } } else coince = 0;
             pause -= dt; bool pret = dist < PORTEE; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Griffent < (enrage ? 6 : 2)) { tAttaque = 0; griffe = false; } }
             else if (pause <= 0) { Tourner(cap, (enrage ? 300 : 110) * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3, 7, dist)) * (1 + .75f * ton); }   // two claw at the same time at most, six when provoked
         }
