@@ -1,0 +1,511 @@
+pose Allee Socle_A 8.711 -0.950 -29.500 -4.00 88.77 5.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas 8.711 1.220 -29.500 -4.00 -2.73 5.00 -1.000 1.000 1.000 oh
+pose Allee Socle_C -8.600 -0.180 -28.700 3.00 12.00 -4.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Haut -11.000 0.150 -26.300 78.00 140.00 12.00 1.000 1.000 1.000 o
+pose Allee Garde_C_Tete -7.000 -4.950 -25.200 12.00 60.00 25.00 1.000 1.000 1.000 o
+pose Allee Gravat_D -7.861 -0.027 -27.179 -1.31 231.07 -0.14 0.815 0.815 0.815 -
+pose Allee Gravat_A -7.963 0.012 -24.774 0.56 273.25 -0.72 0.967 0.967 0.967 -
+pose Allee Gravat_D -6.691 -0.090 -28.951 3.36 356.98 -3.44 0.842 0.842 0.842 -
+pose Allee Gravat_D -9.992 -0.017 -29.075 -8.18 325.22 8.63 0.747 0.747 0.747 -
+pose Allee Gravat_A -10.845 0.051 -28.957 2.21 69.79 6.41 0.969 0.969 0.969 -
+pose Allee Gravat_C -7.749 -0.075 -28.667 2.84 153.40 0.89 1.170 1.170 1.170 -
+pose Allee Gravat_D -9.744 -0.068 -25.739 -9.80 181.30 0.80 1.164 1.164 1.164 -
+pose Allee Gravat_D -9.854 -0.045 -27.551 11.42 196.18 -5.72 1.202 1.202 1.202 -
+pose Allee Gravat_C -8.889 0.043 -26.924 -9.09 300.35 -2.90 0.907 0.907 0.907 -
+pose Allee Gravat_A 9.647 -0.052 -27.029 -13.63 275.93 7.40 0.811 0.811 0.811 -
+pose Allee Gravat_D 7.871 -0.010 -28.031 -2.60 50.05 -11.76 1.198 1.198 1.198 -
+pose Allee Gravat_A 10.645 -0.017 -27.991 -3.92 38.35 8.62 0.747 0.747 0.747 -
+pose Allee Gravat_D 6.145 -0.078 -29.069 -3.18 6.10 2.06 0.735 0.735 0.735 -
+pose Allee Gravat_C 8.431 -0.066 -30.658 10.51 300.84 -13.07 0.702 0.702 0.702 -
+pose Allee Socle_B 8.362 -0.450 -21.700 2.00 88.71 -3.50 1.000 1.000 1.000 oh
+pose Allee Garde_B_Corps 8.362 1.720 -21.700 2.00 4.65 -3.50 1.000 1.000 1.000 oh
+pose Allee Socle_B -8.186 -0.350 -21.700 0.00 -1.20 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas -8.186 1.820 -21.700 0.00 4.70 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_B -6.600 0.020 -19.600 89.00 5.00 0.00 1.000 1.000 1.000 o
+pose Allee Gravat_B -8.017 0.015 -17.090 4.14 39.05 6.14 0.910 0.910 0.910 -
+pose Allee Gravat_D -9.179 -0.027 -19.470 -12.57 293.93 -12.63 1.010 1.010 1.010 -
+pose Allee Gravat_A -7.486 -0.096 -18.631 -3.81 220.15 -1.89 1.090 1.090 1.090 -
+pose Allee Gravat_D -6.269 -0.068 -17.985 -7.58 253.86 0.72 0.976 0.976 0.976 -
+pose Allee Gravat_A -8.484 -0.087 -21.490 -5.01 106.73 11.40 0.859 0.859 0.859 -
+pose Allee Gravat_A -10.093 -0.041 -18.213 12.36 351.65 9.81 1.001 1.001 1.001 -
+pose Allee Gravat_C -10.445 0.035 -19.606 -8.52 106.50 -3.64 1.131 1.131 1.131 -
+pose Allee Gravat_C -6.090 -0.039 -20.023 11.73 142.93 0.66 0.813 0.813 0.813 -
+pose Allee Gravat_D 8.032 -0.032 -22.043 -0.28 130.39 0.81 1.033 1.033 1.033 -
+pose Allee Gravat_A 9.306 0.058 -21.748 7.84 311.91 3.49 0.974 0.974 0.974 -
+pose Allee Gravat_C 9.766 -0.056 -22.905 10.88 181.53 -2.47 1.142 1.142 1.142 -
+pose Allee Gravat_D 6.957 0.030 -18.644 2.70 89.96 9.23 1.111 1.111 1.111 -
+pose Allee Gravat_A 7.051 0.025 -18.903 13.81 235.69 11.77 0.913 0.913 0.913 -
+pose Allee Socle_A 7.913 0.000 -13.900 0.00 90.74 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps 7.913 2.170 -13.900 0.00 2.86 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Bras 7.913 2.170 -13.900 0.00 2.86 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 8.233 2.000 -13.057 0.00 2.86 32.00 1.000 1.000 1.000 oh
+pose Allee Socle_A -7.991 0.000 -13.900 0.00 181.70 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps -7.991 2.170 -13.900 0.00 -4.13 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_A_Tete -7.991 2.170 -13.900 0.00 -4.13 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_Fer -6.000 0.120 -11.200 86.00 25.00 4.00 1.000 1.000 1.000 o
+pose Allee Gravat_D -6.168 0.034 -11.258 -11.65 284.62 -10.16 0.736 0.736 0.736 -
+pose Allee Gravat_A -6.867 -0.004 -14.268 -5.06 260.90 -5.70 1.148 1.148 1.148 -
+pose Allee Gravat_D -8.385 -0.002 -11.218 -1.83 329.94 -9.60 1.195 1.195 1.195 -
+pose Allee Gravat_D -6.936 -0.064 -12.728 -5.79 35.92 -9.05 1.130 1.130 1.130 -
+pose Allee Gravat_A -7.604 -0.072 -12.926 -9.22 283.11 3.91 0.731 0.731 0.731 -
+pose Allee Gravat_D -7.904 0.050 -11.161 13.93 202.62 12.07 0.963 0.963 0.963 -
+pose Allee Gravat_D -6.754 -0.030 -11.269 5.46 48.61 -1.45 0.796 0.796 0.796 -
+pose Allee Socle_A 7.949 0.000 -6.100 0.00 270.31 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas 7.949 2.170 -6.100 0.00 1.68 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_C_Haut 7.949 2.170 -6.100 0.00 1.68 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_C_Tete 7.949 2.170 -6.100 0.00 1.68 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 8.840 3.540 -5.250 0.00 1.68 32.00 1.000 1.000 1.000 oh
+pose Allee Socle_B -8.101 0.000 -6.100 0.00 271.47 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_B_Corps -8.101 2.170 -6.100 0.00 3.97 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_B_Tete -8.101 2.170 -6.100 0.00 3.97 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -9.671 3.228 -4.985 0.00 3.97 -32.00 -1.000 1.000 1.000 oh
+pose Allee Gravat_B 7.789 -0.024 -7.109 -10.42 244.85 9.46 0.870 0.870 0.870 -
+pose Allee Gravat_D 5.634 0.029 -4.995 1.92 184.27 -3.06 1.134 1.134 1.134 -
+pose Allee Gravat_D 9.112 -0.094 -3.743 -3.60 141.87 12.45 0.768 0.768 0.768 -
+pose Allee Gravat_D 6.853 -0.098 -3.354 9.18 298.89 -1.43 1.246 1.246 1.246 -
+pose Allee Socle_A 7.950 0.000 1.700 0.00 90.00 0.00 1.000 1.000 1.000 oh
+pose Allee Trainee 6.500 0.000 3.400 0.00 -14.00 0.00 1.000 1.000 1.000 -
+pose Allee Socle_A -8.064 0.000 1.700 0.00 270.26 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps -8.064 2.170 1.700 0.00 4.48 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_A_Tete -8.064 2.170 1.700 0.00 4.48 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_A_Bras -8.064 2.170 1.700 0.00 4.48 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -8.274 2.000 2.577 0.00 4.48 -32.00 -1.000 1.000 1.000 oh
+pose Allee Gravat_C 6.162 -0.004 3.036 4.37 14.26 13.60 1.249 1.249 1.249 -
+pose Allee Gravat_D 6.484 0.003 4.836 -0.65 303.60 2.14 0.756 0.756 0.756 -
+pose Allee Gravat_D 8.586 -0.094 3.162 -10.06 226.33 5.88 0.906 0.906 0.906 -
+pose Allee Gravat_A 8.047 -0.023 3.165 -0.67 183.57 -9.15 1.228 1.228 1.228 -
+pose Allee Gravat_A 7.896 -0.007 4.295 -6.70 266.92 9.56 1.131 1.131 1.131 -
+pose Allee Gravat_D 7.059 0.044 5.049 -1.71 32.07 -10.20 1.061 1.061 1.061 -
+pose Allee Gravat_D 7.885 -0.025 3.608 -3.26 164.32 1.31 1.030 1.030 1.030 -
+pose Allee Gravat_B 4.104 -0.012 13.837 4.63 12.42 -5.28 0.977 0.977 0.977 -
+pose Allee Gravat_B 4.543 -0.029 14.655 9.21 5.02 -5.14 1.226 1.226 1.226 -
+pose Allee Gravat_A 4.266 0.002 14.212 -13.69 207.32 8.75 1.106 1.106 1.106 -
+pose Allee Gravat_D 3.804 0.039 14.932 5.08 304.84 0.46 0.829 0.829 0.829 -
+pose Allee Socle_A 8.100 0.000 9.500 0.00 271.62 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps 8.100 2.170 9.500 0.00 -2.97 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Tete 8.100 2.170 9.500 0.00 -2.97 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Bras 8.100 2.170 9.500 0.00 -2.97 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 8.333 2.000 10.371 0.00 -2.97 32.00 1.000 1.000 1.000 oh
+pose Allee Socle_A -7.915 0.000 9.500 0.00 90.63 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas -7.915 2.170 9.500 0.00 -0.75 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Haut -7.915 2.170 9.500 0.00 -0.75 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -8.793 3.540 10.365 0.00 -0.75 -32.00 -1.000 1.000 1.000 oh
+pose Allee Gravat_D -7.657 0.005 8.679 -6.92 215.01 5.43 0.890 0.890 0.890 -
+pose Allee Gravat_A -7.885 -0.074 10.948 -12.45 113.43 9.17 1.123 1.123 1.123 -
+pose Allee Gravat_C -8.443 -0.067 11.737 5.40 146.18 5.63 1.032 1.032 1.032 -
+pose Allee Gravat_D -7.259 0.058 12.433 -9.63 337.08 9.09 1.245 1.245 1.245 -
+pose Allee Gravat_D -7.852 0.042 12.689 5.15 182.18 11.45 0.890 0.890 0.890 -
+pose Allee Socle_B 8.113 0.000 17.300 0.00 90.47 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_B_Corps 8.113 2.170 17.300 0.00 3.69 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_B_Tete 8.113 2.170 17.300 0.00 3.69 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 9.817 3.228 18.196 0.00 3.69 32.00 1.000 1.000 1.000 oh
+pose Allee Socle_A -7.933 0.000 17.300 0.00 180.44 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps -7.933 2.170 17.300 0.00 -0.31 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_A_Tete -7.933 2.170 17.300 0.00 -0.31 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_A_Bras -7.933 2.170 17.300 0.00 -0.31 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -8.215 2.000 18.156 0.00 -0.31 -32.00 -1.000 1.000 1.000 oh
+pose Allee Socle_A 7.938 0.000 25.100 0.00 89.70 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas 7.938 2.170 25.100 0.00 -3.38 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Haut 7.938 2.170 25.100 0.00 -3.38 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Tete 7.938 2.170 25.100 0.00 -3.38 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 9.832 -0.490 26.090 0.00 -3.38 6.80 1.000 1.000 1.000 oh
+pose Allee Socle_A -8.101 0.000 25.100 0.00 180.75 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_B_Corps -8.101 2.170 25.100 0.00 1.76 0.00 -1.000 1.000 1.000 oh
+pose Allee Garde_B_Tete -8.101 2.170 25.100 0.00 1.76 0.00 -1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -9.712 3.228 26.154 0.00 1.76 -32.00 -1.000 1.000 1.000 oh
+pose Allee Socle_A 8.644 0.000 32.900 0.00 269.29 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Corps 8.644 2.170 32.900 0.00 0.63 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Tete 8.644 2.170 32.900 0.00 0.63 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_A_Bras 8.644 2.170 32.900 0.00 0.63 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A 8.931 2.000 33.755 0.00 0.63 32.00 1.000 1.000 1.000 oh
+pose Allee Socle_A -8.739 0.000 32.900 0.00 271.36 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Bas -8.739 2.170 32.900 0.00 0.71 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Haut -8.739 2.170 32.900 0.00 0.71 0.00 1.000 1.000 1.000 oh
+pose Allee Garde_C_Tete -8.739 2.170 32.900 0.00 0.71 0.00 1.000 1.000 1.000 oh
+pose Allee Hallebarde_A -9.593 3.540 33.787 0.00 0.71 -32.00 -1.000 1.000 1.000 oh
+pose Allee Gravat_C 9.834 0.037 31.280 4.62 139.02 -1.49 0.765 0.765 0.765 -
+pose Allee Gravat_D 7.134 0.046 31.030 -13.54 309.67 -13.57 1.094 1.094 1.094 -
+pose Allee Gravat_C 7.934 -0.007 30.092 3.12 174.25 -10.81 0.905 0.905 0.905 -
+pose Allee Gravat_D 9.761 0.047 31.987 -12.32 89.41 -4.35 0.716 0.716 0.716 -
+pose Vaincus Souche 8.200 0.000 2.000 0.00 20.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Epee 8.200 0.000 2.000 2.20 26.00 -3.20 1.000 1.000 1.000 oh
+pose Vaincus Talus 11.400 -0.060 0.200 0.00 0.00 0.00 1.150 1.150 1.150 o
+pose Vaincus Talus 10.200 -0.060 5.400 0.00 130.00 0.00 0.900 0.900 0.900 o
+pose Vaincus Roc_A 11.000 0.100 -0.300 7.65 255.13 1.90 1.000 1.000 1.000 o
+pose Vaincus Roc_B 5.700 0.050 3.200 4.26 347.22 -4.05 1.100 1.100 1.100 o
+pose Vaincus Roc_C 11.200 0.000 4.400 7.05 339.08 -7.94 1.000 1.000 1.000 o
+pose Vaincus Roc_D 6.300 0.000 -0.300 1.52 301.36 -4.57 1.200 1.200 1.200 o
+pose Vaincus Bouclier_B 5.500 0.600 4.600 -66.00 170.00 14.00 1.000 1.000 1.000 o
+pose Vaincus Lance_B 11.100 0.000 3.400 9.00 30.00 -14.00 1.000 1.000 1.000 oh
+pose Vaincus Echelle_B 10.100 -0.200 4.300 -38.00 205.00 5.00 1.000 1.000 1.000 o
+pose Vaincus Belier -12.000 0.000 1.500 0.00 14.00 0.00 1.080 1.080 1.080 oh
+pose Vaincus Tete_Belier -12.000 0.000 1.500 0.00 14.00 0.00 1.080 1.080 1.080 oh
+pose Vaincus Talus -14.800 -0.060 -1.900 0.00 40.00 0.00 1.200 1.200 1.200 o
+pose Vaincus Talus -10.600 -0.060 5.500 0.00 200.00 0.00 1.000 1.000 1.000 o
+pose Vaincus Roc_C -17.200 0.000 3.800 8.66 289.70 5.10 1.100 1.100 1.100 o
+pose Vaincus Roc_B -7.400 0.000 4.500 4.78 20.81 2.70 0.900 0.900 0.900 o
+pose Vaincus Roc_D -6.400 0.000 -1.100 0.42 338.31 6.78 1.300 1.300 1.300 o
+pose Vaincus Bouclier_B -7.600 -0.100 -3.700 -8.00 60.00 5.00 1.000 1.000 1.000 o
+pose Vaincus Tour -13.500 0.000 27.000 0.00 -28.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Banniere_A -10.400 0.000 -13.400 0.00 160.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Souche_B -10.400 -0.120 -13.400 0.00 240.67 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A -10.378 0.000 -14.732 -1.30 12.30 -12.02 1.000 1.000 1.000 oh
+pose Vaincus Lance_B -12.118 0.000 -14.011 7.13 -8.26 6.27 1.000 1.000 1.000 oh
+pose Vaincus Lance_A -11.624 0.000 -15.798 -10.13 -15.38 0.20 1.000 1.000 1.000 oh
+pose Vaincus Lance_C -10.767 0.000 -13.726 6.67 9.94 -6.36 1.000 1.000 1.000 oh
+pose Vaincus Lance_A -13.170 0.000 -14.706 -1.04 -5.88 15.42 1.000 1.000 1.000 oh
+pose Vaincus Bouclier_A -10.300 0.420 -15.400 -62.00 155.00 8.00 1.000 1.000 1.000 o
+pose Vaincus Bouclier_B -12.900 0.450 -12.500 -58.00 118.00 -6.00 1.000 1.000 1.000 o
+pose Vaincus Casque_A -7.900 -0.300 -15.700 18.00 30.00 -24.00 1.000 1.000 1.000 o
+pose Vaincus Casque_B -9.200 -0.340 -11.700 24.00 250.00 16.00 1.000 1.000 1.000 o
+pose Vaincus Talus -13.000 -0.060 -14.400 0.00 90.00 0.00 0.950 0.950 0.950 o
+pose Vaincus Roc_A -14.200 -0.100 -16.200 -1.80 20.10 8.20 0.900 0.900 0.900 o
+pose Vaincus Roc_C -11.600 -0.100 -17.400 -4.56 25.40 5.99 0.800 0.800 0.800 o
+pose Vaincus Roc_D -8.400 0.000 -13.600 -0.51 344.32 -3.87 1.300 1.300 1.300 o
+pose Vaincus Pieux_A -16.400 0.000 -12.600 0.00 58.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Banniere_C 13.000 0.000 -10.600 0.00 205.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Souche_B 13.000 -0.120 -10.600 0.00 339.51 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A 13.378 0.000 -11.708 1.03 13.98 7.00 1.000 1.000 1.000 oh
+pose Vaincus Lance_B 14.398 0.000 -12.289 -7.83 1.88 -6.37 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 14.044 0.000 -11.052 13.02 -7.10 -0.76 1.000 1.000 1.000 oh
+pose Vaincus Lance_C 13.421 0.000 -12.362 -5.75 -10.00 5.92 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 14.954 0.000 -11.772 0.33 -7.81 -11.23 1.000 1.000 1.000 oh
+pose Vaincus Bouclier_A 12.500 0.300 -12.500 -58.00 215.00 -10.00 1.000 1.000 1.000 o
+pose Vaincus Casque_B 10.900 -0.280 -14.300 -20.00 200.00 30.00 1.000 1.000 1.000 o
+pose Vaincus Casque_A 11.600 -0.360 -9.400 14.00 310.00 20.00 1.000 1.000 1.000 o
+pose Vaincus Talus 15.200 -0.060 -10.400 0.00 250.00 0.00 0.950 0.950 0.950 o
+pose Vaincus Roc_B 15.900 0.000 -12.900 -0.16 189.74 -8.29 1.100 1.100 1.100 o
+pose Vaincus Roc_D 11.400 0.000 -11.000 4.11 34.01 -4.42 1.200 1.200 1.200 o
+pose Vaincus Roc_C 16.600 0.000 -8.400 -7.10 326.93 6.70 1.000 1.000 1.000 o
+pose Vaincus Pieux_B 17.600 0.000 -11.400 0.00 -48.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Banniere_B -19.600 0.000 11.600 0.00 150.00 0.00 1.100 1.100 1.100 oh
+pose Vaincus Souche_B -19.600 -0.120 11.600 0.00 152.79 0.00 1.000 1.000 1.000 -
+pose Vaincus Banniere_C -17.600 0.000 13.400 0.00 20.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Souche_B -17.600 -0.120 13.400 0.00 162.03 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A -18.838 0.000 10.393 -9.04 -4.41 3.54 1.000 1.000 1.000 oh
+pose Vaincus Lance_B -17.342 0.000 11.616 5.54 16.46 -11.31 1.000 1.000 1.000 oh
+pose Vaincus Lance_A -19.500 0.000 11.265 2.12 -4.80 7.20 1.000 1.000 1.000 oh
+pose Vaincus Lance_C -17.848 0.000 9.754 -10.50 13.32 -6.34 1.000 1.000 1.000 oh
+pose Vaincus Echelle_A -15.400 0.180 10.600 84.00 70.00 0.00 1.000 1.000 1.000 o
+pose Vaincus Casque_B -15.800 -0.320 13.200 12.00 300.00 -30.00 1.000 1.000 1.000 o
+pose Vaincus Pieux_B -20.800 0.000 8.600 0.00 -70.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Roc_C -21.000 0.000 12.800 3.94 279.80 -4.76 1.300 1.300 1.300 o
+pose Vaincus Roc_B -16.600 0.000 14.800 1.92 72.40 6.09 1.200 1.200 1.200 o
+pose Vaincus Banniere_A 18.600 0.000 11.400 0.00 200.00 0.00 1.050 1.050 1.050 oh
+pose Vaincus Souche_B 18.600 -0.120 11.400 0.00 301.00 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A 18.264 0.000 11.989 -5.92 12.60 -9.56 1.000 1.000 1.000 oh
+pose Vaincus Lance_B 17.354 0.000 13.273 14.31 -16.54 4.04 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 17.271 0.000 11.747 -8.40 13.19 4.23 1.000 1.000 1.000 oh
+pose Vaincus Lance_C 18.529 0.000 12.753 4.65 -14.55 -12.24 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 16.716 0.000 12.752 2.45 -15.71 6.15 1.000 1.000 1.000 oh
+pose Vaincus Bouclier_A 16.700 0.380 10.600 -60.00 236.00 4.00 1.000 1.000 1.000 o
+pose Vaincus Bouclier_B 19.200 -0.120 13.600 -10.00 40.00 6.00 1.000 1.000 1.000 o
+pose Vaincus Casque_A 15.400 -0.340 12.400 30.00 120.00 10.00 1.000 1.000 1.000 o
+pose Vaincus Talus 19.400 -0.060 10.400 0.00 20.00 0.00 1.150 1.150 1.150 o
+pose Vaincus Pieux_A 17.400 0.000 15.200 0.00 38.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Roc_A 21.400 0.000 12.000 -7.84 55.43 4.82 1.100 1.100 1.100 o
+pose Vaincus Roc_D 16.200 0.000 9.200 -0.10 231.83 6.74 1.200 1.200 1.200 o
+pose Vaincus Banniere_B 21.400 0.000 -2.400 0.00 185.00 0.00 1.100 1.100 1.100 oh
+pose Vaincus Souche_B 21.400 -0.120 -2.400 0.00 195.67 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A 21.360 0.000 -0.731 7.99 -4.61 -12.94 1.000 1.000 1.000 oh
+pose Vaincus Lance_B 19.575 0.000 -1.005 1.96 -0.63 10.28 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 20.930 0.000 -1.643 -11.79 -18.24 -8.79 1.000 1.000 1.000 oh
+pose Vaincus Roc_A 22.600 0.000 -0.400 3.20 330.92 -8.63 1.300 1.300 1.300 o
+pose Vaincus Casque_B 19.200 -0.340 -2.800 26.00 80.00 12.00 1.000 1.000 1.000 o
+pose Vaincus Banniere_B -21.400 0.000 -4.600 0.00 150.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Souche_B -21.400 -0.120 -4.600 0.00 327.81 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A -21.175 0.000 -2.723 5.04 -9.67 4.28 1.000 1.000 1.000 oh
+pose Vaincus Lance_B -20.641 0.000 -4.462 -9.86 6.02 0.38 1.000 1.000 1.000 oh
+pose Vaincus Lance_A -20.241 0.000 -3.037 5.04 -0.54 -4.99 1.000 1.000 1.000 oh
+pose Vaincus Roc_B -22.400 0.000 -2.800 0.07 344.20 -8.05 1.500 1.500 1.500 o
+pose Vaincus Bouclier_A -19.600 0.340 -4.800 -56.00 96.00 6.00 1.000 1.000 1.000 o
+pose Vaincus Talus -22.000 -0.060 -5.600 0.00 300.00 0.00 1.100 1.100 1.100 o
+pose Vaincus Bouclier_A -7.000 0.350 20.400 -48.00 190.00 0.00 1.000 1.000 1.000 o
+pose Vaincus Lance_A -7.044 0.000 21.135 -5.63 19.36 -6.73 1.000 1.000 1.000 oh
+pose Vaincus Lance_B -7.754 0.000 22.758 9.64 0.13 1.29 1.000 1.000 1.000 oh
+pose Vaincus Lance_A -8.121 0.000 20.853 -11.59 -10.35 8.08 1.000 1.000 1.000 oh
+pose Vaincus Echelle_B -8.800 0.100 22.800 80.00 130.00 10.00 1.000 1.000 1.000 o
+pose Vaincus Talus -9.200 -0.060 21.400 0.00 160.00 0.00 0.800 0.800 0.800 o
+pose Vaincus Roc_A -10.000 0.000 24.000 2.54 313.55 -5.60 1.000 1.000 1.000 o
+pose Vaincus Banniere_C 10.000 0.000 22.400 0.00 170.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Souche_B 10.000 -0.120 22.400 0.00 85.99 0.00 1.000 1.000 1.000 -
+pose Vaincus Lance_A 11.930 0.000 21.856 3.91 -19.08 -5.53 1.000 1.000 1.000 oh
+pose Vaincus Lance_B 9.993 0.000 21.329 1.19 0.00 9.30 1.000 1.000 1.000 oh
+pose Vaincus Lance_A 11.385 0.000 20.745 -5.36 -6.89 -4.54 1.000 1.000 1.000 oh
+pose Vaincus Casque_A 7.900 -0.420 22.600 24.00 190.00 12.00 1.000 1.000 1.000 o
+pose Vaincus Roc_B 12.400 0.000 23.000 -2.15 128.10 0.50 1.300 1.300 1.300 o
+pose Vaincus Pieux_B 11.800 0.000 25.000 0.00 24.00 0.00 0.900 0.900 0.900 oh
+pose Vaincus Lance_A -5.600 0.000 -27.500 7.00 40.00 -13.00 1.000 1.000 1.000 oh
+pose Vaincus Lance_C 6.300 0.000 -24.600 -9.00 0.00 6.00 1.000 1.000 1.000 oh
+pose Vaincus Roc_D -7.000 0.000 -22.200 -3.22 309.13 7.55 1.400 1.400 1.400 o
+pose Vaincus Pieux_A -3.600 0.000 26.400 0.00 8.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Roc_D 7.800 0.000 28.200 2.40 273.02 3.57 1.100 1.100 1.100 o
+semis Vaincus Lance_B 0.25 o
+semis Vaincus Lance_C 0.25 o
+semis Vaincus Semis_Bouclier 0.80 o
+semis Vaincus Semis_Casque 0.60 o
+semis Vaincus Semis_Perche 0.30 o
+semis Vaincus Semis_Pieux 0.60 o
+semis Allee Semis_Main 0.45 o
+semis Allee Semis_Tete 0.55 o
+semis Allee Semis_Coin 0.80 o
+semis Allee Semis_Fer 0.00 o
+semis Allee Semis_Dalle_A 0.00 o
+semis Allee Semis_Dalle_B 0.00 o
+obst Vaincus -10.05 0.97 1.26
+obst Vaincus -13.46 2.65 1.25
+obst Vaincus -15.16 3.48 1.22
+obst Vaincus -11.75 1.81 1.18
+obst Vaincus -8.36 0.12 1.16
+obst Vaincus -10.41 3.69 1.15
+obst Vaincus -12.67 26.63 1.13
+obst Vaincus -11.29 25.55 1.13
+obst Vaincus -15.79 1.26 1.09
+obst Vaincus 19.05 9.83 1.09
+obst Vaincus 11.26 -0.46 1.09
+obst Vaincus -15.00 26.15 1.07
+obst Vaincus -14.44 0.65 1.06
+obst Vaincus -9.19 2.72 1.06
+obst Vaincus -14.63 -0.07 1.02
+obst Vaincus -15.47 -2.70 1.02
+obst Vaincus -7.05 0.25 1.02
+obst Vaincus -12.58 0.12 1.00
+obst Vaincus -10.95 -0.85 1.00
+obst Vaincus 10.41 1.64 0.98
+obst Vaincus 18.96 12.09 0.98
+obst Vaincus -13.66 25.23 0.97
+obst Vaincus -15.42 28.77 0.94
+obst Vaincus -23.69 -5.73 0.94
+obst Vaincus 22.65 0.97 0.93
+obst Vaincus 16.83 15.79 0.91
+obst Vaincus -4.39 26.62 0.91
+obst Vaincus -16.74 -11.85 0.91
+obst Vaincus 22.50 -0.23 0.91
+obst Vaincus 8.26 0.94 0.90
+obst Vaincus 18.02 14.72 0.89
+obst Vaincus -15.98 -13.26 0.89
+obst Vaincus -2.83 26.30 0.89
+obst Vaincus -11.78 27.78 0.89
+obst Vaincus 21.93 12.04 0.89
+obst Vaincus -12.94 29.24 0.87
+obst Vaincus -21.14 -6.09 0.87
+obst Vaincus 17.78 -10.87 0.87
+obst Vaincus -20.83 9.16 0.87
+obst Vaincus -20.69 8.05 0.85
+obst Vaincus 17.49 -11.95 0.85
+obst Vaincus -16.15 24.77 0.85
+obst Vaincus 6.95 1.72 0.83
+obst Vaincus -9.35 -1.42 0.80
+obst Vaincus 9.29 2.17 0.78
+obst Vaincus 12.30 25.00 0.77
+obst Vaincus 11.30 24.93 0.75
+obst Vaincus -20.74 12.76 0.74
+obst Vaincus -16.64 27.75 0.66
+obst Vaincus -16.35 4.50 0.65
+obst Vaincus -10.36 6.43 0.64
+obst Vaincus -15.72 5.21 0.63
+obst Vaincus 10.03 -0.19 0.63
+obst Vaincus -10.30 24.98 0.63
+obst Vaincus 13.18 -10.50 0.63
+obst Vaincus 18.68 11.59 0.63
+obst Vaincus -17.78 13.31 0.63
+obst Vaincus 10.04 22.20 0.63
+obst Vaincus -19.76 11.48 0.63
+obst Vaincus -10.52 -13.24 0.63
+obst Vaincus -21.25 -4.47 0.63
+obst Vaincus 21.20 -2.37 0.63
+obst Vaincus 10.36 5.09 0.61
+obst Vaincus -16.53 22.35 0.61
+obst Vaincus -10.03 24.20 0.61
+obst Vaincus -13.59 -15.58 0.59
+obst Vaincus -20.21 13.58 0.58
+obst Vaincus -16.94 3.75 0.58
+obst Vaincus -16.87 23.49 0.58
+obst Vaincus 11.07 5.39 0.57
+obst Vaincus -12.30 11.72 0.57
+obst Vaincus -14.13 29.65 0.57
+obst Vaincus -22.25 -2.58 0.57
+obst Vaincus -13.22 11.38 0.57
+obst Vaincus -15.09 24.25 0.56
+obst Vaincus -14.17 -16.03 0.56
+obst Vaincus -11.46 12.05 0.55
+obst Vaincus -6.99 21.70 0.55
+obst Vaincus -13.27 3.90 0.54
+obst Vaincus -22.69 -1.91 0.52
+obst Vaincus -7.02 20.24 0.51
+obst Vaincus 12.42 22.78 0.49
+obst Vaincus 7.47 2.77 0.49
+obst Vaincus 16.80 -8.60 0.48
+obst Vaincus -16.19 14.79 0.48
+obst Vaincus -6.16 21.71 0.48
+obst Vaincus 18.49 -8.26 0.47
+obst Vaincus 13.11 22.61 0.46
+obst Vaincus -12.65 -12.21 0.46
+obst Vaincus -19.50 -4.83 0.46
+obst Vaincus 11.08 -14.65 0.45
+obst Vaincus -12.85 -12.92 0.45
+obst Vaincus 11.17 4.17 0.44
+obst Vaincus 16.64 10.56 0.44
+obst Vaincus 11.48 -14.01 0.43
+obst Vaincus 12.47 -12.58 0.43
+obst Vaincus -10.28 -15.45 0.43
+obst Vaincus 5.13 4.60 0.42
+obst Vaincus -6.35 20.06 0.42
+obst Vaincus -7.70 20.31 0.42
+obst Vaincus -7.36 -15.39 0.42
+obst Vaincus -10.70 12.70 0.41
+obst Vaincus -7.70 -15.96 0.40
+obst Vaincus -8.30 1.83 0.40
+obst Vaincus 5.88 4.51 0.39
+obst Vaincus -19.27 -4.17 0.39
+obst Vaincus -19.59 -5.51 0.39
+obst Vaincus 11.05 -9.28 0.39
+obst Vaincus 16.25 11.14 0.38
+obst Vaincus 11.55 -9.69 0.38
+obst Vaincus 11.74 4.01 0.38
+obst Vaincus 16.91 9.93 0.38
+obst Vaincus -15.78 13.61 0.38
+obst Vaincus -9.61 -15.31 0.38
+obst Vaincus -10.93 -15.70 0.38
+obst Vaincus 13.06 -12.94 0.38
+obst Vaincus 16.03 12.20 0.37
+obst Vaincus 11.80 -12.39 0.36
+obst Vaincus 15.47 12.50 0.36
+obst Vaincus -16.20 13.94 0.35
+obst Vaincus 8.06 22.61 0.35
+obst Vaincus 7.97 22.01 0.35
+obst Vaincus 17.48 -8.43 0.34
+obst Vaincus -11.03 26.68 0.34
+obst Vaincus -9.44 -12.01 0.32
+obst Vaincus 19.52 -2.58 0.31
+obst Vaincus -14.05 4.35 0.31
+obst Vaincus -15.31 13.36 0.30
+obst Vaincus -9.92 -12.24 0.29
+obst Vaincus 20.03 -2.46 0.29
+obst Vaincus -13.94 26.84 0.28
+obst Vaincus -8.95 -11.82 0.27
+obst Vaincus 19.01 -2.69 0.26
+obst Vaincus 8.28 2.00 0.26
+obst Vaincus 8.65 1.83 0.25
+obst Vaincus 7.92 2.19 0.25
+obst Vaincus 9.23 5.62 0.25
+obst Vaincus 5.75 3.23 0.25
+obst Vaincus 5.53 3.49 0.25
+obst Vaincus 5.33 3.78 0.25
+obst Vaincus 11.45 3.39 0.25
+obst Vaincus -15.55 -1.16 0.25
+obst Vaincus -11.37 24.23 0.25
+obst Vaincus -10.18 -14.93 0.25
+obst Vaincus -12.25 -13.89 0.25
+obst Vaincus -11.55 -16.12 0.25
+obst Vaincus -13.48 -14.89 0.25
+obst Vaincus -11.25 -14.06 0.25
+obst Vaincus -13.92 -14.92 0.25
+obst Vaincus 13.21 -11.77 0.25
+obst Vaincus 14.54 -12.46 0.25
+obst Vaincus 14.03 -10.91 0.25
+obst Vaincus 13.27 -12.52 0.25
+obst Vaincus 15.19 -11.86 0.25
+obst Vaincus 15.88 -9.59 0.25
+obst Vaincus 13.67 -11.32 0.25
+obst Vaincus 15.92 -13.59 0.25
+obst Vaincus 15.95 -13.15 0.25
+obst Vaincus -18.90 10.08 0.25
+obst Vaincus -17.08 11.64 0.25
+obst Vaincus -17.82 9.50 0.25
+obst Vaincus -19.13 14.58 0.25
+obst Vaincus 17.21 13.52 0.25
+obst Vaincus 17.11 11.48 0.25
+obst Vaincus 16.61 12.65 0.25
+obst Vaincus 21.62 -0.67 0.25
+obst Vaincus 19.38 -0.98 0.25
+obst Vaincus -21.27 -2.76 0.25
+obst Vaincus -20.65 -4.67 0.25
+obst Vaincus -20.15 -3.06 0.25
+obst Vaincus -7.00 20.87 0.25
+obst Vaincus -7.76 22.94 0.25
+obst Vaincus -8.23 20.47 0.25
+obst Vaincus 12.04 21.85 0.25
+obst Vaincus 9.82 21.34 0.25
+obst Vaincus 11.49 20.52 0.25
+obst Vaincus -5.39 -27.65 0.25
+obst Vaincus 6.12 -24.80 0.25
+obst Allee -7.91 -28.27 1.59
+obst Allee -9.37 -29.21 1.39
+obst Allee 9.85 -29.38 1.22
+obst Allee -9.45 -21.85 1.16
+obst Allee -8.13 -21.62 1.15
+obst Allee -8.01 -7.37 1.15
+obst Allee 8.00 18.57 1.15
+obst Allee 8.37 -21.62 1.14
+obst Allee 8.54 -30.60 1.14
+obst Allee 8.62 -28.06 1.14
+obst Allee 7.31 -29.30 1.12
+obst Allee -6.92 -21.57 1.12
+obst Allee 8.20 16.03 1.12
+obst Allee -8.17 -4.83 1.12
+obst Allee 8.67 -29.41 1.12
+obst Allee 8.29 -20.55 1.12
+obst Allee 8.55 -23.08 1.11
+obst Allee -7.26 -28.53 1.10
+obst Allee 9.69 -21.69 1.10
+obst Allee -8.89 -27.10 1.09
+obst Allee 7.68 -7.30 1.09
+obst Allee 8.21 2.90 1.09
+obst Allee -6.80 -14.20 1.09
+obst Allee -8.33 0.50 1.09
+obst Allee -6.90 24.82 1.09
+obst Allee 8.40 31.70 1.09
+obst Allee -7.64 10.70 1.09
+obst Allee 8.19 26.30 1.09
+obst Allee -9.03 31.71 1.09
+obst Allee 8.19 -12.70 1.09
+obst Allee -6.74 17.03 1.09
+obst Allee 7.81 8.31 1.09
+obst Allee 7.16 -21.94 1.09
+obst Allee 8.89 34.10 1.08
+obst Allee -9.13 17.57 1.08
+obst Allee 8.40 10.69 1.08
+obst Allee 7.64 -15.09 1.08
+obst Allee -9.18 -13.60 1.08
+obst Allee -8.19 8.30 1.08
+obst Allee 8.22 -4.90 1.08
+obst Allee 7.69 0.50 1.08
+obst Allee -7.80 2.90 1.08
+obst Allee 7.68 23.90 1.08
+obst Allee -8.45 34.09 1.08
+obst Allee -9.30 25.38 1.08
+obst Allee 6.83 17.19 1.08
+obst Allee -6.82 -6.02 1.08
+obst Allee -8.33 -20.44 1.08
+obst Allee -8.04 -22.97 1.08
+obst Allee -9.36 -6.18 1.07
+obst Allee 9.37 17.40 1.07
+obst Allee -8.39 -29.66 1.05
+obst Allee 9.29 9.21 1.03
+obst Allee -7.67 18.50 1.03
+obst Allee 6.72 -13.63 1.03
+obst Allee -7.54 32.61 1.03
+obst Allee -9.11 9.77 1.03
+obst Allee 6.74 25.35 1.03
+obst Allee 9.85 32.66 1.03
+obst Allee -6.86 1.44 1.03
+obst Allee -7.70 -12.71 1.03
+obst Allee -7.83 26.30 1.03
+obst Allee 9.15 -6.37 1.03
+obst Allee 6.75 1.96 1.03
+obst Allee -9.81 -28.23 1.02
+obst Allee -8.40 23.93 0.98
+obst Allee -9.24 1.99 0.98
+obst Allee 9.13 1.41 0.98
+obst Allee 6.77 -5.81 0.98
+obst Allee -8.31 -15.07 0.98
+obst Allee 9.09 -14.20 0.98
+obst Allee 7.46 33.17 0.98
+obst Allee 9.12 24.82 0.98
+obst Allee -6.74 9.20 0.98
+obst Allee -8.23 16.13 0.98
+obst Allee 6.93 9.82 0.98
+obst Allee -9.91 33.21 0.98
+obst Allee 8.79 3.75 0.25
+obst Allee 9.63 26.08 0.25

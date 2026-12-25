@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// What is sown along the road of act 1, always the same way: the forest and its edge (kit Resources/Acte1/Lisiere), and the small pieces of each place (kits Semis_<Nom>), the first ones 38 m before it, rare then many, the last ones as far after it. Two places next to each other are always mixed.
-/// A kit is a prefab whose children are the pieces. A child of theirs named Rayon tells by its scale in x how wide they are for the feet, 0 for what one walks through. In Lisiere the names count: Geant, Geant_Mi (burnt on the side of its z), Geant_Noir (charred), Souche, Couche, Mur and Talus (lie along the road, by their x).
+/// A kit is a prefab whose children are the pieces. A child of theirs named Rayon tells by its scale in x how wide they are for the feet, 0 for what one walks through. In Lisiere the names count: Geant, Geant_Mi (burnt on the side of its z), Geant_Noir (charred), Souche, Couche, Mur and Talus (lie along the road, by their x; the roots of Mur come down towards -z).
 public class Semis
 {
     /// forme: 0 to 4, the trees of the arena; 5 to 9 the same, lighter, for the rows behind; 10 to 14 charred.
@@ -35,6 +35,7 @@ public class Semis
     public Semis(Acte1 a, List<Vector3> deja)
     {
         acte = a; racine = new GameObject("Semis").transform; racine.SetParent(a.transform); foreach (var o in deja) Occuper(o.x, o.y, o.z + .3f);
+        var os = System.Array.Find(Acte1.TABLE, l => l.nom == "Ossuaire"); for (float x = 4; x <= 13; x += 3) for (float z = 28; z <= 42; z += 2.8f) { var p = os.centre + os.sens * new Vector3(x, 0, z); Occuper(p.x, p.z, 2.5f); }      // the giant skull lies there, past the way out of the ossuary, and has to be seen
         // every spot of the act that is near enough to the road, in a random order
         var coins = new List<Coin>(); a.Etendue(out var bas, out float cote); const float PAS = 1.5f; for (float z = 0; z < cote; z += PAS) for (float x = 0; x < cote; x += PAS) { var p = new Vector3(bas.x + x + Al(0, PAS), 0, bas.y + z + Al(0, PAS)); float b = a.Bord(p); if (b < -PROFOND || !a.Devant(p)) continue; coins.Add(new Coin { p = p, b = b, s = a.Long(p), a = Al(0, 1), c = Al(0, 1) }); }
         for (int i = coins.Count - 1; i > 0; i--) { int j = h.Next(i + 1); (coins[i], coins[j]) = (coins[j], coins[i]); }
@@ -43,7 +44,7 @@ public class Semis
         float Cap(Vector3 d) => Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; Graine Un(Graine[] l) => l[h.Next(l.Length)];
         foreach (var q in coins)
         {
-            if (murs.Length == 0 || q.b > -1.9f || q.b < -2.7f || q.a > a.Etroit(q.s) || a.Marge(q.s) > 4 || !Prendre(q.p, 3.6f, 1.6f)) continue; float cap = Cap(a.Dedans(q.p)) + (q.c < .5f ? 180 : 0); var x = Quaternion.Euler(0, cap, 0) * Vector3.right; Occuper(q.p.x + x.x * 3.4f, q.p.z + x.z * 3.4f, 1.2f); Occuper(q.p.x - x.x * 3.4f, q.p.z - x.z * 3.4f, 1.2f); Mettre(Un(murs), q.p, cap + Al(-7, 7), Al(.85f, 1.15f), q.b - 2);
+            if (murs.Length == 0 || q.b > -1.9f || q.b < -2.7f || q.a > a.Etroit(q.s) || a.Marge(q.s) > 4 || !Prendre(q.p, 3.6f, 1.6f)) continue; var g = Un(murs); float cap = Cap(a.Dedans(q.p)) + (g.nom.StartsWith("Mur") || q.c < .5f ? 180 : 0); var x = Quaternion.Euler(0, cap, 0) * Vector3.right; Occuper(q.p.x + x.x * 3.4f, q.p.z + x.z * 3.4f, 1.2f); Occuper(q.p.x - x.x * 3.4f, q.p.z - x.z * 3.4f, 1.2f); Mettre(g, q.p, cap + Al(-7, 7), Al(.85f, 1.15f), q.b - 2);      // the roots of a wall come down on the side of the road
         }
         foreach (var q in coins) if (couches.Length > 0 && q.b < -2.4f && q.b > -7 && q.a < .5f && a.Marge(q.s) < 4 && a.Brule(q.s) < .6f && Prendre(q.p, 5, 2)) Mettre(Un(couches), q.p, Cap(a.Dedans(q.p)) + (q.c < .5f ? 180 : 0) + Al(-18, 18), Al(.8f, 1.1f), q.b);
         foreach (var q in coins)
