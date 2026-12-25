@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// What is sown along the road of act 1, always the same way: the forest and its edge (kit Resources/Acte1/Lisiere), and the small pieces of each place (kits Semis_<Nom>), the first ones 38 m before it, rare then many, the last ones as far after it. Two places next to each other are always mixed.
-/// A kit is a prefab whose children are the pieces. A child of theirs named Rayon tells by its scale in x how wide they are for the feet, 0 for what one walks through. In Lisiere the names count: Geant, Geant_Noir (charred), Souche, Couche (lies along the road), Mur and Talus (run along the road, x along it).
+/// A kit is a prefab whose children are the pieces. A child of theirs named Rayon tells by its scale in x how wide they are for the feet, 0 for what one walks through. In Lisiere the names count: Geant, Geant_Noir (charred), Souche, Couche, Mur and Talus (lie along the road, by their x).
 public class Semis
 {
     /// forme: 0 to 4, the trees of the arena; 5 to 9 the same, lighter, for the rows behind; 10 to 14 charred.
@@ -43,7 +43,7 @@ public class Semis
         {
             if (murs.Length == 0 || q.b > -1.9f || q.b < -2.7f || q.a > a.Etroit(q.s) || a.Marge(q.s) > 4 || !Prendre(q.p, 3.6f, 1.6f)) continue; float cap = Cap(a.Dedans(q.p)) + (q.c < .5f ? 180 : 0); var x = Quaternion.Euler(0, cap, 0) * Vector3.right; Occuper(q.p.x + x.x * 3.4f, q.p.z + x.z * 3.4f, 1.2f); Occuper(q.p.x - x.x * 3.4f, q.p.z - x.z * 3.4f, 1.2f); Mettre(Un(murs), q.p, cap + Al(-7, 7), Al(.85f, 1.15f), q.b - 2);
         }
-        foreach (var q in coins) if (couches.Length > 0 && q.b < -2.4f && q.b > -7 && q.a < .5f && a.Marge(q.s) < 4 && a.Cendre(q.s) < .6f && Prendre(q.p, 5, 2)) Mettre(Un(couches), q.p, Cap(a.Dedans(q.p)) + 90 * (q.c < .5f ? 1 : -1) + Al(-28, 28), Al(.8f, 1.1f), q.b);
+        foreach (var q in coins) if (couches.Length > 0 && q.b < -2.4f && q.b > -7 && q.a < .5f && a.Marge(q.s) < 4 && a.Cendre(q.s) < .6f && Prendre(q.p, 5, 2)) Mettre(Un(couches), q.p, Cap(a.Dedans(q.p)) + (q.c < .5f ? 180 : 0) + Al(-18, 18), Al(.8f, 1.1f), q.b);
         foreach (var q in coins)
         {
             bool noir = q.c < a.Cendre(q.s + 7 * Acte1.Bruit(q.p.x, q.p.z, .11f)); var l = noir ? noirs : geants; if (l.Length == 0) continue; var g = l[(int)(q.a * 977) % l.Length]; float e = .8f + .45f * (q.a * 31 % 1), bois = a.Bois(q.s); if (q.b > -Mathf.Max(g.r * e + .7f, a.Marge(q.s)) || q.b < -15 || q.a > bois || a.Vue(q.p) || !Prendre(q.p, Mathf.Lerp(7, 3.8f, bois), 1.9f)) continue; Mettre(g, q.p, q.c * 360, e, q.b);
