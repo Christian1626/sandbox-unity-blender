@@ -88,7 +88,7 @@ Shader "Orc/Brume"
                 remous = 0.;
                 if (jeu)
                 {
-                    d = max(d, (1. - loin) * .22 * (1. - .72 * lac - .7 * seuil) * (1. - Lis(p.y, .08, .76)));
+                    d = max(d, (1. - loin) * .22 * (1. - .72 * lac - .7 * seuil - .45 * _ActeAir.b - .35 * _ActeAir.g) * (1. - Lis(p.y, .08, .76)));
                     d *= lerp(.52, 1., Lis(orc, .15, 1.85));
                     [branch] if (p.y < 1.65 && orc < 7. && _Sillage[0].z + _Sillage[1].z + _Sillage[2].z + _Sillage[3].z + _Sillage[4].z > 0.)
                         remous = Sillage(p, a, b, d);

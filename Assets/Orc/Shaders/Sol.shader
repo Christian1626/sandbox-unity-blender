@@ -156,7 +156,7 @@ Shader "Orc/Sol"
                 [branch] if (t > .001)
                 {
                     float2 pe = float2(LIRE(float3((p + float2(.12, 0.)) * 1.15, 14.), Net(px, 1.15)).x - g1.x, LIRE(float3((p + float2(0., .12)) * 1.15, 14.), Net(px, 1.15)).x - g1.x) * .38 + marque * .9; float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, p * .83, dx * .83, dy * .83) * 2. - 1.; float fond = 1. - Lis(ec, .02, .15), v = saturate(.60 + .16 * g1.y + .14 * g2.x + .20 * g3.z + .34 * r.b);
-                    float3 k = lerp(float3(.215, .226, .250), float3(.430, .446, .478), v) * lerp(1., .72, fond), n = float3(-pe.x + g2.z * .05 + g3.z * .08 + r.r * .46, 1., -pe.y + g2.w * .05 + g3.w * .08 + r.g * .46); float4 c = Semer(p, 2.7, 3., .12, .13, 2.2, px); k = lerp(k, float3(.020, .019, .020), c.z * .9); n = lerp(n, float3(c.x * .6, 1., c.y * .6), c.z);
+                    float3 k = lerp(float3(.215, .226, .250), float3(.430, .446, .478), v) * lerp(1., .72, fond), n = float3(-pe.x + g2.z * .05 + g3.z * .11 + r.r * .28, 1., -pe.y + g2.w * .05 + g3.w * .11 + r.g * .28); float4 c = Semer(p, 2.7, 3., .12, .13, 2.2, px); k = lerp(k, float3(.020, .019, .020), c.z * .9); n = lerp(n, float3(c.x * .6, 1., c.y * .6), c.z);
                     c = Semer(p, 9., 4., .13, .17, 1.4, px); k = lerp(k, float3(.030, .029, .031), c.z * .75); d.alb = lerp(d.alb * lerp(1., .42, Lis(a.g, .1, .7)), k, t); d.n = normalize(lerp(d.n, n, t)); d.lisse = lerp(d.lisse * .7, .10, t); joint *= 1. - t; libre *= 1. - .92 * t;
                 }
                 else d.alb *= lerp(1., .42, Lis(a.g, .1, .7));                                              // soot on what is left bare
