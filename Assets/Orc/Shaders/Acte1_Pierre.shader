@@ -36,6 +36,7 @@ Shader "Orc/Acte1_Pierre"
         #if defined(_P_FONDU)
             clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 70., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
+            [branch] if (ws.y < .02) clip(ws.y - .009 * saturate((SAMPLE_TEXTURE2D_LOD(_Grain, sampler_Grain, ws.xz * .9, log2(max(distance(ws, _WorldSpaceCameraPos), 5.) * .2)).b - .5) * 2.5 + .5));      // the last two centimetres above the ground crumble into it: scraped stone and earth have no clean edge
         }
         ENDHLSL
         Pass
