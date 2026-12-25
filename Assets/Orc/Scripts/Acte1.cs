@@ -183,9 +183,10 @@ using UnityEngine.Rendering;
     public float Marge(float s) { foreach (var l in TABLE) if (l.lieu && s > l.s0 - 1 && s < l.s1 + 1) return l.foret.y; return 0; }
     /// On this side of the wall, and not on the forecourt? The gate is not there yet when all this is sown.
     public bool Devant(Vector3 p) { var g = TABLE[^1]; p = Quaternion.Inverse(g.sens) * (p - g.centre); return p.z < -4.5f && !(p.z > -38 && Mathf.Abs(p.x) < 12.5f); }
-    /// Would something tall hide the castle from somebody who enters a place that opens?
+    /// Would something tall hide the castle from somebody who enters a place that opens, or the giant skull (Ossuaire, x 4 to 13, z 28 to 42) from somebody who walks through the ribs to it?
     public bool Vue(Vector3 p)
     {
+        var os = System.Array.Find(TABLE, l => l.nom == "Ossuaire"); var crane = os.centre + os.sens * new Vector3(8.5f, 0, 35); for (float s = os.s0 - 8; s < os.s1 + 1; s += 3) { Vector3 c = Point(s, out _), v = crane - c, u = p - c; float t = Vector3.Dot(u, v) / v.sqrMagnitude; if (t > 0 && t < 1.2f && (u - v * t).magnitude < 7 * t + 2.5f) return true; }
         foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, Chateau(e, out _)) < 7) return true; } return false;
     }
 
