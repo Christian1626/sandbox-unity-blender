@@ -28,6 +28,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BrumeVolume
   m_Active: 1
   matiere: {fileID: 2100000, guid: 73664cce847304b5aa618e9dc9da1ac1, type: 2}
+  lignes: 540
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56,7 +57,8 @@ MonoBehaviour:
   - {fileID: 7833122117494664109}
   - {fileID: -8809673316115607172}
   - {fileID: -6639394883454264669}
-  m_RendererFeatureMap: ad6b866f10d7b46c7c11b16dcbc0bd85a39a29d08721dca3l
+  - {fileID: 951930277830945046}
+  m_RendererFeatureMap: ad6b866f10d7b46c7c11b16dcbc0bd85a39a29d08721dca316690d4d8bef350dl
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -88,6 +90,19 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
+--- !u!114 &951930277830945046
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8161f7f954caaab4c810504774804851, type: 3}
+  m_Name: Profondeur
+  m_EditorClassIdentifier: Assembly-CSharp::ProfondeurHorde
+  m_Active: 1
 --- !u!114 &7833122117494664109
 MonoBehaviour:
   m_ObjectHideFlags: 1

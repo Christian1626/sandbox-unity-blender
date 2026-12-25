@@ -34,6 +34,7 @@ public class Orc : MonoBehaviour
         I = this; useGUILayout = false; sorts = gameObject.AddComponent<Sorts>(); sorts.useGUILayout = false; corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 9); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
         var L = new[] { repos, marche, course, combo, combo, donnees.surf, combo, donnees.salve, donnees.acier }; for (int i = 0; i < 9; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
+        foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (r.sharedMaterial && r.sharedMaterial.shader.name == "Orc/Solide") r.renderingLayerMask |= ProfondeurHorde.Plein;      // not the hair: it is cut out
     }
     void Start()
     {
@@ -224,13 +225,14 @@ public class Orc : MonoBehaviour
         if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p); } }
     }
     /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be. A body is .6 m around the chest, from the shins to the skull: measured on the model, shoulders, arms and width of the blade included.
+    static readonly Unity.Profiling.ProfilerMarker PREVOIR = new("Orc.Prevoir"); readonly System.Collections.Generic.List<(Vector3 a, Vector3 b)> chemin = new();
     void Prevoir(Coup c)
     {
-        float portee = 1 + (coup == 1 ? .8f : c.ext * .6f);
+        using var _ = PREVOIR.Auto(); float portee = 1 + (coup == 1 ? .8f : c.ext * .6f); chemin.Clear(); for (float v = c.v0; v <= c.v1; v += .02f) { Lame(v, out var a, out var b); chemin.Add((a, b)); }      // the same for all: read once, not once per monster
         foreach (var m in Ecorce.Tous)
         {
-            if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .6f, bv = -1, bs = 0;
-            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); Lame(v, out var a, out var b); Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > .2f && p.y < 2.5f) { best = d; bv = v; bs = s; } }
+            if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .6f, bv = -1, bs = 0; int i = 0;
+            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); var (a, b) = chemin[i++]; Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > .2f && p.y < 2.5f) { best = d; bv = v; bs = s; } }
             if (bv < 0) continue; pied = Vector3.Scale(buste + vm * (bv - v0), new(1, 0, 1)); Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
             if (coup == 2) { n = Vector3.ProjectOnPlane(n, Vector3.up); n = n.sqrMagnitude < .05f ? ancreR * Vector3.right : n.normalized; P = pied + Vector3.up; } else if (n.y < 0) n = -n;
             prevus.Add((bv, m, P, n, vit));

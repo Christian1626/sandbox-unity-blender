@@ -28,6 +28,8 @@ float3 Eclairage(InputData inputData, SurfaceData s, bool spec, float lune, out 
     [loop] for (uint j = 0; j < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); j++) c += LightingPhysicallyBased(b, GetAdditionalLight(j, ws, 1.), n, v, !spec, false);   // the studio lamps are there for the orc: wet stone must not mirror them
     #endif
     LIGHT_LOOP_BEGIN(nb)
+        // Each husk carries a light: in a crowd this list names many that are out of reach or behind the surface. Unity works them out in full to add zero: a tenth of the picture time with a hundred husks
+        float4 lp = _AdditionalLightsPosition[lightIndex]; float3 vers = lp.xyz - ws * lp.w; [branch] if (dot(vers, vers) * _AdditionalLightsAttenuation[lightIndex].x >= 1. || dot(vers, n) <= 0.) continue;
         c += LightingPhysicallyBased(b, GetAdditionalLight(lightIndex, ws, 1.), n, v, true, false);
     LIGHT_LOOP_END
 #endif

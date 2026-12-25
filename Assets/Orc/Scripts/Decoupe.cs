@@ -7,6 +7,7 @@ public static class Decoupe
 {
     /// Milliseconds of the main thread spent here since the start, for the test bench.
     public static double duree; static readonly System.Diagnostics.Stopwatch chrono = new(); static readonly Stack<Coupe> reserve = new();
+    static readonly Unity.Profiling.ProfilerMarker LIRE = new("Decoupe.Lire"), CALCULER = new("Decoupe.Calculer"), FAIRE = new("Decoupe.Faire");      // names in the Profiler: they stay in the game, they cost nothing when it is closed
     public static Coupe Prendre() => reserve.Count > 0 ? reserve.Pop() : new();
     /// Fills the reserve at the start: lists that grow from nothing cost 50 ms in the middle of a fight.
     public static void Chauffer(Mesh source, int n)
@@ -14,21 +15,22 @@ public static class Decoupe
         var L = new Coupe[n]; for (int i = 0; i < n; i++) { L[i] = Prendre(); L[i].Lire(source); L[i].Calculer(source.bounds.center, Vector3.up, null, null); } foreach (var c in L) foreach (var m in c.Faire()) Object.Destroy(m);
     }
     /// Returns the part above the plane, the part below, then what is below of every limb severed above: it no longer hangs on anything. membre: limb of each vertex, 0 for the body.
-    public static Mesh[] Couper(Mesh source, Vector3 point, Vector3 normale, int[] membre = null, bool[] tranche = null)
+    public static Mesh[] Couper(Mesh source, Vector3 point, Vector3 normale, int[] membre = null, bool[] tranche = null, int detail = 0)
     {
-        var c = Prendre(); c.Lire(source); chrono.Restart(); c.Calculer(point, normale, membre, tranche); duree += chrono.Elapsed.TotalMilliseconds; return c.Faire();
+        var c = Prendre(); c.Lire(source, detail); chrono.Restart(); c.Calculer(point, normale, membre, tranche); duree += chrono.Elapsed.TotalMilliseconds; return c.Faire();
     }
 
     public class Coupe
     {
         readonly List<Vector3> V = new(), N = new(), L = new(); readonly List<Vector4> G = new(); readonly List<Vector2> U = new(); readonly List<int>[] T = { new(), new() }; float[] D = new float[0]; readonly List<Part> parts = new(); int sous, nb;
-        public void Lire(Mesh source)
+        /// detail: level of detail to cut, 0 the finest. A piece needs no more triangles than the body had on the screen.
+        public void Lire(Mesh source, int detail = 0)
         {
-            chrono.Restart(); source.GetVertices(V); source.GetNormals(N); source.GetTangents(G); source.GetUVs(0, U); sous = source.subMeshCount; for (int m = 0; m < sous; m++) source.GetTriangles(T[m], m); duree += chrono.Elapsed.TotalMilliseconds;
+            using var _ = LIRE.Auto(); chrono.Restart(); source.GetVertices(V); source.GetNormals(N); source.GetTangents(G); source.GetUVs(0, U); sous = source.subMeshCount; detail = Mathf.Clamp(detail, 0, source.lodCount - 1); for (int m = 0; m < sous; m++) source.GetTriangles(T[m], m, detail, true); duree += chrono.Elapsed.TotalMilliseconds;
         }
         public void Calculer(Vector3 point, Vector3 normale, int[] membre, bool[] tranche)
         {
-            normale.Normalize(); nb = tranche == null ? 2 : 1 + tranche.Length; while (parts.Count < nb) parts.Add(new Part(this)); for (int i = 0; i < nb; i++) parts[i].Vider();
+            using var _ = CALCULER.Auto(); normale.Normalize(); nb = tranche == null ? 2 : 1 + tranche.Length; while (parts.Count < nb) parts.Add(new Part(this)); for (int i = 0; i < nb; i++) parts[i].Vider();
             if (D.Length < V.Count) D = new float[V.Count]; for (int i = 0; i < V.Count; i++) { D[i] = Vector3.Dot(V[i] - point, normale); if (Mathf.Abs(D[i]) < 1e-5f) D[i] = 1e-5f; }
             var A = parts[0]; for (int m = 0; m < sous; m++)
             {
@@ -49,7 +51,7 @@ public static class Decoupe
             }
         }
         /// The lists go back to the reserve.
-        public Mesh[] Faire() { chrono.Restart(); var r = new Mesh[nb]; for (int i = 0; i < nb; i++) r[i] = parts[i].Mesh(); reserve.Push(this); duree += chrono.Elapsed.TotalMilliseconds; return r; }
+        public Mesh[] Faire() { using var _ = FAIRE.Auto(); chrono.Restart(); var r = new Mesh[nb]; for (int i = 0; i < nb; i++) r[i] = parts[i].Mesh(); reserve.Push(this); duree += chrono.Elapsed.TotalMilliseconds; return r; }
 
         class Part
         {

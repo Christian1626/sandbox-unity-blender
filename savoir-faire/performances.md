@@ -1,56 +1,84 @@
 # Savoir-faire : performances
 
-À lire avant d'écrire ou de modifier un shader, une matière, un effet, un monstre ou un réglage de rendu. Lire d'abord [general.md](general.md).
+À lire avant d'écrire ou de modifier un shader, une matière, un effet, un monstre, une lumière ou un réglage de rendu. Lire d'abord [general.md](general.md).
 
-Au repos et jusqu'à 50 monstres, le jeu est limité par la carte graphique. Dans une vraie mêlée de 100 monstres sur PC, c'était le processeur (11,4 ms contre 9,4) : regarder les deux avant de choisir quoi corriger. Règle de l'utilisateur : gagner des FPS **sans perte visible**, chaque idée jugée avec un temps mesuré et une différence d'image.
+Règle de l'utilisateur : gagner des FPS **sans perte visible**, chaque idée jugée avec un temps mesuré et une différence d'image.
+
+## Valeurs de référence : ne pas faire pire
+
+Vrai build Windows, RX 6950 XT et Ryzen 7 5800X, 2560x1440, le 2026-12-25. « Combat » : l'orc frappe sans arrêt et lance ses huit sorts dans 100 monstres.
+
+| Monstres | Avant (`main`, d2809ad) | Maintenant | 99 % des images sous |
+|---|---|---|---|
+| 10 | 189 fps | 315 fps | 3,6 ms |
+| 50 | 65 fps | 201 fps | 5,4 ms |
+| 100, foule serrée | 41 fps | 150 fps | 7,2 ms |
+| 100, combat | 77 fps, 49 à-coups de plus de 25 ms en 24 s | 140 fps (130 à 143), aucun | 12,4 ms |
+
+**Avant de livrer** un changement qui touche au rendu ou aux monstres : menu Orc > Livrer Windows > Livrer pour mesurer, puis `Builds/Mesure/unity-blademaster.exe -mesure resultat.txt` (`Mesure.cs`, une minute). Comparer à ce tableau, le mettre à jour s'il s'améliore. Relancer une fois si un pic isolé apparaît : le premier lancement d'un build neuf en a eu un de 122 ms, jamais revu ensuite.
+
+## Les cinq erreurs qui coûtaient le plus
+
+Elles étaient invisibles avec 10 monstres. Les reconnaître dans tout nouvel élément.
+
+1. **Une lumière par monstre, calculée en entier par chaque pixel** (carte 10,6 → 9,5 ms). URP donne à chaque pixel la liste des lumières voisines et fait tout le calcul même pour celles qui n'éclairent rien. Dans `Lune.hlsl`, une lumière hors de portée ou derrière la surface est sautée avant : image identique au pixel près. Reprendre ce test dans tout nouveau shader éclairé.
+2. **Éclairer ce qui est caché** (10,6 → 7,0 ms). Dans une foule, dix monstres se cachent les uns les autres. `ProfondeurHorde.cs` dessine d'abord leur profondeur. Tout nouvel objet opaque présent en nombre porte `ProfondeurHorde.Plein` dans son `renderingLayerMask`.
+3. **Un objet découpé (`clip`) éclaire toutes ses couches cachées** (31 morceaux de monstres : 9,7 ms → 1,8). Vivant ou jamais découpé : matière pleine (`_ENTIER`). Découpé et présent en nombre : profondeur d'abord, puis couleur sans `clip` et `ZTest Equal` (`_DEVANT`, `Construire.Devant`).
+4. **Un travail lourd par mort, fait d'un bloc** (six découpes de 6 ms dans la même image). `Ecorce.Retarder` et `Achever` : le monstre se fige, la découpe se calcule sur un autre cœur, et chaque image ne dépense que 3 ms. Toute action qui peut toucher dix monstres d'un coup passe par là.
+5. **Refaire pour chaque monstre un calcul qui est le même pour tous** (trajet de la lame : 12 ms au début d'un coup). Le calculer une fois, puis le lire (`Orc.Prevoir`).
 
 ## À vérifier avant de livrer
 
-1. **Pas de `clip` ni de `discard` sur un objet qui n'est pas découpé en ce moment.** Même quand il ne coupe rien, la carte ne sait plus ce qui est caché derrière : elle éclaire toutes les couches. Si l'objet n'est découpé qu'à sa mort, deux matières : pleine tant qu'il vit, découpée ensuite. Dans `Solide.shader` : mot-clé `_ENTIER`, file 2000 (`Construire.Entier`).
-2. **Un effet transparent sort du shader avant ses calculs chers** là où le résultat est nul de toute façon : pas encore né, fini, hors du front de l'onde. `[branch] if (…) return 0.;` avant le bruit. La borne se calcule avec le pire du bruit, et se vérifie avec une borne volontairement fausse, qui doit se voir.
-3. **Compter les couches.** Vingt disques transparents presque vides posés l'un sur l'autre coûtent vingt fois l'écran. Un quad à peine plus grand que ce qu'il montre.
-4. **Mesurer au pire moment, pas au repos** : pic du coup 3 (V vers 70), puis 50 et 100 monstres. Le repos cachait les deux plus gros défauts.
-5. **Mesurer chaque retouche seule** et retirer celles qui ne gagnent rien : elles compliquent le code.
-6. **Nouvelle matière d'un objet présent en nombre** (monstre, débris, décor) : la regarder à 50 exemplaires avant de la valider.
-7. **Pas de boucle sur tous les monstres dans un pixel**, encore moins à chaque pas d'une marche de rayon. Effet court (ombre au pied, creux dans la brume) : lire la grille `_HordeCases` (`Ecorce.Brumer`), 12 monstres par case, les plus proches d'abord. Effet à longue portée (lueur) : ne pas le couper au loin, cent petites lueurs s'additionnent et se voient. Le séparer en deux, dont la somme est exacte : `Vive - Douce` près de la source, `Douce` dans une petite table calculée une fois par image (`Brume.shader`, passe « Lueurs »).
-8. **Dans une boucle « chacun regarde tous les autres », ne pas lire `transform.position`** : chaque lecture appelle Unity. Garder la position dans un champ (`Ecorce.ici`), mis à jour à chaque déplacement. Pas de `FindAll` par image : il crée des déchets en mémoire.
-9. **Animations calculées à la main : un seul `PlayableGraph` pour tout le groupe**, évalué une fois par image (`Ecorce.Animer`, appelé par `Arene.Update`). Un graphe par monstre fait attendre le processeur à chaque monstre. Toute retouche d'os (`Secouer`) vient après, et lire la pose avant cet instant donne celle de l'image d'avant : appeler `Animer` d'abord, comme `Cuire`.
-10. **Une passe plein écran qui n'a rien à faire ne se dessine pas** (`ChocEcran.AddRenderPasses` sort avant). Ne pas utiliser `FullScreenPassRendererFeature` avec « Fetch Color Buffer » : il copie toute l'image à chaque fois. Écrire dans une nouvelle texture, puis `cameraColor = nouvelle`.
+1. **Un effet transparent sort du shader avant ses calculs chers** là où le résultat est nul de toute façon : `[branch] if (…) return 0.;` avant le bruit. La borne se calcule avec le pire du bruit, et se vérifie avec une borne volontairement fausse, qui doit se voir.
+2. **Compter les couches.** Vingt disques transparents presque vides posés l'un sur l'autre coûtent vingt fois l'écran.
+3. **Mesurer au pire moment** : foule serrée après 5 s de mêlée, combat, pic du coup 3 (V vers 70). Des monstres répartis ou figés cachaient les plus gros défauts : 105 fps en éditeur, 41 en foule serrée.
+4. **Mesurer chaque retouche seule** et retirer celles qui ne gagnent rien : elles compliquent le code.
+5. **Pas de boucle sur tous les monstres dans un pixel.** Effet court (ombre au pied, creux dans la brume) : la grille `_HordeCases` (`Ecorce.Brumer`), 12 monstres par case, les plus proches d'abord. Effet à longue portée (lueur) : ne pas le couper au loin, cent petites lueurs s'additionnent et se voient. Le séparer en deux, dont la somme est exacte : près de la source à chaque pixel, le reste dans une petite table calculée une fois par image (`Brume.shader`, passe « Lueurs »).
+6. **Boucle « chacun regarde tous les autres »** : ne pas lire `transform.position`, chaque lecture appelle Unity. Garder la position dans un champ (`Ecorce.ici`). Pas de `FindAll` par image.
+7. **Animations calculées à la main : un seul `PlayableGraph` pour le groupe** (`Ecorce.Animer`, appelé par `Arene.Update`). Lire la pose avant cet instant donne celle de l'image d'avant : appeler `Animer` d'abord, comme `Cuire`.
+8. **Une passe plein écran sans rien à faire ne se dessine pas** (`ChocEcran`). Pas de `FullScreenPassRendererFeature` avec « Fetch Color Buffer » : il copie toute l'image à chaque fois.
+9. **Un morceau n'a pas plus de triangles que le corps n'en avait à l'écran** (`Ecorce.Detail`).
 
-## Mesuré, gardé (M4 Pro, 3024x1898)
+## Comment font les gros jeux, et nous
+
+| Pratique | Source | Chez nous |
+|---|---|---|
+| Limiter les shaders « forward » éclairés par plusieurs lumières ; un essai à 16 lumières montrait un écart « énorme » | [Last Epoch](https://forum.lastepoch.com/t/performance-optimization-coming-in-convergence/52263), même genre, fait avec Unity | erreur 1 |
+| Réduire les couches transparentes : un combat de boss est passé d'environ 45 à 100 fps | même page | à surveiller pour chaque sort |
+| Réserver les effets d'avance au lieu de les créer en plein combat | même page | déjà fait (`Effet.Lancer`, `Decoupe.Chauffer`) |
+| Ne modéliser que ce que voit une caméra vue de haut | [Diablo III, GDC 2012](https://www.4gamer.net/games/008/G000817/20120309086/) | non : 36 000 triangles par monstre, 490 000 pour l'orc |
+| Animer moins souvent ce qui est loin : 15 fois par seconde ou moins | [Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-optimization-in-unreal-engine) | pas fait, pas nécessaire à 100 |
+| Pour des centaines ou des milliers de figurants : animation dans une texture et dessin groupé | [Unity](https://unity.com/en/blog/rendering-at-scale-efficient-strategies-for-massive-object-counts) | pas fait ; à envisager au-delà de 200 monstres |
+
+Aucun chiffre public trouvé pour Lost Ark ni Diablo IV : ne pas en citer.
+
+## Mesuré, gardé avant le 2026-12-25 (M4 Pro, 3024x1898)
 
 | Défaut | Correction | Avant | Après |
 |---|---|---|---|
-| Écorcés vivants avec le `clip` de la brûlure, qui ne sert qu'à leur mort (50 monstres) | `MAT_Ecorce_Vif`, sans découpe ; racines et crânes du sol aussi | 36,0 ms | 18,6 ms |
-| Onde du coup 3 : bruit calculé sur tout le disque, même vide (pic du coup 3) | sortie anticipée de `_G_ONDE` et des bouffées dans `FX.shader` | 36,2 ms | 27,7 ms |
-| Brume à la taille de l'écran (2026-12-22) | plafonnée à 540 lignes | 31,9 ms | 20,2 ms |
+| Écorcés vivants avec le `clip` de la brûlure (50 monstres) | `MAT_Ecorce_Vif` ; racines et crânes du sol aussi | 36,0 ms | 18,6 ms |
+| Onde du coup 3 : bruit calculé sur tout le disque, même vide | sortie anticipée de `_G_ONDE` et des bouffées dans `FX.shader` | 36,2 ms | 27,7 ms |
+| Brume à la taille de l'écran | plafonnée à 540 lignes | 31,9 ms | 20,2 ms |
 
-## Mesuré, gardé (RX 6950 XT et Ryzen 7 5800X, éditeur, 2560x1440, 2026-12-25)
-
-| Défaut | Correction | Avant | Après |
-|---|---|---|---|
-| Découpe des Écorcés et onde du coup 3 (tableau du dessus), 100 monstres figés | les mêmes | 86 fps, carte 11,6 ms | 105 fps, carte 7,4 ms |
-| 100 monstres lisent la position de tous les autres, deux fois par image | `Ecorce.ici` | processeur 11,4 ms | 8,4 ms |
-| Un graphe d'animation par monstre | `Ecorce.Animer`, un seul graphe | processeur 8,4 ms | 6,8 ms |
-| Lueur des yeux de tous les monstres à chaque pas de la brume (100 figés) | près du rayon, plus une table | carte 6,5 ms | 5,2 ms |
-| Ombre au pied de tous les monstres, pour chaque pixel du sol (100 figés) | grille `_HordeCases` | carte 5,55 ms | 5,2 ms |
-| Passe « Choc » toujours dessinée, avec une copie de l'image | `ChocEcran` | carte 3,65 ms | 3,25 au calme, 3,45 en combat |
-
-Les cinq dernières ensemble, monstres actifs : 10 monstres 222 → 240 fps, 50 monstres 123 → 144, **100 monstres 70 → 105**. Image : trajectoires et os identiques, sol et « Choc » identiques au pixel près, brume à 0,02 niveau sur 255 en moyenne et 4 au plus. Pas encore vérifié sur Mac.
+Rien du 2026-12-25 n'a été mesuré sur Mac. La profondeur d'abord y est coupée pour les vivants : les cartes Apple écartent déjà ce qui est caché.
 
 ## Essayé, sans gain ou refusé : ne pas refaire
 
-- Sur la RX 6950 XT, 50 monstres, sans gain net : ombres en 2048, bloom en qualité normale, texture opaque coupée, particules cachées, boucles des flaques de `Sol.shader` (corps et yeux). Avec perte visible, donc non : MSAA coupé (0,9 ms), ombres coupées (0,6 ms).
-- Rendu allégé (touche F) sur la même carte : pas de gain de fps net en foule, 1,3 ms de moins au pic du coup 3.
-- Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne.
-- `Cull Back` sur l'Écorcé : des lamelles d'écorce disparaissent.
-- Le LOD de maillage ne réduit pas le coût d'animation : Unity déforme toujours le niveau 0.
+Sur RX 6950 XT :
+- **Alléger la géométrie n'est pas la clé.** Déformer 100 monstres de 51 000 sommets : 0,4 ms. Niveaux de détail automatiques pour l'orc : 0,1 à 0,2 ms, et des trous dans le tissu. Niveaux plus agressifs pour les monstres : 0,7 à 1,2 ms, mais les crânes se percent.
+- Brume éclairée un pas sur deux, ombre de la brume sans les monstres, lumière sautée si elle paraît négligeable : 0,1 à 0,2 ms, et l'image change (jusqu'à 45 niveaux sur 255).
+- Sans gain net : ombres en 2048, bloom en qualité normale, texture opaque coupée, particules cachées, boucles des flaques de `Sol.shader`. Avec perte visible : MSAA coupé (0,9 ms), ombres coupées (0,6 ms).
+- Rendu allégé (touche F) : pas de gain net en foule, 1,3 ms de moins au pic du coup 3.
 
-## Pistes mesurées, pas faites
+Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne. `Cull Back` sur l'Écorcé : des lamelles disparaissent.
 
-- Sur M4 Pro seulement : ombres en 2048 au lieu de 4096, 0,8 ms de moins à 10 monstres, 2,6 à 50. Brume à 400 lignes : environ 1 ms.
-- L'éditeur prend à lui seul environ 3 ms par image à 100 monstres : mesurer aussi sur un build avant d'aller plus loin.
-- La brume reste l'effet le plus cher : 1,6 ms sur 5,5 à 50 monstres, avant la correction des lueurs.
+## Pistes, pas faites
+
+- **IL2CPP** (C# compilé en natif) : le module n'est pas installé dans cet éditeur, les builds sont en Mono. Gain non mesuré ; utile surtout si le processeur redevient la limite.
+- **Vrais modèles allégés de l'Écorcé** faits dans Blender (environ 10 000 triangles, relief dans la texture) à la place des niveaux automatiques : environ 1 ms en foule serrée d'après l'essai en LOD 3.
+- **Lumières des effets** : une trentaine allumées en même temps dans une grosse mêlée, d'une portée de 14 à 18 m, coûtent 1,9 ms sur 9,5. Elles éclairent tout l'écran, donc le test de portée n'y change rien. En allumer moins (une par groupe de gerbes) changerait l'image : à proposer d'abord.
+- Rayon de la Veuve (`Ecorce.Fendre`) : trois découpes encore faites sur le fil principal, une par image.
+- Reste de l'image à 100 monstres (6,1 ms) : monstres 1,8, brume 1,3, ombres 0,8, orc 0,5, sol 0,4. Sur M4 Pro seulement : ombres en 2048, 0,8 à 2,6 ms de moins ; brume à 400 lignes, environ 1 ms.
 
 ## Selon la carte graphique
 
@@ -59,20 +87,20 @@ Les cinq dernières ensemble, monstres actifs : 10 monstres 222 → 240 fps, 50 
 | Agrandissement sans autre changement (touche F, échelle 0,77) | MetalFX Spatial | FSR 1 | FSR 1 |
 | Agrandissement temporel livré avec Unity | MetalFX Temporal | FSR 2 ; FSR 3 et 4 en Direct3D 12 seulement | DLSS 4 |
 
-- **Windows reste en Direct3D 11** : Direct3D 12 a fait perdre la carte à l'entrée en jeu sur une RX 6950 XT (commit `575e119`). Donc ni FSR 3 ni FSR 4 pour l'instant.
-- **Agrandissement temporel** (FSR 2 et plus, DLSS, STP) : URP 17.7 ne l'active que MSAA coupé, et ne donne la vitesse des pixels que pour les objets opaques. Nos effets sont transparents : risque de traînées fantômes, donc de perte visible. Pas essayé.
+- **Windows reste en Direct3D 11** : Direct3D 12 a fait perdre la carte à l'entrée en jeu sur une RX 6950 XT (commit `575e119`).
+- **Agrandissement temporel** (FSR 2 et plus, DLSS, STP) : URP 17.7 ne l'active que MSAA coupé, et ne donne la vitesse des pixels que pour les objets opaques. Nos effets sont transparents : risque de traînées fantômes. Pas essayé.
 - **Changer d'agrandisseur en jeu** : `SetUpscaler(id)` sur le pipeline en cours. Changer seulement l'asset laisse le bilinéaire, sans message.
-- **Passe de profondeur d'abord** (`Depth Priming`), utile surtout hors Apple : URP la refuse tant que le MSAA est actif.
-- Le `clip` coûte aussi ailleurs : [NVIDIA](https://developer.nvidia.com/blog/advanced-api-performance-shaders) prévient qu'il peut couper le tri par profondeur anticipé. Sur AMD, le retirer a bien servi (tableau du 2026-12-25). Non mesuré sur NVIDIA.
+- Le « Depth Priming » d'URP est refusé tant que le MSAA est actif : c'est pourquoi `ProfondeurHorde` existe.
 
 ## Mesurer sans se tromper
 
-- Rendu forcé (`cam.Render()`) dans une texture à la taille de l'écran, lecture d'un pixel pour attendre la carte, scène figée. Alterner ancien et nouveau, garder la médiane, ajouter un témoin qui ne change rien : son écart est le bruit de la mesure.
-- Comparer les images sur tout le sort, pas sur une seule vue, puis regarder en grand.
-- **Des monstres figés cachent le coût du processeur** : 105 fps figés, 71 dans la vraie mêlée. Mesurer les deux.
-- Sous Windows, `FrameTimingManager` donne le temps de la carte et du processeur séparément. Celui de la carte est stable à 2 % ; les fps bougent beaucoup plus. Écarter le premier passage après une réimportation.
+- **Tester chaque hypothèse avant de corriger.** Le 2026-12-25, deux évidences étaient fausses : les 5 millions de sommets et les triangles de l'orc. Couper un élément, lire le temps, le remettre. Vérifier qu'il est vraiment coupé : `Effet` rallume ses lumières à chaque image, le premier essai ne mesurait rien.
+- **Mesurer dans un build.** L'éditeur ajoute environ 3 ms par image et cache la vraie limite. Regarder aussi les pires images, pas seulement la moyenne : ce sont elles qui se sentent.
+- Repères du profileur, laissés dans le jeu : `Ecorce.Animer`, `Brumer`, `Cuire`, `Achever`, `Attendre`, `Decoupe.Lire`, `Calculer`, `Faire`, `Orc.Prevoir`. En ajouter un à tout calcul de plus de 0,5 ms.
+- `FrameTimingManager` donne le temps de la carte et du processeur séparément (pas de la carte sur Mac). Celui de la carte est stable à 2 %. Écarter le premier passage après une réimportation.
+- Comparer deux rendus dans la **même image figée**, `dithering` de la caméra coupé, avec un témoin qui ne change rien et un cas volontairement faux qui doit se voir. Refaire le test en foule serrée. Pour figer un combat : `Time.timeScale = 0`.
 - Prouver qu'un changement de code ne change rien au jeu : `Time.captureDeltaTime = 1/60`, `Random.InitState`, puis comparer positions et os sur 10 s. À pas fixe, deux parties sont identiques au bit près.
-- Comparer deux shaders dans la même image figée, `dithering` de la caméra coupé, sinon son grain cache l'écart. Refaire le test dans une foule serrée : le défaut de la grille pleine n'apparaissait que là.
-- `Essai.Lancer` remplit la console de « JobTempAlloc » : ses centaines d'images d'un coup en sont la cause, pas le code testé. Pour les sorts, les instants à photographier sont des numéros d'image ; pour les coups, la valeur de V.
+- `Essai.Lancer` remplit la console de « JobTempAlloc » : ses centaines d'images d'un coup en sont la cause. Instants à photographier : numéros d'image pour les sorts, valeur de V pour les coups.
 - Geler un coup : `Ecorce.fige = true` d'abord, sinon un monstre qui touche l'orc casse le combo.
-- Skills utilisés : `analyze-profiler-captures`, `unity-cli`. Sur Mac, le profileur ne donne pas le temps de la carte graphique.
+- Un build ou un `SaveAssets` retouche `ProjectSettings`, `GraphicsSettings`, `PC_RPAsset` et des matières : relire `git status` et remettre ce qui n'est pas voulu.
+- Skills utilisés : `analyze-profiler-captures` (consulté), `systematic-debugging`.

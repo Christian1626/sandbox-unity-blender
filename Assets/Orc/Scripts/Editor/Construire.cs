@@ -96,7 +96,9 @@ public static partial class Construire
     }
     static Vector4 Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c.linear; }
     /// Never burns: no cut in the shader, drawn with the solid things. See Ronger in Solide.shader.
-    static void Entier(Material m) { m.EnableKeyword("_ENTIER"); m.renderQueue = (int)RenderQueue.Geometry; }
+    static void Entier(Material m) { m.DisableKeyword("_DEVANT"); m.EnableKeyword("_ENTIER"); m.SetFloat("_ZTest", (float)CompareFunction.LessEqual); m.SetFloat("_ZWrite", 1); m.renderQueue = (int)RenderQueue.Geometry; }
+    /// Burns, and its depth is drawn first: only for renderers that carry ProfondeurHorde.COUCHE, any other would not show. See Ronger too.
+    static void Devant(Material m) { m.EnableKeyword("_DEVANT"); m.SetFloat("_ZTest", (float)CompareFunction.Equal); m.SetFloat("_ZWrite", 0); }
     [MenuItem("Orc/2 Matieres")] public static void Matieres()
     {
         bruit = Sauver(Bruit(), R + "Effets/Bruit.asset"); mats.Clear(); Shader fx = Shader.Find("Orc/FX"), so = Shader.Find("Orc/Solide");
@@ -113,7 +115,7 @@ public static partial class Construire
         var ec = M("MAT_Ecorce", so, "_S_ECORCE"); ec.SetTexture("_Couleur", T("T_Ecorce_Couleur")); ec.SetTexture("_Metal", T("T_Ecorce_Masque")); ec.SetTexture("_Normale", T("T_Ecorce_Normale")); var vif = M("MAT_Ecorce_Vif", so, "_S_ECORCE"); vif.CopyPropertiesFromMaterial(ec); Entier(vif);      // the living; its pieces, which burn, keep the other one
         M("MAT_Orc_Cheveux", Shader.Find("Orc/Cheveux")).SetTexture("_Meches", T("T_Orc_Meches"));
         var sol = M("MAT_Sol", Shader.Find("Orc/Sol")); sol.SetTexture("_BaseMap", T("T_Sol_Couleur")); sol.SetTexture("_SpecGlossMap", T("T_Sol_Spec")); sol.SetTexture("_BumpMap", T("T_Sol_Normale"));
-        S("MAT_Racine", "241B13", "75614B", 0, new(9, 9, 9), true, false); var os = M("MAT_Os", so, "_S_ECORCE"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0); Entier(mats["MAT_Racine"]); Entier(os);
+        S("MAT_Racine", "241B13", "75614B", 0, new(9, 9, 9), true, false); var os = M("MAT_Os", so, "_S_ECORCE"); os.CopyPropertiesFromMaterial(ec); os.SetFloat("_Coeur", 0); Entier(mats["MAT_Racine"]); Entier(os); Devant(ec); Devant(mats["MAT_FX_Coupe"]);
         M("MAT_Ciel", Shader.Find("Orc/Ciel")); M("MAT_Brume", Shader.Find("Orc/Brume")); M("MAT_Lueur", Shader.Find("Orc/Lueur")); M("MAT_Braise", Shader.Find("Orc/Lueur")).SetFloat("_Force", 7); M("MAT_Traine", Shader.Find("Orc/Traine")); M("MAT_Traine_Poudre", Shader.Find("Orc/Traine")).SetFloat("_Poudre", 1); var gr = new Material(lit); gr.SetColor("_BaseColor", new Color(.17f, .18f, .21f)); gr.SetFloat("_Smoothness", .15f); mats["Gravier"] = Sauver(gr, R + "Materiaux/MAT_Gravier.mat");
         var choc = new Material(Shader.Find("Orc/Choc")); mats["Choc"] = Sauver(choc, R + "Materiaux/MAT_Choc.mat"); AssetDatabase.SaveAssets();
     }
@@ -323,7 +325,7 @@ public static partial class Construire
             var so = new SerializedObject(rd); var l = so.FindProperty("m_RendererFeatures"); l.arraySize++; l.GetArrayElementAtIndex(l.arraySize - 1).objectReferenceValue = f; var mp = so.FindProperty("m_RendererFeatureMap"); mp.arraySize++; mp.GetArrayElementAtIndex(mp.arraySize - 1).longValue = id; so.ApplyModifiedProperties(); return f;
         }
         var choc = Ajouter<ChocEcran>("Choc"); choc.matiere = Mat("Choc"); EditorUtility.SetDirty(choc);
-        var brume = Ajouter<BrumeVolume>("Brume"); brume.matiere = Mat("Brume"); EditorUtility.SetDirty(brume);
+        var brume = Ajouter<BrumeVolume>("Brume"); brume.matiere = Mat("Brume"); EditorUtility.SetDirty(brume); Ajouter<ProfondeurHorde>("Profondeur");
         EditorUtility.SetDirty(rd);
     }
 }

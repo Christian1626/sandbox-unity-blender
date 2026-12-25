@@ -12,12 +12,12 @@
 | coup, traînée, impact, particules | `savoir-faire/vfx.md` |
 | arme, pas, voix, ambiance sonore | `savoir-faire/sons.md` |
 | décor, sol, brume, lumière, couleurs | `savoir-faire/ambiance.md` |
-| shader, matière, effet, objet présent en nombre, réglage de rendu | `savoir-faire/performances.md`, en plus du fichier du métier |
+| shader, matière, effet, lumière, objet présent en nombre, réglage de rendu | `savoir-faire/performances.md`, en plus du fichier du métier |
 
 1. **Avant** de proposer, créer ou modifier un asset : lire `general.md` et le ou les fichiers du métier. Prendre la recette la plus proche : charger les mêmes skills, repartir des mêmes références et des mêmes scripts. Dire en une ligne quelles règles et quelle recette servent. S'en écarter est permis, en disant pourquoi.
 2. **Pendant** : noter les skills, pages, clips, textures et sons vraiment utilisés, avec leur licence.
 3. **À chaque correction de l'utilisateur** : écrire la règle tout de suite dans le bon fichier, avec « Vaut pour » et la date, et la citer en une ligne dans la réponse pour qu'il puisse la rectifier. Si elle contredit une règle existante, modifier l'ancienne au lieu d'en ajouter une.
-4. **Avant de montrer** : reprendre les règles une par une et corriger ce qui ne passe pas.
+4. **Avant de montrer** : reprendre les règles une par une et corriger ce qui ne passe pas. Si le travail touche au rendu ou aux monstres, lancer aussi le banc de vitesse et comparer au tableau de référence de `savoir-faire/performances.md`.
 5. **Après validation** : écrire ou compléter la recette, essais refusés compris, dans le même commit que l'asset.
 
 - Une correction va dans le carnet, pas seulement dans la mémoire privée d'un agent : les autres ne la verraient pas.

@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _DEVANT
   - _S_ECORCE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
@@ -28,8 +29,16 @@ Material:
         m_Texture: {fileID: 11700000, guid: c4bb69edbffbf402aa7c4d2992d35fc7, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Collier:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Couleur:
         m_Texture: {fileID: 2800000, guid: d4ef4891b483a4f098151927b78c8635, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Grain:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Matieres:
@@ -59,10 +68,15 @@ Material:
     - _Grossit: 0
     - _Lueur: 0
     - _Panneau: 0
+    - _Rage: 0
+    - _Scan: 0
     - _SolY: 0
     - _Suivre: 0
     - _T: 0
     - _Turbulence: 0
+    - _Vise: 0
+    - _ZTest: 3
+    - _ZWrite: 0
     m_Colors:
     - _C1: {r: 0, g: 0, b: 0, a: 0}
     - _C2: {r: 1, g: 1, b: 1, a: 1}
