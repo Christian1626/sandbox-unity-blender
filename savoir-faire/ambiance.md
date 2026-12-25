@@ -14,6 +14,8 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Nombre de monstres réglable par le joueur, 10 par défaut. | horde | 2026-12-23 |
 | Donjon linéaire, comme dans WoW : un chemin, des boss dans un ordre fixe. Pas de zone ouverte où l'on choisit sa route. | plan d'un donjon | carte « Carrefour » jugée trop libre, 2026-12-23 |
 | Les éléments de décor restent dans la même direction artistique que le jeu. | décor | idées de décor, 2026-12-22 |
+| Le premier plan du jeu montre l'ampleur du monde : le héros apparaît dans le lac noir, château et lune reflétés. | début d'un acte | maquettes de l'acte 1, 2026-12-25 |
+| Maquettes de référence de l'acte 1, jugées « parfaites » : porte aux ramures, lac noir, ossuaire, champ des vaincus, forêt de cendre, gorge de racines, allée des gardes, rivière de bois. Les mélanger ou les enrichir est permis, dans le thème. | décor de l'acte 1 | 2026-12-25 |
 
 ## Pièges constatés
 
