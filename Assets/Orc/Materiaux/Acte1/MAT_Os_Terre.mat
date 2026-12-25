@@ -35,6 +35,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _Fin: 1
     - _Mousse: 1
     m_Colors:
     - _C1: {r: 0.008568125, g: 0.009721218, b: 0.012286487, a: 1}
