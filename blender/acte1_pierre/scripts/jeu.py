@@ -63,7 +63,6 @@ def cuire(objs, cap, ensemble=None, ciel=2.5, sol=None, lune=False, taches=None)
 def fbx(fichier, blend):
     """Every object at its own origin. Blender writes the folder of the source in the file: wiped, the repository is public."""
     for o in bpy.data.objects: o.location = (0, 0, 0)
-    ici = os.path.dirname(os.path.abspath(__file__)); open(ici+'/matieres_'+os.path.basename(fichier)[6:-4]+'.txt', 'w').write(''.join(' '.join([o.name]+[m.name for m in o.data.materials])+'\n' for o in bpy.data.objects))        # for the Unity menu
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.fbx(filepath=fichier, use_selection=True, object_types={'MESH'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', bake_space_transform=True, mesh_smooth_type='OFF', use_tspace=False, colors_type='SRGB', prioritize_active_color=True, add_leaf_bones=False, bake_anim=False, path_mode='STRIP'); b = open(fichier, 'rb').read()
     for x in {os.path.abspath(blend).encode(), blend.encode(), os.path.expanduser('~').encode()}: b = b.replace(x, b'/'+b'_'*(len(x)-1))
     open(fichier, 'wb').write(b); print('FBX', len(b)//1024, 'Ko, chemin local dedans :', os.path.expanduser('~').encode() in b)
