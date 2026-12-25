@@ -1,0 +1,21 @@
+"""One piece alone, for work on its shape: Blender -b --python essai.py -- <out dir> <prefix> crane|vertebre|bois|eclat|ramure|voile"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ossuaire as o; from outils import *
+S, pre, quoi = sys.argv[sys.argv.index('--')+1:][:3]; purger(); h = np.random.default_rng(4); objs = []
+if quoi == 'crane': objs = [objet('A', o.crane(h), o.MATS)]; t = 11
+elif quoi == 'machoire': objs = [objet('A', o.machoire(h), o.MATS)]; t = 9
+elif quoi == 'vertebre':
+    T = Tas(); [plusSDF(T, P+[i*4.2-4.2, 0, 0], F, 3) for i, (P, F) in enumerate(o.vertebre(h, c) for c in (0, 0, 1))]; objs = [objet('A', T, o.MATS)]; t = 13
+elif quoi == 'bois': T = Tas(); [T.poser(o.bois_tombe(h, i % 6, f), rot(0, 1.1), (i*1.0-3.5, 0, 2-f*1.3)) for f in (0, 1, 2) for i in range(8)]; objs = [objet('A', T, o.MATS)]; t = 9
+elif quoi == 'eclat': T = Tas(); [T.poser(o.eclat(h, .9, .14), rot(2, i*.7), (i % 4*1.1-1.6, i//4*1.1-.6, 0)) for i in range(8)]; [T.poser(o.os_long(h), rot(2, 1.3+i), (i*1.6-1.6, 2.6, .1)) for i in range(3)]; objs = [objet('A', T, o.MATS)]; t = 6
+C = objs[0]; P = monde(C); mil = (P.min(0)+P.max(0))/2
+sc = bpy.context.scene; img = bpy.data.images.load(DEPOT+'/Assets/Orc/Textures/T_Acte1_Os.png'); img.colorspace_settings.name = 'Non-Color'
+for m in C.data.materials:
+    m.use_nodes = True; tr = m.node_tree; b = tr.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .6; im = tr.nodes.new('ShaderNodeTexImage'); im.image = img
+    if m.name == 'Bloc': im.projection = 'BOX'; im.projection_blend = .3; q = tr.nodes.new('ShaderNodeTexCoord'); mp = tr.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.3,)*3; tr.links.new(q.outputs['Object'], mp.inputs[0]); tr.links.new(mp.outputs[0], im.inputs[0])
+    vc = tr.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; se = tr.nodes.new('ShaderNodeSeparateColor'); tr.links.new(vc.outputs[0], se.inputs[0]); s2 = tr.nodes.new('ShaderNodeSeparateColor'); tr.links.new(im.outputs[0], s2.inputs[0]); a = tr.nodes.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; a.inputs[1].default_value = .9; a.inputs[2].default_value = -.2; tr.links.new(se.outputs[0], a.inputs[0]); a2 = tr.nodes.new('ShaderNodeMath'); a2.operation = 'MULTIPLY_ADD'; a2.inputs[1].default_value = .8; tr.links.new(s2.outputs[2], a2.inputs[0]); tr.links.new(a.outputs[0], a2.inputs[2]); r = tr.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (.06, .045, .035, 1); r.color_ramp.elements[1].color = (.62, .55, .44, 1); r.color_ramp.elements[0].position = .1; r.color_ramp.elements[1].position = .85; tr.links.new(a2.outputs[0], r.inputs[0]); tr.links.new(r.outputs[0], b.inputs['Base Color']); bp = tr.nodes.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = .05; tr.links.new(s2.outputs[2], bp.inputs['Height']); tr.links.new(bp.outputs[0], b.inputs['Normal'])
+w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.3, .36, .46, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35
+l = bpy.data.lights.new('s', 'SUN'); l.energy = 3; l.angle = .05; q = bpy.data.objects.new('s', l); q.rotation_euler = Vector((.55, .55, -.6)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(q)
+c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 60; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.device = 'GPU'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(d_, 'use', True) for d_ in p.devices]; sc.render.resolution_x, sc.render.resolution_y = 1100, 800; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6
+for n, d in (('cote', (-1, -.15, .12)), ('trois_quarts', (-.75, -.8, .45)), ('face', (0.1, -.4, 1))) if quoi != 'bois' else (('face', (0, -1, .5)),):
+    d = unit(d); c.location = mil+d*t*2.1*(.6 if quoi == 'bois' else 1); c.rotation_euler = Vector(-d).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{S}/{pre}_{n}.png'; bpy.ops.render.render(write_still=True)
