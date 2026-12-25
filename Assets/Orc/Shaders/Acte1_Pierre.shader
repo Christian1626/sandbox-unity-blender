@@ -34,7 +34,7 @@ Shader "Orc/Acte1_Pierre"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 70., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
         ENDHLSL
@@ -101,6 +101,9 @@ Shader "Orc/Acte1_Pierre"
                 float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a * FORCE * lerp(1., LOIN, saturate((loin - 11.) / 14.))); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(k, s, false, clair, ombre); c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * lerp(1., LOIN, saturate((loin - 14.) / 20.)) * s.occlusion);        // far away the rim of a pole is thinner than a pixel: it would only dot its edges
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * AIR));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
+            #if defined(_P_FONDU)
+                c = Partir(c, i.ws);
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL

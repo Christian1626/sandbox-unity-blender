@@ -50,12 +50,6 @@ Shader "Orc/Acte1_Lac"
             clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
-        /// What stands behind a far trunk: the low part of Ciel.shader, without its stars, clouds and castle. d: from the eye.
-        float3 Fond(float3 d)
-        {
-            float h = max(d.y, 0.), m = dot(normalize(d.xz), normalize(_MainLightPosition.xz)) * .5 + .5; float3 c = lerp(lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), float3(.0083, .0121, .0218) + BRUME_NUIT * (.15 + .4 * pow(saturate(m), 5.)), 1. - Lis(h, .09, .17));
-            return lerp(c, Horizon(d), exp(-h * 9.));
-        }
         ENDHLSL
         Pass
         {
@@ -116,7 +110,7 @@ Shader "Orc/Acte1_Lac"
                 c = Doux(c + Lisere(n, v, ombre) * (cuite >= 0. ? cuite : 1.) * lis * s.occlusion + float3(.74, .86, 1.) * propre);
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, as in Porte.shader
             #if defined(_P_FONDU)
-                float parti = Lis(distance(i.ws.xz, _WorldSpaceCameraPos.xz), 62., 85.); [branch] if (parti > 0.) c = lerp(c, Fond(-v), parti);       // then it takes the colour of what is behind it: nothing is left to see when Fondre drops it
+                c = Partir(c, i.ws);
             #endif
                 return float4(c, 1.);
             }
