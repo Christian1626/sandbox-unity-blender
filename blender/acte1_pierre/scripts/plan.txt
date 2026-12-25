@@ -120,6 +120,16 @@ pose Vaincus Epee 10.800 0.000 5.500 2.20 26.00 -3.20 1.000 1.000 1.000 oh
 pose Vaincus Belier -13.600 0.000 4.800 0.00 14.00 0.00 1.080 1.080 1.080 oh
 pose Vaincus Tete_Belier -13.600 0.000 4.800 0.00 14.00 0.00 1.080 1.080 1.080 oh
 pose Vaincus Tour -13.500 0.000 27.000 0.00 -28.00 0.00 1.000 1.000 1.000 oh
+pose Vaincus Talus 14.000 -0.060 3.200 0.00 0.00 0.00 1.150 1.150 1.150 o
+pose Vaincus Talus 12.600 -0.060 9.400 0.00 130.00 0.00 0.900 0.900 0.900 o
+pose Vaincus Talus -16.400 -0.060 1.600 0.00 40.00 0.00 1.200 1.200 1.200 o
+pose Vaincus Talus -12.600 -0.060 8.800 0.00 200.00 0.00 1.000 1.000 1.000 o
+pose Vaincus Talus -13.000 -0.060 -14.400 0.00 90.00 0.00 0.850 0.850 0.850 o
+pose Vaincus Talus 15.400 -0.060 -10.600 0.00 250.00 0.00 0.950 0.950 0.950 o
+pose Vaincus Talus -20.600 -0.060 -5.600 0.00 300.00 0.00 1.250 1.250 1.250 o
+pose Vaincus Talus 21.600 -0.060 6.800 0.00 20.00 0.00 1.200 1.200 1.200 o
+pose Vaincus Talus -9.600 -0.060 20.800 0.00 160.00 0.00 0.800 0.800 0.800 o
+pose Vaincus Talus 11.600 -0.060 21.600 0.00 75.00 0.00 0.900 0.900 0.900 o
 pose Vaincus Banniere_A -10.200 0.000 -13.200 0.00 160.00 0.00 1.000 1.000 1.000 oh
 pose Vaincus Souche_B -10.200 -0.120 -13.200 0.00 21.27 0.00 1.000 1.000 1.000 -
 pose Vaincus Banniere_C 13.600 0.000 -10.400 0.00 205.00 0.00 1.000 1.000 1.000 oh
@@ -212,14 +222,22 @@ obst Vaincus -9.96 3.42 1.16
 obst Vaincus -12.01 6.99 1.15
 obst Vaincus -12.67 26.63 1.13
 obst Vaincus -11.29 25.55 1.13
+obst Vaincus -22.11 -5.53 1.10
 obst Vaincus -17.39 4.56 1.09
+obst Vaincus 13.86 2.54 1.09
 obst Vaincus -15.00 26.15 1.07
 obst Vaincus 23.01 1.27 1.06
 obst Vaincus -16.04 3.95 1.06
 obst Vaincus -10.79 6.02 1.06
+obst Vaincus 21.14 8.58 1.02
+obst Vaincus -16.23 3.43 1.02
+obst Vaincus 21.25 5.82 1.02
+obst Vaincus -17.07 0.80 1.02
 obst Vaincus -8.65 3.55 1.02
 obst Vaincus -14.18 3.42 1.00
 obst Vaincus -12.55 2.45 1.00
+obst Vaincus 13.01 4.64 0.98
+obst Vaincus -20.57 -7.33 0.98
 obst Vaincus -13.66 25.23 0.97
 obst Vaincus -15.42 28.77 0.94
 obst Vaincus 17.03 17.39 0.91
@@ -236,8 +254,8 @@ obst Vaincus -20.83 10.56 0.87
 obst Vaincus -20.69 9.45 0.85
 obst Vaincus 19.29 -9.95 0.85
 obst Vaincus -16.15 24.77 0.85
+obst Vaincus 9.55 5.22 0.83
 obst Vaincus -20.96 12.32 0.82
-obst Vaincus 9.56 5.23 0.82
 obst Vaincus -21.73 13.19 0.80
 obst Vaincus -9.45 24.27 0.80
 obst Vaincus -10.95 1.88 0.80
@@ -250,16 +268,17 @@ obst Vaincus 21.04 10.89 0.76
 obst Vaincus 13.72 3.62 0.76
 obst Vaincus -20.31 11.36 0.75
 obst Vaincus 8.90 28.13 0.75
+obst Vaincus -19.44 -5.85 0.71
 obst Vaincus 14.62 3.54 0.70
 obst Vaincus -16.64 27.75 0.66
+obst Vaincus -12.36 9.73 0.64
+obst Vaincus -18.47 15.30 0.63
+obst Vaincus 8.69 23.55 0.63
+obst Vaincus -10.00 -13.25 0.63
+obst Vaincus 13.68 -10.22 0.63
+obst Vaincus 21.61 -3.30 0.63
+obst Vaincus 19.64 13.20 0.63
 obst Vaincus 20.22 -6.88 0.63
-obst Vaincus 13.69 -10.21 0.62
-obst Vaincus -10.00 -13.25 0.62
-obst Vaincus 8.70 23.55 0.62
-obst Vaincus -20.69 -7.42 0.62
-obst Vaincus -18.47 15.30 0.62
-obst Vaincus 21.62 -3.30 0.62
-obst Vaincus 19.65 13.20 0.62
 obst Vaincus 12.86 8.49 0.61
 obst Vaincus -16.53 22.35 0.61
 obst Vaincus -16.87 23.49 0.58
@@ -270,6 +289,7 @@ obst Vaincus -15.22 10.08 0.57
 obst Vaincus -15.09 24.25 0.56
 obst Vaincus -13.46 10.75 0.55
 obst Vaincus -6.79 21.70 0.55
+obst Vaincus -21.74 -6.59 0.54
 obst Vaincus -14.87 7.20 0.54
 obst Vaincus -13.72 -16.10 0.54
 obst Vaincus -19.14 6.93 0.54
@@ -277,7 +297,7 @@ obst Vaincus 8.37 -22.02 0.52
 obst Vaincus -6.82 17.04 0.51
 obst Vaincus -13.83 -15.41 0.50
 obst Vaincus -19.32 6.23 0.49
-obst Vaincus 10.08 6.28 0.49
+obst Vaincus 10.07 6.27 0.49
 obst Vaincus -5.96 21.71 0.48
 obst Vaincus 10.78 -15.65 0.45
 obst Vaincus 11.18 -15.01 0.43
@@ -314,6 +334,14 @@ obst Vaincus 10.88 5.50 0.26
 obst Vaincus 11.25 5.33 0.25
 obst Vaincus 10.52 5.69 0.25
 obst Vaincus -11.37 24.23 0.25
+obst Vaincus 11.63 9.62 0.25
+obst Vaincus -17.15 2.34 0.25
+obst Vaincus -13.85 -14.80 0.25
+obst Vaincus 16.08 -9.79 0.25
+obst Vaincus 13.87 -11.52 0.25
+obst Vaincus -20.34 -3.11 0.25
+obst Vaincus 20.65 7.24 0.25
+obst Vaincus 10.86 20.93 0.25
 obst Vaincus -8.84 -15.20 0.25
 obst Vaincus -11.57 -12.13 0.25
 obst Vaincus -11.73 -11.86 0.25

@@ -24,5 +24,6 @@ Semis_Perche Bois Toile
 Semis_Pieux Bois
 Souche Pierre
 Souche_B Pierre
+Talus Pierre
 Tete_Belier Fer
 Tour Bois Fer

@@ -185,7 +185,7 @@ def eboulis(R0, R1, nb, g_, h=.030, haut=.95):
         a = 2*np.pi*(i+k.uniform(-.3, .3))/nb; r = k.uniform(R0, R1); l = 1-(r-R0)/(R1-R0); t = A(k.uniform(.35, .75), k.uniform(.40, .85), k.uniform(.13, .24)); R = rot(2, np.degrees(a)+k.normal()*14)@rot(1, -(18+38*l+k.normal()*8))@rot(0, k.normal()*9); c = A(np.cos(a)*r, np.sin(a)*r, .02+.40*l*haut); f, s = g.coupe(c-1.15, c+1.15); e = f.boite(c, t, R, .02); 
         for _ in range(3): n = R@unit(A(k.normal(), k.normal(), .15)); e = np.maximum(e, f.plan(c+n*k.uniform(.28, .6)*t[:2].max(), n))
         d[s] = np.minimum(d[s], e)
-    for i in range(nb*2): a, r, t = k.uniform(0, 6.3), k.uniform(R0*.6, R1+.5), k.uniform(.10, .30); c = A(np.cos(a)*r, np.sin(a)*r, k.uniform(-.05, .12)+.25*max(0, 1-r/R1)); f, s = g.coupe(c-.5, c+.5); e = f.ellipse(c, A(t, t*k.uniform(.6, 1), t*k.uniform(.5, .8)), euler(*k.uniform(-40, 40, 3))); d[s] = np.minimum(d[s], np.maximum(e, f.plan(c+A(0, 0, t*.3), unit(k.normal(size=3)*[1, 1, .3]+[0, 0, 1]))))
+    for i in range(nb*2): a, r, t = k.uniform(0, 6.3), k.uniform(R0*.6, R1+.5), k.uniform(.10, .30); c = A(np.cos(a)*r, np.sin(a)*r, k.uniform(-.05, .12)+.25*max(0, 1-r/R1)); f, s = g.coupe(c-.5, c+.5); e = f.boite(c, A(t, t*k.uniform(.6, 1), t*k.uniform(.4, .7)), euler(*k.uniform(-40, 40, 3)), .012); d[s] = np.minimum(d[s], np.maximum(e, f.plan(c+A(0, 0, t*.3), unit(k.normal(size=3)*[1, 1, .3]+[0, 0, 1]))))
     x = np.sqrt(g.X**2+g.Y**2); d = np.minimum(d, g.Z-.42*haut*pas(R1*1.0, R0*.6, x)+.10*pas(R1-.3, R1+.5, x)+.05*g.bruit(.5, g_+3, 2)); d = np.maximum(d, x-R1-.7); c = g.flou(d, h*2)-d; d = d+np.clip(c, 0, 1)*.7+g.bruit(.30, g_, 3)*.022+g.bruit(.08, g_+1, 2)*.008; P, Q = g.maille(d); u = np.clip(.5+c_lire(g, d, P, h*2)*10, 0, 1); f = P[Q].mean(1)[:, 2] > -.25; Q = Q[f]; k = np.unique(Q); r = -np.ones(len(P), int); r[k] = np.arange(len(k)); return P[k], r[Q], u[k]
 def pierre_legere(nom, P, Q, u, tris, id_=None):
     """Carved stone without a texture of its own: its wear is kept in its vertices."""
@@ -200,6 +200,7 @@ def modele():
     for n, H, lean, g, L_, W in (('Banniere_A', 8.2, (.9, .5), 0, 4.0, 1.7), ('Banniere_B', 6.6, (-1.0, -.4), 1, 3.1, 1.5), ('Banniere_C', 7.4, (1.7, .2), 2, 3.6, 1.6)): T, (c, l, d) = perche(H, lean, g=g, l=W); d = d*A(1, 1, .4); a = np.degrees(np.arctan2(d[1], d[0])); T.pose(toile(L_, W, 40+g, 4+g), c-A(0, 0, .06), rot(2, a)); T.objet(n)
     for i, (L_, b) in enumerate(((5.2, False), (4.3, False), (3.0, True))): lance(L_, i, b).objet('Lance_'+'ABC'[i])
     pieux(6, 0).objet('Pieux_A'); pieux(4, 1, 2.3).objet('Pieux_B'); echelle(5.4, 0).objet('Echelle_A'); echelle(3.2, 1).objet('Echelle_B'); tour_siege().objet('Tour')
+    pierre_legere('Talus', *eboulis(.7, 2.7, 11, 83, .036, .42), 2400)
     for i, (t, n) in enumerate((((1.1, .8, .75), 900), ((.75, .6, .42), 600), ((1.5, 1.1, .55), 1100), ((.42, .33, .26), 260))): P, Q, u, _ = rocher(t, 50+i); pierre_legere('Roc_'+'ABCD'[i], P, Q, u, n)
     P, Q, u = eboulis(.75, 2.3, 15, 60); pierre_legere('Souche', P, Q, u, 5200); P, Q, u = eboulis(.2, 1.3, 8, 61, haut=.55); pierre_legere('Souche_B', P, Q, u, 1500)
     # kit that announces the field: light, no place in the atlas

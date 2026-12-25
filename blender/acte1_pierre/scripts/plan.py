@@ -37,6 +37,7 @@ pose(V, 'Souche', 10.8, 5.5, 20); pose(V, 'Epee', 10.8, 5.5, 26, 0, 2.2, -3.2)
 bx, bz, by = -13.6, 4.8, 14
 pose(V, 'Belier', bx, bz, by, s=1.08); pose(V, 'Tete_Belier', bx, bz, by, s=1.08)
 pose(V, 'Tour', -13.5, 27, -28)
+for x, z, ry, s in ((14.0, 3.2, 0, 1.15), (12.6, 9.4, 130, .9), (-16.4, 1.6, 40, 1.2), (-12.6, 8.8, 200, 1.), (-13.0, -14.4, 90, .85), (15.4, -10.6, 250, .95), (-20.6, -5.6, 300, 1.25), (21.6, 6.8, 20, 1.2), (-9.6, 20.8, 160, .8), (11.6, 21.6, 75, .9)): pose(V, 'Talus', x, z, ry, -.06, s=s, f='o')
 def fichee(m, x, z, inc=9, y=0., f='oh', souche=False):
     pose(V, m, x, z, h.uniform(0, 360), y, h.gauss(0, inc), h.gauss(0, inc), f=f)
     if souche: pose(V, 'Souche_B', x, z, h.uniform(0, 360), -.10, f='')
