@@ -9,16 +9,19 @@ public class Corbeaux : MonoBehaviour
     readonly List<Oiseau> tous = new(); readonly System.Random h = new(77); Transform[] arbres; Vector3[][] perches; MaterialPropertyBlock bloc; float Al(float a, float b) => a + (b - a) * (float)h.NextDouble();      // its own dice: the horde keeps its draws
     static float Plat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
-    public void Nicher(Transform[] a, Mesh[] formes, Material plume)
+    /// The trees they may choose from: the ones that are awake.
+    public int[] Proches; int[] forme;
+    /// f: the shape of each tree. Only the first five hold a crow.
+    public void Nicher(Transform[] a, Mesh[] formes, Material plume, int[] f)
     {
-        arbres = a; bloc = new(); var corps = Corps(); perches = new Vector3[formes.Length][];
+        arbres = a; forme = f; bloc = new(); var corps = Corps(); perches = new Vector3[5][];
         // a crow sits on top of a branch that is thick enough and hardly moves in the wind
-        for (int i = 0; i < formes.Length; i++) { var P = formes[i].vertices; var N = formes[i].normals; var U = new List<Vector4>(); formes[i].GetUVs(0, U); var l = new List<Vector3>(); for (int k = 0; k < P.Length; k++) if (N[k].y > .93f && U[k].z is > .018f and < .10f && U[k].w < .55f && P[k].y > 2.3f) l.Add(P[k]); if (l.Count == 0) l.Add(new(0, 4, 0)); perches[i] = l.ToArray(); }
+        for (int i = 0; i < 5; i++) { var P = formes[i].vertices; var N = formes[i].normals; var U = new List<Vector4>(); formes[i].GetUVs(0, U); var l = new List<Vector3>(); for (int k = 0; k < P.Length; k++) if (N[k].y > .93f && U[k].z is > .018f and < .10f && U[k].w < .55f && P[k].y > 2.3f) l.Add(P[k]); if (l.Count == 0) l.Add(new(0, 4, 0)); perches[i] = l.ToArray(); }
         for (int i = 0; i < NB; i++) { var g = new GameObject("Corbeau"); g.transform.SetParent(transform); g.transform.localScale = Vector3.one * Al(.95f, 1.2f); g.AddComponent<MeshFilter>().sharedMesh = corps; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = plume; var c = new Oiseau { t = g.transform, r = r, phase = Al(0, 6), humeur = Al(0, 90), cap = Al(0, 360) }; tous.Add(c); if (i % 2 == 1) Choisir(c, tous[i - 1].arbre); else Percher(c, Vector3.zero, 11, 34); c.t.position = Nid(c); }      // by twos
     }
-    void Choisir(Oiseau c, int arbre) { c.arbre = arbre; var p = perches[arbre % perches.Length]; for (int k = 0; k < 25; k++) { c.pose = p[h.Next(p.Length)]; if (!tous.Exists(o => o != c && o.arbre == arbre && (o.pose - c.pose).magnitude < 1)) break; } }      // not on the back of another
+    void Choisir(Oiseau c, int arbre) { c.arbre = arbre; var p = perches[Mathf.Min(forme[arbre], 4)]; for (int k = 0; k < 25; k++) { c.pose = p[h.Next(p.Length)]; if (!tous.Exists(o => o != c && o.arbre == arbre && (o.pose - c.pose).magnitude < 1)) break; } }      // not on the back of another
     /// Another tree, between these two distances from the orc, where nobody sits yet.
-    bool Percher(Oiseau c, Vector3 orc, float min, float max, float[] vus = null) { for (int k = 0; k < 40; k++) { int z = h.Next(arbres.Length); float d = Plat(arbres[z].position, orc); if (d < min || d > max || vus != null && vus[z] < 1 || tous.Exists(o => o != c && o.arbre == z && !o.vole)) continue; Choisir(c, z); return true; } return false; }
+    bool Percher(Oiseau c, Vector3 orc, float min, float max, float[] vus = null) { for (int k = 0; k < 40; k++) { int z = Proches[h.Next(Proches.Length)]; if (forme[z] > 4) continue; float d = Plat(arbres[z].position, orc); if (d < min || d > max || vus != null && vus[z] < 1 || tous.Exists(o => o != c && o.arbre == z && !o.vole)) continue; Choisir(c, z); return true; } return false; }
     Vector3 Nid(Oiseau c) => arbres[c.arbre].TransformPoint(c.pose) + Vector3.up * .085f;
     public void Montrer(bool b) { foreach (var c in tous) c.r.enabled = b; }
 

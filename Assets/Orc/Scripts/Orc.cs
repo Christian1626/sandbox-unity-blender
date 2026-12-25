@@ -72,6 +72,7 @@ public class Orc : MonoBehaviour
             Vector2 p = s != null ? s.position.ReadValue() : default; if (s != null && s.leftButton.wasPressedThisFrame) surAide = SurAide(p); if (surAide && s.leftButton.wasPressedThisFrame) Cliquer(p); else Raccourcis.Regler(k, s != null ? sorts.Sous(p) : -1); return;
         }
         if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
+        if (k != null && k.pageDownKey.wasPressedThisFrame) Acte1.Sauter(1); if (k != null && k.pageUpKey.wasPressedThisFrame) Acte1.Sauter(-1);
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
         if (k != null && k.lKey.wasPressedThisFrame) Agir("L"); if (k != null && k.kKey.wasPressedThisFrame) { Agir("K"); return; }
@@ -128,11 +129,11 @@ public class Orc : MonoBehaviour
     }
     void Deplacer(Vector3 d)
     {
-        corps.Move(d); var p = transform.position; p.y = 0; transform.position = p;
+        corps.Move(d); var p = transform.position; p.y = 0; transform.position = Acte1.Retenir(p, .45f);
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Échap", "Quitter" };
     const int MENU = 5; bool aide = true;                                             // the first lines are clicked as well
     static bool Apple => SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal;
     /// The scene drawn at .77 of the screen, then enlarged by MetalFX on Apple cards, by FSR 1 on all the others; the menu keeps every pixel. Off at each launch.
@@ -147,7 +148,7 @@ public class Orc : MonoBehaviour
         if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") AudioListener.volume = AudioListener.volume > 0 ? 0 : 1; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Allege = !Allege;
     }
     void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * 1080 / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
-    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => AudioListener.volume > 0 ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => !Allege ? "non" : Apple ? "MetalFX" : "FSR", "B  N" => Arene.I.monstres.ToString(), _ => "" };
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => AudioListener.volume > 0 ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => !Allege ? "non" : Apple ? "MetalFX" : "FSR", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, _ => "" };
     bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
