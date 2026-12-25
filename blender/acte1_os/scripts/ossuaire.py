@@ -53,7 +53,8 @@ def crane(h):
     p([(0, .115, .005), (0, .075, .035), (0, .0, .055), (0, -.075, .040), (0, -.15, .014), (0, -.235, -.012), (0, -.32, -.036), (0, -.385, -.056)], [.040, .070, .080, .068, .043, .033, .029, .022], [.040, .066, .074, .062, .046, .035, .026, .013])
     for s in (-1, 1):
         q = lambda P: [(x*s, y, z) for x, y, z in P]
-        p(q([(.030, -.155, .042), (.062, -.120, .066), (.090, -.070, .072), (.088, -.015, .052), (.070, .04, .045)]), [.010, .016, .0185, .014, .010]); p(q([(.040, -.20, -.026), (.066, -.135, -.024), (.094, -.065, -.012), (.099, .0, -.004), (.074, .060, .002)]), [.012, .014, .0125, .0105, .013], k=.1); p(q([(.088, -.030, .058), (.098, -.022, .025), (.094, -.028, -.006)]), [.010, .008, .010], k=.1)
+        if s < 0: p(q([(.030, -.155, .042), (.062, -.120, .066), (.090, -.070, .072), (.088, -.015, .052), (.070, .04, .045)]), [.010, .016, .0185, .014, .010]); p(q([(.088, -.030, .058), (.098, -.022, .025), (.094, -.028, -.006)]), [.010, .008, .010], k=.1)
+        p(q([(.040, -.20, -.026), (.066, -.135, -.024), (.094, -.065, -.012), (.099, .0, -.004), (.074, .060, .002)]), [.012, .014, .0125, .0105, .013], k=.1)
         p(q([(.038, -.09, -.045), (.036, -.19, -.052), (.026, -.29, -.066), (.014, -.375, -.068)]), [.018, .017, .012, .008]); p(q([(.040, .03, .10), (.056, .045, .138)]), [.026, .024]); p(q([(.011, -.10, .076), (.014, -.21, .032), (.012, -.315, -.004)]), [.010, .009, .006], k=.08); p(q([(.016, -.33, -.030), (.017, -.38, -.050), (.010, -.415, -.066)]), [.008, .0075, .006], k=.08); p(q([(.055, .085, -.01), (.050, .075, -.045)]), [.012, .008], k=.1)
     p([(0, .11, .075), (0, .06, .118), (0, -.02, .126), (0, -.08, .100)], [.012, .014, .012, .008]); p([(-.06, .10, .035), (0, .125, .055), (.06, .10, .035)], [.014, .018, .014])
     for s in (-1, 1):
@@ -84,7 +85,7 @@ def vertebre(h, col=False):
     return S.peau(lambda P, n: .07*fbm(P, 1.2, g)+.035*fbm(P, 3.4, g+3)+.012*fbm(P, 8, g+6)-.05*lis(fbm(P*[1, 1, .35], 3.3, g+9), .25, .5), 2700)
 def epine(T, h):
     """The spine comes out of the skull, passes behind the left ribs and goes down into the earth."""
-    P = courbe([(-14.4+DX*.8, 41.6+DZ, 4.4), (-17.4+DX*.8, 41.6+DZ, 2.2), (-19.8, 37.0+DZ, .7), (-19.4, 28.5, .85), (-17.6, 19.5, 1.25), (-16.3, 10, 1.25), (-15.9, 2, .95), (-15.8, -6, .40), (-15.5, -13, -.50), (-15.2, -18, -1.6)], 400); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; i = 0; s = .6; out = []
+    P = courbe([(-16.8+DX*.8, 43.0+DZ, 1.9), (-19.6+DX*.6, 42.0+DZ, 1.2), (-20.8, 36.5+DZ, .7), (-19.4, 28.5, .85), (-17.6, 19.5, 1.25), (-16.3, 10, 1.25), (-15.9, 2, .95), (-15.8, -6, .40), (-15.5, -13, -.50), (-15.2, -18, -1.6)], 400); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; i = 0; s = .6; out = []
     while s < L[-1]-1:
         o = np.array([np.interp(s, L, P[:, k]) for k in range(3)]); q = np.array([np.interp(s+.5, L, P[:, k]) for k in range(3)]); d = unit(o-q); a = np.arctan2(-d[0], d[1]); col = i < 4; V, F = vertebre(h, col); e = (.78 if col else 1.)*h.uniform(.92, 1.06); R = rot(2, a+h.normal()*.10)@rot(1, (.38 if i > 3 else .1)+h.normal()*.16)@rot(0, h.normal()*.07); S = Tas(); plusSDF(S, V, F, 3, h.random(), .35); out.append((S, R, o+h.normal(size=3)*[.12, 0, .05], e)); RACINES.append((o[0], o[1], 2.0, .35)); s += 2.42*e; i += 1
     print('vertebres', len(out)); return out
@@ -99,8 +100,9 @@ def ramure(h, X, r, pointes, g):
         d = unit(d); b = unit(np.array(b, float)); s_ = np.linspace(0, 1, 6); L = o[None]-t0*rr*.6+d*(l*s_*(1-.22*s_))[:, None]+b*(l*.62*s_**2.1)[:, None]+h.normal(size=(6, 3))*[[0], [.02], [.03], [.03], [.02], [0]]*l; R_ = rr*np.array([1.32, 1.05, .92, .74, .50, .30 if casse else .05]); tube(T, L, R_, 14 if n == 0 else 11, 24 if n == 0 else 14, 0, g=g+k*1.7+n*.6, bouts=(None, 'casse' if casse else 'pointe'), ku=2, kv=.42, id=id, age=(.35, .1), forme=f, usure=(.5, .72), cretes=.03); Z = courbe(np.c_[L, R_], 100)
         for j, (t, *q) in enumerate(enfants): i_ = int(t*100); pointe(Z[i_, :3], unit(Z[i_+2, :3]-Z[i_, :3])*0, q[0], q[1], Z[i_, 3]*.92, *q[2:], n=n+1, k=k*3+j)
     for i, (t, *q) in enumerate(pointes): pointe(Y[int(t*200), :3], np.zeros(3), *q, k=i)
-    q = Y[3]; w = np.linspace(0, 2*np.pi, 17)[:-1]; t_ = unit(Y[8, :3]-Y[0, :3]); a_ = unit(np.cross(t_, (0, 1, .2))); b_ = np.cross(t_, a_)          # the burr, a crown of knots where it grows out of the skull
-    for k in w: c = q[:3]+(np.cos(k)*a_+np.sin(k)*b_)*r[0]*1.05; e = r[0]/.64; tube(T, [c-t_*.16*e, c+(np.cos(k)*a_+np.sin(k)*b_)*.09*e, c+t_*.16*e], [.09*e, .155*e, .07*e], 6, 4, 0, g=k, id=id, age=(.5, .4), usure=(.6, .6))
+    q = Y[3]; t_ = unit(Y[8, :3]-Y[0, :3]); a_ = unit(np.cross(t_, (0, 1, .2))); b_ = np.cross(t_, a_); w, v = np.meshgrid(np.linspace(0, 2*np.pi, 57), np.linspace(-1, 1, 8), indexing='ij'); o = np.stack([np.cos(w)*3, np.sin(w)*3, v*1.2], -1).reshape(-1, 3); k = np.abs(fbm(o, 1.1, g+2)).reshape(w.shape); k2 = fbm(o, 3.4, g+5).reshape(w.shape)          # the burr, one rough crown where it grows out of the skull
+    R_ = r[0]*(1.02+(1-v**2)**.7*(.16+.42*k+.16*k2)); V = q[:3]+(np.cos(w)[..., None]*a_+np.sin(w)[..., None]*b_)*R_[..., None]+t_*(v*r[0]*.36+r[0]*.20*k2)[..., None]; V[-1] = V[0]; c = v.shape[1]; C = np.stack([np.clip(.35+.9*k, 0, 1), 1+0*k, id+0*k, 1+0*k], -1); C[-1] = C[0]
+    T.plus(V.reshape(-1, 3), [[i*c+j, (i+1)*c+j, (i+1)*c+j+1, i*c+j+1] for i in range(56) for j in range(c-1)], C.reshape(-1, 4), 0, np.stack([w/6.283*2, v*.12], -1).reshape(-1, 2), np.tile([0, .5], (w.size, 1)))
     return T
 
 # ------------------------------------------------------------------ ground and small bones
@@ -142,7 +144,7 @@ def menus(h):
     k = 0
     while k < 46:
         x, z = h.uniform(-12, 12), 8+22*h.random()**.55; d = float(dehors(x, z))
-        if (d < -.6 and h.random() > .16) or (abs(x-VOIE) < 3.2 and h.random() > .25) or np.hypot(x+7.5-DX, z-32.5-DZ) < 4.5: continue
+        if (d < -.6 and h.random() > .16) or (abs(x-VOIE) < 3.2 and h.random() > .25) or np.hypot(x+9-DX, z-35-DZ) < 5.5: continue
         e = h.uniform(.7, 1.35)*(.6 if d < -.6 else 1); S = bois_tombe(h, k % 6, fin=0); poser(S, x, z, .10 if d < 0 else .3, .05, e); k += 1
     return T
 
@@ -158,14 +160,14 @@ def modele():
     D = ((-25.8, 6.2, dict(gros=.75)), (-22.4, 7.6, dict(penche=.7, gros=.85)), (-19.0, 8.8, dict(peaux=1)), (-15.7, 9.5, {}), (-12.3, 10.1, dict(peaux=1)), (-8.9, 10.6, dict(penche=-1.0)), (-5.5, 10.9, dict(peaux=2)), (-2.1, 11.0, dict(age=.1)), (1.3, 10.9, dict(penche=.9, peaux=1)), (4.7, 10.8, dict(casse=.68)), (8.1, 10.4, dict(peaux=2)), (11.5, 10.0, {}), (14.9, 9.4, dict(penche=-1.2, vrille=-.3)), (18.3, 8.5, dict(peaux=1, gros=.92)), (21.6, 7.2, dict(gros=.8)))
     for i, (z, H, k) in enumerate(G): L[f'Cote_G{i:02d}'] = cote(f'Cote_G{i:02d}', z, -1, H, h, x0=12.4+.35*abs(np.sin(i*2.1)), **k)
     for i, (z, H, k) in enumerate(D): L[f'Cote_D{i:02d}'] = cote(f'Cote_D{i:02d}', z, 1, H, h, x0=12.4+.35*abs(np.sin(i*1.7+1)), **k)
-    ep = epine(None, h); RACINES.extend([(-11.4+DX, 38.0+DZ, 4.9, 4.2), (-7.6+DX, 33.2+DZ, 2.8, 1.6), (17.2, -9, 2.6, .3)])
+    ep = epine(None, h); RACINES.extend([(-15.6+DX, 41.4+DZ, 3.4, 1.9), (-14.8+DX, 36.6+DZ, 2.3, 1.5), (-9.6+DX, 39.4+DZ, 2.6, 1.7), (-10.4+DX, 34.4+DZ, 1.9, .95), (-5.4+DX, 31.6+DZ, 1.7, .85), (17.2, -9, 2.6, .3)])
     for n, (T, X) in L.items(): A(n, T)
     T, _ = cote('Couchee', 0, 1, 9.6, h, couche=(16.4, -9.6, 1.25, float(terrain(16.4, -9.6))+.42), casse=.93); HAUTS.remove('Couchee'); A('Cote_Couchee', T)
     # skull: nose towards us and the right, half sunk, on the left of the way out
-    GR = 1.6; Rk = rot(2, np.radians(44))@rot(0, np.radians(21))@rot(1, np.radians(-12)); ok = np.array([-10.4+DX, 37.2+DZ, 4.6]); M = Matrix(np.r_[np.c_[Rk, ok], [[0, 0, 0, 1]]].tolist()); T = crane(h); T.P = [p*GR for p in T.P]; A('Crane', T, M); mo = lambda P: np.array(P, float)*E_*GR@Rk.T+ok
+    GR = 1.6; Rk = rot(2, np.radians(46))@rot(0, np.radians(5))@rot(1, np.radians(15)); ok = np.array([-12.2+DX, 38.6+DZ, 1.35]); M = Matrix(np.r_[np.c_[Rk, ok], [[0, 0, 0, 1]]].tolist()); T = crane(h); T.P = [p*GR for p in T.P]; A('Crane', T, M); mo = lambda P: np.array(P, float)*E_*GR@Rk.T+ok
     d, g = mo([(.052, .045, .13)])[0], mo([(-.052, .045, .13)])[0]; print('meules', d.round(1), g.round(1))
     # antler over the way out: it must climb above 6.5 m before x = -6
-    A('Ramure_D', ramure(h, [d, d+[1.4, -.3, 2.4], *[(x+DX, z+DZ, y) for x, z, y in ((-5.8, 36.2, 11.7), (-3.4, 35.1, 12.9), (-1.2, 34.0, 13.6), (.5, 33.0, 14.8), (1.3, 32.3, 16.7), (1.0, 31.8, 19.0))]], [.82, .77, .70, .64, .56, .45, .30, .05], [
+    A('Ramure_D', ramure(h, [d, d+[1.4, -.3, 2.4], *[(x+DX, z+DZ, y) for x, z, y in ((-6.6, 38.2, 9.6), (-3.8, 36.9, 11.3), (-1.4, 35.5, 12.4), (.6, 34.2, 13.9), (1.5, 33.3, 16.0), (1.2, 32.7, 18.6))]], [.82, .77, .70, .64, .56, .45, .30, .05], [
         (.05, (.45, -1, .05), 4.8, .45, (.1, -.1, 1)), (.25, (.25, -.9, .55), 4.2, .39, (.3, .1, 1)), (.44, (.05, .35, 1), 6.2, .46, (1, -.2, .5), 0, ((.42, (-.6, -.5, .7), 2.4, (.1, 0, 1)), (.68, (.9, -.2, .4), 1.9, (0, 0, 1)))), (.60, (.35, -.8, .5), 3.0, .34, (.2, .2, 1), 1), (.74, (-.6, .4, .8), 3.8, .31, (-.2, -.3, 1), 0, ((.5, (-.7, -.3, .8), 1.6, (.2, 0, 1)),))], 3.3)); HAUTS.append('Ramure_D')
     A('Ramure_G', ramure(h, [g, g+[-1.6, .5, 2.0], g+[-4.4, .4, 5.0], g+[-7.2, -.4, 7.6], g+[-8.8, -2.2, 10.6], g+[-8.4, -4.4, 13.8]], [.82, .77, .68, .56, .40, .05], [
         (.07, (-.7, -1, .1), 4.6, .43, (.1, -.2, 1)), (.36, (-.9, -.5, .3), 4.7, .41, (.2, 0, 1), 0, ((.5, (-.9, .3, .5), 2.1, (.3, 0, 1)),)), (.58, (.8, -.3, .7), 2.5, .38, (0, 0, 1), 1), (.76, (.9, -.2, .7), 3.7, .30, (-.4, -.2, 1))], 6.1)); HAUTS.append('Ramure_G')
@@ -173,8 +175,11 @@ def modele():
     for n in range(0, len(ep), 4):
         T = Tas(); [T.poser(S, R, o, e) for S, R, o, e in ep[n:n+4]]; A(f'Epine_{n//4}', T)
     OBST.extend([*[(*mo([0, y, 0])[:2], r) for y, r in ((.07, 3.), (-.06, 3.), (-.17, 2.2), (-.27, 1.5), (-.365, 1.1))], (10.6, 25.0, 1.2), (13.6, 26.8, 1.6), (13.2, -11.6, 1.2)])
-    for n, z in (('Sol_G', (-25.5, -4.5, -32, 45)), ('Sol_D', (4.5, 24.5, -32, 34))): T = Tas(); sol_mesh(T, h, z); A(n, T)
-    T = menus(h)
+    for n, z in (('Sol_G', (-26.5, -4.5, -32, 48)), ('Sol_D', (4.5, 24.5, -32, 34))): T = Tas(); sol_mesh(T, h, z); A(n, T)
+    T = menus(h); a_, b_ = mo([0, .10, 0]), mo([0, -.36, 0])
+    for i in range(26):                                                                   # roots that crawl over it and hold it down
+        u = h.uniform(.02, .95); c = a_*(1-u)+b_*u; n_ = unit(np.cross(b_-a_, (0, 0, 1)))*(1 if i % 3 else -1); l_ = (b_-a_)/np.linalg.norm(b_-a_); w = 3.1*(1-u)+.75*u; q = [c+n_*(w+k)+l_*h.normal()*s_ for k, s_ in ((h.uniform(2.2, 4.2), 1.4), (1.5, .8), (.35, .5), (-.35*w, .5), (-.8*w, .5))]; e = h.uniform(.35, 1.1)*(1.2-.6*u)
+        P = [(*q[0][:2], float(terrain(*q[0][:2]))-.25), (*q[1][:2], max(float(terrain(*q[1][:2])), 0)+.12), (*q[2][:2], max(float(terrain(*q[2][:2])), 0)+e*.8), (*q[3][:2], c[2]+e*1.1), (*q[4][:2], c[2]-.4)]; r_ = h.uniform(.10, .24); tube(T, P, [r_*1.25, r_, r_*.8, r_*.55, r_*.3], 7, 20, 1, g=i, id=h.random(), cretes=.16, forme=lambda V, C, X, N, R, s, a: (V+(unit(N).reshape(-1, 3)*(.42*fbm(V.reshape(-1, 3), 2.2, i))[:, None]).reshape(V.shape)*R[..., None], C))
     for i in range(34): c = h.choice([-1, 1]); poser_roc(T, h, c*h.uniform(12.6, 19), h.uniform(-27, 27), h.uniform(.35, 1.15)*np.array([1.2, .9, .7]))
     n = 0
     while n < 430:

@@ -14,12 +14,12 @@ public static partial class Construire
     [MenuItem("Orc/13 Acte 1/Os : ossuaire et riviere")] public static void Acte1Os()
     {
         AssetDatabase.Refresh(); foreach (var d in new[] { "Resources/Acte1", "Materiaux/Acte1" }) if (!AssetDatabase.IsValidFolder(R + d)) AssetDatabase.CreateFolder(R + d.Split('/')[0], "Acte1");
-        var ti = (TextureImporter)AssetImporter.GetAtPath(R + "Textures/T_Acte1_Os.png"); if (ti.sRGBTexture || ti.anisoLevel != 8) { ti.sRGBTexture = false; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.anisoLevel = 8; ti.maxTextureSize = 2048; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.SaveAndReimport(); }
+        foreach (var n in new[] { "T_Acte1_Os", "T_Acte1_Lit" }) { var ti = (TextureImporter)AssetImporter.GetAtPath(R + $"Textures/{n}.png"); if (ti.sRGBTexture || ti.anisoLevel != 8) { ti.sRGBTexture = false; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.anisoLevel = 8; ti.maxTextureSize = 2048; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.SaveAndReimport(); } }
         var bruit = Mat("MAT_Ecorce").GetTexture("_Bruit"); Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(R + $"Textures/{n}.png");
         Material N(string nom, string c1, string c2, string grain, float mousse, params string[] cles) { string f = R + $"Materiaux/Acte1/MAT_{nom}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(f); if (!m) { m = new Material(Shader.Find("Orc/Acte1 Os")); AssetDatabase.CreateAsset(m, f); } m.shaderKeywords = cles; m.SetTexture("_Bruit", bruit); m.SetTexture("_Grain", T(grain)); m.SetVector("_C1", Hex(c1)); m.SetVector("_C2", Hex(c2)); m.SetFloat("_Mousse", mousse); m.SetFloat("_Cull", cles.Contains("_O_PEAU") ? 0 : 2); EditorUtility.SetDirty(m); return m; }
         // one tone darker than the bone of the gate (4C4344, DDD0C8), found too white
-        var M = new Dictionary<string, Material> { ["Os"] = N("Os", "3A3130", "BDB1A6", "T_Acte1_Os", 1), ["Bloc"] = N("Os_Bloc", "3A3130", "BDB1A6", "T_Acte1_Os", 1, "_O_BLOC"), ["Bois"] = N("Os_Bois", "40352F", "C6B9AB", "T_Acte1_Os", .35f), ["Peau"] = N("Os_Peau", "17100D", "4A372C", "T_Acte1_Os", 0, "_O_PEAU"), ["Terre"] = N("Os_Terre", "17191D", "4B5057", "T_Colosse_Grain", 1, "_O_TERRE") };
-        OsLieu("Ossuaire", M); OsLieu("Riviere", M); OsSemis("Ossuaire", M); OsSemis("Riviere", M); AssetDatabase.SaveAssets();
+        var M = new Dictionary<string, Material> { ["Os"] = N("Os", "3A3130", "BDB1A6", "T_Acte1_Os", 1), ["Bloc"] = N("Os_Bloc", "3A3130", "BDB1A6", "T_Acte1_Os", 1, "_O_BLOC"), ["Bois"] = N("Os_Bois", "40352F", "C6B9AB", "T_Acte1_Os", .35f), ["Peau"] = N("Os_Peau", "17100D", "4A372C", "T_Acte1_Os", 0, "_O_PEAU"), ["Lit"] = N("Os_Lit", "241E1B", "857B70", "T_Acte1_Lit", 0), ["Terre"] = N("Os_Terre", "17191D", "4B5057", "T_Colosse_Grain", 1, "_O_TERRE") };
+        M["Lit"].SetFloat("_Fin", 0); OsLieu("Ossuaire", M); OsLieu("Riviere", M); OsSemis("Ossuaire", M); OsSemis("Riviere", M); AssetDatabase.SaveAssets();
     }
     static (GameObject, OsDonnees) OsModele(string nom)
     {
