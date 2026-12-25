@@ -86,7 +86,7 @@ Shader "Orc/Herbe"
             {
                 float3 v = normalize(_WorldSpaceCameraPos - i.ws), n = normalize(i.n), L = _MainLightPosition.xyz; if (dot(n, v) < -.2) n = -n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.albedo = i.c.rgb; s.occlusion = i.c.a; s.smoothness = .28; s.normalTS = float3(0, 0, 1);
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.;
-                s.emission = s.albedo * (LueurLave(i.ws, n) + LueurEclat(i.ws, n)); float ombre, lune = Clair(Trouee(i.ws)); float3 c = Eclairage(k, s, false, lune, ombre) * i.c.a;
+                s.emission = s.albedo * (LueurLave(i.ws, n) + LueurEclat(i.ws, n) * 1.8); float ombre, lune = Clair(Trouee(i.ws)); float3 c = Eclairage(k, s, false, lune, ombre) * i.c.a;
                 c += i.c.rgb * _MainLightColor.rgb * ombre * lune * i.c.a * (.35 + 2.2 * pow(saturate(dot(-v, L)), 3.)) * .55;                      // the moon shines through the blades
                 return float4(Doux(c) + Incandescence(i.feu), 1.);
             }
