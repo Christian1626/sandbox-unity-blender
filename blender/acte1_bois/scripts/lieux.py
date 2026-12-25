@@ -48,12 +48,12 @@ def enchevetrer(S, L, haut, prof, nb, h, gros=.36, y0=0.):
     for i in range(nb//3):
         x = h.uniform(-L/2, L/2)*.9; p = np.array([x, y0+h.normal()*prof*.3, haut*h.uniform(.5, .9)]); branche(S, p, nrm([h.normal()*.6, .1+h.normal()*.25, h.uniform(.3, 1.)]), h.uniform(.04, .11), haut*h.uniform(.4, .8), h, 1, casse=.3, monte=.02, coude=.5)
 def mur_racines(nom, g, haut):
-    S = Piece(nom, g=g, detail=.9); h = S.h; S.butte((-3.5, .55, 0), (3.5, .55, 0), 3.0, lambda t: haut*.86*(.80+.22*np.sin(t*9+g)), (20, 12), g); enchevetrer(S, 6.2, haut, 1.7, 15, h, y0=.2)
+    S = Piece(nom, g=g, detail=.78); h = S.h; S.butte((-3.5, .55, 0), (3.5, .55, 0), 3.0, lambda t: haut*.86*(.80+.22*np.sin(t*9+g)), (20, 12), g); enchevetrer(S, 6.2, haut, 1.7, 15, h, y0=.2)
     for k in range(5): S2 = h.uniform(-2.6, 2.6); A, B = ramper(h, (S2, .9, haut*h.uniform(.5, .8)), (h.normal()*.4, 1, -.2), h.uniform(.10, .22), h.uniform(2.5, 4)); S.brin(A, B)                    # a few on the other side: it can be seen from there too
     for i in range(8): S.roc((h.uniform(-3, 3), h.choice([-1, 1])*h.uniform(.7, 1.5)+.3, h.uniform(.05, .5)), np.array([.95, .75, .65])*h.uniform(.5, 1.25), finesse=2)
     S.rayon = 1.4; return S.fini()
 def talus(nom, g, brins):
-    S = Piece(nom, g=g, detail=.95); h = S.h; f = lambda t: 1.75*(.80+.25*np.sin(t*7+g)); S.butte((-4.2, 0, 0), (4.2, 0, 0), 4.0, f, (38, 19), g)
+    S = Piece(nom, g=g, detail=.80); h = S.h; f = lambda t: 1.75*(.80+.25*np.sin(t*7+g)); S.butte((-4.2, 0, 0), (4.2, 0, 0), 4.0, f, (38, 19), g)
     for i in range(17): x = h.uniform(-3.7, 3.7); y = h.choice([-1, 1])*h.random()**.8*1.8; t = np.array([1.45, 1.0, .95])*h.uniform(.35, 1.2); S.roc((x, y, max(f((x+4.2)/8.4)*(1-(abs(y)/2.)**1.7)*lis(4.2-abs(x), 0, 1.5), 0)*.88-.02), t, finesse=3 if t[0] > 1.1 else 2)
     for i in range(brins):
         couler(S, 7*((i*.381966+.3) % 1-.5)+h.normal()*.2, 0, f(.5)*h.uniform(.75, .95), 1.7, h.uniform(.09, .21), h, 3.4, np.diag([-1., -1, 1]) if i % 2 else np.eye(3))     # half of them go down the other side
