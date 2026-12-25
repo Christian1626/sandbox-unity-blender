@@ -59,7 +59,7 @@ Kit de passage : chaque modeleur livre, en enfants directs d'un préfabriqué `R
 - **`Rayon`** (pièces de `Lisiere` et de `Semis_*`) : enfant vide dont **`localScale.x`** est le rayon au sol en mètres, à l'échelle 1 de la pièce. 0 : on passe au travers. Pas la position.
 - **Morceaux qui fondent** (`Lieu.hauts`) : leur shader comprend le mot-clé `_P_FONDU` et la valeur `_Fondu01`, exactement comme `Orc/Porte`.
 - **Axe de la rivière**, dans son repère, pour z de -28 à 28 : `x = 6 sin(2 pi z / 56) cos²(pi z / 56)`, demi-largeur libre 4,5. Position et cap nuls aux deux bouts.
-- **Sortie de l'ossuaire** : le crâne géant est à gauche du passage (x de -13 à -7), son bois droit passe au-dessus à plus de 6,5 m. La rivière commence vers (-1,5 ; 26,5) dans le repère de l'ossuaire.
+- **Sortie de l'ossuaire** : le crâne géant est à **droite** du passage (x de 4 à 13, z de 28 à 42), à l'extérieur du virage, pour laisser le château et la lune libres à gauche ; un de ses bois passe au-dessus du chemin à plus de 6,5 m. La rivière commence vers (-1,5 ; 26,5) dans le repère de l'ossuaire.
 
 ## Lumière cuite : mêmes directions pour tous
 
