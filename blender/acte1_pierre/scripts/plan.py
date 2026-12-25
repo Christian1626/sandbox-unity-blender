@@ -36,8 +36,8 @@ garde('C', 1, 34, 8.7, hampe=False); garde('B', -1, 34, 8.7); gravats(8.5, 33, 4
 # ------------------------------------------------------------------ the field. He comes in at z -23; the sword on his right, the ram on his left, the middle is his
 V = 'Vaincus'
 pose(V, 'Souche', 10.8, 5.5, 20, r=2.3); pose(V, 'Epee', 10.8, 5.5, 26, 0, 2.2, -3.2)
-bx, bz, by = -14.2, 4.6, 14
-pose(V, 'Belier', bx, bz, by); pose(V, 'Tete_Belier', bx, bz, by); a = math.radians(by); [obst(V, bx+math.cos(a)*d, bz-math.sin(a)*d, r) for d, r in ((-3.4, 2.3), (-1.0, 2.2), (1.4, 2.2), (3.4, 1.3), (4.9, .9))]
+bx, bz, by = -13.6, 4.8, 14
+pose(V, 'Belier', bx, bz, by, s=1.08); pose(V, 'Tete_Belier', bx, bz, by, s=1.08); a = math.radians(by); [obst(V, bx+math.cos(a)*d, bz-math.sin(a)*d, r) for d, r in ((-3.4, 2.3), (-1.0, 2.2), (1.4, 2.2), (3.4, 1.3), (4.9, .9))]
 pose(V, 'Tour', -13.5, 27, -28, r=4.6)
 def fichee(m, x, z, r, inc=9, y=0., f='oh', souche=False):
     pose(V, m, x, z, h.uniform(0, 360), y, h.gauss(0, inc), h.gauss(0, inc), r=r, f=f)

@@ -15,18 +15,18 @@ def statues():
 def socle(g):
     """Two metres of pedestal, cut like the stones of the gate. g 1: a corner gone and its slabs moved; g 2: only the foot is left."""
     T = porte.Tas(); h = np.random.default_rng(90+g); z = -.30; porte._id = np.random.default_rng(70+g)
-    for l, e, n in ((2.95, .62, 6), (2.62, .24, 6)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.05, n=(n, n, 2), dos=True, casse=2.4, tour=.012); z += e-.01
+    for l, e, n in ((2.95, .62, 6), (2.62, .24, 6)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.045, n=(n, n, 2), dos=True, casse=1.5, tour=.006); z += e-.01
     s = 2.26; hd = 1.10
     for i, dz in enumerate((.56, .54) if g < 2 else (.56,)):
         k = h.uniform(.38, .62)
         for a in (-1, 1):
             for b in (-1, 1):
                 if (g == 1 and i == 1 and a > 0 and b > 0) or (g == 2 and (a, b) in ((1, 1), (-1, 1), (1, -1))): continue
-                kk = k if (i+(b > 0)) % 2 else 1-k; u = s*(kk if a < 0 else 1-kk); cx = -s/2+u/2 if a < 0 else s/2-u/2; porte.bloc(T, (cx+h.normal()*.008, b*s/4, z+dz/2), (u-.010, s/2-.010, dz-.010), r=.035, n=(5, 5, 4), dos=True, casse=3., tour=.006)
+                kk = k if (i+(b > 0)) % 2 else 1-k; u = s*(kk if a < 0 else 1-kk); cx = -s/2+u/2 if a < 0 else s/2-u/2; porte.bloc(T, (cx+h.normal()*.008, b*s/4, z+dz/2), (u-.010, s/2-.010, dz-.010), r=.030, n=(5, 5, 4), dos=True, casse=1.5, bosse=.004, tour=.004)
         z += dz
-    porte.bloc(T, (0, 0, 1.0 if g < 2 else .5), (s-.30, s-.30, 1.7 if g < 2 else .7), r=.05, n=(2, 2, 2), dos=True, casse=.4); T.C[-1][:, :2] *= .45
+    porte.bloc(T, (0, 0, 1.0 if g < 2 else .5), (s-.20, s-.20, 1.7 if g < 2 else .7), r=.05, n=(6, 6, 5), dos=True, casse=2., bosse=.03); T.C[-1][:, :2] *= .72
     if g < 2:
-        for l, e, q in ((2.42, .16, 1.6), (2.66, .24, 2.8)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.05, n=(7, 7, 2), dos=True, casse=q, tour=.012); z += e-.01
+        for l, e, q in ((2.42, .16, 1.6), (2.66, .24, 2.8)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.05, n=(7, 7, 2), dos=True, casse=q*.7, tour=.006); z += e-.01
     print('socle', g, 'haut', round(z, 2)); return T
 def pierres(nom, T): P = np.concatenate(T.P); return jeu.objet(nom, P, np.concatenate(T.F), C=np.concatenate(T.C)*[1, 1, 1, 0]+[0, 0, 0, 1], U=np.tile([1., 0], (len(P), 1)))
 def hallebarde(L, casse=False):

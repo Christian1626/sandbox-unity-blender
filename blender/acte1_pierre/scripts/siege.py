@@ -48,36 +48,36 @@ def cercle(T, c, ax, r, w, e, m=FER, seg=22, u=None, arc=(0, 360), casse=.5, car
 def clou(T, c, n, r, m=FER, h=.55):
     n = unit(A(*n)); u = unit(np.cross(n, [.3, .8, .5])); v = np.cross(n, u); w = np.linspace(0, 2*np.pi, 8)[:-1]; V = np.vstack([A(*c)+n*h*r]+[A(*c)+r*k*(np.cos(a)*u+np.sin(a)*v)+n*h*r*y for k, y in ((.62, .8), (1, -.1)) for a in w]); F = [[0, 1+i, 1+(i+1) % 7] for i in range(7)]+[[1+i, 8+i, 8+(i+1) % 7, 1+(i+1) % 7] for i in range(7)]; T.plus(V, F, np.stack([np.r_[.85, np.full(7, .75), np.full(7, .4)], np.r_[1, np.ones(7), np.full(7, .6)], np.full(15, _h.random()), np.ones(15)], 1), m)
 # ------------------------------------------------------------------ wood
-def roue(R=1.05, rais=10, manque=(), perdus=(), jante=.19):
+def roue(R=1.05, rais=10, manque=(), perdus=(), jante=.19, e=1.):
     """Cart wheel, its axle along y, centre at the origin. manque: felloes gone; perdus: spokes snapped."""
-    T = Tas(); bois(T, [(0, -.30, 0), (0, .30, 0)], .40, .40, False, .5, galbe=(.8, 1, 1.05, 1, .8), nb=4); cercle(T, (0, -.24, 0), (0, 1, 0), .19, .07, .025, seg=10); cercle(T, (0, .24, 0), (0, 1, 0), .19, .07, .025, seg=10); nj = 5
+    T = Tas(); bois(T, [(0, -.30, 0), (0, .30, 0)], .40*e, .40*e, False, .5, galbe=(.8, 1, 1.05, 1, .8), nb=4); cercle(T, (0, -.24, 0), (0, 1, 0), .19*e, .07, .025*e, seg=10); cercle(T, (0, .24, 0), (0, 1, 0), .19*e, .07, .025*e, seg=10); nj = 5
     for i in range(nj):
         if i in manque: continue
-        a = 360/nj; cercle(T, (0, 0, 0), (0, 1, 0), R-jante*.98, .17, jante, BOIS, 6, arc=(i*a+1.2, (i+1)*a-1.2), casse=.9)
-        cercle(T, (0, 0, 0), (0, 1, 0), R-.01, .15, .028, FER, 6, arc=(i*a, (i+1)*a)) if i % 4 != 1 else None
+        a = 360/nj; cercle(T, (0, 0, 0), (0, 1, 0), R-jante*.98, .17*e, jante, BOIS, 6, arc=(i*a+1.2, (i+1)*a-1.2), casse=.9)
+        cercle(T, (0, 0, 0), (0, 1, 0), R-.01, .15*e, .028*e, FER, 6, arc=(i*a, (i+1)*a)) if i % 4 != 1 else None
     for i in range(rais):
-        a = 2*np.pi*(i+.5)/rais; d = A(np.cos(a), 0, np.sin(a)); f = i in perdus; j = int((i+.5)/rais*nj) in manque; bois(T, [d*.15, d*((R-jante*.6) if not (f or j) else R*_h.uniform(.35, .7))], .105, .085, True, 1.2, ('net', 'brise' if f or j else 'net'), (0, 1, 0), nb=3)
+        a = 2*np.pi*(i+.5)/rais; d = A(np.cos(a), 0, np.sin(a)); f = i in perdus; j = int((i+.5)/rais*nj) in manque; bois(T, [d*.15, d*((R-jante*.6) if not (f or j) else R*_h.uniform(.35, .7))], .105*e, .085*e, True, 1.2, ('net', 'brise' if f or j else 'net'), (0, 1, 0), nb=3)
     return T
 def belier():
     """Nine metres of ram on its carriage. The nose has fallen: the front wheels gave way. Head towards -x (the player's right)."""
-    T = Tas(); C = Tas(); y = 1.15
-    for s in (-1, 1): bois(C, [(3.7, s*y, 1.0), (-3.3, s*y*1.02, 1.0)], .36, .40, casse=1.3, bouts=('net', 'brise' if s > 0 else 'net'))
-    for x in (3.4, 1.9, -.6, -2.9): bois(C, [(x, -y-.35, 1.22), (x+.04, y+.35, 1.22)], .26, .24, casse=1.2)
+    T = Tas(); C = Tas(); y = 1.15; gros = lambda T, p, w, h=None, *a, **k: bois(T, p, w*1.42, (h or w)*(1.42 if (h or w) > .1 else 1.6), *a, **k)
+    for s in (-1, 1): gros(C, [(3.7, s*y, 1.0), (-3.3, s*y*1.02, 1.0)], .36, .40, casse=1.3, bouts=('net', 'brise' if s > 0 else 'net'))
+    for x in (3.4, 1.9, -.6, -2.9): gros(C, [(x, -y-.35, 1.22), (x+.04, y+.35, 1.22)], .26, .24, casse=1.2)
     for x, z in ((2.9, 4.25), (.35, 3.75), (-2.0, 2.75)):                                          # frames that carried the ram on its ropes
-        for s in (-1, 1): bois(C, [(x+.06*s, s*y, 1.1), (x-.04, s*.20, z+.12)], .27, .25, casse=1.2, bouts=('net', 'brise' if x < 0 and s > 0 else 'net')); clou(C, (x-.16, s*(y-.12), 1.35), (-1, 0, 0), .06)
-        bois(C, [(x+.18, -.92, 1.1+(z-1.1)*.42), (x+.18, .92, 1.1+(z-1.1)*.40)], .17, .2, casse=1.3)
-    bois(C, [(3.45, .0, 4.42), (-.55, .02, 3.72)], .26, .28, casse=1.4, bouts=('net', 'brise'))
-    for s in (-1, 1): bois(C, [(2.7, s*1.02, 1.5), (.55, s*.42, 3.35)], .16, .15, casse=1.3); bois(C, [(.2, s*1.05, 1.4), (-1.75, s*.65, 2.25)], .15, .14, casse=1.3)
-    for i, x in enumerate((3.35, 3.02, 2.66, 2.35, 1.62)): bois(C, [(x, .06, 4.62-.18*(3.45-x)), (x+_h.normal()*.03, 1.02+.1*(i % 2), 2.95-.18*(3.45-x)-.12*i*(i % 2))], .30, .05, casse=2, bouts=('net', 'brise'))      # what is left of its roof
-    for i, x in enumerate((3.38, 2.95, 1.2)): bois(C, [(x, -.06, 4.62-.18*(3.45-x)), (x+.04, -.95+.2*i, 3.1-.18*(3.45-x)+.2*i)], .32, .05, casse=2, bouts=('net', 'brise'))
+        for s in (-1, 1): gros(C, [(x+.06*s, s*y, 1.1), (x-.04, s*.20, z+.12)], .27, .25, casse=1.2, bouts=('net', 'brise' if x < 0 and s > 0 else 'net')); clou(C, (x-.16, s*(y-.12), 1.35), (-1, 0, 0), .06)
+        gros(C, [(x+.18, -.92, 1.1+(z-1.1)*.42), (x+.18, .92, 1.1+(z-1.1)*.40)], .17, .2, casse=1.3)
+    gros(C, [(3.45, .0, 4.42), (-.55, .02, 3.72)], .26, .28, casse=1.4, bouts=('net', 'brise'))
+    for s in (-1, 1): gros(C, [(2.7, s*1.02, 1.5), (.55, s*.42, 3.35)], .16, .15, casse=1.3); gros(C, [(.2, s*1.05, 1.4), (-1.75, s*.65, 2.25)], .15, .14, casse=1.3)
+    for i, x in enumerate((3.35, 3.02, 2.66, 2.35, 1.62)): gros(C, [(x, .06, 4.62-.18*(3.45-x)), (x+_h.normal()*.03, 1.02+.1*(i % 2), 2.95-.18*(3.45-x)-.12*i*(i % 2))], .30, .05, casse=2, bouts=('net', 'brise'))      # what is left of its roof
+    for i, x in enumerate((3.38, 2.95, 1.2)): gros(C, [(x, -.06, 4.62-.18*(3.45-x)), (x+.04, -.95+.2*i, 3.1-.18*(3.45-x)+.2*i)], .32, .05, casse=2, bouts=('net', 'brise'))
     # the ram itself: a squared trunk, hoops, the head apart (carved)
     a, b = A(4.35, 0, 3.72), A(-4.05, 0, 1.62); d = unit(b-a); v = np.cross([0, 1, 0], d); bois(C, [a, (a+b)/2+A(0, 0, .03), b], .82, .78, casse=1.0, pas_=.45)
     for t in (.06, .22, .40, .58, .74, .90): cercle(C, a+(b-a)*t, d, 0, .20, .045, carre=(.415, .395), u=(0, 1, 0)); [clou(C, a+(b-a)*t+A(0, s*.46, 0)+v*k, (0, s, 0), .05) for s in (-1, 1) for k in (-.22, .22)]
     global TETE_BELIER; R = rot(1, -7); TETE_BELIER = (R@b+A(0, 0, .12), R@d)
     T.pose(C, (0, 0, .12), R)
-    T.pose(roue(1.12, 10, (), (3,)), R@A(2.65, 1.62, .98)+A(0, 0, .10), rot(1, 25)@rot(2, 4)); T.pose(roue(1.12, 10, (1,), (2, 5)), R@A(2.65, -1.62, .98)+A(0, 0, .10), rot(1, 70)@rot(0, 5)); bois(T, [R@A(2.65, -1.9, .98)+A(0, 0, .1), R@A(2.65, 1.9, .98)+A(0, 0, .1)], .2, .2, False)
-    T.pose(roue(1.0, 9, (0, 3), (1, 2, 6)), (-2.35, 1.95, .52), rot(0, 58)@rot(1, 40)); T.pose(roue(1.0, 9, (2, 3), (4, 5, 7)), (-1.7, -2.25, .16), rot(0, 84)@rot(1, 10)); bois(T, [(-2.4, -1.7, .42), (-1.95, 1.4, .62)], .2, .2, False, bouts=('brise', 'net'))
-    for i in range(9): x, yy, w = _h.uniform(-3.6, 3.9), _h.choice([-1, 1])*_h.uniform(1.9, 3.0), _h.uniform(0, 3.1); d = A(np.cos(w), np.sin(w), _h.uniform(-.05, .12))*_h.uniform(.5, 1.2); bois(T, [A(x, yy, .06)-d, A(x, yy, .10)+d], .26, .06, casse=2, bouts=('brise', 'net'), haut=(0, .2, 1))
+    T.pose(roue(1.50, 10, (), (3,), .30, 1.7), R@A(2.65, 1.78, 1.34)+A(0, 0, .10), rot(1, 25)@rot(2, 4)); T.pose(roue(1.50, 10, (1,), (2, 5), .30, 1.7), R@A(2.65, -1.78, 1.34)+A(0, 0, .10), rot(1, 70)@rot(0, 5)); bois(T, [R@A(2.65, -2.2, 1.34)+A(0, 0, .1), R@A(2.65, 2.2, 1.34)+A(0, 0, .1)], .32, .32, False)
+    T.pose(roue(1.36, 9, (0, 3), (1, 2, 6), .28, 1.7), (-2.35, 1.95, .72), rot(0, 58)@rot(1, 40)); T.pose(roue(1.36, 9, (2, 3), (4, 5, 7), .28, 1.7), (-1.7, -2.25, .16), rot(0, 84)@rot(1, 10)); bois(T, [(-2.4, -1.7, .42), (-1.95, 1.4, .72)], .32, .32, False, bouts=('brise', 'net'))
+    for i in range(9): x, yy, w = _h.uniform(-3.6, 3.9), _h.choice([-1, 1])*_h.uniform(1.9, 3.0), _h.uniform(0, 3.1); d = A(np.cos(w), np.sin(w), _h.uniform(-.05, .12))*_h.uniform(.5, 1.2); bois(T, [A(x, yy, .06)-d, A(x, yy, .10)+d], .36, .09, casse=2, bouts=('brise', 'net'), haut=(0, .2, 1))
     return T
 def perche(H, lean, hampe=.17, l=2.0, g=0, etoffe=True):
     """Leaning pole of a banner, its crossbar tied near the top. Returns the pole and where the cloth hangs: middle, half width, direction."""
@@ -169,11 +169,14 @@ def fer():
         s |= {n+'_P': P, n+'_Q': Q, n+'_U': np.clip(.5+g.lire(net, P0)*(22 if n == 'Epee' else 30), 0, 1)}; print('fer', n, len(Q), P.min(0).round(2), P.max(0).round(2))
     np.savez(TR+'/fer.npz', **s)
 # ------------------------------------------------------------------ stone
-def rocher(t, g_, plat=1., h=None, tris=700, nom=None):
-    """Broken rock: a few flat faces, then the noise. t: half sizes."""
-    k = np.random.default_rng(g_); t = A(*t); h = h or max(t)/26; g = Grille(-t*1.25, t*1.25, h); d = g.ellipse((0, 0, 0), t*1.12)
-    for _ in range(11): n = unit(k.normal(size=3)*A(1, 1, 1.2)); d = np.maximum(d, g.plan(n*t*k.uniform(.62, .95), n))
-    e = max(t); c = g.flou(d, h*2)-d; d = d+np.clip(c, 0, 1)*.8+g.bruit(e*.45, g_, 3)*e*.05+g.bruit(e*.13, g_+1, 2)*e*.014; P, Q = g.maille(d); return P, Q, np.clip(.5+c_lire(g, d, P, h*2)*8/e, 0, 1), tris
+def rocher(t, g_, h=None, tris=700):
+    """Broken rock: a few beds of stone, each snapped along its own steep breaks, so that it steps down like a stair. t: half sizes."""
+    k = np.random.default_rng(g_); t = A(*t); h = h or max(t)/30; g = Grille(-t*1.3, t*1.3, h); d = np.full(g.n, 9., np.float32); nb = 1 if t[2] < .2 else k.integers(3, 5); R = euler(k.normal()*9, k.normal()*9, 0); az = np.sort(k.uniform(0, 2*np.pi, 7)+np.arange(7)*.9); z = np.linspace(-1, 1, nb+1)*t[2]
+    for i in range(nb):
+        n = R@A(0, 0, 1.); m = R@unit(A(k.normal()*.10, k.normal()*.10, 1.)); e = np.maximum(g.plan(n*(z[i+1]-k.uniform(0, .10)*t[2]), m), g.plan(n*(z[i]-.05), -n)); r = 1.-.36*(i/max(nb-1, 1))**1.4; o = A(k.normal()*.10, k.normal()*.10, 0)*t*(i > 0)
+        for a in az: q = a+k.normal()*.22; v = A(np.cos(q), np.sin(q), 0); e = np.maximum(e, g.plan(R@(o+v*t*r*k.uniform(.72, 1.)), R@unit(v/t*t.min()+A(0, 0, k.uniform(-.05, .40)))))
+        d = np.minimum(d, e)
+    e = max(t); c = g.flou(d, h*1.6)-d; d = d+np.clip(c, 0, 1)*.55+g.bruit(e*.40, g_, 3)*e*.030+g.bruit(e*.11, g_+1, 2)*e*.013; P, Q = g.maille(d); return P, Q, np.clip(.5+c_lire(g, d, P, h*2)*9/e, 0, 1), tris
 def c_lire(g, d, P, r): return g.lire(g.flou(d, r)-d, P)
 def eboulis(R0, R1, nb, g_, h=.030, haut=.95):
     """Ground broken upwards by what fell in it: plates of paving that stand up around it, and what crumbled between them."""
