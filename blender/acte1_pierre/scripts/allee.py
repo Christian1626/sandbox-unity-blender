@@ -57,7 +57,7 @@ def modele():
     # kit that announces the avenue: light, no texture of their own
     pierre_legere('Semis_Main', *main_ouverte(), 620, .45); z = np.load(TR+'/B_brut.npz'); P = z['Tete_P']*E; P = P-P.mean(0); P = P@rot(0, 100).T@rot(2, 30).T; P[:, 2] -= P[:, 2].min()+.22; pierre_legere('Semis_Tete', P, z['Tete_Q'], z['Tete_U'], 760, .6); pierre_legere('Semis_Fer', (tip[0]-[0, 0, 1.2])@rot(1, 84).T+[0, 0, .10], tip[1], tip[2], 460, .5)
     T = porte.Tas(); porte._id = np.random.default_rng(77); R = rot(0, 24)@rot(1, -17); [porte.bloc(T, R@A(*c)+A(0, 0, .18), t, r=.05, n=(3, 3, 2), dos=True, casse=3, R=R) for c, t in (((0, 0, .15), (1.05, .85, .52)), ((.04, .02, .52), (1.22, 1.0, .22)))]; pierres('Semis_Coin', T)
-    pierre_legere('Semis_Dalle_A', *dalle(140, (.60, .46, .12), 0)[:3], 240); pierre_legere('Semis_Dalle_B', *dalle(141, (.42, .55, .10), 0)[:3], 200)
+    for n, g, t, r, k in (('A', 140, (.62, .50, .19), (6, -9), 260), ('B', 141, (.46, .60, .17), (-10, 6), 240)): P, Q, u, _ = dalle(g, t, 0); P = P@(rot(0, r[0])@rot(1, r[1])).T; P[:, 2] += .15-P[:, 2].max(); pierre_legere('Semis_Dalle_'+n, P, Q, u*.62, k, .08)        # thick, broken, tilted, only its top out of the ash; dark
     bpy.ops.wm.save_as_mainfile(filepath=TR+'/allee.blend')
 def cuire():
     bpy.ops.wm.open_mainfile(filepath=TR+'/allee.blend')

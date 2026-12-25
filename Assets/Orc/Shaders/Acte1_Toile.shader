@@ -65,9 +65,9 @@ Shader "Orc/Acte1_Toile"
                 s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.42 + (b - .5) * .8 + g.b * .35 + trame)) * (1. - .55 * coule) * lerp(1., .40, Lis(i.uv.y + (b - .5) * .5, .62, 1.05)); s.albedo = lerp(s.albedo, s.albedo * .35, saturate(signe) * .8); s.smoothness = .12; lis = .16; lune = 1.; s.occlusion = i.c.g;
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre, clair = 0.; [branch] if (lune > 0.) clair = lune * Clair(Trouee(i.ws));
                 float mince = saturate(dot(-n, _MainLightPosition.xyz)) * (1. - .6 * coule) * .55;
-                float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a * FORCE); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
+                float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a * FORCE * lerp(1., .35, saturate((loin - 11.) / 14.))); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(k, s, false, clair, ombre); c += s.albedo * _MainLightColor.rgb * clair * mince * ombre; c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * s.occlusion);
-                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
+                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .006));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
                 return float4(c, 1.);
             }
             ENDHLSL
