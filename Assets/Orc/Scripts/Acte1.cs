@@ -46,8 +46,10 @@ using UnityEngine;
         var r = new List<Vector3>(); var bouts = new List<int>(); foreach (var l in TABLE) { l.centre += origine; bouts.Add(r.Count); foreach (var p in l.forme) { var m = l.centre + l.sens * new Vector3(p.x, 0, p.y); r.Add(new(m.x, m.z, p.z)); } bouts.Add(r.Count - 1); }
         route = r.ToArray(); ou = new float[route.Length]; for (int i = 1; i < ou.Length; i++) ou[i] = ou[i - 1] + ((Vector2)(route[i] - route[i - 1])).magnitude;
         for (int i = 0; i < TABLE.Length; i++) { TABLE[i].s0 = ou[bouts[2 * i]]; TABLE[i].s1 = ou[bouts[2 * i + 1]]; } joints = new float[TABLE.Length - 1]; for (int i = 0; i < joints.Length; i++) joints[i] = (TABLE[i].s1 + TABLE[i + 1].s0) / 2;
-        Peindre(); foreach (var l in TABLE) { var g = Resources.Load<GameObject>("Acte1/" + l.nom); if (!g) continue; g = Instantiate(g, l.centre, l.sens, transform); l.lieu = g.TryGetComponent<Lieu>(out var x) ? x : g.AddComponent<Lieu>(); }      // a place that has not been made yet is only its floor
+        Porte.Poser(TABLE[^1].centre, tour.eulerAngles.y); Peindre(); foreach (var l in TABLE) { var g = Resources.Load<GameObject>("Acte1/" + l.nom); if (!g) continue; g = Instantiate(g, l.centre, l.sens, transform); l.lieu = g.TryGetComponent<Lieu>(out var x) ? x : g.AddComponent<Lieu>(); }      // a place that has not been made yet is only its floor
     }
+    /// He wakes up in the water, looking at the castle.
+    void Start() { var v = TABLE[^1].centre - Orc.I.transform.position; Orc.I.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; Orc.I.transform.rotation = Quaternion.Euler(0, Orc.I.cap, 0); }
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
 
     // ------------------------------------------------------------------ the road
