@@ -6,7 +6,7 @@ Shader "Orc/Acte1 Os"
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Grain ("Grain : pente (RG), clarte (B), creux ou rugosite (A)", 2D) = "grey" {}
-        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Mousse ("Mousse", Range(0, 1)) = 1  [HideInInspector] _Cull ("Faces", Float) = 2
+        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Mousse ("Mousse", Range(0, 1)) = 1  _Fin ("Grain fin", Range(0, 1)) = 1  [HideInInspector] _Cull ("Faces", Float) = 2
     }
     SubShader
     {
@@ -21,7 +21,7 @@ Shader "Orc/Acte1 Os"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
         #include "Sillon.hlsl"
-        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01, _Mousse; float4 _Appoint;
+        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01, _Mousse, _Fin; float4 _Appoint;
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 c : COLOR; float2 uv : TEXCOORD0; float2 u2 : TEXCOORD1; };
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float3 obj : TEXCOORD3; float3 no : TEXCOORD4; float4 uv : TEXCOORD5; };
         V Sommet(A i) { V o; o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.obj = i.pos.xyz; o.no = i.n; o.uv = float4(i.uv, i.u2); o.cs = TransformWorldToHClip(o.ws); return o; }
@@ -53,7 +53,7 @@ Shader "Orc/Acte1 Os"
                 Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b = Bruit(i.ws, .85, 3, .6);
             #if defined(_O_TERRE)
                 // earth that has crept up the bones; where age is 1, dark rock with worn edges; where it is .25, blades of dead grass
-                float roc = Lis(age, .4, .6), r_; float4 r1 = Enrobe(p * lerp(.55, .38, roc) + id * 3., no, r_), r2 = Enrobe(p * 2.1 + id * 5., no, r_); float k1 = r1.w * .65 + r2.w * .55; no = normalize(no + r1.xyz * lerp(.75, 1.0, roc) + r2.xyz * .6); n = normalize(TransformObjectToWorldNormal(no));
+                float roc = Lis(age, .4, .6), r_; float3 plat = normalize(cross(ddy(i.ws), ddx(i.ws))); plat *= sign(dot(plat, v)); no = normalize(lerp(no, TransformWorldToObjectNormal(plat), roc * .75)); float4 r1 = Enrobe(p * lerp(.55, .38, roc) + id * 3., no, r_), r2 = Enrobe(p * 2.1 + id * 5., no, r_); float k1 = r1.w * .65 + r2.w * .55; no = normalize(no + r1.xyz * lerp(.75, 1.0, roc) + r2.xyz * .6); n = normalize(TransformObjectToWorldNormal(no));
                 float mousse = Lis(n.y + (b - .5) * 1.5 - .1, .55, .98) * _Mousse, pied = Lis(i.ws.y + (b - .5) * .3, -.05, .5); float3 terre = lerp(float3(.0105, .0100, .0098), float3(.046, .041, .034), saturate(b * .7 + k1 * .8 + .1)), pierre = lerp(_C1.rgb, _C2.rgb, saturate(b * .55 + (id - .5) * .5 + k1 * .6 + .1)); pierre = lerp(pierre, float3(.165, .172, .182), Lis(use + k1 * .25, .12, .5) * .45);
                 s.albedo = lerp(terre, pierre, roc) * max(.35, 1. + k1 * .8); s.albedo = lerp(s.albedo, lerp(float3(.016, .021, .012), float3(.066, .072, .036), saturate(.5 + r2.w)), mousse * .65) * lerp(.65, 1., pied); s.smoothness = lerp(.50, .22, pied) * (1. - .6 * mousse); lis = lerp(.12, .36, roc);
                 float paille = Lis(age, .12, .2) * (1. - Lis(age, .3, .38)); [branch] if (paille > .5) { n = normalize(TransformObjectToWorldNormal(i.no) * .4 + float3(0, 1, 0)); s.albedo = lerp(float3(.012, .011, .008), lerp(float3(.105, .088, .055), float3(.150, .140, .105), id), saturate(i.c.r * 1.1 - .1)); s.smoothness = .15; lis = .22; }
@@ -65,14 +65,14 @@ Shader "Orc/Acte1 Os"
               #if defined(_O_BLOC)
                 g1 = Enrobe(p * .27 + id * 3., no, c1); g2 = Enrobe(p * .93 + id * 7., no, c2); no = normalize(no + g1.xyz * .95 + g2.xyz * .55); n = normalize(TransformObjectToWorldNormal(no));
               #else
-                float2 u = i.uv.xy + id * float2(3.7, 9.1); g1 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u); g2 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u * float2(3., 2.7) + .37); c1 = g1.a; c2 = g2.a; float2 q = (g1.rg * 2. - 1.) * 1.0 + (g2.rg * 2. - 1.) * .5; float fin = 1. - Lis(loin, 14., 40.); q *= lerp(.45, 1., fin);
+                float2 u = i.uv.xy + id * float2(3.7, 9.1); g1 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u); g2 = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, u * float2(3., 2.7) + .37); c1 = g1.a; c2 = g2.a; float2 q = (g1.rg * 2. - 1.) + (g2.rg * 2. - 1.) * .5 * _Fin; float fin = 1. - Lis(loin, 14., 40.); q *= lerp(.45, 1., fin);
                 // the way the texture runs, from how it moves across the screen
                 float3 dx = ddx(i.ws), dy = ddy(i.ws), m = normalize(i.n); float2 tx = ddx(u), ty = ddy(u); float3 ry = cross(dy, m), rx = cross(m, dx), T = ry * tx.x + rx * ty.x, B = ry * tx.y + rx * ty.y; float e = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); n = normalize(m - (T * q.x + B * q.y) * e * .85); g1.w = g1.b * 2. - 1.; g2.w = g2.b * 2. - 1.;
               #endif
-                creux = lerp(1., c1, .85) * lerp(1., c2, .5); float ton = saturate(.50 + use * 1.05 + g1.w * .85 + g2.w * .35 + (id - .5) * .55 + (b - .5) * .35);
+                creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float gros = Bruit(i.ws, .24, 3, .55); float ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
                 s.albedo = lerp(_C1.rgb, _C2.rgb, ton) * lerp(.22, 1., creux); s.albedo *= lerp(float3(1.07, 1., .90), float3(.94, 1., 1.05), saturate(id * 1.2 - .1)) * lerp(.45, 1., i.c.g);
                 float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age); s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
-                float mousse = Lis(n.y * .42 + age * .55 + (b - .5) * 2.3 + g2.w * .25 - use * .3, .62, .88) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.012, .017, .008), float3(.066, .078, .034), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);
+                float mousse = Lis(n.y * .50 + age * .40 + (gros - .5) * 2.6 + (b - .5) * .9 + g2.w * .25 - use * .3, .52, .80) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .009), float3(.082, .098, .040), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);
                 s.smoothness = lerp(.18, .42, creux * saturate(.5 + use)) * (1. - .75 * mousse) * (1. - .5 * pied); lis = .46 * (1. - .6 * mousse);
             #endif
                 s.occlusion = i.c.g; float cuite = lerp(1., i.uv.z, Lis(loin, 15., 22.)), ombre, clair = Clair(Trouee(i.ws)) * cuite;                                      // the real shadows stop at 24 m
