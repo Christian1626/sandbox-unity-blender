@@ -18,14 +18,14 @@ def fentes(nb, l, long, derive, fourche=.45):
     for _ in range(nb): une(h.uniform(0, N), h.integers(0, N), int(h.uniform(*long)), h.uniform(*l), 0)
     return D
 dx, dy = onde(7, 5)*14+onde(30, 14)*3, onde(5, 4)*18
-long1 = fentes(14, (3, 7), (500, 1700), .11); long2 = fentes(95, (1.4, 3.2), (160, 700), .12); fines = fentes(700, (.7, 1.4), (50, 320), .10, .2)
+long1 = fentes(5, (1.8, 3.4), (700, 1500), .17); long2 = fentes(30, (1., 1.9), (200, 800), .20); fines = np.maximum(fentes(150, (.6, 1.1), (60, 380), .22, .4), fentes(70, (.6, 1.), (40, 170), .3, .3).T)
 def leve(a, r): f = np.fft.rfft2(a); return np.fft.irfft2(f*np.exp(-((kx*r)**2+(ky*r*.4)**2)), (N, N)).astype(np.float32)
 bord = leve(long1, .012)*3.                                                                                       # the lips of a crack curl up a little
 e = tordre(onde(7, 3.4)+.45*onde(38, 17)+.25*onde(130, 60), dx, dy); ecailles = lis(e, .55, .62)*.6+lis(e, 1.25, 1.31)*.4       # the outer sheet of the bone, still there or gone: smooth where it stays, fibrous where it left
-nu = 1-lis(e, .50, .62); fibre = onde(230, 20, 80, 6)*(.25+.75*nu); pores = lis(onde(230, 130, 60, 40), 1.55, 2.4)*lis(onde(8, 6)+.3*nu, .3, 1.1); bosses = onde(9, 6)+.5*onde(26, 16); grain = onde(420, 240, 120, 80)
-H = .42*bosses+.50*ecailles+.060*fibre+.045*grain+.18*bord-1.5*long1-.85*long2-.35*fines-.50*pores
-gx, gy = (np.roll(H, -1, 1)-np.roll(H, 1, 1))*3.2, (np.roll(H, -1, 0)-np.roll(H, 1, 0))*3.2; creux = np.clip(1-np.maximum.reduce([long1, long2*.75, fines*.45, pores*.6]), 0, 1)
-B = np.clip(.50+.13*ecailles+.045*onde(6, 5)+.05*onde(22, 14)+.03*fibre+.02*grain-.36*(1-creux)-.06*leve(long1, .02)*3, 0, 1); o = np.stack([np.clip(.5+.5*np.tanh(gx), 0, 1), np.clip(.5+.5*np.tanh(gy), 0, 1), B, creux], -1).astype(np.float32); print('moyennes', o.mean((0, 1)).round(3), 'ecart', o.std((0, 1)).round(3))
+nu = 1-lis(e, .50, .62); fibre = onde(200, 60, 60, 16)*(.25+.75*nu); pores = np.maximum(lis(onde(150, 120, 40, 34), 1.7, 2.3)*lis(onde(7, 6)+.3*nu, .5, 1.2), lis(onde(34, 26, 9, 8), 2.35, 2.75)); bosses = onde(9, 6)+.5*onde(26, 16); grain = onde(420, 240, 120, 80)
+H = .50*bosses+.16*ecailles+.020*fibre+.030*grain+.18*bord-1.1*long1-.55*long2-.25*fines-.50*pores
+gx, gy = (np.roll(H, -1, 1)-np.roll(H, 1, 1))*3.2, (np.roll(H, -1, 0)-np.roll(H, 1, 0))*3.2; creux = np.clip(1-np.maximum.reduce([long1*.85, long2*.55, fines*.32, pores*.5]), 0, 1)
+B = np.clip(.52+.05*ecailles+.060*onde(5, 5)+.045*onde(17, 15)+.010*fibre+.015*grain-.36*(1-creux)-.06*leve(long1, .02)*3, 0, 1); o = np.stack([np.clip(.5+.5*np.tanh(gx), 0, 1), np.clip(.5+.5*np.tanh(gy), 0, 1), B, creux], -1).astype(np.float32); print('moyennes', o.mean((0, 1)).round(3), 'ecart', o.std((0, 1)).round(3))
 f = sys.argv[sys.argv.index('--')+1] if sys.argv[-1].endswith('.png') else DEPOT+'/Assets/Orc/Textures/T_Acte1_Os.png'
 i = bpy.data.images.new('T', N, N, alpha=True, is_data=True); i.alpha_mode = 'CHANNEL_PACKED'; i.pixels.foreach_set(o.ravel()); i.filepath_raw = f; i.file_format = 'PNG'; i.save()
 ap = np.clip(o[..., 2]*(.45+.55*o[..., 3])*(1+.9*(o[..., 0]-.5)+.7*(o[..., 1]-.5)), 0, 1); v = np.dstack([ap*1.0, ap*.95, ap*.85, np.ones_like(ap)]).astype(np.float32)[::2, ::2]; k = bpy.data.images.new('V', N//2, N//2); k.pixels.foreach_set(v.ravel()); k.filepath_raw = TR+'/texture_vue.png'; k.file_format = 'PNG'; k.save()
