@@ -95,9 +95,9 @@ Shader "Orc/Sol"
             /// Rings of the lake: they run further than in a puddle. Slope of the surface.
             float2 RondsLac(float2 p, float px)
             {
-                float t = _Time.y; float2 d = p - _OrcVue.xz; float r = max(length(d), .02), n = saturate(1.6 - px * 11.); float2 s = d / r * sin(r * 21. - t * 9.) * exp(-r * .62) * Lis(r, .12, .6) * (.20 + .80 * saturate(_Sillage[0].z)) * .105 * n;
+                float t = _Time.y; float2 d = p - _OrcVue.xz; float r = max(length(d), .02), n = saturate(1.6 - px * 11.); float2 s = d / r * sin(r * 19. - t * 7.) * exp(-r * .50) * Lis(r, .12, .6) * (.50 + .50 * saturate(_Sillage[0].z)) * .15 * n;
                 int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) { int k = (u & 127) - 1; d = p - _Horde[k].xy; r = max(length(d), .02); s += d / r * sin(r * 26. - t * 11. + k) * exp(-r * 1.3) * Lis(r, .1, .4) * (1. - Lis(r, 1.7, 2.5)) * saturate(length(_Horde[k].zw) * .6 + .12) * .11 * n; } }
-                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .42 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .21 + Hash(c).z) * 3.); float u = frac(t * .21 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .42; r = max(length(d), .01); s += d / r * sin((r - u * 1.7) * 38.) * Gauss(r - u * 1.7, .16) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .10 * n; }
+                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .30 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .21 + Hash(c).z) * 3.); if (h.z > .42) continue; float u = frac(t * .21 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .30; r = max(length(d), .01); s += d / r * sin((r - u * 1.7) * 38.) * Gauss(r - u * 1.7, .16) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .075 * n; }
                 return s;
             }
             /// The mirror seen by a ripple of this slope: where the bent ray would land, as far as the undisturbed one goes, so that a foot stays joined to its reflection.
@@ -106,14 +106,14 @@ Shader "Orc/Sol"
                 float2 u = ComputeNormalizedDeviceCoordinates(ws, UNITY_MATRIX_VP); float D = distance(ws, _WorldSpaceCameraPos), brut = SAMPLE_TEXTURE2D_LOD(_RefletProf, sampler_PointClamp, u, 0).r, t = clamp(LinearEyeDepth(brut, _ZBufferParams) / max(dot(v, UNITY_MATRIX_V[2].xyz), .05) - D, 0., 70.);
                 float3 n = normalize(float3(-pente.x, 1., -pente.y)), r = reflect(-v, n), x = ws + float3(r.x, -abs(r.y), r.z) * t; u = ComputeNormalizedDeviceCoordinates(x, UNITY_MATRIX_VP); float e = flou * abs(UNITY_MATRIX_P._m11) * t / (t + D); float3 c = 0.;
                 [unroll] for (int k = -2; k <= 2; k++) c += SAMPLE_TEXTURE2D_LOD(_Reflet, sampler_LinearClamp, clamp(u + float2(0., e * k * .5), .002, .998), 0).rgb * (k == 0 ? .28 : abs(k) == 1 ? .22 : .14);
-                float loin = brut == UNITY_RAW_FAR_CLIP_VALUE ? 0. : 1. - exp(-max(t - 3., 0.) * .016); return lerp(c, Horizon(float3(r.x, 0., r.z)), loin);                                  // the way back goes through mist too; the sky has its own
+                float loin = brut == UNITY_RAW_FAR_CLIP_VALUE ? 0. : 1. - exp(-max(t - 6., 0.) * .0075); return lerp(c, Horizon(float3(r.x, 0., r.z)), loin);                                  // the way back goes through mist too; the sky has its own
             }
             /// Colour of the lake at ws. bord: 1 over deep water, 0 where the stone comes out.
             float3 Lac(float3 ws, float3 v, float px)
             {
                 float2 p = ws.xz; float t = _Time.y, risee = .30 + 1.5 * Lis(LIRE(float3(p * .055 + t * .010, t * .012), 0).x, .02, .42), l1 = Net(px, .9), l2 = Net(px, 3.4);
-                float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); s += RondsLac(p, px);
-                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F);
+                float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); float2 onde = RondsLac(p, px); s += onde;
+                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .012, .085) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
             }
             // ---- act 1: what covers the slabs. Each layer fills the low places first, then spreads by patches, so that one ground creeps into the next
             /// How much of a layer lies here. w: what the map wants; h: height of what is under, 0 in the joints; n: slow noise.
@@ -234,7 +234,7 @@ Shader "Orc/Sol"
             {
                 float3 v = normalize(_WorldSpaceCameraPos - i.ws); float2 dx = ddx(i.ws.xz), dy = ddy(i.ws.xz); Trou t = Creuser(i.ws, v); [branch] if (t.vu < .5 && _SillonV.w > .001) t = Labourer(i.ws, v); float2 p = t.p.xz; float loin = t.vu > .5 ? lerp(1., Lis(t.s, .15, .95), saturate(t.o * 1.5)) : 1.;
                 float px = max(length(dx), length(dy)), fe = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + .12 * LIRE(float3(p * 1.9, 7.), 0).z, lac = 0.; float4 acte = 0.;
-                [branch] if (_ActeCarteV.w > .5) { acte = ActeSol(p); fe += ActeEau(acte); lac = _RefletVif * smoothstep(.02, .30, acte.r); [branch] if (lac > .999 && fe > .37 && t.vu < .5) return float4(Doux(Lac(i.ws, v, px)), 1.); }      // deep water: nothing of the stone shows, nothing else to work out
+                [branch] if (_ActeCarteV.w > .5) { acte = ActeSol(p); fe += ActeEau(p, acte); lac = _RefletVif * smoothstep(.02, .30, acte.r); [branch] if (lac > .999 && fe > .37 && t.vu < .5) return float4(Doux(Lac(i.ws, v, px)), 1.); }      // deep water: nothing of the stone shows, nothing else to work out
                 Dalle d = Dalles(p, dx, dy); float libre = 1.;
                 float joint = 1. - saturate(dot(d.alb, .3333) / .030); [branch] if (acte.g + acte.b + acte.a > .004) Terrain(p, dx, dy, px, acte, d, joint, libre); float f = fe + .22 * joint;   // water finds the joints first
                 float eau = Lis(f, .33, .36) * loin, mouille = Lis(f, .0, .34) * loin; d.alb *= lerp(1., .50, mouille); d.lisse = lerp(d.lisse, .74, mouille); d.n = normalize(lerp(d.n, float3(0, 1, 0), .45 * mouille));

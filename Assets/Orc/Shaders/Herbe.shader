@@ -21,9 +21,9 @@ Shader "Orc/Herbe"
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float feu : TEXCOORD3; };      // c: colour, light that gets down to there
 
         /// Dark in the joints of the slabs: the bake of the floor read as Sol.shader lays it, closest cell only.
-        float Pierre(float2 p, float4 a)
+        float Pierre(float2 p, float4 lieu)
         {
-            [branch] if (a.a > .1) { Pave o = Paver(p); if (Pose(o) > .5) return max(o.d - .02, 0.) * 1.2; }                       // act 1: joints of the paving
+            [branch] if (lieu.a > .1) { Pave o = Paver(p); if (Pose(o) > .5) return max(o.d - .02, 0.) * 1.2; }                       // act 1: joints of the paving
             float2 M = float2(17., 17. * 1.7320508), q = p + 1.1 * LIRE(float3(p * .55, 3.), 0).xy, a = round(q / M) * M, b = (floor(q / M) + .5) * M, a2 = a + float2(q.x < a.x ? -17. : 17., 0.), b2 = b + float2(q.x < b.x ? -17. : 17., 0.), c = a; float m = distance(q, a), l = distance(q, b); if (l < m) { m = l; c = b; } l = distance(q, a2); if (l < m) { m = l; c = a2; } l = distance(q, b2); if (l < m) c = b2;
             float3 k = frac(round(c).xyx * float3(.1031, .1030, .0973)); k += dot(k, k.yxz + 33.33); float t = dot(c, c) < 1. ? 0. : frac((k.x + k.x) * k.z) * TWO_PI, s, o; sincos(-t, s, o); float2 x = p - c; x = float2(o * x.x - s * x.y, s * x.x + o * x.y);
             return dot(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, .5 - x / 32., 1.).rgb, .3333) / max(1. - Lis(length(x), 7.5, 14.2), .25);
@@ -55,7 +55,10 @@ Shader "Orc/Herbe"
             float2 p = Replier(h.xy * _Centre.z, _Centre.xy, _Centre.z); float r = max(abs(p.x - _Centre.x), abs(p.y - _Centre.y)) / _Centre.z, bord = 1. - Lis(r, .38, .49); [branch] if (bord < .01) return o;
             float touffe = LIRE(float3(p * .21, 9.), 0).x + .5 * LIRE(float3(p * .9, 2.), 0).y, pousse = Lis(touffe + (h.z - .5) * .30, .02, .40); [branch] if (pousse < .05) return o;
             float2 m = p; float noir = 9.; float4 acte = ActeSol(p); [unroll] for (uint k = 0; k < 4; k++) { float2 q = p + (Hash3(n * 7u + k + 900001u).xy - .5) * .85; float e = Pierre(q, acte); if (e < noir) { noir = e; m = q; } } p = m;      // of four places, the one deepest in a joint
-            float sec = 1. - Lis(noir, .018, .060); [branch] if (_ActeCarteV.w > .5) { sec = max(sec, .85 * Lis(acte.b, .1, .7) * (1. - Lis(acte.a, .1, .5))) * (1. - .80 * Lis(acte.g + .3 * touffe, .15, .6)) * step(h.x * .7, 1. - .75 * acte.g); }      // bare earth lets it grow anywhere, ash chokes it pousse *= sec * bord * Intact(p); float eau = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + ActeEau(acte); pousse *= 1. - Lis(eau, .20, .34); [branch] if (pousse < .06) return o;
+            float sec = 1. - Lis(noir, .018, .060); 
+            [branch] if (_ActeCarteV.w > .5)                                              // act 1: bare earth lets it grow anywhere, ash chokes it
+                { sec = max(sec, .85 * Lis(acte.b, .1, .7) * (1. - Lis(acte.a, .1, .5))) * (1. - .80 * Lis(acte.g + .3 * touffe, .15, .6)) * step(h.x * .7, 1. - .75 * acte.g); }
+            pousse *= sec * bord * Intact(p); float eau = LIRE(float3(p * .15, 5.), 0).x + .45 * LIRE(float3(p * .47, 1.), 0).y + ActeEau(p, acte); pousse *= 1. - Lis(eau, .20, .34); [branch] if (pousse < .06) return o;
             uint nb = (uint)i.pos.z; float3 a = Hash3(n * 16u + nb + 77u), b = Hash3(n * 16u + nb + 300007u); float an = a.x * TWO_PI, s, c; sincos(an, s, c); float2 dir = float2(s, c); float L = lerp(.13, .46, a.y * a.y) * lerp(.75, 1.45, g.x * g.x) * lerp(.45, 1., pousse) * lerp(.25, 1., Lis(distance(float3(p.x, .2, p.y), _WorldSpaceCameraPos), .8, 3.6)), coude = lerp(.15, .75, a.z); float2 pris = Prendre(p, h.z, g.y); L *= 1. - .45 * pris.y;
             float3 pied = float3(p + dir * lerp(.01, .075, b.x), -.01).xzy, f = Fouler(pied.xz); pied.y = 0. - .01; float2 v = Vent(pied) * (1. + b.y * .5) + Souffle(pied.xz) * 1.1; float2 pen = dir * coude + v * 1.25 + f.xy * 1.9; float plie = length(pen); pen *= min(1., 1.35 / max(plie, 1e-3)); plie = min(plie, 1.35);
             float3 q = pied + float3(pen.x, 0, pen.y) * L * t * t * .75; q.y += L * (t - .38 * plie * plie * t * t * .62) * (1. - .55 * f.z); q.y = max(q.y, .012 * t); float3 tg = normalize(float3(pen.x * 1.5 * t, 1. - .47 * plie * plie * t, pen.y * 1.5 * t)), vue = normalize(_WorldSpaceCameraPos - q), cote = normalize(lerp(float3(dir.y, 0, -dir.x), normalize(cross(tg, vue)), .65));

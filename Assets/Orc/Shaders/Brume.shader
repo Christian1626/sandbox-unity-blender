@@ -84,7 +84,7 @@ Shader "Orc/Brume"
                 float loin = Lis(r + a.y * 7., 6. + 9. * lac + 5. * axe, 16. + 24. * lac + 14. * axe), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
                 centre *= 1. - .66 * lac; float h = lerp(centre, 3.9 * (1. + 1.3 * a.w) * (1. - .66 * lac - .30 * axe), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
-                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .58 * lac - .42 * axe) * (1. - .80 * seuil);
+                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .86 * lac - .42 * axe) * (1. - .80 * seuil);
                 remous = 0.;
                 if (jeu)
                 {
@@ -133,7 +133,7 @@ Shader "Orc/Brume"
                         T *= 1. - a; if (T < .02) break;
                     }
                 }
-                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., lerp(9., 34., max(_ActeAir.r, .5 * _ActeAir.a)), lerp(15., 72., max(_ActeAir.r, .5 * _ActeAir.a))); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
+                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., lerp(9., 44., max(_ActeAir.r, .5 * _ActeAir.a)), lerp(15., 82., max(_ActeAir.r, .5 * _ActeAir.a))); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
                 return float4(c, 1. - T);
             }
             ENDHLSL

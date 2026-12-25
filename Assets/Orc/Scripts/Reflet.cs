@@ -5,7 +5,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 /// What the black lake of act 1 mirrors: the scene drawn once more, seen from under the floor, before anything else. Orc, husks, trunks, blows and sky are all in it; Sol.shader bends it with its rings.
-/// Only while some water of the lake is in sight. Same culling and same shadows as the picture: what is reflected is nearly always in it too.
+/// Not the grass, which only grows where the stone comes out. Only while some water of the lake is in sight. Same culling and same shadows as the picture: what is reflected is nearly always in it too.
 /// Nothing to put in the scene: it plugs itself into the camera, and stays out of the way when act 1 is off.
 public static class Reflet
 {
@@ -40,7 +40,7 @@ public static class Reflet
 
     class Passe : ScriptableRenderPass
     {
-        class Donnees { public RendererListHandle pleins, ciel, voiles; public Matrix4x4 v, p, v0, p0; public Vector4 oeil, oeil0, ecran, ecran0; public TextureHandle noir; public bool lampes; }
+        class Donnees { public RendererListHandle pleins, percees, ciel, voiles; public Matrix4x4 v, p, v0, p0; public Vector4 oeil, oeil0, ecran, ecran0; public TextureHandle noir; public bool lampes; }
         static readonly List<ShaderTagId> TAGS = new() { new("UniversalForward"), new("SRPDefaultUnlit"), new("UniversalForwardOnly") };
         static readonly int COULEUR = Shader.PropertyToID("_Reflet"), PROFONDEUR = Shader.PropertyToID("_RefletProf"), OEIL = Shader.PropertyToID("_WorldSpaceCameraPos"), ECRAN = Shader.PropertyToID("_ScreenParams"), DEVANT = Shader.PropertyToID("_CameraDepthTexture");
         static readonly GlobalKeyword LAMPES = GlobalKeyword.Create("_ADDITIONAL_LIGHTS");
@@ -52,13 +52,15 @@ public static class Reflet
             Matrix4x4 v0 = c.GetViewMatrix(), v = v0 * Matrix4x4.Scale(new Vector3(1, -1, 1)), p = c.GetProjectionMatrix(); Vector3 o = c.worldSpaceCameraPos;
             RendererListHandle Liste(RenderQueueRange q, SortingCriteria tri) => g.CreateRendererList(new RendererListParams(x.cullResults, RenderingUtils.CreateDrawingSettings(TAGS, x, c, l, tri), new FilteringSettings(q)) { });
             using var b = g.AddRasterRenderPass<Donnees>("Reflet du lac", out var d);
-            d.pleins = Liste(new RenderQueueRange(2000, 2500), SortingCriteria.CommonOpaque); d.voiles = Liste(RenderQueueRange.transparent, SortingCriteria.CommonTransparent); d.ciel = g.CreateSkyboxRendererList(c.camera, p, v); b.UseRendererList(d.pleins); b.UseRendererList(d.voiles); b.UseRendererList(d.ciel);
+            d.pleins = Liste(new RenderQueueRange(2000, 2009), SortingCriteria.CommonOpaque); d.percees = Liste(new RenderQueueRange(2011, 2500), SortingCriteria.CommonOpaque);      // 2010: the grass
+            d.voiles = Liste(RenderQueueRange.transparent, SortingCriteria.CommonTransparent); d.ciel = g.CreateSkyboxRendererList(c.camera, p, v); 
+            b.UseRendererList(d.pleins); b.UseRendererList(d.percees); b.UseRendererList(d.voiles); b.UseRendererList(d.ciel);
             d.v = v; d.v0 = v0; d.p = d.p0 = GL.GetGPUProjectionMatrix(p, true); d.oeil = new(o.x, -o.y, o.z, 0); d.oeil0 = o; d.ecran = new(w, h, 1 + 1f / w, 1 + 1f / h); d.ecran0 = new(t.width, t.height, 1 + 1f / t.width, 1 + 1f / t.height); d.noir = g.defaultResources.blackTexture; d.lampes = Shader.IsKeywordEnabled(LAMPES);
             b.UseTexture(d.noir); b.UseAllGlobalTextures(true); b.AllowGlobalStateModification(true); b.AllowPassCulling(false); b.SetRenderAttachment(coul, 0); b.SetRenderAttachmentDepth(prof, AccessFlags.ReadWrite); b.SetGlobalTextureAfterPass(coul, COULEUR); b.SetGlobalTextureAfterPass(prof, PROFONDEUR);
             b.SetRenderFunc(static (Donnees d, RasterGraphContext x) =>
             {
                 var m = x.cmd; RenderingUtils.SetViewAndProjectionMatrices(m, d.v, d.p, true); m.SetGlobalVector(OEIL, d.oeil); m.SetGlobalVector(ECRAN, d.ecran); m.SetGlobalTexture(DEVANT, d.noir); m.SetKeyword(LAMPES, false); m.SetInvertCulling(true);      // the lists of nearby lights only hold for the picture itself: here the moon is enough. No depth yet: soft edges stay off
-                m.DrawRendererList(d.pleins); m.SetInvertCulling(false); m.DrawRendererList(d.ciel); RenderingUtils.SetViewAndProjectionMatrices(m, d.v, d.p, true); m.SetInvertCulling(true); m.DrawRendererList(d.voiles);
+                m.DrawRendererList(d.pleins); m.DrawRendererList(d.percees); m.SetInvertCulling(false); m.DrawRendererList(d.ciel); RenderingUtils.SetViewAndProjectionMatrices(m, d.v, d.p, true); m.SetInvertCulling(true); m.DrawRendererList(d.voiles);
                 m.SetInvertCulling(false); m.SetKeyword(LAMPES, d.lampes); RenderingUtils.SetViewAndProjectionMatrices(m, d.v0, d.p0, true); m.SetGlobalVector(OEIL, d.oeil0); m.SetGlobalVector(ECRAN, d.ecran0);
             });
         }

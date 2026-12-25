@@ -9,12 +9,16 @@ float4 _ActeAxe;                                         // way to the gate (x, 
 float4 _ActeChateau;                                     // way to the castle seen from the camera (x, z), its angular size (tangent of its half height), how much the sky still draws it (0: the real one is there)
 /// Tint of the air of the place: ash greys it, bone dust warms it a little. One where act 1 is off.
 float3 TeinteAir() { return 1. + _ActeAir.g * float3(.34, .10, -.16) + _ActeAir.b * float3(.10, .07, -.04); }
-float4 ActeSol(float2 p) { float2 u = (p - _ActeCarteV.xy) * _ActeCarteV.z; return _ActeCarteV.w * SAMPLE_TEXTURE2D_LOD(_ActeCarte, sampler_ActeCarte, u, 0) * step(0., min(u.x, u.y)) * step(max(u.x, u.y), 1.); }
+float4 ActeSol(float2 p)
+{
+    float2 u = (p - _ActeCarteV.xy) * _ActeCarteV.z; float4 a = _ActeCarteV.w * SAMPLE_TEXTURE2D_LOD(_ActeCarte, sampler_ActeCarte, u, 0) * step(0., min(u.x, u.y)) * step(max(u.x, u.y), 1.);
+    a.r = max(a.r, _ActeAir.r * smoothstep(30., 44., distance(p, _WorldSpaceCameraPos.xz)) * (1. - smoothstep(0., .2, dot(a.gba, 1.)))); return a;      // the map is painted 45 m around the road: the lake goes on to the haze
+}
 /// Metres inside the walkable ground, negative outside, within 16.
 float ActeBord(float2 p) { float2 u = (p - _ActeCarteV.xy) * _ActeCarteV.z; return _ActeCarteV.w > .5 ? (SAMPLE_TEXTURE2D_LOD(_ActeBord, sampler_ActeCarte, saturate(u), 0).r * 2. - 1.) * 16. : 16.; }
-/// Added to the level of the puddles of Sol.shader: the lake first shows as larger puddles, then as sheets with slabs that stand out, then covers all. Ash drinks everything.
-float ActeEau(float4 a) { return 1.42 * smoothstep(0., .95, a.r) - .9 * smoothstep(0., .5, a.g) - .12 * a.b - .09 * a.a; }
 #if defined(ORC_FX_COMMUN)
+/// Added to the level of the puddles of Sol.shader: the lake first shows as larger puddles, then as sheets with slabs that stand out, then covers all. Along the edge of the walkable ground flat stones come out of the lake by groups. Ash drinks everything.
+float ActeEau(float2 p, float4 a) { float b = 0.; [branch] if (a.r > .5) { b = ActeBord(p); b = smoothstep(-13., -5., b) * (1. - smoothstep(.5, 4., b)) * (1. - smoothstep(26., 42., distance(p, _WorldSpaceCameraPos.xz))) * smoothstep(.02, .30, LIRE(float3(p * .10, 17.), 0).x + .35 * LIRE(float3(p * .31, 6.), 0).y); } return (1.42 - 1.75 * b) * smoothstep(0., .95, a.r) - .9 * smoothstep(0., .5, a.g) - .12 * a.b - .09 * a.a; }
 float3 ActeHash(float2 c) { float3 q = frac(float3(c.xyx) * float3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return frac((q.xxy + q.yzz) * q.zyx); }
 /// The paving stone under p: rows laid across the way, stones of uneven width. x: place from its heart, across and along the way; m: its heart in the world; d: metres to its edge; h: its numbers; axe: metres from the middle of the way
 struct Pave { float2 x, m; float3 h; float d, axe; };
