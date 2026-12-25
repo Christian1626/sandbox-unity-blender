@@ -61,6 +61,16 @@ Kit de passage : chaque modeleur livre, en enfants directs d'un préfabriqué `R
 - **Axe de la rivière**, dans son repère, pour z de -28 à 28 : `x = 6 sin(2 pi z / 56) cos²(pi z / 56)`, demi-largeur libre 4,5. Position et cap nuls aux deux bouts.
 - **Sortie de l'ossuaire** : le crâne géant est à gauche du passage (x de -13 à -7), son bois droit passe au-dessus à plus de 6,5 m. La rivière commence vers (-1,5 ; 26,5) dans le repère de l'ossuaire.
 
+## Lumière cuite : mêmes directions pour tous
+
+Dans le repère de l'acte (+Z vers la porte, X à droite, Unity), vers la lumière :
+- **Lune** : azimut -21° (à gauche de +Z), hauteur 19,8°, soit `(-.337, .339, .878)`.
+- **Appoint** : `(-.26, .62, -.74)`, donc depuis le dos du joueur, en haut. C'est le global `_Appoint` que pose `Porte.cs` : ne pas le changer.
+- Un lieu de cap `h` cuit avec ces deux vecteurs tournés de `-h` autour de Y. Azimut de la lune vu du lieu : lac -11°, gorge -9°, ossuaire -7°, rivière +7°, vaincus -1°, cendre -7°, allée -21°.
+- Ce qui porte une vraie ombre dans le jeu ne cuit pas la part de lune, et l'inverse. Une ombre portée ne doit pas éteindre toute la zone de combat.
+
+Leçons de la porte (`/Users/christian/Documents/repo/blender/porte_ramures/banc/recette-porte.md`, à lire en entier) : fonds noirs dans un petit maillage à part, sinon les niveaux de détail les suppriment ; `bakeAxisConversion` désactivé ; normales pondérées par l'aire ; chemins locaux effacés du FBX ; comparer les niveaux de détail au cadrage du défaut avant toute correction. Os et bois de cerf un ton plus sombre que ceux de la porte, jugés trop blancs face à la maquette.
+
 ## Budget d'un lieu
 
 - 400 000 triangles au plus au niveau de détail 0, Mesh LOD d'Unity généré à l'import (comme `Porte.fbx`), 4 matières au plus.
@@ -88,6 +98,7 @@ Un fichier d'un autre a besoin d'un changement : l'écrire dans le rapport, ne p
 - Sources Blender : `/Users/christian/Documents/repo/blender/acte1_<nom>/scripts`, copiées dans `blender/` du dépôt. Blender en arrière-plan seulement.
 - Unity : une copie à soi (`cp -cR` de Assets, Packages, ProjectSettings, Library), éditeur sans fenêtre piloté par `unity command script eval`. **Prendre un tour avant de l'ouvrir** : `/private/tmp/claude-501/s/000554023410/scratchpad/acte1/tour.sh prendre <nom>`, puis `rendre <nom>` dès qu'on n'en a plus besoin, après avoir fermé l'éditeur. Trois tours en tout. Faire le plus possible dans Blender avant. Ne jamais fermer un Unity qu'on n'a pas lancé. Jeu muet.
 - Commandes courtes, ou en arrière-plan.
+- **Commit local à chaque étape qui tient debout**, même imparfaite : une coupure peut arriver à tout moment. Livrer d'abord une version simple de tout ce qui est demandé, puis affiner.
 - Se juger avec la caméra du jeu (9 m, 16°) et avec le cadrage de la maquette. Regarder chaque image en grand, lister les défauts, corriger, regarder encore, au moins deux passes. Comparer côte à côte avec la maquette et avec l'orc.
 - Garder toutes les images, essais ratés compris, dans `/Users/christian/Documents/repo/unity-blademaster-evolution/2026-12-25_61_acte1/<nom>/`.
 - Rapport final court, en français : ce qui est fait, SHA, 3 à 5 meilleures images (chemins complets), écarts avec la maquette, défauts connus, non vérifié, demandes aux autres agents.
