@@ -105,7 +105,9 @@ Shader "Orc/Sol"
             {
                 float2 u = ComputeNormalizedDeviceCoordinates(ws, UNITY_MATRIX_VP); float D = distance(ws, _WorldSpaceCameraPos), brut = SAMPLE_TEXTURE2D_LOD(_RefletProf, sampler_PointClamp, u, 0).r, t = clamp(LinearEyeDepth(brut, _ZBufferParams) / max(dot(v, UNITY_MATRIX_V[2].xyz), .05) - D, 0., 70.);
                 float3 n = normalize(float3(-pente.x, 1., -pente.y)), r = reflect(-v, n), x = ws + float3(r.x, -abs(r.y), r.z) * t; u = ComputeNormalizedDeviceCoordinates(x, UNITY_MATRIX_VP); float e = flou * abs(UNITY_MATRIX_P._m11) * t / (t + D); float3 c = 0.;
-                [unroll] for (int k = -2; k <= 2; k++) c += SAMPLE_TEXTURE2D_LOD(_Reflet, sampler_LinearClamp, clamp(u + float2(0., e * k * .5), .002, .998), 0).rgb * (k == 0 ? .28 : abs(k) == 1 ? .22 : .14);
+                float2 g; _Reflet.GetDimensions(g.x, g.y); g = 1. / g; float som = 0.;
+                [unroll] for (int k = -2; k <= 2; k++) { float3 q = SAMPLE_TEXTURE2D_LOD(_Reflet, sampler_LinearClamp, clamp(u + float2(g.x * .8 * (k == 0 ? 0. : k == -2 || k == 1 ? 1. : -1.), max(e * .5, g.y * .8) * k), .002, .998), 0).rgb; float w = (k == 0 ? .28 : abs(k) == 1 ? .22 : .14) / (1. + 3. * dot(q, float3(.21, .72, .07))); c += q * w; som += w; }
+                c /= som;      // the mirror is not antialiased: taps aside of one another, and a lone bright dot weighs less
                 float loin = brut == UNITY_RAW_FAR_CLIP_VALUE ? 0. : 1. - exp(-max(t - 6., 0.) * .0075); return lerp(c, Horizon(float3(r.x, 0., r.z)), loin);                                  // the way back goes through mist too; the sky has its own
             }
             /// Colour of the lake at ws. bord: 1 over deep water, 0 where the stone comes out.
@@ -156,7 +158,7 @@ Shader "Orc/Sol"
                 [branch] if (t > .001)
                 {
                     float2 pe = float2(LIRE(float3((p + float2(.12, 0.)) * 1.15, 14.), Net(px, 1.15)).x - g1.x, LIRE(float3((p + float2(0., .12)) * 1.15, 14.), Net(px, 1.15)).x - g1.x) * .38 + marque * .9; float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, p * .83, dx * .83, dy * .83) * 2. - 1.; float fond = 1. - Lis(ec, .02, .15), v = saturate(.60 + .16 * g1.y + .14 * g2.x + .20 * g3.z + .34 * r.b);
-                    float3 k = lerp(float3(.215, .226, .250), float3(.430, .446, .478), v) * lerp(1., .72, fond), n = float3(-pe.x + g2.z * .05 + g3.z * .08 + r.r * .46, 1., -pe.y + g2.w * .05 + g3.w * .08 + r.g * .46); float4 c = Semer(p, 2.7, 3., .12, .13, 2.2, px); k = lerp(k, float3(.020, .019, .020), c.z * .9); n = lerp(n, float3(c.x * .6, 1., c.y * .6), c.z);
+                    float3 k = lerp(float3(.215, .226, .250), float3(.430, .446, .478), v) * lerp(1., .72, fond), n = float3(-pe.x + g2.z * .05 + g3.z * .11 + r.r * .28, 1., -pe.y + g2.w * .05 + g3.w * .11 + r.g * .28); float4 c = Semer(p, 2.7, 3., .12, .13, 2.2, px); k = lerp(k, float3(.020, .019, .020), c.z * .9); n = lerp(n, float3(c.x * .6, 1., c.y * .6), c.z);
                     c = Semer(p, 9., 4., .13, .17, 1.4, px); k = lerp(k, float3(.030, .029, .031), c.z * .75); d.alb = lerp(d.alb * lerp(1., .42, Lis(a.g, .1, .7)), k, t); d.n = normalize(lerp(d.n, n, t)); d.lisse = lerp(d.lisse * .7, .10, t); joint *= 1. - t; libre *= 1. - .92 * t;
                 }
                 else d.alb *= lerp(1., .42, Lis(a.g, .1, .7));                                              // soot on what is left bare
