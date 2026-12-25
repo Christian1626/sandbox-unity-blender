@@ -84,7 +84,7 @@ Shader "Orc/Brume"
                 float loin = Lis(r + a.y * 7., 6. + 9. * lac + 5. * axe, 16. + 24. * lac + 14. * axe), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
                 centre *= 1. - .66 * lac; float h = lerp(centre, 3.9 * (1. + 1.3 * a.w) * (1. - .66 * lac - .48 * axe - .20 * _ActeAir.g), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
-                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .86 * lac - .70 * axe - .45 * _ActeAir.g - .30 * _ActeAir.b) * (1. - .80 * seuil);
+                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .86 * lac - .70 * axe - .62 * _ActeAir.g - .38 * _ActeAir.b) * (1. - .80 * seuil);
                 remous = 0.;
                 if (jeu)
                 {
@@ -112,7 +112,7 @@ Shader "Orc/Brume"
             {
                 if (_BrumeForce < .01) return 0.;
                 float2 uv = i.texcoord; float z = SampleSceneDepth(uv); bool ciel = z == UNITY_RAW_FAR_CLIP_VALUE; float3 o = _WorldSpaceCameraPos, v = ComputeWorldSpacePosition(uv, z, UNITY_MATRIX_I_VP) - o; float fin = length(v); v /= fin; if (ciel) fin = 55.;
-                float sol = v.y < -1e-4 ? -o.y / v.y : 1e5; bool auSol = sol < fin + .08; fin = min(fin, sol);
+                float sol = v.y < -1e-4 ? -o.y / v.y : 1e5; bool auSol = sol < (ciel && _ActeCarteV.w > .5 ? 1e4 : fin + .08); if (_ActeCarteV.w > .5) fin = min(fin, 55.); fin = min(fin, sol);      // act 1 is seen from further: past the far plane the sky takes over from the floor, and the line must not show
                 float t0 = 0.; if (o.y > PLAFOND) t0 = v.y < 0. ? (PLAFOND - o.y) / v.y : 1e5; else if (v.y > 1e-4) fin = min(fin, (PLAFOND - o.y) / v.y);
                 float3 hz = Horizon(v), L = _MainLightPosition.xyz, c = 0.; float T = 1., g = dot(v, L), ph = .35 + 1.6 * pow(saturate(g * .5 + .5), 6.);
                 if (fin > t0)
