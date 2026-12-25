@@ -18,7 +18,7 @@ def garde(q, c, z, x=8., sans='', y=0., rx=0., rz=0., ry=None, socle='A', hampe=
         pose(A, f'Garde_{q}_{p}', X, z, f='oh', **k)
     a = math.radians(ry); loc = lambda bx, by: (X+math.cos(a)*(-bx*E*c)+math.sin(a)*(-by*E), z-math.sin(a)*(-bx*E*c)+math.cos(a)*(-by*E))
     if q == 'A' and 'B' not in sans and hampe: px, pz = loc(-.02, -.235); pose(A, 'Hallebarde_A', px, pz, ry, y+HAUT+.02, 0, 30*c, mir=c < 0, f='oh')
-    if q == 'C' and 'H' not in sans and hampe: px, pz = loc(-.30-.12*2.36, -.24+.05*2.36); pose(A, 'Hallebarde_A', px, pz, ry, y-.35, -2.9, -6.8*c, mir=c > 0, f='oh')
+    if q == 'C' and 'H' not in sans and hampe: px, pz = loc(-.30-.12*2.36, -.24+.05*2.36); pose(A, 'Hallebarde_A', px, pz, ry, y-.35, 2.9, 6.8*c, mir=c > 0, f='oh')
 def gravats(x, z, n, r):
     for _ in range(n): a = h.uniform(0, 6.28); d = r*math.sqrt(h.random()); X, Z = x+math.cos(a)*d, z+math.sin(a)*d; m = h.choice('ABCDDD'); s = h.uniform(.7, 1.25); pose(A, 'Gravat_'+m, X, Z, h.uniform(0, 360), h.uniform(-.10, .06), h.uniform(-14, 14), h.uniform(-14, 14), s, f='')
 # broken stumps first, half lost in the ash; whole ones later; the last pair a few steps from the pillars of the forecourt
