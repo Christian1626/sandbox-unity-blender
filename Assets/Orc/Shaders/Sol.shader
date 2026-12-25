@@ -31,7 +31,7 @@ Shader "Orc/Sol"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             TEXTURE2D(_BaseMap); TEXTURE2D(_SpecGlossMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BaseMap);
-            float _OrcBraise; float4 _OrcOnde, _OrcFoyer, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100]; int _HordeN;                       // same values as in Brume.shader
+            float _OrcBraise; float4 _OrcOnde, _OrcFoyer, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100], _HordeCases[961], _HordeCoin; int _HordeN;                       // same values as in Brume.shader
             float2 Tourne(float2 x, float a) { float s, c; sincos(a, s, c); return float2(c * x.x - s * x.y, s * x.x + c * x.y); }
             float3 Hash(float2 c) { float3 q = frac(float3(c.xyx) * float3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return frac((q.xxy + q.yzz) * q.zyx); }
 
@@ -178,7 +178,7 @@ Shader "Orc/Sol"
                 float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010, 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
-                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); for (int j = 0; j < _HordeN; j++) pose = max(pose, .55 * Gauss(distance(p, _Horde[j].xy), .50));   // bodies darken the stone they stand on, even out of the moonlight
+                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
                 float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)) * t.ombre, ombre) * (1. - pose);
                 [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); c = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); } return float4(Doux(c) + feu, 1.);
             }

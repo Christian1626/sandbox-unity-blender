@@ -12,6 +12,16 @@ Shader "Orc/Brume"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
     #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+    // ---- light of the eyes of the husks, .03 + 5 d2 below each one. A hundred of them, at each of the 22 steps of each pixel, took a fifth of the picture time. Cut in two parts whose sum is the exact light:
+    // near an eye, sharp: worked out at each step, but only for the eyes this ray passes by; further away, smooth: worked out once per frame in a small table of the space around the orc (pass 3), then read
+    #define NB 100
+    #define PORTEE2 2.25                                                              // where the two parts meet: 1.5 m, squared
+    #define TL 128.                                                                   // table: TL x TL places, TE storeys laid side by side from the floor up to PLAFOND
+    #define TE 16.
+    #define PLAFOND 9.                                                                // no mist above
+    float4 _HordeLueur[NB], _HordeVue; int _HordeN;                                   // eyes (place, strength; below zero: provoked, red); corner of the table (x, z), one over its side
+    float Vive(float d2) { return 1. / (.03 + d2 * 5.); }
+    float Douce(float d2) { return d2 < PORTEE2 ? (2. - d2 / PORTEE2) / (.03 + PORTEE2 * 5.) : Vive(d2); }      // goes on from Vive without a step nor a kink, and stays flat under the eye
     ENDHLSL
     SubShader
     {
@@ -25,12 +35,10 @@ Shader "Orc/Brume"
             #pragma fragment frag
             #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #define PAS 22                                                           // enough: Lissage averages sixteen offsets of these steps
-            #define PLAFOND 9.                                                       // no mist above
             #define NF 6
-            #define NB 100
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
-            float4 _Horde[NB], _HordeLueur[NB]; int _HordeN; float4 _HordeCases[961], _HordeCoin;   // grid of 31 x 31 cells: see Ecorce.Brumer
-                                              // husks: place (x, z) and how far their wake reaches (x, z); eyes (place, strength)
+            float4 _Horde[NB], _HordeCases[961], _HordeCoin;                          // husks: place (x, z) and how far their wake reaches (x, z); grid of 31 x 31 cells: see Ecorce.Brumer
+            TEXTURE2D(_HordeLoin);
             float _BrumeForce; float4 _Tornade;                                       // tornado of the orc: x, z, reach (0: none), angle turned
             static const float TRAME[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
             float2 Large(float3 p) { return _OrcVue.w > .5 ? p.xz - _OrcVue.xz : p.xz; }   // the clearing in the mist follows the orc
@@ -60,6 +68,12 @@ Shader "Orc/Brume"
                 return remous;
             }
 
+            /// Smooth part of the light of the eyes: x cold, y red. Beyond the table it fades like that of one far group.
+            float2 Lointaine(float3 p)
+            {
+                float2 q = (p.xz - _HordeVue.xy) * _HordeVue.z, m = abs(q * 2. - 1.); float hors = max(max(m.x, m.y), 1.), y = clamp(p.y / PLAFOND, 0., .9999) * (TE - 1.), k = floor(y); q = clamp(q, .5 / TL, 1. - .5 / TL);
+                return lerp(SAMPLE_TEXTURE2D_LOD(_HordeLoin, sampler_LinearClamp, float2((q.x + k) / TE, q.y), 0).xy, SAMPLE_TEXTURE2D_LOD(_HordeLoin, sampler_LinearClamp, float2((q.x + k + 1.) / TE, q.y), 0).xy, y - k) / (hors * hors);
+            }
             /// Mist per metre at a point.
             float Densite(float3 p, out float remous)
             {
@@ -103,6 +117,7 @@ Shader "Orc/Brume"
                 if (fin > t0)
                 {
                     uint2 q4 = (uint2)i.positionCS.xy & 3; float j = (TRAME[q4.y * 4 + q4.x] + .5) / 16., av = t0;   // sixteen offsets, all found in any 4 x 4 square: see Lissage
+                    uint pres[4]; { for (int m = 0; m < 4; m++) { uint u = 0; for (int h = m * 32; h < min(_HordeN, m * 32 + 32); h++) { float3 w = _HordeLueur[h].xyz - o; w -= v * clamp(dot(w, v), t0, fin); if (dot(w, w) < PORTEE2) u |= 1u << (uint)(h & 31); } pres[m] = u; } }      // the eyes this ray passes by, one bit each
                     [loop] for (int k = 0; k < PAS; k++)
                     {
                         float x = (k + 1.) / PAS, ap = t0 + (fin - t0) * x * sqrt(x), ds = ap - av; float3 p = o + v * (av + ds * j); av = ap;
@@ -111,7 +126,8 @@ Shader "Orc/Brume"
                         float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * (.10 + 3.2 * tr) * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
-                        for (int h = 0; h < _HordeN; h++) { float3 w = _HordeLueur[h].xyz - p; float f = _HordeLueur[h].w; e += (f < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(f) / (.03 + dot(w, w) * 5.); }                     // below zero: provoked, red
+                        float2 yeux = Lointaine(p); [loop] for (int m = 0; m < 4; m++) for (uint u = pres[m]; u; u &= u - 1) { float4 l = _HordeLueur[m * 32 + firstbitlow(u)]; float3 w = l.xyz - p; float d2 = dot(w, w); if (d2 < PORTEE2) yeux += (l.w < 0. ? float2(0., -l.w) : float2(l.w, 0.)) * (Vive(d2) - Douce(d2)); }
+                        e += _FolletCoul.rgb * yeux.x + float3(1., .10, .03) * _FolletCoul.g * yeux.y;
                         e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
                         T *= 1. - a; if (T < .02) break;
                     }
@@ -148,6 +164,20 @@ Shader "Orc/Brume"
                 float2 px = _BlitTexture_TexelSize.xy; float z = LinearEyeDepth(SampleSceneDepth(i.texcoord), _ZBufferParams), m = 0.; float4 s = 0.;
                 for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float2 u = i.texcoord + float2(x, y) * px; float w = (abs(x) == 2 ? .5 : 1.) * (abs(y) == 2 ? .5 : 1.) * (1.001 - Lis(abs(LinearEyeDepth(SampleSceneDepth(u), _ZBufferParams) - z) / z, .06, .18)); s += w * SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, u, 0); m += w; }
                 return s / m;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Lueurs"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            float4 frag(Varyings i) : SV_Target
+            {
+                float x = i.texcoord.x * TE, k = floor(x); float3 p = float3(_HordeVue.xy + float2(x - k, i.texcoord.y) / _HordeVue.z, 0.).xzy; p.y = k / (TE - 1.) * PLAFOND; float2 s = 0.;
+                for (int h = 0; h < _HordeN; h++) { float4 l = _HordeLueur[h]; float3 w = l.xyz - p; s += (l.w < 0. ? float2(0., -l.w) : float2(l.w, 0.)) * Douce(dot(w, w)); }
+                return float4(s, 0., 0.);
             }
             ENDHLSL
         }

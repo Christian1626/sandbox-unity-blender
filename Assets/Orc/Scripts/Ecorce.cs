@@ -14,7 +14,9 @@ public class Ecorce : MonoBehaviour
 
     // ------------------------------------------------------------------ life
     const float PORTEE = 1.75f, TOUCHE = 2.15f, ARME = .70f, IMPACT = .985f, NAISSANCE = 12.4f, PERDU = 22;   // starts its blow, still reaches the orc; end of aiming and claws at their lowest, in seconds; comes out of the mist, left behind by the orc
-    PlayableGraph graphe; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[3]; Transform buste, tete; readonly Transform[] epaules = new Transform[2]; int[] membre; CapsuleCollider corps; MaterialPropertyBlock bloc;
+    static PlayableGraph troupe; static bool enAttente; bool aPoser; AnimationPlayableOutput sortie; AnimationMixerPlayable melange; readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[3]; Transform buste, tete; readonly Transform[] epaules = new Transform[2]; int[] membre; CapsuleCollider corps; MaterialPropertyBlock bloc;
+    /// Where it stands. All the others read it several times per frame: kept here, because asking Unity for a position costs far more than reading one.
+    Vector3 ici;
     bool vivant, griffe; float tAttaque = -1, pause, pas, tRepos, pMarche, pAttaque, retour, presence; static int leves;   // leves: how many have come out so far
     public bool Vivant => vivant; public bool Attaque => tAttaque >= 0; public bool Debout => fente < 0 && (vivant && !Condamne || morceaux.Exists(m => m.debout));
     /// Where the blade has to pass, and how fast that place moves.
@@ -65,16 +67,31 @@ public class Ecorce : MonoBehaviour
 
     void Awake()
     {
-        corps = GetComponent<CapsuleCollider>(); bloc = new(); graphe = PlayableGraph.Create("Ecorce"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 3); var L = new[] { repos, marche, attaque };
-        for (int i = 0; i < 3; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); } AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
+        corps = GetComponent<CapsuleCollider>(); bloc = new();
         var os = peau.bones; Transform Os(string n) => System.Array.Find(os, b => b.name == n); buste = Os("chest"); tete = Os("tete"); mains = new[] { Os("main_R"), Os("main_L") }; epaules[0] = Os("bras_R"); epaules[1] = Os("bras_L");
         var limbe = System.Array.ConvertAll(os, b => b.IsChildOf(epaules[0]) ? 1 : b.IsChildOf(epaules[1]) ? 2 : 0); membre = System.Array.ConvertAll(peau.sharedMesh.boneWeights, w => limbe[w.boneIndex0]); Cacher();
     }
-    void OnEnable() { if (Tous.Count == 0) leves = 0; Tous.Add(this); while (morceaux.Count > 0) Retirer(morceaux[0]); if (vivant) Cacher(); tAttaque = -1; }
+    /// One graph for all of them: Unity works their poses out together, spread over the cores. One graph each, evaluated one after the other, made the processor wait a hundred times per frame.
+    void Brancher()
+    {
+        if (!troupe.IsValid()) { troupe = PlayableGraph.Create("Ecorces"); troupe.SetTimeUpdateMode(DirectorUpdateMode.Manual); troupe.Play(); }
+        melange = AnimationMixerPlayable.Create(troupe, 3); var L = new[] { repos, marche, attaque }; for (int i = 0; i < 3; i++) { clips[i] = AnimationClipPlayable.Create(troupe, L[i]); clips[i].SetApplyFootIK(false); troupe.Connect(clips[i], 0, melange, i); }
+        sortie = AnimationPlayableOutput.Create(troupe, "Corps", animator); sortie.SetSourcePlayable(melange);
+    }
+    void Debrancher() { if (!troupe.IsValid()) return; troupe.DestroyOutput(sortie); troupe.DestroySubgraph(melange); if (Tous.Count == 0) { troupe.Destroy(); enAttente = false; } }      // statics outlive the game in this editor
+    /// The poses of this frame, once they have all decided what they do: called by Arene after every Update, and before that only if a body is about to be cut in the pose of now.
+    public static void Animer()
+    {
+        if (!enAttente) return; enAttente = false; troupe.Evaluate(); foreach (var e in Tous) { if (!e.vivant) continue; e.aPoser = false; if (e.calcul == null) e.Secouer(); else e.Tenir(); }
+    }
+    readonly Quaternion[] tenue = new Quaternion[4];
+    /// Its cut is being worked out: the clips no longer move, and what Secouer had bent stays as it was.
+    void Tenir() { buste.localRotation = tenue[0]; tete.localRotation = tenue[1]; epaules[0].localRotation = tenue[2]; epaules[1].localRotation = tenue[3]; }
+    void Noter() { tenue[0] = buste.localRotation; tenue[1] = tete.localRotation; tenue[2] = epaules[0].localRotation; tenue[3] = epaules[1].localRotation; }
+    void OnEnable() { if (Tous.Count == 0) leves = 0; Tous.Add(this); Brancher(); while (morceaux.Count > 0) Retirer(morceaux[0]); if (vivant) Cacher(); tAttaque = -1; }
     /// Those still in the mist come out one after the other: whatever their number, all are there in 12 s.
     public static void Etaler() { int i = 0; foreach (var e in Tous) if (!e.vivant) e.retour = .6f + 12f * i++ / Tous.Count; }
-    void OnDisable() { Oublier(); Tous.Remove(this); lie = false; }
-    void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); }
+    void OnDisable() { Oublier(); Tous.Remove(this); lie = false; Debrancher(); }
     void Cacher() { Montrer(false); Vitesse = Vector3.zero; }
     void Montrer(bool b) { lie = traine = false; vivant = peau.enabled = corps.enabled = lueur.enabled = b; foreach (var y in yeux) y.enabled = b; }
 
@@ -82,21 +99,21 @@ public class Ecorce : MonoBehaviour
     /// Three out of four come from where the player is looking; never next to another one, nor behind a rock.
     void Naitre()
     {
-        bool devant = leves++ % 4 != 3; Vector3 orc = Orc.I.transform.position, ici = orc; float note = -1;
+        bool devant = leves++ % 4 != 3; Vector3 orc = Orc.I.transform.position, place = orc; float note = -1;
         for (int i = 0; i < 16; i++)
         {
-            Vector3 d = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward, p = orc + d * NAISSANCE; float n = NAISSANCE; foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.transform.position)); foreach (var r in Arene.I.Rochers) { var x = new Vector3(r.x - orc.x, 0, r.y - orc.z); if (x.sqrMagnitude < 180 && Vector3.Angle(d, x) < 9) n *= .5f; } if (n > note) { note = n; ici = p; }
+            Vector3 d = Quaternion.Euler(0, devant ? Orc.I.cap + Random.Range(-38f, 38f) : Random.Range(0f, 360f), 0) * Vector3.forward, p = orc + d * NAISSANCE; float n = NAISSANCE; foreach (var e in Tous) if (e != this && e.vivant) n = Mathf.Min(n, Vector3.Distance(p, e.ici)); foreach (var r in Arene.I.Rochers) { var x = new Vector3(r.x - orc.x, 0, r.y - orc.z); if (x.sqrMagnitude < 180 && Vector3.Angle(d, x) < 9) n *= .5f; } if (n > note) { note = n; place = p; }
         }
-        Placer(ici); Enchanter(leves % 4 == 2 && Tous.FindAll(e => e.Mage).Count <= Tous.Count / 8);
+        Placer(place); Enchanter(leves % 4 == 2 && Tous.FindAll(e => e.Mage).Count <= Tous.Count / 8);
     }
     public void Placer(Vector3 p)
     {
-        Oublier(); fente = -1; while (morceaux.Count > 0) Retirer(morceaux[0]); transform.SetPositionAndRotation(p, Quaternion.LookRotation(Plat(Orc.I.transform.position - p))); Montrer(true); mage = false; rage = muet = ton = vent = plie = tire = haut = incline = vIncline = 0; tSort = -1; tSursaut = -9; tAttaque = -1; pause = pMarche = pAttaque = presence = 0; pas = Random.value; tRepos = Random.value * 2; Poser();
+        Oublier(); fente = -1; while (morceaux.Count > 0) Retirer(morceaux[0]); transform.SetPositionAndRotation(p, Quaternion.LookRotation(Plat(Orc.I.transform.position - p))); ici = transform.position; Montrer(true); mage = false; rage = muet = ton = vent = plie = tire = haut = incline = vIncline = 0; tSort = -1; tSursaut = -9; tAttaque = -1; pause = pMarche = pAttaque = presence = 0; pas = Random.value; tRepos = Random.value * 2; Poser();
     }
     /// Draws a living body, then its pieces, in a tiny picture: the graphics card builds its programs now, not in the middle of the first fight.
     public static void Preparer(Camera cam)
     {
-        var e = Tous[0]; float r = e.retour; e.Placer(Orc.I.transform.position + Orc.I.transform.forward * 3); cam.Render(); var m = e.Cuire(); Decoupe.Chauffer(m, 4); Destroy(m); e.Trancher(1, e.buste.position, Vector3.up, Quaternion.identity); cam.Render(); while (e.morceaux.Count > 0) e.Retirer(e.morceaux[0]); e.retour = r;
+        var e = Tous[0]; float r = e.retour; e.Placer(Orc.I.transform.position + Orc.I.transform.forward * 3); Animer(); cam.Render(); var m = e.Cuire(); Decoupe.Chauffer(m, 4); Destroy(m); e.Trancher(1, e.buste.position, Vector3.up, Quaternion.identity); cam.Render(); while (e.morceaux.Count > 0) e.Retirer(e.morceaux[0]); e.retour = r;
     }
     void Vivre(float dt)
     {
@@ -112,24 +129,25 @@ public class Ecorce : MonoBehaviour
         else
         {
             Vector3 cap = d / Mathf.Max(dist, .01f);                                             // straight to the orc, but apart from the others and around the rocks
-            foreach (var e in Tous) if (e != this && e.vivant) { var x = Plat(avant - e.transform.position); float l = x.magnitude; if (l < 1.9f) cap += x / Mathf.Max(l, .05f) * (1.9f - l) * 1.3f; }
+            foreach (var e in Tous) { if (!e.vivant) continue; float ex = avant.x - e.ici.x, ez = avant.z - e.ici.z; if (ex * ex + ez * ez > 3.62f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude; if (l < 1.9f) cap += x / Mathf.Max(l, .05f) * (1.9f - l) * 1.3f; }
             foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = l - r.z; if (bord < .9f && Vector3.Dot(x, d) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, d) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
-            pause -= dt; bool pret = dist < PORTEE; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Tous.FindAll(e => e.Attaque).Count < (enrage ? 6 : 2)) { tAttaque = 0; griffe = false; } }
+            pause -= dt; bool pret = dist < PORTEE; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Griffent < (enrage ? 6 : 2)) { tAttaque = 0; griffe = false; } }
             else if (pause <= 0) { Tourner(cap, (enrage ? 300 : 110) * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3, 7, dist)) * (1 + .75f * ton); }   // two claw at the same time at most, six when provoked
         }
         pMarche = Mathf.MoveTowards(pMarche, allure > 0 ? 1 : 0, dt / .3f); pAttaque = Mathf.MoveTowards(pAttaque, tAttaque >= 0 || tSort >= 0 ? 1 : 0, dt / .16f); if (allure == 0) allure = 1.5f;
-        pas = Mathf.Repeat(pas + dt * allure * pMarche / marche.length, 1); transform.position += transform.forward * (vMarche * allure * pMarche * (1 - pAttaque) * dt);
-        foreach (var e in Tous) if (e != this && e.vivant) { var x = Plat(transform.position - e.transform.position); float l = x.magnitude; if (l < 1.15f && dist > Plat(Orc.I.transform.position - e.transform.position).magnitude) transform.position += x / Mathf.Max(l, .05f) * Mathf.Min(1.15f - l, 2 * dt); }   // a crowd never walks through itself: the one further from the orc gives way
+        pas = Mathf.Repeat(pas + dt * allure * pMarche / marche.length, 1); Vector3 la = transform.position + transform.forward * (vMarche * allure * pMarche * (1 - pAttaque) * dt), o = Orc.I.transform.position;
+        foreach (var e in Tous) { if (!e.vivant) continue; float ex = la.x - e.ici.x, ez = la.z - e.ici.z; if (ex * ex + ez * ez > 1.33f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude; if (l < 1.15f && dist > Plat(o - e.ici).magnitude) la += x / Mathf.Max(l, .05f) * Mathf.Min(1.15f - l, 2 * dt); } transform.position = la;   // a crowd never walks through itself: the one further from the orc gives way
         plie = Mathf.MoveTowards(plie, vent, dt * 4); if (vent > 0) { Vector3 x = Plat(oeil - transform.position); float l = Mathf.Max(x.magnitude, .1f); x /= l; transform.position += (x * Mathf.Clamp((l - 2.2f) / dt, -5, 8.5f * vent) + new Vector3(x.z, 0, -x.x) * (5.5f * vent)) * dt; vent = 0; }
         if (traine) { transform.position = but; Tourner(d, 1200 * dt); } float pd = Mathf.Min(dt, .03f); vIncline += ((44 * tire - incline) * 320 - vIncline * 12) * pd; incline += vIncline * pd; animator.transform.SetLocalPositionAndRotation(Vector3.up * haut, Quaternion.Euler(incline, 0, 0)); traine = false; tire = haut = 0;      // a spring: it leans, comes back too far, settles
-        Vitesse = dt > 0 ? (transform.position - avant) / dt : Vector3.zero; Poser();
+        ici = transform.position; Vitesse = dt > 0 ? (ici - avant) / dt : Vector3.zero; Poser();
     }
+    static int Griffent { get { int n = 0; foreach (var e in Tous) if (e.Attaque) n++; return n; } }
     void Tourner(Vector3 vers, float max) { if (vers.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(Plat(vers)), max); }
     void Poser()
     {
         if (calcul != null) return;
         float a = Mathf.SmoothStep(0, 1, pAttaque), m = Mathf.SmoothStep(0, 1, pMarche) * (1 - a); melange.SetInputWeight(0, 1 - a - m); melange.SetInputWeight(1, m); melange.SetInputWeight(2, a);
-        clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(pas * marche.length); clips[2].SetTime(tSort >= 0 ? .80f * Mathf.SmoothStep(0, 1, tSort / .8f) + .02f * Mathf.Sin(tSort * 17) * Mathf.Clamp01(tSort - .6f) : tAttaque >= 0 ? tAttaque : attaque.length); graphe.Evaluate(); Secouer();
+        clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(pas * marche.length); clips[2].SetTime(tSort >= 0 ? .80f * Mathf.SmoothStep(0, 1, tSort / .8f) + .02f * Mathf.Sin(tSort * 17) * Mathf.Clamp01(tSort - .6f) : tAttaque >= 0 ? tAttaque : attaque.length); aPoser = enAttente = true;      // see Animer
         float c = tSort >= 0 ? 1 + 2 * tSort / INCANTE : tAttaque >= 0 ? 1 + 1.6f * Mathf.SmoothStep(0, 1, tAttaque / .8f) * (1 - Mathf.InverseLerp(.9f, 1.15f, tAttaque)) : 1 + .35f * Mathf.Pow(Mathf.Max(0, Mathf.Sin((pas * 2 - .1f) * Mathf.PI * 2)), 3) * pMarche;   // the heart races while it winds up
         c += .9f * ton; bloc.SetFloat(COEUR, c); bloc.SetFloat(RAGE, ton); bloc.SetFloat(VISE, vise); peau.SetPropertyBlock(bloc); vise = Mathf.MoveTowards(vise, 0, Time.deltaTime * 8); lueur.intensity = .17f * c * c * presence; lueur.color = Color.Lerp(FROID, ROUGE, ton); bloc.SetVector(TEINTE, Vector4.Lerp(Vector4.one, new Vector4(9, .14f, .06f, 1), ton)); foreach (var y in yeux) y.SetPropertyBlock(bloc);
     }
@@ -143,8 +161,8 @@ public class Ecorce : MonoBehaviour
         }
     }
     // ------------------------------------------------------------------ mist
-    static readonly int CORPS = Shader.PropertyToID("_Horde"), LUEUR = Shader.PropertyToID("_HordeLueur"), NOMBRE = Shader.PropertyToID("_HordeN"), CASES = Shader.PropertyToID("_HordeCases"), COIN = Shader.PropertyToID("_HordeCoin"); public const int MAX = 100; static readonly Vector4[] mCorps = new Vector4[MAX], mLueur = new Vector4[MAX];
-    const int COTE = 31; const float CASE = 1.25f, AUTOUR = 2.6f; static readonly Vector4[] cases = new Vector4[COTE * COTE]; static readonly int[] pleins = new int[COTE * COTE];   // grid around the orc: each cell names the husks that can touch its mist, twelve at most, three to a number
+    static readonly int CORPS = Shader.PropertyToID("_Horde"), LUEUR = Shader.PropertyToID("_HordeLueur"), NOMBRE = Shader.PropertyToID("_HordeN"), CASES = Shader.PropertyToID("_HordeCases"), COIN = Shader.PropertyToID("_HordeCoin"), VUE = Shader.PropertyToID("_HordeVue"); public const int MAX = 100; static readonly Vector4[] mCorps = new Vector4[MAX], mLueur = new Vector4[MAX];
+    const int COTE = 31; const float CASE = 1.25f, AUTOUR = 2.6f, PIED = 2; static readonly Vector4[] cases = new Vector4[COTE * COTE]; static readonly int[] pleins = new int[COTE * COTE];   // grid around the orc: each cell names the husks that can touch its mist, twelve at most, three to a number
     /// Tells the mist where the bodies are, where they come from and how bright their eyes are. The living come first; MAX at most: see Brume.shader and Sol.shader.
     public static void Brumer()
     {
@@ -154,13 +172,14 @@ public class Ecorce : MonoBehaviour
             Vector3 p = e.buste.position, l = e.tete.position + e.transform.forward * .28f, s = e.Vitesse * -.95f; mCorps[i] = new(p.x, p.z, s.x, s.z); mLueur[i++] = new(l.x, l.y, l.z, e.lueur.intensity * (e.ton > .5f ? -.20f : .20f));   // below zero: red
         }
         Shader.SetGlobalVectorArray(CORPS, mCorps); Shader.SetGlobalVectorArray(LUEUR, mLueur); Shader.SetGlobalInteger(NOMBRE, i);
+        Vector3 ou = Orc.I.transform.position; Shader.SetGlobalVector(VUE, new Vector4(Mathf.Round(ou.x * 2) / 2 - 32, Mathf.Round(ou.z * 2) / 2 - 32, 1 / 64f, 0));      // table of their far light, 64 m wide: moves by whole cells of 50 cm, or the mist would shimmer when he walks
         System.Array.Clear(cases, 0, cases.Length); System.Array.Clear(pleins, 0, pleins.Length); Vector3 o = Orc.I.transform.position; var coin = new Vector2(o.x, o.z) - Vector2.one * (COTE * CASE / 2);
-        for (int k = 0; k < i; k++)
+        for (int tour = 0; tour < 2; tour++) for (int k = 0; k < i; k++)                              // first the bodies next to a cell: in a tight crowd it is full before the end, and the shade they lay on the floor is read there too
         {
-            Vector2 a = new Vector2(mCorps[k].x, mCorps[k].y) - coin, w = new(mCorps[k].z, mCorps[k].w), lo = (Vector2.Min(a, a + w) - Vector2.one * AUTOUR) / CASE, hi = (Vector2.Max(a, a + w) + Vector2.one * AUTOUR) / CASE; float w2 = Mathf.Max(w.sqrMagnitude, 1e-4f);
+            Vector2 a = new Vector2(mCorps[k].x, mCorps[k].y) - coin, w = new(mCorps[k].z, mCorps[k].w); if (tour == 0) w = Vector2.zero; float bord = tour == 0 ? PIED : AUTOUR; Vector2 lo = (Vector2.Min(a, a + w) - Vector2.one * bord) / CASE, hi = (Vector2.Max(a, a + w) + Vector2.one * bord) / CASE; float w2 = Mathf.Max(w.sqrMagnitude, 1e-4f);
             for (int y = Mathf.Max(0, (int)lo.y); y <= Mathf.Min(COTE - 1, (int)hi.y); y++) for (int x = Mathf.Max(0, (int)lo.x); x <= Mathf.Min(COTE - 1, (int)hi.x); x++)
             {
-                Vector2 d = new Vector2(x + .5f, y + .5f) * CASE - a; int c = y * COTE + x, n = pleins[c]; if (n == 12 || (d - w * Mathf.Clamp01(Vector2.Dot(d, w) / w2)).sqrMagnitude > AUTOUR * AUTOUR) continue;
+                Vector2 d = new Vector2(x + .5f, y + .5f) * CASE - a; int c = y * COTE + x, n = pleins[c]; if (n == 12 || d.sqrMagnitude <= PIED * PIED != (tour == 0) || tour == 1 && (d - w * Mathf.Clamp01(Vector2.Dot(d, w) / w2)).sqrMagnitude > AUTOUR * AUTOUR) continue;
                 cases[c][n / 3] += (k + 1) << 7 * (n % 3); pleins[c]++;
             }
         }
@@ -183,13 +202,13 @@ public class Ecorce : MonoBehaviour
         if (Musique.I) Musique.I.Tuer();
         var m = cuite ? cuite : Cuire(); cuite = null; var t = peau.transform; Creer(m, transform.InverseTransformPoint(t.position), Quaternion.Inverse(transform.rotation) * t.rotation); Cacher(); tAttaque = -1; retour = Random.Range(1f, 2.5f);
     }
-    Mesh Cuire() { var m = new Mesh(); peau.BakeMesh(m, true); m.subMeshCount = 2; return m; }
+    Mesh Cuire() { if (aPoser) Animer(); var m = new Mesh(); peau.BakeMesh(m, true); m.subMeshCount = 2; return m; }
     /// Arms severed above the elbow by this plane.
-    bool[] Bras(int coup, Vector3 point, Vector3 normale) => new[] { false, coup < 2 && Vector3.Dot(epaules[0].position - point, normale) > 0, coup < 2 && Vector3.Dot(epaules[1].position - point, normale) > 0 };
+    bool[] Bras(int coup, Vector3 point, Vector3 normale) { if (aPoser) Animer(); return new[] { false, coup < 2 && Vector3.Dot(epaules[0].position - point, normale) > 0, coup < 2 && Vector3.Dot(epaules[1].position - point, normale) > 0 }; }
     /// It dies in a few pictures: its cut is worked out meanwhile on another thread, in the pose of now, which it keeps.
     void Anticiper(int coup, Vector3 point, Vector3 normale)
     {
-        if (!vivant || calcul != null) return; var t = peau.transform; var inv = Quaternion.Inverse(t.rotation); Vector3 p = inv * (point - t.position), n = inv * normale; var bras = Bras(coup, point, normale); cuite = Cuire(); var c = avance = Decoupe.Prendre(); c.Lire(cuite); calcul = System.Threading.Tasks.Task.Run(() => c.Calculer(p, n, membre, bras));
+        if (!vivant || calcul != null) return; var t = peau.transform; var inv = Quaternion.Inverse(t.rotation); Vector3 p = inv * (point - t.position), n = inv * normale; var bras = Bras(coup, point, normale); cuite = Cuire(); Noter(); var c = avance = Decoupe.Prendre(); c.Lire(cuite); calcul = System.Threading.Tasks.Task.Run(() => c.Calculer(p, n, membre, bras));
     }
     /// Its cut is worked out, or was never asked for.
     public bool Pret => calcul == null || calcul.IsCompleted;

@@ -20,6 +20,8 @@ using UnityEngine.Rendering.Universal;
         poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
         sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < Ecorce.MAX; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent); horde = Ecorce.Tous.ToArray(); Peupler(monstres);
     }
+    /// After every other Update: the husks have moved, their poses are worked out all at once.
+    void Update() => Ecorce.Animer();
     /// Changes how many monsters there are at the same time. The ones too many leave at once, those still in the mist first, then the furthest.
     public void Peupler(int n)
     {

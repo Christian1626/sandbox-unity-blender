@@ -39,6 +39,7 @@ Dix skills officiels de `Unity-Technologies/skills` (Unity Companion License), a
 - L'agent n'entend pas les sons et ne voit pas une vidéo en mouvement : le dire, l'œil et l'oreille de l'utilisateur décident.
 - Après un nouvel export FBX, Unity garde les anciennes longueurs de clips tant que le menu Orc > « 1 bis Modele » puis « 4 Scene » n'est pas relancé.
 - Modifier la scène ouverte sur le disque affiche une boîte qui bloque l'éditeur. Enregistrer `Arene.unity` depuis l'éditeur ajoute environ 150 lignes de lumière sans rapport : modifier le texte du fichier, puis rouvrir.
+- Sous Windows, les liens de `.claude/skills` arrivent comme de petits fichiers texte et les skills ne se chargent pas : lire directement `.agents/skills/<nom>/SKILL.md`.
 - Un seul agent à la fois pilote l'éditeur Unity ; les autres travaillent sur une copie isolée du projet.
 - GitHub refuse les fichiers de plus de 100 Mo. `sol.py` recrée une normale du sol trop lourde.
 - Blender en ligne de commande : ne pas appeler `read_factory_settings`, qui désinstalle les bibliothèques Python des extensions. Supprimer les objets de la scène à la place.

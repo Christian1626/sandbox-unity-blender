@@ -322,7 +322,7 @@ public static partial class Construire
             var f = rd.rendererFeatures.OfType<T>().FirstOrDefault(); if (f) return f; f = ScriptableObject.CreateInstance<T>(); f.name = nom; AssetDatabase.AddObjectToAsset(f, rd); AssetDatabase.TryGetGUIDAndLocalFileIdentifier(f, out _, out long id);
             var so = new SerializedObject(rd); var l = so.FindProperty("m_RendererFeatures"); l.arraySize++; l.GetArrayElementAtIndex(l.arraySize - 1).objectReferenceValue = f; var mp = so.FindProperty("m_RendererFeatureMap"); mp.arraySize++; mp.GetArrayElementAtIndex(mp.arraySize - 1).longValue = id; so.ApplyModifiedProperties(); return f;
         }
-        var choc = Ajouter<FullScreenPassRendererFeature>("Choc"); choc.passMaterial = Mat("Choc"); choc.injectionPoint = FullScreenPassRendererFeature.InjectionPoint.AfterRenderingPostProcessing; choc.fetchColorBuffer = true; EditorUtility.SetDirty(choc);
+        var choc = Ajouter<ChocEcran>("Choc"); choc.matiere = Mat("Choc"); EditorUtility.SetDirty(choc);
         var brume = Ajouter<BrumeVolume>("Brume"); brume.matiere = Mat("Brume"); EditorUtility.SetDirty(brume);
         EditorUtility.SetDirty(rd);
     }

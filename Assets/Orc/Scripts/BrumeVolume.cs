@@ -18,12 +18,14 @@ public class BrumeVolume : ScriptableRendererFeature
     class Passe : ScriptableRenderPass
     {
         class Donnees { public Material m; public TextureHandle src; }
-        public Material matiere; public int lignes;
+        public Material matiere; public int lignes; static readonly int LOIN = Shader.PropertyToID("_HordeLoin");
         public override void RecordRenderGraph(RenderGraph g, ContextContainer cadre)
         {
             var r = cadre.Get<UniversalResourceData>(); var d = cadre.Get<UniversalCameraData>().cameraTargetDescriptor; float e = Mathf.Min(.5f, lignes / (float)d.height); int L = d.width, H = d.height; d.width = Mathf.CeilToInt(d.width * e); d.height = Mathf.CeilToInt(d.height * e); d.msaaSamples = 1; d.depthStencilFormat = GraphicsFormat.None; d.graphicsFormat = GraphicsFormat.R16G16B16A16_SFloat;
             var t = UniversalRenderer.CreateRenderGraphTexture(g, d, "_BrumeDemi", false, FilterMode.Point);
-            using (var b = g.AddRasterRenderPass<Donnees>("Brume", out var p)) { p.m = matiere; b.UseTexture(r.cameraDepthTexture); b.UseAllGlobalTextures(true); b.SetRenderAttachment(t, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, new Vector4(1, 1, 0, 0), p.m, 0)); }
+            var h = g.CreateTexture(new TextureDesc(2048, 128) { name = "_HordeLoin", format = GraphicsFormat.R16G16_SFloat, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp });      // TL x TE by TL in Brume.shader
+            using (var b = g.AddRasterRenderPass<Donnees>("Lueurs de la horde", out var p)) { p.m = matiere; b.UseAllGlobalTextures(false); b.SetRenderAttachment(h, 0); b.SetGlobalTextureAfterPass(h, LOIN); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, new Vector4(1, 1, 0, 0), p.m, 3)); }
+            using (var b = g.AddRasterRenderPass<Donnees>("Brume", out var p)) { p.m = matiere; b.UseTexture(h); b.UseTexture(r.cameraDepthTexture); b.UseAllGlobalTextures(true); b.SetRenderAttachment(t, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, new Vector4(1, 1, 0, 0), p.m, 0)); }
             var l = UniversalRenderer.CreateRenderGraphTexture(g, d, "_BrumeLisse", false, FilterMode.Point);
             using (var b = g.AddRasterRenderPass<Donnees>("Brume lissage", out var p)) { p.m = matiere; p.src = t; b.UseTexture(t); b.UseTexture(r.cameraDepthTexture); b.SetRenderAttachment(l, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, p.src, new Vector4(1, 1, 0, 0), p.m, 2)); }
             using (var b = g.AddRasterRenderPass<Donnees>("Brume pose", out var p)) { p.m = matiere; p.src = l; b.UseTexture(l); b.UseTexture(r.cameraDepthTexture); b.SetRenderAttachment(r.activeColorTexture, 0); b.SetRenderFunc(static (Donnees p, RasterGraphContext x) => Blitter.BlitTexture(x.cmd, p.src, new Vector4(1, 1, 0, 0), p.m, 1)); }
