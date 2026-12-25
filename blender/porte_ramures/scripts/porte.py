@@ -220,6 +220,7 @@ def modele():
     objet('Heurtoir', heurtoir(), (MATS[1], MATS[2])).location = (0, BOIS-.16, ANNEAU+.72)
     for g in (0, 1): objet(f'Rempart_{"AB"[g]}', rempart(g), MATS[:1]).location.x = 20+14*g
     for g in range(3): objet(f'Pilier_{"ABC"[g]}', pilier(g), MATS[:1]).location = (-24-4*g, -6, 0)
+    T = Tas(); fond(T, -.5, .5, 0, 1, 0); objet('Fond', T, MATS[:1])                                                     # one metre of black. The levels of detail of Unity drop the backing of the big meshes, and the mist shows between the stones: this one has none
     objet('Donjon', donjon(), MATS[:1]); os.makedirs(TR, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=TR+'/porte.blend')
 APPOINT = np.array([-.26, -.74, .62]); APPOINT /= np.linalg.norm(APPOINT)                                                                    # fill light of the game: from the left, in front, above. Same in Porte.cs
 LUNE = np.array([-np.sin(np.radians(21))*.941, np.cos(np.radians(21))*.941, .339])                                                         # towards the moon: behind, 21 degrees to the left, 19.8 up. Same in Porte.cs
@@ -229,13 +230,15 @@ def cuire():
     for noms in (('Cadre', 'Vantail_G', 'Vantail_D', 'Heurtoir'), ('Rempart_A',), ('Rempart_B',), ('Pilier_A',), ('Pilier_B',), ('Pilier_C',), ('Donjon',)):
         V, F, n = [], [], 0
         for x in noms: me = D[x].data; o = D[x].location; V += [v.co+o for v in me.vertices]; F += [[i+n for i in p.vertices] for p in me.polygons]; n = len(V)
+        for a, b in {'C': ((-60, -9.72), (9.72, 60)), 'R': ((-60, -6), (6, 60))}.get(noms[0][0], ()): V += [Vector((x, .1, z)) for x, z in ((a, 0), (b, 0), (b, 9.4), (a, 9.4))]; F.append([n, n+1, n+2, n+3]); n += 4      # the wall goes on: without it the moon leaks round the end
         arbre = BVHTree.FromPolygons(V, F)
         for x in noms:
             me = D[x].data; o = D[x].location; k = len(me.vertices); N = np.empty(3*k); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); R = h.normal(size=(k, 14, 3)); R /= np.linalg.norm(R, axis=2, keepdims=True); R = R+N[:, None]*1.05; R /= np.linalg.norm(R, axis=2, keepdims=True); S = APPOINT+h.normal(size=(k, 8, 3))*.075; jet = arbre.ray_cast; c = me.color_attributes['Col']; C = np.empty(4*k); c.data.foreach_get('color_srgb', C); C = C.reshape(-1, 4)
             for i, v in enumerate(me.vertices):
                 p = v.co+o+Vector(N[i])*.02; C[i, 1] *= .25+.75*sum(jet(p, d, 2.5)[0] is None for d in R[i].tolist())/14; C[i, 3] = sum(jet(p, d, 7)[0] is None for d in S[i].tolist())/8 if N[i]@APPOINT > -.1 else 0
             if noms[0] in ('Cadre', 'Rempart_A', 'Rempart_B') and x[0] in 'CR':
-                M = LUNE+h.normal(size=(k, 6, 3))*.03; m = np.array([sum(jet(v.co+o+Vector(N[i])*.02, d, 30)[0] is None for d in M[i].tolist())/6 if N[i]@LUNE > -.1 else 0 for i, v in enumerate(me.vertices)]); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); me.uv_layers[0].data.foreach_set('uv', np.stack([m[li], 0*m[li]], 1).ravel())
+                M = LUNE+h.normal(size=(k, 6, 3))*.03; m = np.array([sum(jet(v.co+o+Vector(N[i])*.02, d, 30)[0] is None for d in M[i].tolist())/6 if N[i]@LUNE > -.1 else 0 for i, v in enumerate(me.vertices)])
+                li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); me.uv_layers[0].data.foreach_set('uv', np.stack([m[li], 0*m[li]], 1).ravel())
             elif x[0] in 'PD': me.uv_layers[0].data.foreach_set('uv', np.tile([1., 0], len(me.loops)))
             C[C[:, 1] == 0, 3] = 0; c.data.foreach_set('color_srgb', C.ravel()); print('cuit', x, C.mean(0).round(2))
     bpy.ops.wm.save_as_mainfile(filepath=TR+'/porte.blend')

@@ -7,23 +7,30 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(110)] public class Porte : MonoBehaviour
 {
     public static Porte I;
-    public Transform[] remparts; public MeshRenderer[] piliers, fixes; public BoxCollider mur; public BoxCollider[] pierres;
+    public Transform[] remparts; public MeshRenderer[] piliers, fixes, fonds; public BoxCollider mur; public BoxCollider[] pierres;
     public const float DEVANT = 46, MODULE = 12, BORD = 9.72f, PILIER = 1.15f, LUNE = 21;            // from the start of the game to the wall; length of a stretch of rampart; where the first one begins; radius of a pillar for the husks; degrees from the moon to the gate, seen from the start
     static readonly int FONDU = Shader.PropertyToID("_Fondu01"), APPOINT = Shader.PropertyToID("_Appoint"); MaterialPropertyBlock bloc; float[] vus; float libre = 20, libreVit; Material[][] pleins, fondus; bool loin; Material pierre, pierreFondue;
+
+    static Vector3 ou; static float? vers; static bool regarde = true;
+    /// Where it stands, and the heading in degrees of somebody who walks up to it. To be called before Arene wakes up: that is when rocks, trees and pillars are sorted out. accueil: does the game open with the orc looking at it?
+    /// Never called: DEVANT metres from the start, LUNE degrees to the right of the moon, orc looking at it. The moonlight baked in the walls is only exact at that angle from the moon.
+    /// The wall runs on for ever on both sides: whatever is behind its line cannot be reached and stays empty.
+    public static void Poser(Vector3 position, float cap, bool accueil = false) { ou = position; vers = cap; regarde = accueil; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Oublier() { vers = null; regarde = true; }      // the editor keeps static fields from one play to the next
 
     void Awake()
     {
         I = this; Arene.I.cam.farClipPlane = 90;                                                     // it was 60: from the start of the game the gate would have been cut in two
-         bloc = new(); Shader.SetGlobalFloat(FONDU, 1); vus = new float[piliers.Length]; System.Array.Fill(vus, 1); pleins = System.Array.ConvertAll(fixes, r => r.sharedMaterials);
+        bloc = new(); Shader.SetGlobalFloat(FONDU, 1); vus = new float[piliers.Length]; System.Array.Fill(vus, 1); pleins = System.Array.ConvertAll(fixes, r => r.sharedMaterials);
         // same stone, oak, iron and bone, but able to melt away: only where it is needed, a pixel that may be dropped costs more
         var faits = new System.Collections.Generic.Dictionary<Material, Material>(); Material Fondre(Material m) { if (!faits.TryGetValue(m, out var x)) { faits[m] = x = new Material(m); x.EnableKeyword("_P_FONDU"); } return x; }
         fondus = System.Array.ConvertAll(pleins, l => System.Array.ConvertAll(l, Fondre)); pierre = piliers[0].sharedMaterial; pierreFondue = Fondre(pierre);
-        // under the moon, which goes down behind its left tower when he walks up to it
-        var L = RenderSettings.sun.transform.forward; float cap = Mathf.Atan2(-L.x, -L.z) * Mathf.Rad2Deg + LUNE; transform.SetPositionAndRotation(Quaternion.Euler(0, cap, 0) * Vector3.forward * DEVANT, Quaternion.Euler(0, cap + 180, 0));
+        // by default under the moon, which goes down behind its left tower when he walks up to it
+        var L = RenderSettings.sun.transform.forward; float cap = vers ?? Mathf.Atan2(-L.x, -L.z) * Mathf.Rad2Deg + LUNE; transform.SetPositionAndRotation(vers.HasValue ? ou : Quaternion.Euler(0, cap, 0) * Vector3.forward * DEVANT, Quaternion.Euler(0, cap + 180, 0));
         Vector4 f = transform.TransformDirection(new Vector3(.26f, .62f, .74f).normalized); f.w = 1; Shader.SetGlobalVector(APPOINT, f);                                                             // same direction as APPOINT in porte.py, where its shadows are baked
     }
     /// The game opens on it.
-    void Start() { Orc.I.cap = transform.eulerAngles.y - 180; Orc.I.transform.rotation = Quaternion.Euler(0, Orc.I.cap, 0); }
+    void Start() { if (!regarde) return; Orc.I.cap = transform.eulerAngles.y - 180; Orc.I.transform.rotation = Quaternion.Euler(0, Orc.I.cap, 0); }
 
     /// May a rock, a root or a tree stand there? Not on the forecourt, nor in the wall, nor behind it.
     public static bool Libre(Vector3 p) { if (!I) return true; p = I.transform.InverseTransformPoint(p); return p.z > 4.5f && !(p.z < 38 && Mathf.Abs(p.x) < 12.5f); }
@@ -52,7 +59,7 @@ using UnityEngine.Rendering;
         var ar = Arene.I; bool choc = ar.cam.clearFlags == CameraClearFlags.SolidColor; Vector3 o = ar.cible.position, c = ar.cam.transform.position;                     // the white flash of the slam shows nothing of the arena
         // the rampart goes along with the orc: a stretch left behind is used again at the other end
         float x = transform.InverseTransformPoint(o).x; int ici = Mathf.RoundToInt(x / MODULE), nb = remparts.Length; mur.center = new((x < 0 ? -1 : 1) * Mathf.Max(Mathf.Abs(x), 39.5f), mur.center.y, mur.center.z);
-        for (int k = 0; k < nb; k++) { int n = ici - nb / 2 + k; var r = remparts[(n % nb + nb) % nb]; r.localPosition = new(n == 0 ? 0 : Mathf.Sign(n) * (BORD + MODULE * (Mathf.Abs(n) - .5f)), 0, 0); r.gameObject.SetActive(n != 0 && !choc); var p = r.GetComponent<MeshRenderer>(); var m = Mathf.Sqrt(p.bounds.SqrDistance(c)) > 56 ? pierreFondue : pierre; if (p.sharedMaterial != m) p.sharedMaterial = m; }
+        for (int k = 0; k < nb; k++) { int n = ici - nb / 2 + k; int i = (n % nb + nb) % nb; var r = remparts[i]; r.localPosition = new(n == 0 ? 0 : Mathf.Sign(n) * (BORD + MODULE * (Mathf.Abs(n) - .5f)), 0, 0); r.gameObject.SetActive(n != 0 && !choc); var p = r.GetComponent<MeshRenderer>(); var m = Mathf.Sqrt(p.bounds.SqrDistance(c)) > 56 ? pierreFondue : pierre; if (p.sharedMaterial != m) p.sharedMaterial = fonds[i].sharedMaterial = m; }
         bool l = Vector3.Distance(transform.position, c) > 60; if (l != loin) { loin = l; for (int i = 0; i < fixes.Length; i++) fixes[i].sharedMaterials = (l ? fondus : pleins)[i]; } foreach (var r in fixes) r.enabled = !choc;
         for (int i = 0; i < piliers.Length; i++)
         {
