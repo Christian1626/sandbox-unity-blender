@@ -72,6 +72,15 @@ Shader "Orc/Sol"
             {
                 float2 x = pied.xz - p.xz, d = r.xz; float t = max(dot(x, d) / max(dot(d, d), 1e-4), 0.), y = p.y + r.y * t; return (1. - Lis(length(x - d * t), l * .55, l)) * (1. - Lis(y, haut * .75, haut)) * step(.01, t);
             }
+            float4 _Sillage[5];                                                          // x, z, speed of the orc, newest first: see Sillage.cs
+            /// Rings in the water: from every foot that moves, and from drops that fall off the branches. Slope of the surface.
+            float2 Ronds(float2 p)
+            {
+                float2 s = 0., d = p - _OrcVue.xz; float r = max(length(d), .02), t = _Time.y; s += d / r * sin(r * 23. - t * 12.) * exp(-r * 1.7) * Lis(r, .1, .4) * (.05 + .95 * saturate(_Sillage[0].z)) * .16;
+                [loop] for (int k = 0; k < _HordeN; k++) { d = p - _Horde[k].xy; r = dot(d, d); [branch] if (r > 5.) continue; r = max(sqrt(r), .02); s += d / r * sin(r * 26. - t * 11. + k) * exp(-r * 2.) * Lis(r, .1, .4) * (1. - Lis(r, 1.6, 2.2)) * saturate(length(_Horde[k].zw) * .6 + .06) * .13; }
+                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .9 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .31 + Hash(c).z) * 3.); float u = frac(t * .31 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .9; r = max(length(d), .01); s += d / r * sin((r - u * .75) * 60.) * Gauss(r - u * .75, .07) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .20; }
+                return s;
+            }
             float3 Miroir(float3 p, float3 r)
             {
                 float3 L = _MainLightPosition.xyz, l = normalize(float3(L.x, length(L.xz) * .36, L.z)); float h = max(r.y, 0.), m = saturate(dot(r, l)), ombre = Corps(p, r, _OrcVue.xyz, .60, 2.2); int k;
@@ -175,7 +184,7 @@ Shader "Orc/Sol"
                     float br = Lis(LIRE(float3(p * 1.7, _Time.y * .22), 0).x * .55 + LIRE(float3(p * 6.3, _Time.y * .35), 0).y * .45 + LIRE(float3(p * 23., _Time.y * .5), 0).z * .60 + .30 * joint, .22, .85); z.y = saturate(z.y);
                     feu += (Incandescence(.92 * br * z.y) + d.alb * float3(1., .24, .045) * z.z * 5. * (.7 + .5 * br)) * (1. - .7 * eau) * loin; d.alb *= 1. - .72 * z.y * (1. - eau); }
                 }
-                float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010, 1.).xzy);
+                float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Ronds(p), 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
                 float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
