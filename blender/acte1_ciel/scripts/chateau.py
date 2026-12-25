@@ -36,7 +36,7 @@ def tour(x, y, l, z1, fleche=0., ruine=0., z0=-6., etages=3):
     elif fleche:
         bo(x, y, z1, l+1.4, l+1.4, z1+1); cone(x, y, z1+.8, l*.50, fleche, tors=.0)
         for i in (-1, 1):
-            for j in (-1, 1): bo(x+i*l*.54, y+j*l*.54, z1-l*.5, l*.16+.3, l*.16+.3, z1+l*.28); cone(x+i*l*.54, y+j*l*.54, z1+l*.28, l*.10+.22, fleche*.30+1, 6)
+            for j in (-1, 1): bo(x+i*l*.54, y+j*l*.54, z1-l*.5, l*.16+.3, l*.16+.3, z1+l*.28); cone(x+i*l*.54, y+j*l*.54, z1+l*.28, l*.10+.22, fleche*.22+1, 6)
         cone(x, y, z1+.8+fleche*.97, .22, 4, 4)
         for q in (.18, .42):                                                                # dormers break the slope of the spire
             for i in (-1, 1): bo(x+i*l*.5*(1-q)*.92, y-.2*l, z1+fleche*q, l*.13, l*.2, z1+fleche*q+l*.20); cone(x+i*l*.5*(1-q)*.92, y-.2*l, z1+fleche*q+l*.20, l*.09, l*.40, 4)
@@ -72,19 +72,28 @@ for o in P.values(): o.data.materials.clear(); o.data.materials.append(PIE)
 for n in ('Vantail_G', 'Vantail_D'): P[n].data.materials.clear(); P[n].data.materials.append(matiere(n, .20))
 def placer(o, x, z): q = o.copy(); col.objects.link(q); q.location = (x*E, 0, z); q.scale = (E, E, E); return q
 for n, x in (('Cadre', 0), ('Vantail_G', -4.9), ('Vantail_D', 4.9)): q = placer(P[n], x, 0); q.location.y = P[n].location.y*E
-pente = lambda x: -max(0, abs(x+3)-30)**1.42*.085                                    # the wall follows the hill down
-for i in range(3):
-    for s in (-1, 1):
-        if (i, s) == (2, 1): continue                                                 # fallen there
-        x = s*(9.72+12*(i+.5)); placer(P['Rempart_A' if (i+s) % 2 else 'Rempart_B'], x, pente(x*E)*.55)
+pente = lambda x: -max(0, abs(x)-44)**1.3*.032                                         # the wall follows the hill down
+for i in range(2):
+    for s in (-1, 1): x = s*(9.72+12*(i+.5)); placer(P['Rempart_A' if (i+s) % 2 else 'Rempart_B'], x, pente(x*E)*.55)
 
-# ---- the keep behind: higher and higher towards the great tower, left of the gate; ruined on its flanks
-tour(-10, 62, 11, 60, 36, etages=5); tour(-20, 66, 6, 57, 21, etages=4); tour(1, 64, 5.5, 52, 18, etages=4); tour(13, 56, 8.5, 45, 27, etages=4); tour(-32, 50, 9, 44, 0, 13); tour(23, 60, 6.5, 36, 20); tour(-4, 44, 5, 33, 13); tour(33, 48, 9.5, 39, 0, 12); tour(-43, 40, 5.5, 32, 18); tour(44, 40, 4.5, 24, 13); tour(-54, 34, 7.5, 24, 0, 8); tour(18, 36, 4, 25, 11); tour(-20, 34, 4.2, 27, 12); tour(-66, 24, 4, 13, 9); tour(53, 30, 6.5, 14, 0, 9); tour(-49, 46, 3.6, 34, 10); tour(28, 40, 3.4, 27, 10); tour(66, 22, 5, 2, 0, 7)
-nef(-27, 20, 74, 30, 15); nef(-13, 9, 40, 21, 9, 9); nef(24, 44, 52, 17, 9, 8); nef(-50, -32, 48, 20, 9, 8)
-dent = lambda x, a, b, f, g: a-b*max(0, math.sin(x*f+g))**2-b*.5*max(0, math.sin(x*f*2.7+g*3))**4
-mur(-62, -28, 30, 15, breche=lambda x: dent(x, 15, 8, .21, 1)); mur(24, 64, 30, 14, breche=lambda x: dent(x, 14, 11, .16, .4)-max(0, x-48)*.45); mur(-40, 44, 28, 17, breche=lambda x: dent(x, 18, 5, .31, 2))
+# ---- a fortress more than a cathedral: two heavy towers beside the gate, a long wall gone ragged, square towers bitten off, one great keep left of the gate with the only high spire
+def courtine(x0, x1, y, haut, trou, p=3.):
+    """Long curtain wall that follows the hill: stretches still standing with their battlements, others fallen in steps."""
+    X = np.arange(x0, x1, 1.9)
+    for i, x in enumerate(X):
+        b = pente(x); z = b+haut-trou(x); bo(x+.95, y, b-8, 1.94, p, z+h.normal()*.25)
+        if trou(x) < .8 and i % 2 == 0 and h.random() > .12: bo(x+.95, y-.9, z, 1.5, .9, z+1.7)
+        if i % 6 == 0: bo(x+.95, y-p/2-.8, b-8, 1.7, 1.8, b+(z-b)*.8)
+dent = lambda x, a, f, g: a*max(0, math.sin(x*f+g))**3+a*.45*max(0, math.sin(x*f*2.3+g*3))**5
+for s in (-1, 1):                                                                       # beside the gate
+    tour(s*22.5, 3, 12.5, 47 if s < 0 else 41, 0, 0 if s < 0 else 7, etages=4); bo(s*22.5, 3, -6, 15.5, 15, 7)
+courtine(-114, -29, 6, 22, lambda x: dent(x, 11, .115, .3)); courtine(29, 108, 6, 20, lambda x: dent(x, 14, .10, 2.4)+max(0, x-84)*.30); courtine(-92, 86, 34, 30, lambda x: dent(x, 13, .083, 1.7)+abs(x)*.06)
+for x, y, l, z, r in ((-47, 5, 9.5, 33, 5), (-72, 5, 10.5, 29, 0), (-98, 5, 9, 19, 7), (47, 5, 10, 31, 0), (71, 5, 9.5, 20, 9), (95, 5, 8, 9, 6)): tour(x, y, l, z, 0, r, z0=pente(x)-8)
+# the keep
+tour(-17, 64, 21, 62, 0, 0, etages=4); tour(-21, 66, 11, 70, 24, etages=5); tour(-7.5, 60, 6.5, 69, 0, 7, etages=5); tour(-35, 58, 12, 50, 0, 11); tour(12, 62, 13, 52, 0, 0, etages=4); tour(31, 54, 14, 46, 0, 15); tour(14.5, 66, 6, 55, 17, etages=5); tour(-55, 46, 11, 37, 0, 9); tour(52, 44, 10, 34, 0, 0); tour(-78, 38, 9, 24, 0, 8); tour(70, 36, 8, 17, 0, 9)
+nef(-30, 28, 72, 40, 13); nef(-50, -28, 50, 26, 9, 9); nef(24, 50, 48, 24, 8, 9)
 # flying buttresses against the great tower
-for x0, z0, x1, z1 in ((-31, 26, -17, 40), (13, 30, -3, 44), (32, 22, 16, 34), (-43, 18, -33, 30)):
+for x0, z0, x1, z1 in ((-46, 26, -30, 42), (40, 24, 26, 36)):
     for i in range(9): u = i/8; bo(x0+(x1-x0)*u, 52, z0+(z1-z0)*u**.7-.9, abs(x1-x0)/8+.3, 1.4, z0+(z1-z0)*u**.7+.7)
 objet('Chateau', V, F, PIE); V2, F2 = [], []
 for x, y, l, a, b in fen:                                                          # blind windows, pointed: only a darker stone, never a hole nor a light
@@ -98,7 +107,7 @@ def fbm(x, y): return sum(br(x*2**k+k*7, y*2**k)*.5**k for k in range(5))
 def crete(x, y): return sum((1-abs(br(x*2**k+k*7, y*2**k))*2)*.5**k for k in range(5))
 def colline(x, y):
     """Flat under the walls, then cliffs cut by gullies, then scree."""
-    u = max(0, (abs(x-1)-71+6*fbm(x*.05+3, .5))/56); d = max(0, (-3-y)/47); k = min(1.5, (u**2+d**2)**.5); z = pente(x)*.55-.4-30*min(1, k*1.15)**.55*(k > 0); c = min(1, k*5)
+    u = max(0, (abs(x-1)-112+4*fbm(x*.05+3, .5))/20); d = max(0, (-3-y)/47); k = min(1.5, (u**2+d**2)**.5); z = pente(x)*.55-.4-30*min(1, k*1.15)**.55*(k > 0); c = min(1, k*5)
     return max(-34, z+c*(4.5*fbm(x*.07, y*.07)+3.2*crete(x*.11, y*.05+z*.03)-1.5))
 nx, ny = 420, 110; X = np.linspace(-134, 134, nx); Y = np.linspace(-50, 34, ny); W = [(x, y, colline(x, y)) for y in Y for x in X]; objet('Colline', W, [[j*nx+i, j*nx+i+1, (j+1)*nx+i+1, (j+1)*nx+i] for j in range(ny-1) for i in range(nx-1)], ROC)
 V.clear(); F.clear()
@@ -106,7 +115,7 @@ def arbre(p, d, r, l, k):
     n = len(V); q = p+d*l; u = Vector((1, 0, 0)) if abs(d.x) < .8 else Vector((0, 0, 1)); s = d.cross(Vector((0, 1, 0))).normalized()
     V.extend([tuple(p-s*r), tuple(p+s*r), tuple(q+s*r*.6), tuple(q-s*r*.6)]); F.append([n, n+1, n+2, n+3])
     if k: [arbre(q, (d+Vector((h.normal()*.55, 0, h.normal()*.28+.05))).normalized(), r*.62, l*h.uniform(.62, .85), k-1) for _ in range(2 if k < 5 else 3)]
-for x in (-74, -84, -95, 74, 88, 69, -60): y = -9.; arbre(Vector((x, y, colline(x, y)-1)), Vector((h.normal()*.15, 0, 1)).normalized(), .34, h.uniform(2.2, 3.4), 5)
+for x in (-84, -104, 84, 100, 60, -62): y = -9.; arbre(Vector((x, y, colline(x, y)-1)), Vector((h.normal()*.15, 0, 1)).normalized(), .34, h.uniform(2.2, 3.4), 5)
 objet('Arbres', V, F, NOIR)
 
 # ---- the Moon behind, high on the right as seen from the lake; the pale night above. Two renders: light, then distance

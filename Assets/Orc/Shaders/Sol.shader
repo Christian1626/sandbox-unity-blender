@@ -152,7 +152,7 @@ Shader "Orc/Sol"
                     d.alb = lerp(d.alb * .55, k, pav); d.n = normalize(lerp(d.n, n, pav)); d.lisse = lerp(d.lisse, lerp(.40, .62, use) - r.a * .12 - .2 * mousse, pav); joint = 1. - pav; h = pav; libre = lerp(libre, 1., pav * .6);
                 }
                 // ash: powder fine as snow, blown into the joints and behind the edges first; black stone where the wind has swept it
-                float ec = Couvrir(a.g * .82, h, lent) + .16 * dot(d.n.xz, float2(.86, .51)) + .05 * g2.y + .03 * g3.w; float2 marque = 0.; { float2 q = abs(p - _TracesV.xy) * _TracesV.z; [branch] if (_TracesV.w > .5 && max(q.x, q.y) < .49) { float2 u = p * _TracesV.z; float m = SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u, 0).r, e = .035 * _TracesV.z; marque = float2(SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(e, 0.), 0).r, SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(0., e), 0).r) - m; ec -= m * (.62 + .35 * g2.x + .30 * g3.y); } } t = Lis(ec, 0., max(.045, px * .8));      // feet and blade push it aside, down to the stone
+                float ec = Couvrir(a.g * .82, h, lent) + .16 * dot(d.n.xz, float2(.86, .51)) + .05 * g2.y + .03 * g3.w; float2 marque = 0.; { float2 q = abs(p - _TracesV.xy) * _TracesV.z; [branch] if (_TracesV.w > .5 && max(q.x, q.y) < .49) { float2 u = p * _TracesV.z; float m = SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u, 0).r, e = .035 * _TracesV.z; marque = float2(SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(e, 0.), 0).r, SAMPLE_TEXTURE2D_LOD(_Traces, sampler_LinearRepeat, u + float2(0., e), 0).r) - m; ec -= m * (.62 + .35 * g2.x + .30 * g3.y); } } t = Lis(ec, 0., max(.045, px * .8)); float rive = Lis(a.g, .1, .5) * Lis(ec, -.34, -.06) * (1. - Lis(ec, .02, .10));      // feet and blade push it aside, down to the stone
                 [branch] if (t > .001)
                 {
                     float2 pe = float2(LIRE(float3((p + float2(.12, 0.)) * 1.15, 14.), Net(px, 1.15)).x - g1.x, LIRE(float3((p + float2(0., .12)) * 1.15, 14.), Net(px, 1.15)).x - g1.x) * .38 + marque * .9; float4 r = SAMPLE_TEXTURE2D_GRAD(_Grain, sampler_BaseMap, p * .83, dx * .83, dy * .83) * 2. - 1.; float fond = 1. - Lis(ec, .02, .15), v = saturate(.60 + .16 * g1.y + .14 * g2.x + .20 * g3.z + .34 * r.b);
@@ -160,6 +160,7 @@ Shader "Orc/Sol"
                     c = Semer(p, 9., 4., .13, .17, 1.4, px); k = lerp(k, float3(.030, .029, .031), c.z * .75); d.alb = lerp(d.alb * lerp(1., .42, Lis(a.g, .1, .7)), k, t); d.n = normalize(lerp(d.n, n, t)); d.lisse = lerp(d.lisse * .7, .10, t); joint *= 1. - t; libre *= 1. - .92 * t;
                 }
                 else d.alb *= lerp(1., .42, Lis(a.g, .1, .7));                                              // soot on what is left bare
+                [branch] if (rive > .01) { float4 c = Semer(p, 5.6, 5., .62 * rive, .27, 1.3, px); d.alb = lerp(d.alb, lerp(float3(.022, .022, .024), float3(.085, .088, .096), c.w), c.z); d.n = normalize(lerp(d.n, float3(c.x * .9, 1., c.y * .9), c.z)); d.lisse = lerp(d.lisse, .3, c.z); }      // small stones along the edge of the powder
             }
             /// Heat left between the slabs by the shout (x, z, radius, strength) and by the orc on fire (same).
             float3 Rougir(float2 p, float joint, float salve)
