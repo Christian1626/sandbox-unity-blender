@@ -48,12 +48,17 @@ def modele():
     def place(lo, hi, zmax=30, essais=14, creux=True):
         """Where the heap is the lowest under what it should be, among a few tries."""
         z = h.uniform(-zmax, zmax, essais); d = h.uniform(lo, hi, essais)*h.choice([-1, 1], essais); t = np.arctan(np.gradient(axe(np.linspace(-44, 44, 881)), .1))[np.clip(((z+44)*10).astype(int), 0, 880)]; x = axe(z)+d*np.cos(t); z = z-d*np.sin(t); i = L.ici(np.stack([x, z], 1)); m = (L.V[i]-L.H[i]) if creux else 0*x; k = int(np.argmax(m)); return x[k], z[k], float(m[k]) if creux else 1.
-    for _ in range(430):
+    for _ in range(620):                                                                 # the banks: a first layer, plain, then the fine ones on top
+        x, z, m = place(4.5, 10.5)
+        if m < .15: continue
+        jeter(ch(z), L, h, x, z, h.uniform(1.5, 2.5), 0, plat=.28, age=.2); n[0] += 1
+    L.V = L.V+.22*(L.V > .15)
+    for _ in range(245):
         x, z, m = place(4.3, 10.5)
         if m < .10: continue
         jeter(ch(z), L, h, x, z, h.uniform(1.7, 3.0), 1, plat=.30, enf=.66); n[1] += 1
     k = 0
-    while k < 1290:                                                                       # the bed: lying flat, to the ankle in the middle, to the calf along the banks; far beyond both ends, fewer and fewer
+    while k < 890:                                                                       # the bed: lying flat, to the ankle in the middle, to the calf along the banks; far beyond both ends, fewer and fewer
         z = h.uniform(-41, 41); d = h.uniform(-1, 1)*(5.2 if abs(z) < 24 else 8.); a = abs(d)/4.6; b = fbm(np.array([[z*.9, d, 3.]]), .35, 2)[0]
         if h.random() > (.62+.5*min(a, 1.))*np.clip(.9+.9*b, .3, 1.2)*(1-lis(abs(z), 24, 41)*.90): continue
         gros = h.random() < .06; jeter(ch(z), L, h, float(axe(z))+d, z, h.uniform(2.2, 3.1) if gros else h.uniform(1.05, 1.95), 0 if a < .9 or h.random() < .6 else 1, i=5 if gros else None, plat=.04, enf=.55, age=.12*a, haut=.26+.26*min(a, 1.)**2+.12*gros, aplati=.62); k += 1          # one in seventeen: a thick beam broken halfway
@@ -67,8 +72,8 @@ def modele():
         for j in range(7): jeter(T, L, h, x0+h.normal()*.5, z+h.normal()*.5, h.uniform(.7, 1.2), 1, plat=.09, enf=.70, haut=.52)
         for j in range(3): S = eclat(h, h.uniform(.3, .6), .06); T.poser(S, rot(2, h.uniform(0, 6)), (x0+h.normal()*.8, z+h.normal()*.8, .02))
         T.P = [p-[x0, z, 0] for p in T.P]; objs.append(objet(f'Casse_{i}', T, MATS, Matrix.Translation((x0, z, 0))))
-    T = Tas(); x, z = np.arange(-12.5, 12.51, .55), np.arange(-40, 40.01, .55); X, Z = np.meshgrid(x, z, indexing='ij'); X = X+h.uniform(-.12, .12, X.shape); Z = Z+h.uniform(-.12, .12, Z.shape); p = np.stack([X, Z, 0*X], -1).reshape(-1, 3); a, b = fbm(p, .16, 1).reshape(X.shape), fbm(p, .8, 6).reshape(X.shape); d, z0 = rive(X, Z); Y = np.maximum(terrain(X, Z), 0)*.9+np.maximum(talus(d, z0, a)*amas(X, Z, d)[0], amas(X, Z, d)[1])*.55+.10*lis(np.abs(d), 1.0, 3.6)+.22*b-.075-.4*lis(np.abs(Z)+a*4, 27, 39)-3.5*lis(np.abs(d)+a, 7.4, 9.6); m = len(z); k = (np.arange(len(x)-1)[:, None]*m+np.arange(m-1)).ravel(); F = np.stack([k, k+m, k+m+1, k+1], 1); F = F[(Y.ravel()[F] > -.03).any(1)]; u, inv = np.unique(F, return_inverse=True); P = np.stack([X.ravel(), Z.ravel(), Y.ravel()], 1)[u]
-    T.plus(P, inv.reshape(-1, 4), np.stack([.02+.40*lis(P[:, 2]-np.maximum(terrain(P[:, 0], P[:, 1]), 0), -.02, .30), np.ones(len(P)), np.full(len(P), .4), np.ones(len(P))], 1), 3, P[:, :2]/LIT, np.zeros((len(P), 2))); objs.append(objet('Lit', T, MATS))
+    T = Tas(); x, z = np.arange(-12.5, 12.51, .65), np.arange(-40, 40.01, .65); X, Z = np.meshgrid(x, z, indexing='ij'); X = X+h.uniform(-.12, .12, X.shape); Z = Z+h.uniform(-.12, .12, Z.shape); p = np.stack([X, Z, 0*X], -1).reshape(-1, 3); a, b = fbm(p, .16, 1).reshape(X.shape), fbm(p, .8, 6).reshape(X.shape); d, z0 = rive(X, Z); Y = np.maximum(terrain(X, Z), 0)*.9+np.maximum(talus(d, z0, a)*amas(X, Z, d)[0], amas(X, Z, d)[1])*.18+.10*lis(np.abs(d), 1.0, 3.6)+.22*b-.075-.4*lis(np.abs(Z)+a*4, 27, 39)-3.5*lis(np.abs(d)+a, 7.4, 9.6); m = len(z); k = (np.arange(len(x)-1)[:, None]*m+np.arange(m-1)).ravel(); F = np.stack([k, k+m, k+m+1, k+1], 1); F = F[(Y.ravel()[F] > -.03).any(1)]; u, inv = np.unique(F, return_inverse=True); P = np.stack([X.ravel(), Z.ravel(), Y.ravel()], 1)[u]
+    T.plus(P, inv.reshape(-1, 4), np.stack([.02+.40*(1-lis(P[:, 2], .12, .45)), 1-.85*lis(P[:, 2], .12, .5), np.full(len(P), .4), np.ones(len(P))], 1), 3, P[:, :2]/LIT, np.zeros((len(P), 2))); objs.append(objet('Lit', T, MATS))
     T = Tas(); x, z = np.arange(-20, 20.01, .72), np.arange(-37, 37.01, .72); X, Z = np.meshgrid(x, z, indexing='ij'); X = X+h.uniform(-.15, .15, X.shape); Z = Z+h.uniform(-.15, .15, Z.shape); Y = terrain(X, Z); m = len(z); k = (np.arange(len(x)-1)[:, None]*m+np.arange(m-1)).ravel(); F = np.stack([k, k+m, k+m+1, k+1], 1); F = F[(Y.ravel()[F] > -.08).any(1)]; u, inv = np.unique(F, return_inverse=True); P = np.stack([X.ravel(), Z.ravel(), Y.ravel()], 1)[u]; T.plus(P, inv.reshape(-1, 4), np.stack([np.clip(.5+.4*fbm(P, .9, 3), 0, 1), np.ones(len(P)), np.clip(.5+.5*fbm(P, .25, 8), 0, 1), np.ones(len(P))], 1), 1)
     for c in (-1, 1):                                                                     # dark rocks that hold the banks, low enough for the camera to pass over them
         for z in np.arange(-30, 30.1, 1.7):
