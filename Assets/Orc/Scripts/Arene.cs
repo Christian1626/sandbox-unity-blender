@@ -30,7 +30,7 @@ using UnityEngine.Rendering.Universal;
     }
 
     // ------------------------------------------------------------------ endless ground
-    const float MAILLE = 64; Transform[] sol; public Vector3[] Rochers { get; private set; }   // the ground repeats every 64 m, much further than the mist lets see; rocks: x, z, radius
+    const float MAILLE = 64; Transform[] sol; int rocs; Nature nature; public Vector3[] Rochers { get; private set; }   // the ground repeats every 64 m, much further than the mist lets see; rocks, then trunks: x, z, radius
     /// The copy of p closest to c, in a world that repeats.
     public static Vector3 Replier(Vector3 p, Vector3 c, float maille) => new(p.x + maille * Mathf.Round((c.x - p.x) / maille), p.y, p.z + maille * Mathf.Round((c.z - p.z) / maille));
     /// More rocks around those of the video, always the same ones.
@@ -43,20 +43,20 @@ using UnityEngine.Rendering.Universal;
             var r = Instantiate(decor[1 + i % (decor.Length - 1)], transform); float e = i % 5 == 0 ? Alea(2, 2.8f) : Alea(.7f, 1.7f); p.y = r.transform.position.y * e; r.transform.SetPositionAndRotation(p, Quaternion.Euler(0, Alea(0, 360), 0) * r.transform.rotation); r.transform.localScale *= e; L.Add(r);
         }
         // dead roots, half of them from under a rock, and skulls of husks against the rocks: nobody walks there
-        int rocs = L.Count - 1; Renderer Jeter(Mesh m, Material x) { var g = new GameObject(m.name); g.transform.SetParent(transform); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = x; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; L.Add(r); return r; }
+        rocs = L.Count - 1; Renderer Jeter(Mesh m, Material x) { var g = new GameObject(m.name); g.transform.SetParent(transform); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = x; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; L.Add(r); return r; }
         for (int i = 0; i < 36; i++) { var p = i % 2 == 0 ? L[1 + h.Next(rocs)].bounds.center : new(Alea(-MAILLE / 2, MAILLE / 2), 0, Alea(-MAILLE / 2, MAILLE / 2)); p.y = 0; var t = Jeter(donnees.racines[i / 2 % donnees.racines.Length], donnees.bois).transform; t.SetPositionAndRotation(p, Quaternion.Euler(0, Alea(0, 360), 0)); t.localScale = Vector3.one * Alea(.85f, 1.3f); }
         for (int i = 0; i < 16; i++)
         {
             var b = L[1 + h.Next(rocs)].bounds; var t = Jeter(donnees.crane, donnees.os).transform; float a = Alea(0, 360); var q = Quaternion.Euler(Alea(-8, 24), Alea(0, 360), i % 3 == 0 ? Alea(-12, 12) : Alea(60, 105) * (i % 2 * 2 - 1)); float bas = 9; foreach (var v in donnees.crane.vertices) bas = Mathf.Min(bas, (q * v).y);
             t.SetPositionAndRotation(new Vector3(b.center.x, -bas - .11f, b.center.z) + Quaternion.Euler(0, a, 0) * Vector3.forward * (Mathf.Max(b.extents.x, b.extents.z) + .18f), q);
         }
-        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); Rochers = new Vector3[rocs]; for (int i = 0; i < Rochers.Length; i++) Cerner(i);
+        decor = L.ToArray(); sol = System.Array.ConvertAll(decor, r => r.transform); nature = gameObject.AddComponent<Nature>(); nature.Planter(this, rocs); Rochers = new Vector3[rocs + nature.Troncs.Length]; for (int i = 0; i < rocs; i++) Cerner(i); nature.Troncs.CopyTo(Rochers, rocs);
     }
     void Cerner(int i) { var b = decor[i + 1].bounds; Rochers[i] = new(b.center.x, b.center.z, Mathf.Max(b.extents.x, b.extents.z)); }
     void Suivre(Vector3 c)
     {
-        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0 && i <= Rochers.Length) Cerner(i - 1); } }
-        poussieres.transform.position = c + Vector3.up * 2.3f;
+        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0 && i <= rocs) Cerner(i - 1); } }
+        nature.Troncs.CopyTo(Rochers, rocs);
     }
     void Eclairer(float v, bool video)
     {

@@ -26,6 +26,13 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Horde** : la brume ne lit que les monstres voisins, par une grille. Trop réduire le détail des modèles casse crânes et bois.
 - **Concepts de décor par GPT Sol** : il prend les tailles au mot, un petit élément devient invisible. Donner l'échelle et dire ce qu'on doit voir en premier.
 
+- **Tube ou branche fabriqués par script, à l'envers** : on voit l'intérieur, éclairé du mauvais côté. L'arbre a l'air givré et tacheté de noir face à la lune. Vérifier le sens des triangles avant de toucher aux lumières.
+- **Relief calculé à l'écran (`ddx`)** : au loin il dessine des carrés de 2 × 2 pixels. L'éteindre avec la distance.
+- **Couleur vive plafonnée canal par canal** : l'orange vire au citron. Diviser la couleur entière par son canal le plus fort.
+- **Texture sur un objet aplati** : avec une seule échelle pour les trois axes, le grain s'étire et la pierre a l'air poilue. Prendre l'échelle de chaque axe.
+- **Objet noir sous la lune** : le liseré lunaire le blanchit, un corbeau devient une colombe. Baisser `lis` presque à zéro.
+- **Arbre entre la caméra et l'orc** : l'effacer tout à fait en gardant son ombre. À moitié effacé, il laisse une trame de points.
+
 ## Recettes
 
 ### Ciel de nuit et brume volumétrique (validés le 2026-12-22, commit `722ea97`)
@@ -43,7 +50,20 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Fabrication** : menu Orc > « 5 Ambiance » (étalonnage, sol, racines, crânes), `Sol.shader`, `Lune.hlsl`. Trouées de nuages qui éclairent brume et sol au même endroit, flaques, feuilles mortes, crânes repris du modèle des monstres.
 - **Coût** : environ +0,9 ms par image en Retina.
 - **Limite** : racines et crânes sans collision.
-- **Proposé, pas encore demandé** : arbres morts en silhouette (le plus gros gain visuel restant), poussières plus floues, panneau de touches qui se replie seul.
+- **Proposé, pas encore demandé** : panneau de touches qui se replie seul. Arbres morts et poussières floues : faits, voir « Nature morte et ciel ».
+
+### Nature morte et ciel (2026-12-25, validé en entier)
+- **Skills** : aucun skill de décor chargé.
+- **Références** : [ambiances d'Unity](https://unity.com/en/blog/how-to-create-atmospheric-environments-on-a-budget) et [herbe instanciée](https://utkaka.github.io/posts/gpu-instanced-grass-in-unity), lues en résumé seulement. Lune : `Rayon_Globe.png`, déjà dans le projet (NASA, CGI Moon Kit).
+- **Fabrication** : `Nature.cs` (formes faites au lancement, toujours les mêmes), `Corbeaux.cs` (vol), `Nature.shader` (écorce, roche, corbeau, gravier), `Herbe.shader` (herbe, feuilles), `Poussiere.shader` (poussière, braises, âmes, fumée des yeux), `Ciel.shader` (lune, montagnes, bord argenté des nuages, étoile filante), `Sol.shader` (ronds dans l'eau), `Vent.hlsl` (vent, souffle, corps, sol ouvert). Matières : menu Orc > « 11 Nature », dans `Resources/Nature`.
+- **Ce qui marche** : silhouettes noires sur la brume claire ; ombres de branches au sol et dans la brume ; herbe dans les joints, couchée par les corps et l'explosion ; poussière visible seulement dans la lumière ; corbeaux qui s'envolent au troisième coup ; âme cyan qui monte d'un monstre tué ; herbe qui prend feu autour du cratère, puis reste noire une dizaine de secondes ; deux filets cyan qui s'enroulent et assemblent le monstre à sa naissance (même matière et même tampon que l'âme).
+- **Filet de lumière** (âme, fumée des yeux) : grains régulièrement espacés qui se recouvrent sur un seul chemin. Tirés au hasard, ils font des points épars ; trop espacés, un collier de perles : plus le filet va vite, plus il faut les serrer.
+- **Trait à travers le ciel** : dans un shader à branches, ne pas mesurer la taille du pixel avec `fwidth` ou `ddx`, le compilateur les déplace dans la branche et le bord se voit. La calculer depuis l'objectif (`_m11` et hauteur de l'écran).
+- **Éclair lointain** : segments droits à angles vifs, une fourche qui s'éteint, un halo autour, et surtout les nuages qui s'allument derrière la montagne restée noire. Une courbe douce d'épaisseur égale fait un ver. Deux battements toutes les neuf secondes, jamais plus de trois par seconde, pour les yeux sensibles. Muet : le son « Orage » a été écarté.
+- **Braise près de l'objectif** : plafonner sa lumière avant de l'étaler, sinon elle devient un disque plat.
+- **Coût** : nul au total (3024 x 1898, avec contre sans : -0,5 ms à 10 monstres, -0,1 ms à 50 ; au pic du coup 3, -0,2 et +0,3 ms, dans le bruit). Le ciel a remboursé le reste : montagnes d'abord, puis nuages et étoiles seulement là où elles ne les cachent pas, 1 ms de gagnée contre l'ancien ciel.
+- **Essais retirés** : éclaboussures sous les pieds, `Sillage.cs` lève déjà des grains à chaque foulée ; braises trop fortes en fin de vie, elles finissaient en points rouges de pointeur laser ; lichen pendu aux branches, invisible à la distance de jeu ; gravier clair et brillant, on aurait dit des cristaux.
+- **Limites** : un arbre ne casse pas sous les coups ; les sorts passent au travers ; les corbeaux sont muets.
 
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.
