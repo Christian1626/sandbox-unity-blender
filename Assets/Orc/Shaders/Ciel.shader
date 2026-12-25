@@ -33,7 +33,7 @@ Shader "Orc/Ciel"
                 // act 1: cracked to the heart. A few slivers have slipped, their picture with them; light falls on the far side of the crack
                 [branch] if (_ActeCarteV.w > .5)
                 {
-                    float nf = max(log2(px * 256. / 1.1), 0.); float3 k = SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, u / 2.2 + .5, nf).rgb; float s = (k.r - .5) * .16 - .003, s2 = (SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, (u + float2(.87, -.49) * .034) / 2.2 + .5, nf).r - .5) * .16;
+                    float nf = max(log2(px * 256. / 1.1), 0.); float3 k = SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, u / 2.2 + .5, nf).rgb; float s = (k.r - .5) * .16 + .003, s2 = (SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, (u + float2(.87, -.49) * .034) / 2.2 + .5, nf).r - .5) * .16;
                     fente = saturate(s / max(px, .006) + .5); paroi = saturate(.5 - s2 / .012); u += (k.gb - .50196) * .2 * step(.004, max(abs(k.g - .50196), abs(k.b - .50196))); float l2 = length(u); u *= min(1., .999 / max(l2, 1e-3)); r = min(l2, .999);
                 }
                 float z = sqrt(saturate(1. - r * r)); float3 s = float3(u, z), est = normalize(float3(z + 1e-3, 0., -u.x)), nord = cross(s, est); float2 uv = float2(atan2(u.x, z) / TWO_PI + .60, asin(clamp(u.y, -1., 1.)) / PI + .5);
