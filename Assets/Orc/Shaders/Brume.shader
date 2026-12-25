@@ -83,8 +83,8 @@ Shader "Orc/Brume"
                 float lac = _ActeAir.r, voie = _ActeAir.a, axe = 0., seuil = 0.; [branch] if (voie > .01) { float2 g = float2(p.x * _ActeAxe.y - p.z * _ActeAxe.x, dot(p.xz, _ActeAxe.xy)) - _ActeAxe.zw; axe = voie * (1. - Lis(abs(g.x) + b.x * 5., 5., 17.)); seuil = voie * Lis(g.y + a.x * 6., -30., -9.); }      // act 1: a sheet a hand deep over the lake, a clear lane down the avenue, almost nothing at the foot of the gate
                 float loin = Lis(r + a.y * 7., 6. + 9. * lac + 5. * axe, 16. + 24. * lac + 14. * axe), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
-                centre *= 1. - .66 * lac; float h = lerp(centre, 3.9 * (1. + 1.3 * a.w) * (1. - .66 * lac - .30 * axe), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
-                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .86 * lac - .42 * axe) * (1. - .80 * seuil);
+                centre *= 1. - .66 * lac; float h = lerp(centre, 3.9 * (1. + 1.3 * a.w) * (1. - .66 * lac - .48 * axe - .20 * _ActeAir.g), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
+                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .86 * lac - .70 * axe - .45 * _ActeAir.g - .30 * _ActeAir.b) * (1. - .80 * seuil);
                 remous = 0.;
                 if (jeu)
                 {
