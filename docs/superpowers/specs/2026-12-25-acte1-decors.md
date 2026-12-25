@@ -9,7 +9,7 @@ Date : 2026-12-25. Statut : en construction, demandé par l'utilisateur (« je v
 - Lieux choisis : lac noir, ossuaire du colosse, champ des vaincus, forêt de cendre, gorge de racines, rivière de bois, allée des gardes, porte aux ramures.
 - Mélanger les idées et ajouter des éléments est permis, dans le thème.
 
-Maquettes : `/Users/christian/Documents/repo/unity-blademaster-evolution/2026-12-25_59_decors-acte1/planches/` : 01 porte-bois, 05 ossuaire, 07 siege, 08 eclat-lune, 09 lac, 12 cendres, 19 tunnel-racines, 21 allee, 23 ramures. À ouvrir et à garder sous les yeux. Captures du jeu actuel : `ref_lune.png` et `ref_plaine.png` un dossier plus haut. Spec du jeu : `docs/superpowers/specs/2026-12-25-demesure-design.md`.
+Maquettes : `<dépôts>/unity-blademaster-evolution/2026-12-25_59_decors-acte1/planches/` : 01 porte-bois, 05 ossuaire, 07 siege, 08 eclat-lune, 09 lac, 12 cendres, 19 tunnel-racines, 21 allee, 23 ramures. À ouvrir et à garder sous les yeux. Captures du jeu actuel : `ref_lune.png` et `ref_plaine.png` un dossier plus haut. Spec du jeu : `docs/superpowers/specs/2026-12-25-demesure-design.md`.
 
 ## Le parcours
 
@@ -69,7 +69,7 @@ Dans le repère de l'acte (+Z vers la porte, X à droite, Unity), vers la lumiè
 - Un lieu de cap `h` cuit avec ces deux vecteurs tournés de `-h` autour de Y. Azimut de la lune vu du lieu : lac -11°, gorge -9°, ossuaire -7°, rivière +7°, vaincus -1°, cendre -7°, allée -21°.
 - Ce qui porte une vraie ombre dans le jeu ne cuit pas la part de lune, et l'inverse. Une ombre portée ne doit pas éteindre toute la zone de combat.
 
-Leçons de la porte (`/Users/christian/Documents/repo/blender/porte_ramures/banc/recette-porte.md`, à lire en entier) : fonds noirs dans un petit maillage à part, sinon les niveaux de détail les suppriment ; `bakeAxisConversion` désactivé ; normales pondérées par l'aire ; chemins locaux effacés du FBX ; comparer les niveaux de détail au cadrage du défaut avant toute correction. Os et bois de cerf un ton plus sombre que ceux de la porte, jugés trop blancs face à la maquette.
+Leçons de la porte (`<dépôts>/blender/porte_ramures/banc/recette-porte.md`, à lire en entier) : fonds noirs dans un petit maillage à part, sinon les niveaux de détail les suppriment ; `bakeAxisConversion` désactivé ; normales pondérées par l'aire ; chemins locaux effacés du FBX ; comparer les niveaux de détail au cadrage du défaut avant toute correction. Os et bois de cerf un ton plus sombre que ceux de la porte, jugés trop blancs face à la maquette.
 
 ## Budget d'un lieu
 
@@ -95,10 +95,10 @@ Un fichier d'un autre a besoin d'un changement : l'écrire dans le rapport, ne p
 ## Méthode
 
 - Chaque agent travaille dans son propre worktree et sa propre branche, partis de `acte-1`. Commits locaux autorisés et attendus, en anglais comme l'historique (`feat: ...`). **Jamais de push.** Ne pas toucher `main`, `spell`, `perf`, ni le dossier principal.
-- Sources Blender : `/Users/christian/Documents/repo/blender/acte1_<nom>/scripts`, copiées dans `blender/` du dépôt. Blender en arrière-plan seulement.
+- Sources Blender : `<dépôts>/blender/acte1_<nom>/scripts`, copiées dans `blender/` du dépôt. Blender en arrière-plan seulement.
 - Unity : une copie à soi (`cp -cR` de Assets, Packages, ProjectSettings, Library), éditeur sans fenêtre piloté par `unity command script eval`. **Prendre un tour avant de l'ouvrir** : `/private/tmp/claude-501/s/000554023410/scratchpad/acte1/tour.sh prendre <nom>`, puis `rendre <nom>` dès qu'on n'en a plus besoin, après avoir fermé l'éditeur. Trois tours en tout. Faire le plus possible dans Blender avant. Ne jamais fermer un Unity qu'on n'a pas lancé. Jeu muet.
 - Commandes courtes, ou en arrière-plan.
 - **Commit local à chaque étape qui tient debout**, même imparfaite : une coupure peut arriver à tout moment. Livrer d'abord une version simple de tout ce qui est demandé, puis affiner.
 - Se juger avec la caméra du jeu (9 m, 16°) et avec le cadrage de la maquette. Regarder chaque image en grand, lister les défauts, corriger, regarder encore, au moins deux passes. Comparer côte à côte avec la maquette et avec l'orc.
-- Garder toutes les images, essais ratés compris, dans `/Users/christian/Documents/repo/unity-blademaster-evolution/2026-12-25_61_acte1/<nom>/`.
+- Garder toutes les images, essais ratés compris, dans `<dépôts>/unity-blademaster-evolution/2026-12-25_61_acte1/<nom>/`.
 - Rapport final court, en français : ce qui est fait, SHA, 3 à 5 meilleures images (chemins complets), écarts avec la maquette, défauts connus, non vérifié, demandes aux autres agents.
