@@ -54,6 +54,13 @@ Chaque lieu est un préfabriqué : `Assets/Orc/Resources/Acte1/<Nom>.prefab`, av
 
 Kit de passage : chaque modeleur livre, en enfants directs d'un préfabriqué `Resources/Acte1/Semis_<Nom>.prefab`, 4 à 8 petites pièces de son lieu (moins de 3 000 triangles, enfant `Rayon` comme pour la lisière), par exemple éclats d'os et vertèbres, bois tombés, lances et boucliers, morceaux de statue et de socle, troncs noyés courts, pieux brûlés et cailloux de Lune. L'agent Ossature les sème avec une densité qui monte puis descend. L'agent Ciel, eau et sols mélange sols, brume et teinte.
 
+## Conventions communes
+
+- **`Rayon`** (pièces de `Lisiere` et de `Semis_*`) : enfant vide dont **`localScale.x`** est le rayon au sol en mètres, à l'échelle 1 de la pièce. 0 : on passe au travers. Pas la position.
+- **Morceaux qui fondent** (`Lieu.hauts`) : leur shader comprend le mot-clé `_P_FONDU` et la valeur `_Fondu01`, exactement comme `Orc/Porte`.
+- **Axe de la rivière**, dans son repère, pour z de -28 à 28 : `x = 6 sin(2 pi z / 56) cos²(pi z / 56)`, demi-largeur libre 4,5. Position et cap nuls aux deux bouts.
+- **Sortie de l'ossuaire** : le crâne géant est à gauche du passage (x de -13 à -7), son bois droit passe au-dessus à plus de 6,5 m. La rivière commence vers (-1,5 ; 26,5) dans le repère de l'ossuaire.
+
 ## Budget d'un lieu
 
 - 400 000 triangles au plus au niveau de détail 0, Mesh LOD d'Unity généré à l'import (comme `Porte.fbx`), 4 matières au plus.
