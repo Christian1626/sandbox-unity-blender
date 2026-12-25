@@ -44,6 +44,16 @@ Chaque lieu est un préfabriqué : `Assets/Orc/Resources/Acte1/<Nom>.prefab`, av
 - Composant `Lieu` (script fourni) à la racine : remplir `obstacles` (x, z, rayon, repère du lieu) pour tout ce qui arrête les pas, et `hauts` pour les morceaux qui peuvent se trouver entre la caméra et l'orc (ils fondront, l'agent Ossature s'en charge). Pas de collisionneur Unity : tout passe par `obstacles`.
 - Objets répétés : mêmes maillages, plusieurs instances. Objets qui ne bougent pas : `static` inutile, mais une seule matière par famille.
 
+## Passages d'un lieu à l'autre (demande de l'utilisateur, 2026-12-25)
+
+« Le changement de scène doit être progressif, naturel, comme dans les jeux connus (WoW). » On marche d'une région à l'autre sans jamais voir de limite.
+- **On annonce avant d'arriver.** Les premiers signes d'un lieu apparaissent 30 à 40 m avant lui, rares puis nombreux, et ses derniers restes traînent autant après. Deux lieux voisins se mélangent toujours : racines dans le lac, ossements dans la gorge, bois de cerf dès la fin de l'ossuaire, premières lances dans la rivière de bois, arbres qui noircissent et cendre fine à la sortie du champ des vaincus, statues brisées et pavés sous la cendre, piliers mêlés aux dernières statues.
+- **Tout glisse ensemble** sur 25 à 35 m : sol, herbe, essences d'arbres, brume, poussière, teinte de l'air, cadrage de la caméra. Jamais au même endroit exactement : le sol change d'abord, puis les objets, puis l'air. Bords irréguliers, par taches et langues, jamais une ligne ni un dégradé uniforme.
+- **Rien n'apparaît ni ne disparaît à vue.** Allumage des lieux et niveaux de détail cachés par la brume ou fondus ; aucun chargement, aucun saut de lumière ou de caméra.
+- **Le relief du chemin guide** : une courbe, une racine, un talus cachent la suite, puis la découvrent. La grande vue d'un lieu s'ouvre à son entrée.
+
+Kit de passage : chaque modeleur livre, en enfants directs d'un préfabriqué `Resources/Acte1/Semis_<Nom>.prefab`, 4 à 8 petites pièces de son lieu (moins de 3 000 triangles, enfant `Rayon` comme pour la lisière), par exemple éclats d'os et vertèbres, bois tombés, lances et boucliers, morceaux de statue et de socle, troncs noyés courts, pieux brûlés et cailloux de Lune. L'agent Ossature les sème avec une densité qui monte puis descend. L'agent Ciel, eau et sols mélange sols, brume et teinte.
+
 ## Budget d'un lieu
 
 - 400 000 triangles au plus au niveau de détail 0, Mesh LOD d'Unity généré à l'import (comme `Porte.fbx`), 4 matières au plus.
