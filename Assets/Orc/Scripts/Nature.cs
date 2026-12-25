@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
     const float MAILLE = 96, HERBE = 32, FEUILLES = 26, POUSSIERE = 24; const int ARBRES = 44, TOUFFES = 9000, CHUTES = 190, GRAINS = 2600, BRAISES = 900, AMES = 32, GRAINS_AME = 64, NAIT = 100, JAMAIS = 1000, GRAVIER = 1800, FUMEE = 26; public const float TRONC = .42f;
     static readonly int CENTRE = Shader.PropertyToID("_Centre"), FONDU = Shader.PropertyToID("_Fondu01"), FOYER = Shader.PropertyToID("_Foyer"), AME = Shader.PropertyToID("_Ames");
     Arene ar; Corbeaux corbeaux; Material ecorce, ecorceFondue, roche, herbe, feuille, poussiere, braise, ame, gravier, regard; Mesh caillou; readonly Vector4[] ames = new Vector4[AMES]; readonly Dictionary<Ecorce, Vector3> debout = new(); int suivante; float derniere = 99; Vector4 foyer = new(0, 0, 0, 99); Mesh touffe, limbe, carre; Transform[] arbres; MeshRenderer[] peaux; float[] vus; MaterialPropertyBlock bloc;
-    /// Trunks as the rocks of Arene: x, z, radius. Nobody walks through.
+    /// Trunks as the rocks of Arene: x, z, radius. Nobody walks through. None in act 1, where the forest starts beyond the edge of the ground.
     public Vector3[] Troncs { get; private set; }
 
     public void Planter(Arene a, int nbRocs)
@@ -18,29 +18,40 @@ using UnityEngine.Rendering;
         touffe = Lames(7, 5); limbe = Lames(1, 9); carre = new Mesh { name = "Carre" }; carre.SetVertices(new Vector3[] { new(-1, -1), new(1, -1), new(1, 1), new(-1, 1) }); carre.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
         // the rocks keep their place, their size and their collider: only the skin changes
         var faits = new Dictionary<Mesh, Mesh>(); for (int i = 1; i <= nbRocs; i++) { var f = a.decor[i].GetComponent<MeshFilter>(); var m0 = f.sharedMesh; if (!faits.TryGetValue(m0, out var m1)) faits[m0] = m1 = Roc(m0.bounds, 40 + faits.Count); f.sharedMesh = m1; a.decor[i].sharedMaterial = roche; }
-        var formes = new Mesh[5]; for (int i = 0; i < formes.Length; i++) formes[i] = Arbre(11 + i); var h = new System.Random(2612); float Al(float x, float y) => x + (y - x) * (float)h.NextDouble();
-        arbres = new Transform[ARBRES]; peaux = new MeshRenderer[ARBRES]; vus = new float[ARBRES]; Troncs = new Vector3[ARBRES]; var places = new List<Vector2>();
+        var h = new System.Random(2612); float Al(float x, float y) => x + (y - x) * (float)h.NextDouble(); GameObject Dresser(Vector3 p, Vector3 cap, float e, Mesh m, Material x) { var g = new GameObject("Arbre mort"); g.transform.SetParent(transform); g.transform.SetPositionAndRotation(p, Quaternion.Euler(cap)); g.transform.localScale = Vector3.one * e; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = x; r.reflectionProbeUsage = ReflectionProbeUsage.Off; r.lightProbeUsage = LightProbeUsage.Off; return g; }
+        if (Acte1.I)                                                                             // the forest of act 1 does not repeat: it stands along the road, and only what is near is awake
+        {
+            var F = new Mesh[15]; for (int i = 0; i < 15; i++) F[i] = Arbre(11 + i % 5 + (i < 10 ? 0 : 20), i < 5 ? 3 : i < 10 ? 2 : 1, i < 5 ? 1 : 1.7f); var A = Acte1.I.Semis.arbres; int n = A.Count; arbres = new Transform[n]; peaux = new MeshRenderer[n]; vus = new float[n]; plein = new Material[n]; fondu = new Material[n]; ou = new Vector3[n]; Troncs = new Vector3[0]; var forme = new int[n]; System.Array.Fill(vus, 1);
+            Material Noircir(Material m) { var x = new Material(m); x.SetVector("_C1", m.GetVector("_C1") * .45f); x.SetVector("_C2", m.GetVector("_C2") * .22f); return x; } Material noir = Noircir(ecorce), noirFondu = Noircir(ecorceFondue);
+            for (int i = 0; i < n; i++) { var t = A[i]; bool brule = t.forme > 9; plein[i] = brule ? noir : ecorce; fondu[i] = brule ? noirFondu : ecorceFondue; var g = Dresser(t.p, new(brule ? Al(-7, 7) : 0, t.cap, brule ? Al(-7, 7) : 0), t.taille, F[t.forme], plein[i]); g.SetActive(false); arbres[i] = g.transform; peaux[i] = g.GetComponent<MeshRenderer>(); if (t.forme > 4 && t.forme < 10) peaux[i].shadowCastingMode = ShadowCastingMode.Off; ou[i] = t.p; forme[i] = t.forme; }
+            Veiller(Vector3.zero); corbeaux = gameObject.AddComponent<Corbeaux>(); corbeaux.Proches = proches; corbeaux.Nicher(arbres, F, M("Corbeau"), forme); return;
+        }
+        var formes = new Mesh[5]; for (int i = 0; i < formes.Length; i++) formes[i] = Arbre(11 + i);
+        arbres = new Transform[ARBRES]; peaux = new MeshRenderer[ARBRES]; vus = new float[ARBRES]; Troncs = new Vector3[ARBRES]; plein = new Material[ARBRES]; fondu = new Material[ARBRES]; System.Array.Fill(plein, ecorce); System.Array.Fill(fondu, ecorceFondue); proches = new int[ARBRES]; for (int i = 0; i < ARBRES; i++) proches[i] = i; var places = new List<Vector2>();
         for (int i = 0; i < ARBRES; i++)
         {
             // not on the arena of the start, not on top of each other
             Vector2 p; int essais = 0; do p = new(Al(-MAILLE / 2, MAILLE / 2), Al(-MAILLE / 2, MAILLE / 2)); while (essais++ < 200 && (p.magnitude < 10.5f || places.Exists(q => { var d = q - p; d.x -= MAILLE * Mathf.Round(d.x / MAILLE); d.y -= MAILLE * Mathf.Round(d.y / MAILLE); return d.magnitude < 7.5f; }))); places.Add(p);
-            var g = new GameObject("Arbre mort"); g.transform.SetParent(transform); g.transform.SetPositionAndRotation(new(p.x, 0, p.y), Quaternion.Euler(0, Al(0, 360), 0)); float e = Al(.78f, 1.25f); g.transform.localScale = Vector3.one * e; g.AddComponent<MeshFilter>().sharedMesh = formes[i % formes.Length]; var r = peaux[i] = g.AddComponent<MeshRenderer>(); r.sharedMaterial = ecorce; r.reflectionProbeUsage = ReflectionProbeUsage.Off; r.lightProbeUsage = LightProbeUsage.Off;
+            float cap = Al(0, 360); var g = Dresser(new(p.x, 0, p.y), new(0, cap, 0), Al(.78f, 1.25f), formes[i % formes.Length], ecorce); peaux[i] = g.GetComponent<MeshRenderer>();
             var c = g.AddComponent<CapsuleCollider>(); c.radius = TRONC; c.height = 5; c.center = Vector3.up * 2; arbres[i] = g.transform; vus[i] = 1; g.SetActive(Porte.Libre(g.transform.position));
         }
-        corbeaux = gameObject.AddComponent<Corbeaux>(); corbeaux.Nicher(arbres, formes, M("Corbeau")); Cerner();
+        corbeaux = gameObject.AddComponent<Corbeaux>(); corbeaux.Proches = proches; corbeaux.Nicher(arbres, formes, M("Corbeau"), System.Array.ConvertAll(proches, i => i % 5)); Cerner();
     }
+    Vector3[] ou; int[] proches; Material[] plein, fondu; Vector3 la;
+    /// Act 1: the trees within 48 m of the camera are awake. Nature.shader has thinned them out to nothing at 45 m.
+    void Veiller(Vector3 c) { la = c; if (proches != null) foreach (var i in proches) if ((ou[i] - c).sqrMagnitude >= 48 * 48) arbres[i].gameObject.SetActive(false); var l = new List<int>(); for (int i = 0; i < ou.Length; i++) if ((ou[i] - c).sqrMagnitude < 48 * 48) { l.Add(i); if (!arbres[i].gameObject.activeSelf) arbres[i].gameObject.SetActive(true); } proches = l.ToArray(); if (corbeaux) corbeaux.Proches = proches; }
     void Cerner() { for (int i = 0; i < arbres.Length; i++) { var p = arbres[i].position; Troncs[i] = new(p.x, p.z, arbres[i].gameObject.activeSelf ? TRONC * arbres[i].localScale.x + .1f : -99); } }
     /// Is this place between the camera c and the orc o, or right in front of the lens?
     public static bool Gene(Vector3 p, Vector3 c, Vector3 o) { Vector2 a = new(c.x, c.z), b = new Vector2(o.x, o.z) - a, x = new Vector2(p.x, p.z) - a; float u = Mathf.Clamp01(Vector2.Dot(x, b) / Mathf.Max(b.sqrMagnitude, .01f)), d = (x - b * u).magnitude; return d < 2.4f && u < .93f || x.magnitude < 7.5f; }
     void LateUpdate()
     {
         bool choc = ar.cam.clearFlags == CameraClearFlags.SolidColor; Vector3 o = ar.cible.position, c = ar.cam.transform.position; bool bouge = false;      // the white flash of the slam shows nothing of the arena
-        for (int i = 0; i < arbres.Length; i++)
+        if (ou != null && (c - la).sqrMagnitude > 4) Veiller(c); foreach (int i in proches)
         {
-            Vector3 p = arbres[i].position, q = Arene.Replier(p, o, MAILLE); if (q != p) { arbres[i].position = p = q; arbres[i].gameObject.SetActive(Porte.Libre(q)); bouge = true; } peaux[i].enabled = !choc;
+            Vector3 p = ou != null ? ou[i] : arbres[i].position; if (ou == null) { var q = Arene.Replier(p, o, MAILLE); if (q != p) { arbres[i].position = p = q; arbres[i].gameObject.SetActive(Porte.Libre(q)); bouge = true; } } peaux[i].enabled = !choc;
             // a tree between the camera and the orc, or right in front of the lens, melts away; its shadow stays
-            float veut = Gene(p, c, o) || !arbres[i].gameObject.activeSelf ? 0 : 1;
-            if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool plein = vus[i] >= 1; peaux[i].shadowCastingMode = vus[i] <= 0 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; peaux[i].sharedMaterial = plein ? ecorce : ecorceFondue; bloc.SetFloat(FONDU, vus[i]); peaux[i].SetPropertyBlock(plein ? null : bloc);
+            float veut = Gene(p, c, o) || ou == null && !arbres[i].gameObject.activeSelf ? 0 : 1;
+            if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool entier = vus[i] >= 1; if (peaux[i].shadowCastingMode != ShadowCastingMode.Off) peaux[i].shadowCastingMode = vus[i] <= 0 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; else peaux[i].forceRenderingOff = vus[i] <= 0; peaux[i].sharedMaterial = entier ? plein[i] : fondu[i]; bloc.SetFloat(FONDU, vus[i]); peaux[i].SetPropertyBlock(entier ? null : bloc);
         }
         corbeaux.Montrer(!choc); corbeaux.Vivre(o, foyer, vus); if (bouge) Cerner(); if (choc) return;
         var av = ar.cam.transform.forward; av.y = 0; av.Normalize(); Dessiner(touffe, herbe, TOUFFES, o + av * 5, HERBE, 1.2f); Dessiner(caillou, gravier, GRAVIER, o + av * 3, 26, 1.2f); int nh = 0; foreach (var e in Ecorce.Tous) if (e.Vivant) nh++; if (nh > 0) Dessiner(carre, regard, Mathf.Min(nh, 40) * FUMEE, o, 60, 5); Dessiner(limbe, feuille, CHUTES, o + av * 3, FEUILLES, 7); Dessiner(carre, poussiere, GRAINS, c + av * 9, POUSSIERE, 6.5f);
@@ -66,20 +77,21 @@ using UnityEngine.Rendering;
         var m = new Mesh { name = "Lames" }; m.SetVertices(v); m.SetTriangles(t, 0); return m;
     }
     /// A dead tree, 7 to 10 m: roots that grip the stone, a trunk that twists, limbs broken by elbows, twigs like claws. Same family as the antlers of the husks.
-    static Mesh Arbre(int graine)
+    /// rangs: how far it branches, 3 down to the twigs, 1 for a burnt one; large: longer pieces, for a tree that stays far.
+    static Mesh Arbre(int graine, int rangs = 3, float large = 1)
     {
         var h = new System.Random(graine * 7919); float Al(float a, float b) => a + (b - a) * (float)h.NextDouble(); Vector3 Boule() { Vector3 x; do x = new(Al(-1, 1), Al(-1, 1), Al(-1, 1)); while (x.sqrMagnitude > 1); return x; }
         var P = new List<Vector3>(); var N = new List<Vector3>(); var U = new List<Vector4>(); var W = new List<Vector4>(); var T = new List<int>(); int[] cotes = { 12, 8, 6, 4 }; float[] pas = { .22f, .24f, .22f, .20f }, noeud = { .20f, .34f, .42f, .46f };
         void Pousser(Vector3 p, Vector3 dir, float r, float l, int rang, float s0, bool racine)
         {
-            int C = cotes[rang], k = Mathf.Max(4, Mathf.CeilToInt(l / pas[rang])), b = P.Count; float id = (float)h.NextDouble(), ph = Al(0, 6), dl = l / k, tour = Al(-.5f, .5f); Vector3 virage = Boule(), bout = p, x = Vector3.Cross(dir, Mathf.Abs(dir.y) < .9f ? Vector3.up : Vector3.right).normalized; var suite = new List<System.Action>();
+            int C = large > 1 ? cotes[rang] * 2 / 3 + 1 : cotes[rang], k = Mathf.Max(4, Mathf.CeilToInt(l / (pas[rang] * large))), b = P.Count; float id = (float)h.NextDouble(), ph = Al(0, 6), dl = l / k, tour = Al(-.5f, .5f); Vector3 virage = Boule(), bout = p, x = Vector3.Cross(dir, Mathf.Abs(dir.y) < .9f ? Vector3.up : Vector3.right).normalized; var suite = new List<System.Action>();
             for (int i = 0; i <= k; i++)
             {
                 float q = i / (float)k, s = s0 + (rang == 0 ? .10f : .30f) * q * (racine ? 0 : 1), g = r * Mathf.Lerp(1, rang == 0 ? .58f : .22f, Mathf.Pow(q, .8f)) * (1 + .10f * Mathf.Sin(i * 1.7f + ph)); if (i == k) g *= rang == 0 ? .8f : .25f; float pied = rang == 0 ? Mathf.Exp(-i * dl / .42f) : 0;
                 x = (x - dir * Vector3.Dot(x, dir)).normalized; var y = Vector3.Cross(dir, x);
                 for (int c = 0; c <= C; c++) { float a = c * Mathf.PI * 2 / C, w = a + i * dl * tour, lobe = 1 + (rang == 0 ? .13f : .06f) * Mathf.Sin(3 * a + ph) + pied * (.55f + .55f * Mathf.Sin(5 * a + ph)); var n = x * Mathf.Cos(w) + y * Mathf.Sin(w); P.Add(p + n * (g * lobe)); N.Add(n); U.Add(new(c / (float)C, i * dl, g, s)); W.Add(new(n.x * g * lobe, n.y * g * lobe, n.z * g * lobe, id)); if (i < k && c < C) { int z = b + i * (C + 1) + c; T.AddRange(new[] { z, z + 1, z + C + 1, z + 1, z + C + 2, z + C + 1 }); } }
                 // side shoots
-                if (!racine && rang < 3 && i < k && q > (rang == 0 ? .52f : .22f)) { float chance = rang == 0 ? .34f : rang == 1 ? .50f : .62f; if (h.NextDouble() < chance) { Vector3 o = p, d = (Quaternion.AngleAxis(Al(0, 360), dir) * x * Al(.7f, 1.2f) + dir * Al(.35f, .8f) + Vector3.up * .18f).normalized; float gg = g * Al(.48f, .70f), ll = rang == 0 ? Al(1.8f, 3.2f) : rang == 1 ? Al(.9f, 1.9f) : Al(.35f, .95f); suite.Add(() => Pousser(o, d, gg, ll, rang + 1, s, false)); } }
+                if (!racine && rang < rangs && i < k && q > (rang == 0 ? .52f : .22f)) { float chance = rang == 0 ? .34f : rang == 1 ? .50f : .62f; if (h.NextDouble() < chance) { Vector3 o = p, d = (Quaternion.AngleAxis(Al(0, 360), dir) * x * Al(.7f, 1.2f) + dir * Al(.35f, .8f) + Vector3.up * .18f).normalized; float gg = g * Al(.48f, .70f), ll = rang == 0 ? Al(1.8f, 3.2f) : rang == 1 ? Al(.9f, 1.9f) : Al(.35f, .95f); suite.Add(() => Pousser(o, d, gg, ll, rang + 1, s, false)); } }
                 bout = p; virage = Vector3.Lerp(virage, Boule() * 1.6f, .38f); dir += virage * noeud[rang] + (racine ? Vector3.down * .10f : Vector3.up * (rang == 0 ? .10f : .05f)); if (racine && p.y < .02f) dir.y = Mathf.Max(dir.y, -.05f); dir.Normalize(); p += dir * dl;
             }
             // the trunk ends in a fork
