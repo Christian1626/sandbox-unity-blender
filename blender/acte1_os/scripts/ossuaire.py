@@ -75,16 +75,16 @@ def machoire(h):
 def vertebre(h, col=False):
     """One bone of the spine: body, arch, tall blade above, two wings, joints. y along the spine."""
     S = Champ((-1.9, -1.25, -1.1), (1.9, 1.7, 4.0), .058); k = h.uniform(.85, 1.15); H = 1.5 if col else h.uniform(2.5, 3.3)
-    S.plus([(0, -.95, 0), (0, -.45, .02), (0, .45, .02), (0, .95, 0)], [.80, .60, .60, .84], [.72, .54, .54, .74], .10); S.plus([(-.42, .0, .5), (-.36, .05, 1.0), (0, .12, 1.28), (.36, .05, 1.0), (.42, .0, .5)], [.17, .16, .22, .16, .17]); S.plus([(0, .10, 1.2), (0, .35, 1.2+H*.45), (0, .75, 1.2+H*.95)], [.20, .13, .16], [.42, .34, .30], .2, haut=(0, 1, 0))
+    S.plus([(0, -.95, 0), (0, -.45, .02), (0, .45, .02), (0, .95, 0)], [.80, .60, .60, .84], [.72, .54, .54, .74], .10); S.plus([(-.42, .0, .5), (-.36, .05, 1.0), (0, .12, 1.28), (.36, .05, 1.0), (.42, .0, .5)], [.17, .16, .22, .16, .17]); S.plus([(0, .10, 1.2), (0, .35, 1.2+H*.45), (0, .75, 1.2+H*.95)], [.24, .15, .12], [.52, .46, .22], .2, haut=(0, 1, 0))
     for s in (-1, 1): S.plus([(s*.4, .05, .85), (s*1.0, .12, .95*k), (s*1.55, .30, .80*k)], [.24, .17, .20], [.18, .13, .12]); S.plus([(s*.38, -.75, 1.05), (s*.40, .0, 1.0), (s*.36, .85, 1.12)], [.15, .15, .15], k=.12)
     S.moins([(0, -1.4, .62), (0, 1.4, .62)], [.24, .24], .24 and None, k=.08) if False else S.moins([(0, -1.4, .66), (0, 1.4, .66)], [.27, .27], None, .06); S.moins([(0, 1.3, 0), (0, .98, 0)], [.42, .30]); S.moins([(0, -1.3, 0), (0, -.98, 0)], [.42, .30]); g = h.uniform(0, 30)
     if h.random() < .4: S.moins([(-.5, .9, 1.2+H*h.uniform(.5, .9)), (.5, .5, 1.2+H)], [.5, .7], None, .05)
     return S.peau(lambda P, n: .07*fbm(P, 1.2, g)+.035*fbm(P, 3.4, g+3)+.012*fbm(P, 8, g+6)-.05*lis(fbm(P*[1, 1, .35], 3.3, g+9), .25, .5), 2700)
 def epine(T, h):
     """The spine comes out of the skull, passes behind the left ribs and goes down into the earth."""
-    P = courbe([(-16.6, 32.0, 1.0), (-18.2, 27.0, .8), (-17.4, 19.4, .8), (-16.6, 10, .60), (-16.2, 2, .25), (-16.0, -6, -.25), (-15.6, -13, -.95), (-15.2, -18, -1.9)], 400); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; i = 0; s = .6; out = []
+    P = courbe([(-16.6, 32.0, 1.3), (-18.2, 27.0, 1.25), (-17.2, 19.4, 1.35), (-16.3, 10, 1.25), (-15.9, 2, .95), (-15.8, -6, .40), (-15.5, -13, -.50), (-15.2, -18, -1.6)], 400); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; i = 0; s = .6; out = []
     while s < L[-1]-1:
-        o = np.array([np.interp(s, L, P[:, k]) for k in range(3)]); q = np.array([np.interp(s+.5, L, P[:, k]) for k in range(3)]); d = unit(o-q); a = np.arctan2(-d[0], d[1]); col = i < 4; V, F = vertebre(h, col); e = (.78 if col else 1.)*h.uniform(.92, 1.06); R = rot(2, a+h.normal()*.10)@rot(1, (.30 if i > 3 else .1)+h.normal()*.13)@rot(0, h.normal()*.07); S = Tas(); plusSDF(S, V, F, 3, h.random(), .35); out.append((S, R, o+h.normal(size=3)*[.12, 0, .05], e)); RACINES.append((o[0], o[1], 2.0, .55)); s += 2.42*e; i += 1
+        o = np.array([np.interp(s, L, P[:, k]) for k in range(3)]); q = np.array([np.interp(s+.5, L, P[:, k]) for k in range(3)]); d = unit(o-q); a = np.arctan2(-d[0], d[1]); col = i < 4; V, F = vertebre(h, col); e = (.78 if col else 1.)*h.uniform(.92, 1.06); R = rot(2, a+h.normal()*.10)@rot(1, (.38 if i > 3 else .1)+h.normal()*.16)@rot(0, h.normal()*.07); S = Tas(); plusSDF(S, V, F, 3, h.random(), .35); out.append((S, R, o+h.normal(size=3)*[.12, 0, .05], e)); RACINES.append((o[0], o[1], 2.0, .35)); s += 2.42*e; i += 1
     print('vertebres', len(out)); return out
 def ramure(h, X, r, pointes, g):
     """Giant antler: beam through X, points (place on the beam, direction, length, radius, bend)."""
@@ -127,11 +127,11 @@ def menus(h):
     while n < 190:
         x, z = h.uniform(-17, 17), h.uniform(-30, 30); d = float(dehors(x, z)); libre = d < -.8
         if h.random() > np.exp(-(d/2.4)**2)*1.1+(.030 if libre else 0) or min((x-a)**2+(z-b)**2 for a, b, _ in OBST) < 1.6: continue
-        q = h.random(); n += 1
+        q = h.random(); n += 1; passe = abs(x+1.4) < 5.5 and abs(z) > 17; q = q*.33 if passe else q
         if libre: poser(eclat(h, h.uniform(.3, .8), h.uniform(.05, .10)), x, z, .1, .03); continue
         if q < .34: poser(eclat(h, h.uniform(.5, 1.3), h.uniform(.09, .18)), x, z, .3)
-        elif q < .56: poser(os_long(h, h.uniform(1.1, 2.3), h.uniform(.10, .17)), x, z)
-        elif q < .70 and d > .4: poser(petite_cote(h, h.uniform(1.4, 2.8), h.uniform(.08, .14)), x, z, .3, .15)
+        elif q < .56: r = h.uniform(.10, .17); poser(os_long(h, h.uniform(1.1, 2.3), r), x, z, .06, .05+r*.7)
+        elif q < .70 and d > 1.4: poser(petite_cote(h, h.uniform(1.4, 2.8), h.uniform(.08, .14)), x, z, .3, .15)
         elif q < .80: S = Tas(); P, F = petites[h.integers(3)]; F = F; plusSDF(S, P*.30, F, 3, h.random(), .5); poser(S, x, z, 1.2, .08) if n % 3 == 0 else None
         else: poser_roc(T, h, x, z, h.uniform(.16, .55)*np.array([1, .8, .65]))
     # shed antlers already lie among the last ribs: the river of wood is near
@@ -146,8 +146,8 @@ def modele():
     purger(); h = np.random.default_rng(12); objs = []
     A = lambda nom, T, M=None, **k: objs.append(objet(nom, T, MATS, M, **k)) or objs[-1]; L = {}
     # left, then right: z, height, what happened to it
-    for i, (z, H, k) in enumerate(((-23.2, 7.0, dict(casse=.30, gros=.8)), (-18.9, 8.6, dict(casse=.60, penche=-.8)), (-14.6, 9.7, dict(peaux=1)), (-10.3, 10.5, dict(penche=.5, age=.1)), (-6.2, 10.9, dict(peaux=2)), (-1.9, 11.0, dict(penche=3.4, vrille=.3)), (2.6, 10.8, dict(peaux=1)), (6.9, 10.5, dict(casse=.46)), (11.0, 10.0, dict(penche=-.6, peaux=1)), (15.0, 9.3, dict(penche=.6)), (18.6, 7.9, dict(casse=.80, gros=.9)))): L[f'Cote_G{i:02d}'] = cote(f'Cote_G{i:02d}', z, -1, H, h, x0=12.3+.35*np.sin(i*2.1), **k)
-    for i, (z, H, k) in enumerate(((-25.6, 6.0, dict(casse=.22, gros=.7)), (-20.7, 7.8, dict(penche=.7, gros=.85)), (-16.4, 9.2, dict(peaux=1)), (-12.4, 9.8, dict(casse=.17)), (-8.1, 10.7, dict(penche=-1.0, peaux=2)), (-3.7, 11.0, dict(age=.1)), (.4, 10.9, dict(penche=.9, peaux=1)), (4.9, 10.8, dict(casse=.68)), (9.0, 10.3, dict(peaux=2)), (13.2, 9.7, dict(penche=-1.6, vrille=-.3)), (17.3, 8.4, dict(peaux=1, gros=.92)), (21.4, 6.8, dict(casse=.42, gros=.8)))): L[f'Cote_D{i:02d}'] = cote(f'Cote_D{i:02d}', z, 1, H, h, x0=12.4+.35*np.sin(i*1.7+1), **k)
+    for i, (z, H, k) in enumerate(((-23.2, 7.0, dict(casse=.30, gros=.8)), (-18.9, 8.6, dict(casse=.60, penche=-.8)), (-14.6, 9.7, dict(peaux=1)), (-10.3, 10.5, dict(penche=.5, age=.1)), (-6.2, 10.9, dict(peaux=2)), (-1.9, 11.0, dict(penche=3.4, vrille=.3)), (2.6, 10.8, dict(peaux=1)), (6.9, 10.5, dict(casse=.46)), (11.0, 10.0, dict(penche=-.6, peaux=1)), (15.0, 9.3, dict(penche=.6)), (18.6, 7.9, dict(casse=.27, gros=.9)))): L[f'Cote_G{i:02d}'] = cote(f'Cote_G{i:02d}', z, -1, H, h, x0=12.4+.35*abs(np.sin(i*2.1)), **k)
+    for i, (z, H, k) in enumerate(((-25.6, 6.0, dict(casse=.22, gros=.7)), (-20.7, 7.8, dict(penche=.7, gros=.85)), (-16.4, 9.2, dict(peaux=1)), (-12.4, 9.8, dict(casse=.17)), (-8.1, 10.7, dict(penche=-1.0, peaux=2)), (-3.7, 11.0, dict(age=.1)), (.4, 10.9, dict(penche=.9, peaux=1)), (4.9, 10.8, dict(casse=.68)), (9.0, 10.3, dict(peaux=2)), (13.2, 9.7, dict(penche=-1.6, vrille=-.3)), (17.3, 8.4, dict(peaux=1, gros=.92)), (21.4, 6.8, dict(casse=.42, gros=.8)))): L[f'Cote_D{i:02d}'] = cote(f'Cote_D{i:02d}', z, 1, H, h, x0=12.4+.35*abs(np.sin(i*1.7+1)), **k)
     ep = epine(None, h); RACINES.extend([(-13.9, 29.2, 4.2, 1.1), (-10.5, 25.7, 2.2, .55), (17.2, -9, 2.6, .3)])
     for n, (T, X) in L.items(): A(n, T)
     T, _ = cote('Couchee', 0, 1, 9.6, h, couche=(16.4, -9.6, 1.25, float(terrain(16.4, -9.6))+.42), casse=.93); HAUTS.remove('Couchee'); A('Cote_Couchee', T)
@@ -159,13 +159,18 @@ def modele():
         (.05, (.45, -1, .05), 3.9, .36, (.1, -.1, 1)), (.25, (.25, -.9, .55), 3.4, .31, (.3, .1, 1)), (.44, (.05, .35, 1), 5.0, .37, (1, -.2, .5), 0, ((.42, (-.6, -.5, .7), 1.9, (.1, 0, 1)), (.68, (.9, -.2, .4), 1.5, (0, 0, 1)))), (.63, (.15, -.8, .7), 2.6, .28, (.5, .2, 1), 1), (.76, (-.1, .5, 1), 3.7, .27, (.9, -.3, .4), 0, ((.5, (-.7, -.3, .8), 1.4, (.2, 0, 1)),))], 3.3)); HAUTS.append('Ramure_D')
     A('Ramure_G', ramure(h, [g, g+[-1.1, .5, 1.6], (-17.2, 30.4, 6.6), (-19.6, 30.0, 8.6), (-21.0, 28.7, 11.0), (-20.8, 27.0, 13.6)], [.64, .60, .54, .46, .33, .05], [
         (.07, (-.7, -1, .1), 3.7, .35, (.1, -.2, 1)), (.36, (-.9, -.5, .3), 3.8, .33, (.2, 0, 1), 0, ((.5, (-.9, .3, .5), 1.7, (.3, 0, 1)),)), (.58, (.8, -.3, .7), 2.0, .31, (0, 0, 1), 1), (.76, (.9, -.2, .7), 3.0, .25, (-.4, -.2, 1))], 6.1)); HAUTS.append('Ramure_G')
-    A('Machoire', machoire(h), Matrix(np.r_[np.c_[rot(2, np.radians(-62))@rot(1, np.radians(68)), [9.8, 22.6, .35]], [[0, 0, 0, 1]]].tolist()))
+    A('Machoire', machoire(h), Matrix(np.r_[np.c_[rot(2, np.radians(-62))@rot(1, np.radians(68)), [12.4, 25.6, .5]], [[0, 0, 0, 1]]].tolist()))
     for n in range(0, len(ep), 4):
         T = Tas(); [T.poser(S, R, o, e) for S, R, o, e in ep[n:n+4]]; A(f'Epine_{n//4}', T)
-    OBST.extend([(-14.9, 31.0, 2.4), (-13.3, 29.0, 2.5), (-11.3, 26.5, 1.9), (-9.5, 24.4, 1.4), (-7.7, 22.3, 1.), (9.0, 22.9, 1.2), (11.4, 21.8, 1.4), (13.2, -11.6, 1.2)])
+    OBST.extend([(-14.9, 31.0, 2.4), (-13.3, 29.0, 2.5), (-11.3, 26.5, 1.9), (-9.5, 24.4, 1.4), (-7.7, 22.3, 1.), (9.4, 24.0, 1.1), (12.0, 25.4, 1.4), (13.2, -11.6, 1.2)])
     for n, z in (('Sol_G', (-24.5, -4.5, -32, 35)), ('Sol_D', (4.5, 24.5, -32, 34))): T = Tas(); sol_mesh(T, h, z); A(n, T)
     T = menus(h)
     for i in range(34): c = h.choice([-1, 1]); poser_roc(T, h, c*h.uniform(12.6, 19), h.uniform(-27, 27), h.uniform(.35, 1.15)*np.array([1.2, .9, .7]))
+    n = 0
+    while n < 430:
+        x, z = h.uniform(-21, 21), h.uniform(-32, 34); d = float(dehors(x, z)); b = fbm(np.array([[x, z, 5.]]), .3, 7)[0]
+        if d < -2.5 or h.random() > np.exp(-((d-1.5)/3.)**2)*(.35+1.6*b) or (abs(x+1.4) < 4 and abs(z) > 17 and h.random() < .8): continue
+        touffe(T, h, x, z, max(float(terrain(x, z)), 0), h.uniform(.45, .95), 1); n += 1
     # cut into four, so that what is behind the camera is not drawn
     P, F, C, MI, U, W = T.tout(), np.concatenate(T.F), np.concatenate(T.C), np.concatenate(T.M), np.concatenate(T.U), np.concatenate(T.W); zc = P[F].mean(1)[:, 1]
     for i, (a, b) in enumerate(((-99, -12), (-12, 4), (4, 17), (17, 99))): k = (zc >= a) & (zc < b); u, inv = np.unique(F[k], return_inverse=True); S = Tas(); S.P, S.F, S.C, S.M, S.U, S.W, S.n = [P[u]], [inv.reshape(-1, 4)], [C[u]], [MI[k]], [U[u]], [W[u]], len(u); A(f'Menus_{i}', S)

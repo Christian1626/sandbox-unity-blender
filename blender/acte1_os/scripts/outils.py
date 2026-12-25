@@ -70,6 +70,11 @@ def tailler(V, h, nb, taille, prof, zone=None):
         i = h.choice(idx); q = S[i].copy(); m = unit(N[i]+h.normal(size=3)*.35); r = h.uniform(*taille); d = np.linalg.norm(S-q, axis=1) < r; o = (S-q)@m+h.uniform(*prof); k = d & (o > 0) & (N@m > -.1); S[k] -= m*o[k][:, None]; f[k] = np.maximum(f[k], o[k])
     return S.reshape(V.shape), f.reshape(V.shape[:2])
 
+def touffe(T, h, x, z, y, t, m, nb=11):
+    """Dead grass: narrow blades bent by the wind, seen from both sides. Age .25 tells the shader it is straw."""
+    a = h.uniform(0, 6.283, nb); r = h.random(nb)**.6*.20*t; l = t*h.uniform(.45, 1., nb); e = h.uniform(.15, .75, nb); la = h.uniform(.012, .021, nb)*(.6+.5*t); d = np.c_[np.cos(a), np.sin(a), 0*a]; c = np.c_[-np.sin(a), np.cos(a), 0*a]; b = np.array([x, z, y-.06])+d*r[:, None]; k = d*(l*e)[:, None]+np.array([.10, -.16, 0])*l[:, None]; up = np.array([0, 0, 1.])
+    V = np.stack([b-c*la[:, None], b+c*la[:, None], b+k*.30+up*(l*.62)[:, None]-c*la[:, None]*.75, b+k*.30+up*(l*.62)[:, None]+c*la[:, None]*.75, b+k+up*(l*np.sqrt(np.maximum(1-e*e*.7, .1)))[:, None]], 1).reshape(-1, 3); F = np.array([[0, 1, 3, 2], [2, 3, 4, 4], [1, 0, 2, 3], [3, 2, 4, 4]]); F = np.concatenate([F+5*i for i in range(nb)]); T.plus(V, F, np.stack([np.tile([.2, .2, .6, .6, .95], nb), np.ones(5*nb), np.repeat(h.random(nb), 5), np.ones(5*nb)], 1), m, None, np.tile([0, .25], (5*nb, 1)))
+
 # ------------------------------------------------------------------ carved bones: distance fields
 class Champ:
     """A solid made of soft tubes added and taken away, then turned into a skin."""

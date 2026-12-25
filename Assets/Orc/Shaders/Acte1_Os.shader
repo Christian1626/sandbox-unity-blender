@@ -50,12 +50,13 @@ Shader "Orc/Acte1 Os"
             }
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
-                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b = Bruit(i.ws, .85, 3, .6);
+                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b = Bruit(i.ws, .85, 3, .6);
             #if defined(_O_TERRE)
-                // earth that has crept up the bones, dead grass and dust in it; where age is 1, dark rock with worn edges
+                // earth that has crept up the bones; where age is 1, dark rock with worn edges; where it is .25, blades of dead grass
                 float roc = Lis(age, .4, .6), r_; float4 r1 = Enrobe(p * lerp(.55, .38, roc) + id * 3., no, r_), r2 = Enrobe(p * 2.1 + id * 5., no, r_); float k1 = r1.w * .65 + r2.w * .55; no = normalize(no + r1.xyz * lerp(.75, 1.0, roc) + r2.xyz * .6); n = normalize(TransformObjectToWorldNormal(no));
                 float mousse = Lis(n.y + (b - .5) * 1.5 - .1, .55, .98) * _Mousse, pied = Lis(i.ws.y + (b - .5) * .3, -.05, .5); float3 terre = lerp(float3(.0105, .0100, .0098), float3(.046, .041, .034), saturate(b * .7 + k1 * .8 + .1)), pierre = lerp(_C1.rgb, _C2.rgb, saturate(b * .55 + (id - .5) * .5 + k1 * .6 + .1)); pierre = lerp(pierre, float3(.165, .172, .182), Lis(use + k1 * .25, .12, .5) * .45);
                 s.albedo = lerp(terre, pierre, roc) * max(.35, 1. + k1 * .8); s.albedo = lerp(s.albedo, lerp(float3(.016, .021, .012), float3(.066, .072, .036), saturate(.5 + r2.w)), mousse * .65) * lerp(.65, 1., pied); s.smoothness = lerp(.50, .22, pied) * (1. - .6 * mousse); lis = lerp(.12, .36, roc);
+                float paille = Lis(age, .12, .2) * (1. - Lis(age, .3, .38)); [branch] if (paille > .5) { n = normalize(TransformObjectToWorldNormal(i.no) * .4 + float3(0, 1, 0)); s.albedo = lerp(float3(.012, .011, .008), lerp(float3(.105, .088, .055), float3(.150, .140, .105), id), saturate(i.c.r * 1.1 - .1)); s.smoothness = .15; lis = .22; }
             #elif defined(_O_PEAU)
                 float4 g = LIRE(float3(i.uv.xy * float2(3.1, 5.3), id * 9.), 0), g2 = LIRE(float3(i.uv.xy * float2(11., 3.), id * 5.), 0); if (!face) no = -no; n = normalize(TransformObjectToWorldNormal(normalize(no + (g.xyz * .5 + g2.xyz * .35)))); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.42 + g.w * .55 + g2.x * .4 + use * .5)); s.smoothness = .34; lis = .35;
             #else

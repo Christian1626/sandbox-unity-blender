@@ -29,28 +29,34 @@ class Lit:
 def crane_petit(h):
     d = np.load(DEPOT_CRANE); T = Tas(); P = (d['P']-[.01, -.30, 1.74])*2.1; plusSDF(T, P, d['F'], 2, h.random(), .3); return T
 DEPOT_CRANE = ICI+'/../../porte_ramures/travail/crane.npz'
-def jeter(T, L, h, x, z, e, fin, i=None, plat=.22, enf=.72, age=0., forme=None):
-    S = bois_tombe(h, h.integers(6) if i is None else i, fin) if forme is None else forme; d, z0 = rive(x, z); fil = np.arctan2(float(axe(z0+.5)-axe(z0-.5)), 1.); yaw = -fil+(h.normal()*.8 if h.random() < .55 else h.uniform(0, 2*np.pi))+(np.pi if h.random() < .5 else 0); R = rot(2, yaw)@rot(0, h.normal()*plat)@rot(1, h.normal()*plat*2.0+(np.pi if h.random() < .5 else 0)); Q = S.tout()*e; Q = Q-[0, Q[:, 1].mean(), 0]; Q = Q[::3]@R.T; y = L.lacher(Q, np.full(len(Q), .02), x, z, enf); c = (S.tout()[:, 1].mean())*e
+def jeter(T, L, h, x, z, e, fin, i=None, plat=.22, enf=.72, age=0., forme=None, haut=.62):
+    S = bois_tombe(h, h.integers(6) if i is None else i, fin) if forme is None else forme; d, z0 = rive(x, z); fil = np.arctan2(float(axe(z0+.5)-axe(z0-.5)), 1.); yaw = -fil+(h.normal()*.8 if h.random() < .55 else h.uniform(0, 2*np.pi))+(np.pi if h.random() < .5 else 0); R = rot(2, yaw)@rot(0, h.normal()*plat)@rot(1, h.normal()*plat*2.0+(np.pi if h.random() < .5 else 0)); Q = S.tout()*e; Q = Q-[0, Q[:, 1].mean(), 0]; Q = Q[::3]@R.T; H0 = L.H.copy() if haut else None; y = L.lacher(Q, np.full(len(Q), .02), x, z, enf)
+    if haut:                                                                              # nothing over haut where one walks: those of the bed sink into the mud, those of the banks go elsewhere
+        k = np.abs(rive(Q[:, 0]+x, Q[:, 1]+z)[0]) < 4.2; t = (Q[k, 2]+y).max() if k.any() else 0
+        if t > haut:
+            if plat > .1: L.H = H0; return None
+            y -= t-haut
+    c = (S.tout()[:, 1].mean())*e
     T.poser(S, R, np.array([x, z, y])-R@np.array([0, c, 0]), e, id=float(np.clip(h.normal(.52, .24), 0, 1)), age=age); return y
 def modele():
     purger(); h = np.random.default_rng(5); objs = []; L = Lit(); BORD = np.arange(-28, 28.1, 8.); chunks = [Tas() for _ in range(len(BORD)+1)]; ch = lambda z: chunks[int(np.clip(np.searchsorted(BORD, z), 0, len(BORD)))]; n = [0, 0, 0]
     def place(lo, hi, zmax=30, essais=14, creux=True):
         """Where the heap is the lowest under what it should be, among a few tries."""
         z = h.uniform(-zmax, zmax, essais); d = h.uniform(lo, hi, essais)*h.choice([-1, 1], essais); t = np.arctan(np.gradient(axe(np.linspace(-44, 44, 881)), .1))[np.clip(((z+44)*10).astype(int), 0, 880)]; x = axe(z)+d*np.cos(t); z = z-d*np.sin(t); i = L.ici(np.stack([x, z], 1)); m = (L.V[i]-L.H[i]) if creux else 0*x; k = int(np.argmax(m)); return x[k], z[k], float(m[k]) if creux else 1.
-    for _ in range(900):                                                                 # under the others: small, plain, in the dark
+    for _ in range(740):                                                                 # under the others: small, plain, in the dark
         x, z, m = place(4.4, 10.5)
         if m < .15: continue
         jeter(ch(z), L, h, x, z, h.uniform(1.3, 2.2), 0, plat=.28, age=.25); n[0] += 1
     L.V = L.V+.22*(L.V > .15)
-    for _ in range(640):
+    for _ in range(600):
         x, z, m = place(4.3, 10.5)
         if m < .10: continue
         jeter(ch(z), L, h, x, z, h.uniform(1.5, 2.7), 1, plat=.30, enf=.66); n[1] += 1
     k = 0
-    while k < 420:                                                                        # the bed itself: low, thinner in the middle, and far beyond both ends, fewer and fewer
+    while k < 400:                                                                        # the bed itself: low, thinner in the middle, and far beyond both ends, fewer and fewer
         z = h.uniform(-41, 41); d = h.uniform(-1, 1)*(4.6 if abs(z) < 24 else 8.); a = abs(d)/4.6; b = fbm(np.array([[z*.9, d, 3.]]), .35, 2)[0]
         if h.random() > (.10+1.0*min(a, 1.15)**1.5)*np.clip(.75+1.4*b, .1, 1.2)*(1-lis(abs(z), 25, 41)*.86): continue
-        jeter(ch(z), L, h, float(axe(z))+d, z, h.uniform(.6, 1.15)*(1+.45*(a > .6)), 1, plat=.05, enf=.80, age=.1*a); k += 1
+        jeter(ch(z), L, h, float(axe(z))+d, z, h.uniform(.6, 1.15)*(1+.45*(a > .6)), 1, plat=.05, enf=.80, age=.1*a, haut=.40+.2*(a > .75)); k += 1
     for z, c in ((-15.5, -1), (-6.5, -1), (3.2, 1), (11.0, 1), (20.0, -1)): i = L.ici(np.array([[float(axe(z))+c*6.3, z]])); jeter(ch(z), L, h, float(axe(z))+c*6.3, z, 1., 1, forme=crane_petit(h), plat=.2, enf=.55)
     print('bois', n, k)
     for i, T in enumerate(chunks):
@@ -58,7 +64,7 @@ def modele():
     # heaps to break on the way: apart, each round its own place
     for i, (z, d) in enumerate(((-19, 1.2), (-11.5, -1.8), (-3.5, 1.4), (4.5, -1.2), (12, 1.9), (19.5, -.8))):
         T = Tas(); x0 = float(axe(z))+d
-        for j in range(7): jeter(T, L, h, x0+h.normal()*.5, z+h.normal()*.5, h.uniform(.7, 1.2), 1, plat=.25, enf=.70)
+        for j in range(7): jeter(T, L, h, x0+h.normal()*.5, z+h.normal()*.5, h.uniform(.7, 1.2), 1, plat=.09, enf=.70, haut=.52)
         for j in range(3): S = eclat(h, h.uniform(.3, .6), .06); T.poser(S, rot(2, h.uniform(0, 6)), (x0+h.normal()*.8, z+h.normal()*.8, .02))
         T.P = [p-[x0, z, 0] for p in T.P]; objs.append(objet(f'Casse_{i}', T, MATS, Matrix.Translation((x0, z, 0))))
     T = Tas(); x, z = np.arange(-20, 20.01, .5), np.arange(-37, 37.01, .5); X, Z = np.meshgrid(x, z, indexing='ij'); X = X+h.uniform(-.15, .15, X.shape); Z = Z+h.uniform(-.15, .15, Z.shape); Y = terrain(X, Z); m = len(z); k = (np.arange(len(x)-1)[:, None]*m+np.arange(m-1)).ravel(); F = np.stack([k, k+m, k+m+1, k+1], 1); F = F[(Y.ravel()[F] > -.08).any(1)]; u, inv = np.unique(F, return_inverse=True); P = np.stack([X.ravel(), Z.ravel(), Y.ravel()], 1)[u]; T.plus(P, inv.reshape(-1, 4), np.stack([np.clip(.5+.4*fbm(P, .9, 3), 0, 1), np.ones(len(P)), np.clip(.5+.5*fbm(P, .25, 8), 0, 1), np.ones(len(P))], 1), 1)
@@ -67,6 +73,11 @@ def modele():
             for r, t0 in ((h.uniform(9.6, 11.2), 1.55), (h.uniform(12.2, 15.5), 2.0)):
                 if h.random() < .22+.5*lis(abs(z), 22, 30): continue
                 zz = z+h.normal()*.8; t = t0*h.uniform(.6, 1.2)*np.array([1.25, 1., .85])*(1-.45*lis(abs(zz), 20, 30)); x = float(axe(zz))+c*r; P, F = roc(h, t, 2, 13); R = rot(2, h.uniform(0, 6.3))@rot(0, h.normal()*.2); P = P@R.T; y = float(terrain(x, zz)); top = min(y+t[2]*.35+P[:, 2].max(), 3.3); T.plus(P+[x, zz, top-P[:, 2].max()], F, np.stack([np.clip(.5+.25*fbm(P, 2, 4), 0, 1), np.ones(len(P)), np.full(len(P), h.random()), np.ones(len(P))], 1), 1, None, np.tile([0, 1.], (len(P), 1)))
+    n = 0
+    while n < 210:
+        z = h.uniform(-36, 36); d = h.uniform(5, 16)*h.choice([-1, 1]); x = float(axe(z))+d; b = fbm(np.array([[x, z, 5.]]), .3, 7)[0]
+        if h.random() > (.3+1.6*b) or (abs(d) < 9.2 and abs(z) < 24): continue
+        touffe(T, h, x, z, max(float(terrain(x, z)), 0), h.uniform(.5, 1.05), 1, 9); n += 1
     Pt, Ft = T.tout(), np.concatenate(T.F); C, W, M = np.concatenate(T.C), np.concatenate(T.W), np.concatenate(T.M); zc = Pt[Ft].mean(1)[:, 1]
     for i, (a, b) in enumerate(((-99, -13), (-13, 0), (0, 13), (13, 99))): q = (zc >= a) & (zc < b); u, inv = np.unique(Ft[q], return_inverse=True); S = Tas(); S.P, S.F, S.C, S.M, S.U, S.W, S.n = [Pt[u]], [inv.reshape(-1, 4)], [C[u]], [M[q]], [np.zeros((len(u), 2))], [W[u]], len(u); objs.append(objet(f'Rives_{i}', S, MATS))
     ob = [[round(float(axe(z))+c*6.9, 2), round(float(z), 2), 2.2] for z in np.arange(-22, 22.1, 3) for c in (-1, 1)]
