@@ -60,7 +60,7 @@ def talus(nom, g, brins):
     S.rayon = 1.6; return S.fini()
 def lisiere():
     return [geant('Geant_A', 1, 16.5, 1.35, 1.6), geant('Geant_B', 2, 14.2, 1.10, 2.6, nb=5, branches=6), geant('Geant_C', 3, 18, 1.55, .8, nb=7, detail=.84, branches=4, dent=.7),
-        geant('Geant_Mi_A', 4, 16, 1.3, 1.4, mi=.6, branches=5), geant('Geant_Mi_B', 5, 14.8, 1.15, 2.2, nb=5, mi=2.4, branches=5, dent=.7),
+        geant('Geant_Mi_A', 4, 16, 1.3, 1.4, mi=np.pi/2, branches=5), geant('Geant_Mi_B', 5, 14.8, 1.15, 2.2, nb=5, mi=np.pi/2, branches=5, dent=.7),
         geant('Geant_Noir_A', 6, 15.5, 1.3, 1.1, brule=1., vide=(1, 2), nb=7, branches=3, ouvre=[0, 0, .05, .35, .85], dent=.62, tors=.05), geant('Geant_Noir_B', 7, 14, 1.15, 2.0, brule=1., vide=(3,), nb=6, branches=3, ouvre=[0, 0, .1, .6, 1.3], dent=.55, tors=-.06),
         souche('Souche_A', 8, 1.15, 1.7, .45), souche('Souche_B', 9, .85, 1.15, .6), couche('Couche_A', 10, 11, .82), couche('Couche_B', 11, 8.2, .66), mur_racines('Mur_Racines_A', 12, 2.9), mur_racines('Mur_Racines_B', 13, 2.2), talus('Talus_A', 14, 6), talus('Talus_B', 15, 10)]
 
