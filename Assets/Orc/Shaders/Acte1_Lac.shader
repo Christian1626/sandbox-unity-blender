@@ -1,4 +1,4 @@
-// The drowned forest and the ash forest of act 1. Default: dead wood that stands in black water; _L_BRULE: charred wood under ash; _L_PIERRE: stone under ash; _L_ECLAT: the shard of the Moon and its stones in the air; _L_HERBE: dry grass.
+// The drowned forest and the ash forest of act 1. Default: dead wood that stands in black water; _L_BRULE: charred wood under ash; _L_PIERRE: stone under ash, or wet stone when _Opacite is 0; _L_ECLAT: the shard of the Moon and its stones in the air; _L_HERBE: dry grass.
 // Vertex colour, baked by blender/acte1_lac/scripts/lac.py: wear (.5 none, above: ridge, below: hollow), sky seen, which piece (shard: share of the moon), share of the fill light. uv.x: bark, crust, or height on the blade; uv.y: glow of the shard. The other two uv, stones in the air: their centre and their number.
 // The moon is ahead: what the player sees has the night sky, a soft cool fill, _Appoint, set by Porte.cs, and the light of the shard. _P_FONDU: between the camera and the orc, as in Porte.shader.
 Shader "Orc/Acte1_Lac"
@@ -6,7 +6,7 @@ Shader "Orc/Acte1_Lac"
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Grain ("Grain : pente (RG), clarte (B), rugosite ou hauteur (A)", 2D) = "grey" {}
-        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces cachees", Float) = 2
+        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Opacite ("Cendre posee (sinon mousse et eau)", Range(0, 1)) = 1  [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces cachees", Float) = 2
     }
     SubShader
     {
@@ -82,7 +82,8 @@ Shader "Orc/Acte1_Lac"
             #elif defined(_L_PIERRE)
                 float4 r1 = Roche(p * .45 + id * 7.3, no), r2 = Roche(p * 1.9 + id * 3.1, no); float k1 = r1.w * .7 + r2.w * .5, b = Bruit(p, .8, 2, .6); no = normalize(no + r1.xyz * 1.0 + r2.xyz * .6); float haut = normalize(TransformObjectToWorldNormal(no)).y;
                 float3 q = p * 1.3 + id * 5.; float l = Niveau(q), fente = (1. - Lis(abs(LIRE(q, l).x + .35 * LIRE(q * 3.1, l + 1.6).y), .004, .045)) * (1. - Lis(l, 1.5, 3.)); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(b * .6 + (id - .5) * .5 + .1 + k1 * .6)); s.albedo = lerp(s.albedo, float3(.20, .207, .218), Lis(use + k1 * .22, .14, .42) * .5) * (1. - .7 * fente);
-                float ash = Lis(haut + (b - .5) * .9 + k1 * .35 - .25 * Lis(use, .1, .4), .50, .92); s.albedo = lerp(s.albedo, float3(.235, .245, .262) * (.8 + .4 * b), ash * .92); s.smoothness = lerp(.28, .10, ash); lis = .45;
+                float ash = Lis(haut + (b - .5) * .9 + k1 * .35 - .25 * Lis(use, .1, .4), .50, .92) * _Opacite; s.albedo = lerp(s.albedo, float3(.235, .245, .262) * (.8 + .4 * b), ash * .92); s.smoothness = lerp(.28, .10, ash); lis = .45;
+                [branch] if (_Opacite < .5) { float eau = 1. - Lis(i.ws.y + k1 * .05 + (b - .5) * .16, .0, .13), mousse = Lis(haut + (b - .5) * 1.8 - Lis(use, .1, .4) * .3, .72, 1.0) * (1. - eau); s.albedo = lerp(s.albedo, lerp(float3(.018, .022, .015), float3(.066, .074, .044), saturate(.5 + r2.w)), mousse * .65) * lerp(1., .34, eau); s.smoothness = lerp(s.smoothness, .74, eau) * (1. - .5 * mousse); s.occlusion *= saturate(1. + k1 * .5); }
             #elif defined(_L_ECLAT)
                 // old crust: pale dust and small pits; breaks: darker, crystalline, and the light that comes from inside, brighter as one looks deeper
                 float4 r1 = Roche(p * .42, no), r2 = Roche(p * 1.9, no); float k1 = r1.w * .6 + r2.w * .5, croute = i.uv.x, b = Bruit(p, 1.1, 3, .6); float3 q = p * 2.6; float l = Niveau(q), trou = Lis(LIRE(q, l).x, .22, .34) * croute * (1. - Lis(l, 1., 3.));

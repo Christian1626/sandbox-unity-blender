@@ -27,7 +27,7 @@ def lame(T, P, l, e, u, m=0, us=.6, peau=0.):
     V = np.stack([P-s*l[:, None], P-n*e[:, None], P+s*l[:, None], P+n*e[:, None]], 1); C = np.tile([us, 1, .5, 1.], (k, 4, 1)); C[:, 1] = .75; C[..., 2] = (abs(P[0].sum())*7.3) % 1; grille(T, V, np.tile([peau, 0.], (k, 4, 1)), C, None, m)
 def tronc(T, H, R, g, C=36, K=46, brise=.22, ecorce=.55, fuite=.42, racines=6, moignons=3, lambeaux=4, pointes=4, penche=.35, m=0):
     """A drowned tree without its branches: fluted trunk on spread roots, bark left in plates, long splits, a top torn into teeth, hollow inside."""
-    h = np.random.default_rng(g); w = np.linspace(0, TAU, C, endpoint=False); base = H*(1-brise); P = [(h.uniform(0, TAU), h.uniform(.22, .55), h.uniform(.25, .85)*H*brise) for _ in range(pointes*2)]; P[0] = (P[0][0], h.uniform(.45, .7), H*brise)
+    h = np.random.default_rng(g); w = np.linspace(0, TAU, C, endpoint=False); base = H*(1-brise); P = [(h.uniform(0, TAU), h.uniform(.25, .80), h.uniform(.12, .75)*H*brise) for _ in range(pointes+3)]; P[0] = (P[0][0], h.uniform(.55, .85), H*brise); P[1] = (P[0][0]+h.choice([-1, 1])*h.uniform(.5, .9), h.uniform(.35, .6), H*brise*h.uniform(.5, .8))
     dents = np.max([a*np.clip(1-ecart(w, c)/l, 0, 1)**.8 for c, l, a in P], 0)+np.abs(h.normal(size=C))*.14*min(1, H/6); t = np.linspace(0, 1, K); t = t+.05*np.sin(TAU*t)*(-1); z = np.where(t < .82, -.7+t/.82*(base+.7), base)[:, None]+np.clip((t-.82)/.18, 0, 1)[:, None]*dents; W = np.broadcast_to(w, z.shape); q = np.stack([np.cos(W), np.sin(W), 0*z], 2); q[..., 2] = z
     pl = lambda a, b, s, n=3: fbm((q*[a, a, b]).reshape(-1, 3), 1, g+s, n).reshape(z.shape); z1 = np.clip(z, 0, None)
     lob = sum(a*np.sin(n*W+p+.10*z*s) for n, a, p, s in ((2, .05, h.uniform(0, 6), .5), (3, .06, h.uniform(0, 6), 1), (5, .05, h.uniform(0, 6), -1), (8, .035, h.uniform(0, 6), 1)))
@@ -35,9 +35,9 @@ def tronc(T, H, R, g, C=36, K=46, brise=.22, ecorce=.55, fuite=.42, racines=6, m
     nu = lis(pl(1.1, .22, 1)+.30*lis(z/H, .3, 1)-.25*np.exp(-z1/1.2)+(ecorce-.5)*-1.6, -.10, .02); cot = np.abs(pl(C/21, .30, 3, 2)); fib = pl(C/14, .16, 6, 2)                                                 # 1: bare wood
     fente = 0
     for _ in range(3): c0, z0, l = h.uniform(0, TAU), h.uniform(.0, .55)*H, h.uniform(.10, .17); c = c0+.35*bruit(np.stack([0*z.ravel(), z.ravel()*.35, 0*z.ravel()+_], 1), 1, g).reshape(z.shape); fente = np.maximum(fente, np.exp(-(ecart(W, c)/l)**2)*lis(z, z0, z0+1.2)*(1 if h.random() < .6 else lis(-z, -z0-H*.4, -z0-H*.25)))
-    D = (1-nu)*(.045+.20*np.clip(cot, 0, .45)*2)*min(1, R)+nu*.045*fib-fente*R*.24; r = R*((1-fuite*np.clip(z/H, 0, 1))*(1+lob)+pied)+D; r *= 1-.30*np.clip((z-base)/np.maximum(dents, .2), 0, 1)**2
+    D = (1-nu)*(.045+.20*np.clip(cot, 0, .45)*2)*min(1, R)+nu*.045*fib-fente*R*.17; r = R*((1-fuite*np.clip(z/H, 0, 1))*(1+lob)+pied)+D; r *= (1-.55*np.clip((z-base)/np.maximum(dents, .2), 0, 1)**1.6*np.clip(dents/(H*brise), .15, 1))*(1-.16*lis(z, base*.72, base)); r += .012*R*h.normal(size=z.shape)
     axe = np.stack([bruit(np.stack([0*z.ravel()+k*9, z.ravel()*.16, 0*z.ravel()], 1), 1, g+20).reshape(z.shape) for k in (0, 1)], 2)*penche*lis(z, 0, H*.7)[..., None]*min(1, H/8); X = np.stack([np.cos(W)*r, np.sin(W)*r, z], 2); X[..., :2] += axe
-    us = usure(D, 9); col = np.stack([us, np.clip(1-1.0*fente-.5*np.clip(.5-us, 0, 1), .1, 1), np.full(z.shape, h.random()), np.ones(z.shape)], 2); uv = np.stack([1-nu, 0*z], 2)
+    us = usure(D, 9); col = np.stack([us, np.clip(1-.7*fente-.5*np.clip(.5-us, 0, 1), .1, 1), np.full(z.shape, h.random()), np.ones(z.shape)], 2); uv = np.stack([1-nu, 0*z], 2)
     # over the teeth and down into the hollow heart
     A = X[-1]; ce = np.r_[A[:, :2].mean(0), 0]; I = [ce+(A-ce)*[f, f, 0]+np.stack([0*w, 0*w, zz], 1) for f, zz in ((.80, A[:, 2]-.10-.10*dents), (.62, base-.25+.35*dents+.2*h.normal(size=C)), (.30, np.full(C, base-.9)+.3*h.random(C)))]; ci = np.stack([np.full(C, .62), np.full(C, .8), np.full(C, .4), np.ones(C)], 1); cs = [ci, ci*[.7, .35, 1, 1], ci*[.5, .08, 1, 1]]
     grille(T, np.concatenate([X, I]), np.concatenate([uv, np.zeros((3, C, 2))]), np.concatenate([col, cs]), None, m)
@@ -46,20 +46,21 @@ def tronc(T, H, R, g, C=36, K=46, brise=.22, ecorce=.55, fuite=.42, racines=6, m
         a, zz = h.uniform(0, TAU), h.uniform(.35, .78)*H; p = peau(a, zz); d = np.array([np.cos(a), np.sin(a), h.uniform(.1, .7)]); l = h.uniform(.25, .75)*min(1, H/9); r0 = h.uniform(.07, .15)*min(1, R/.8); tube(T, [p-d*.3, p+d*.04, p+d*l*.6+[0, 0, .03], p+d*l, p+d*(l+.05)], [r0*1.9, r0*1.1, r0*.80, r0*.62, r0*.08], 7, 9, m, cretes=.2, g=g+_)
     for _ in range(lambeaux):                                                              # bark that hangs from the trunk
         a, zz = h.uniform(0, TAU), h.uniform(.30, .80)*base; l = h.uniform(.7, 1.9)*min(1, H/9); b = h.uniform(.10, .30); y = np.linspace(0, 1, 7); q0 = np.array([peau(a, zz-l*k) for k in y]); d = np.array([np.cos(a), np.sin(a), 0]); lame(T, q0+d*(.01+b*y[:, None]**2.2)-np.array([0, 0, 1])*y[:, None]*0, np.interp(y, [0, .15, .7, 1], [.03, .09, .07, .01])*h.uniform(.8, 1.5), .016, (-np.sin(a), np.cos(a), 0), m, .55, 1)
-    for _ in range(pointes+2):                                                             # splinters of the heart
-        a, f = h.uniform(0, TAU), h.uniform(.35, .7); p = np.r_[ce[:2]+(A[int(a/TAU*C) % C, :2]-ce[:2])*f, base-.5]; hh = h.uniform(.5, 1.3)*max(H*brise*.7, .6)+.3; y = np.linspace(0, 1, 4)[:, None]; lame(T, p+y*[h.normal()*.08, h.normal()*.08, hh], np.array([.10, .08, .045, .004])*min(1, R*1.4), np.array([.05, .04, .025, .003])*min(1, R*1.4), (np.cos(a+1.5), np.sin(a+1.5), 0), m, .72, 0)
+    for _ in range(pointes):                                                               # splinters of the heart
+        a, f = h.uniform(0, TAU), h.uniform(.35, .7); p = np.r_[ce[:2]+(A[int(a/TAU*C) % C, :2]-ce[:2])*f, base-.5]; hh = h.uniform(.5, 1.3)*max(H*brise*.7, .6)+.3; y = np.linspace(0, 1, 4)[:, None]; lame(T, p+y*[h.normal()*.08, h.normal()*.08, hh], np.array([.16, .12, .07, .004])*min(1, R*1.4), np.array([.08, .06, .035, .003])*min(1, R*1.4), (np.cos(a+1.5), np.sin(a+1.5), 0), m, .72, 0)
     return X
 def fleche(T, o, H, r0, g, C=14, K=24, dev=(0, 0), m=0, z0=-.5, galbe=2.1):
     """One spike of a burnt trunk: it narrows in steps, where splinters fell off; each splinter left ends in a point against the heart of the wood."""
     h = np.random.default_rng(g); w = np.linspace(0, TAU, C, endpoint=False)+h.uniform(0, 6); t = np.linspace(0, 1, K)**.92; z = z0+t*(H-z0); Z, W = np.meshgrid(z, w, indexing='ij'); y = np.clip(Z/H, 0, 1); q = np.stack([np.cos(W), np.sin(W), Z], 2); pl = lambda a, b, s, n=2: fbm((q*[a, a, b]).reshape(-1, 3), 1, g+s, n).reshape(Z.shape)
     n = h.integers(3, 6); sec = np.zeros(C); a0 = h.uniform(0, TAU); bouts = h.uniform(.20, .90, n)
     for i in range(n): e = ecart(w, a0+i*TAU/n+h.normal()*.2)/(np.pi/n); sec = np.maximum(sec, (bouts[i]*H-(.35+1.5*r0)*np.clip(e, 0, 2)**1.3)*(e < 1.25))
-    marche = lis(Z, (sec-.06)[None], (sec+.16)[None]); r = r0*(1-y**galbe)**.88*(1-.42*marche*(1-y)**.6)+.012; cot = np.abs(pl(4.2, .7, 1)); D = .13*r0*np.clip(cot, 0, .6)*2-.10*r0*lis(np.abs(pl(2.1, .10, 5)), .10, .0)+.05*r0*pl(2.5, 2.2, 8, 2); r = (r+D*(1-y)**.5)*(1+.10*np.sin(3*W+a0))+.40*r0*np.exp(-np.clip(Z, 0, None)/(r0*1.5))*(.6+.6*np.sin(5*W+a0))
+    marche = lis(Z, (sec-.06)[None], (sec+.16)[None]); r = r0*(1-y**galbe)**.88*(1-.42*marche*(1-y)**.6)+.012; cot = np.abs(pl(4.2, .7, 1)); D = .13*r0*np.clip(cot, 0, .6)*2-.10*r0*lis(np.abs(pl(2.1, .10, 5)), .10, .0)+.05*r0*pl(2.5, 2.2, 8, 2)+.045*r0*h.normal(size=Z.shape); r = (r+D*(1-y)**.5)*(1+.10*np.sin(3*W+a0))+.40*r0*np.exp(-np.clip(Z, 0, None)/(r0*1.5))*(.6+.6*np.sin(5*W+a0))
     X = np.stack([np.cos(W)*r+o[0]+dev[0]*y**1.4*H, np.sin(W)*r+o[1]+dev[1]*y**1.4*H, Z], 2); us = np.clip(usure(D, 14)+.18*(marche*(1-marche)*4), 0, 1); grille(T, X, np.zeros(Z.shape+(2,)), np.stack([us, np.clip(.55+.45*(us*1.4), 0, 1), np.full(Z.shape, h.random()), np.ones(Z.shape)], 2), None, m); return X
-def pieu(T, H, R, g, n=4, C=14, K=24, branches=1, m=0):
+def pieu(T, H, R, g, n=4, C=14, K=24, branches=1, pied=4, m=0):
     """A burnt trunk, split into spikes of uneven height that share one foot."""
     h = np.random.default_rng(g); fleche(T, (0, 0), H, R*.80, g, C+4, K+8, h.normal(size=2)*.03, m); a0 = h.uniform(0, TAU)
     for i in range(n): a = a0+i*TAU/n+h.normal()*.3; d = R*h.uniform(.45, .85); fleche(T, (np.cos(a)*d, np.sin(a)*d), H*h.uniform(.22, .78), R*h.uniform(.34, .58), g*31+i, C, K, np.array([np.cos(a), np.sin(a)])*h.uniform(-.02, .07), m)
+    for i in range(pied): a = a0+i*TAU/max(pied, 1)+h.normal()*.5; d = R*h.uniform(1.0, 1.35); fleche(T, (np.cos(a)*d, np.sin(a)*d), h.uniform(.10, .26)*H, R*h.uniform(.16, .30), g*17+i, 8, 9, np.array([np.cos(a), np.sin(a)])*h.uniform(.05, .22), m)      # what split off at the foot and stayed
     for _ in range(branches): a, z = h.uniform(0, TAU), h.uniform(.25, .55)*H; d = np.array([np.cos(a), np.sin(a), h.uniform(.3, .9)]); l = h.uniform(.5, 1.4); p = np.array([0, 0, z])+d*R*.4*[1, 1, 0]; tube(T, [p-d*.1, p+d*l*.4, p+d*l*.7+[0, 0, .12], p+d*l+[h.normal()*.15, h.normal()*.15, .3]], [.10*R/.6, .07*R/.6, .045*R/.6, .008], 6, 7, m, cretes=.2, g=g)
 def couche(T, L, R, g, C=14, K=22, souche=10, m=0):
     """A trunk the blast has laid down, modelled standing: torn roots below, snapped top."""
@@ -192,10 +193,10 @@ def formes(lieu):
     if lieu == 'Lac':
         F_('Tronc_A', tronc, 13.2, 1.08, 3, 72, 84, .13, .74, .36, 7, 4, 7, 5, .35); F_('Tronc_B', tronc, 12.2, .98, 15, 72, 78, .16, .50, .30, 6, 3, 6, 4, .35)
         F_('Tronc_C', tronc, 11, .72, 21, 34, 46, .17, .62, .38, 6, 3, 4, 4, .3); F_('Tronc_D', tronc, 10, .62, 32, 32, 44, .20, .35, .42, 5, 3, 3, 3, .35); F_('Tronc_E', tronc, 9.2, .78, 43, 34, 42, .22, .60, .32, 7, 2, 4, 3, .25); F_('Tronc_F', tronc, 10.4, .50, 54, 28, 44, .12, .30, .5, 5, 4, 2, 3, .4)
-        F_('Dalle_A', dalle, 3.4, 2.2, 1, 1.9); F_('Dalle_B', dalle, 2.5, 1.7, 2, 1.7); F_('Dalle_C', dalle, 1.6, 1.15, 3, 1.4); F_('Dalle_D', dalle, 3.9, 1.6, 4, 1.9)
+        F_('Dalle_A', dalle, 3.4, 2.2, 1, 1.9, m=1); F_('Dalle_B', dalle, 2.5, 1.7, 2, 1.7, m=1); F_('Dalle_C', dalle, 1.6, 1.15, 3, 1.4, m=1); F_('Dalle_D', dalle, 3.9, 1.6, 4, 1.9, m=1)
         F_('Ramure_A', ramure, 7, 10.5); F_('Ramure_B', ramure, 12, 8.6); F_('Racine_A', racine, 8.5, .42, 2.0, 3); F_('Racine_B', racine, 6.2, .30, 1.2, 8, 22, 10)
         F_('Herbe_A', touffes, 1, 1.5, 9, .46); F_('Herbe_B', touffes, 2, .7, 5, .55)
-        F_('Semis_Souche_A', tronc, 1.5, .42, 71, 26, 18, .45, .6, .25, 6, 0, 0, 4, .1); F_('Semis_Souche_B', tronc, 2.6, .30, 72, 22, 20, .35, .4, .35, 5, 1, 1, 3, .2); F_('Semis_Dalle_A', dalle, 1.15, .8, 73, .75, .07); F_('Semis_Dalle_B', dalle, .75, .55, 74, .6, .06); F_('Semis_Racine', racine, 3.2, .17, .75, 75, 16, 8); F_('Semis_Bois', ramure, 76, 1.5)
+        F_('Semis_Souche_A', tronc, 1.5, .42, 71, 26, 18, .45, .6, .25, 6, 0, 0, 4, .1); F_('Semis_Souche_B', tronc, 2.6, .30, 72, 22, 20, .35, .4, .35, 5, 1, 1, 3, .2); F_('Semis_Dalle_A', dalle, 1.15, .8, 73, .75, .07, m=1); F_('Semis_Dalle_B', dalle, .75, .55, 74, .6, .06, m=1); F_('Semis_Racine', racine, 3.2, .17, .75, 75, 16, 8); F_('Semis_Bois', ramure, 76, 1.5)
         for n, s in (('Semis_Dalle_A', 5), ('Semis_Dalle_B', 6)): touffes(F[n][0], s, .8, 4, .34)
     else:
         F_('Pieu_A', pieu, 11, 1.0, 1, 5, 18, 34, 2); F_('Pieu_B', pieu, 9.4, .95, 2, 6, 18, 30, 1); F_('Pieu_C', pieu, 8.2, .62, 3, 3, 13, 22); F_('Pieu_D', pieu, 6.6, .70, 4, 4, 12, 18); F_('Pieu_E', pieu, 5.2, .52, 5, 3, 12, 16, 0); F_('Pieu_F', pieu, 9.6, .50, 6, 2, 12, 24, 2)
@@ -210,7 +211,7 @@ def formes(lieu):
                     l, p = h.uniform(.75, 1.15), h.uniform(.6, .85); bloc(T, ((i-2)*1.12+h.normal()*.08+.5*(j % 2), (j-1.5)*.9+h.normal()*.06, -.09+h.normal()*.03), (l, p, .28), r=.05, n=(4, 3, 1), casse=2.2, dos=True, tour=.02, R=rot(0, h.normal()*.035)@rot(1, h.normal()*.035), m=1)
         def socle(T): bloc(T, (0, 0, .28), (1.7, 1.7, .62), r=.08, n=(6, 6, 3), casse=2.6, dos=True, m=1); bloc(T, (.05, -.04, .82), (1.35, 1.35, .52), r=.07, n=(5, 5, 3), casse=3.0, dos=True, tour=.02, m=1); [bloc(T, p, t, r=.07, n=(4, 4, 3), casse=3, dos=True, R=rot(2, a)@rot(0, .2*a)@rot(1, .12), m=1) for p, t, a in (((-.16, .10, 1.35), (.62, .50, .75), .2), ((.33, .05, 1.22), (.42, .46, .50), -.3), ((1.5, -.7, .20), (.8, .55, .5), .9), ((-1.3, .9, .12), (.55, .5, .4), 2.1))]
         F_('Paves', paves); F_('Socle', socle)
-        F_('Semis_Pieu_A', pieu, 2.4, .32, 81, 3, 10, 13, 0); F_('Semis_Pieu_B', pieu, 1.4, .22, 82, 3, 10, 10, 0); F_('Semis_Branche', couche, 2.8, .13, 83, 9, 14, 4); F_('Semis_Dalle', levee, .7, .24, 84, m=1)
+        F_('Semis_Pieu_A', pieu, 2.4, .32, 81, 3, 10, 13, 0, 0); F_('Semis_Pieu_B', pieu, 1.4, .22, 82, 3, 10, 10, 0, 0); F_('Semis_Branche', couche, 2.8, .13, 83, 9, 14, 4); F_('Semis_Dalle', levee, .7, .24, 84, m=1)
         def lunes(T, g, L): h = np.random.default_rng(g); [roc(T, r, g+i, 2, .75, (h.normal()*.5, h.normal()*.5, r*.25), (.4, .20), .22) for i, r in enumerate(L)]
         F_('Semis_Lune_A', lunes, 90, (.26, .13, .09, .06)); F_('Semis_Lune_B', lunes, 95, (.15, .10, .07, .05, .05)); F_('Semis_Roc', roc, .38, 97, ratio=.4)
     return F
