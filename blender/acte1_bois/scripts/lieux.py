@@ -35,7 +35,7 @@ def arc(S, a, b, haut, r, h, ecart=.5, k=6, **o):
     return S.brin(P, q, tors=h.normal()*.35, noeuds=o.pop('noeuds', int(h.random() < .5 and r > .12)), **o)
 def couler(S, x, y, H, prof, r, h, borne=2.4, D=np.eye(3)):
     """A root laid bare by the rain: out of the top of the bank, down its front, then along the ground, never further than borne in front."""
-    n = 6; u = np.linspace(0, 1, n); dx = h.normal()*.9; w = h.random()*6; P = np.stack([x+dx*u+.22*np.sin(u*5+w)+h.normal(size=n)*.07, y+prof*(.35-.80*u**1.3)+h.normal(size=n)*.05, H*(1-u)**.85*(1+.10*np.sin(u*7+w))+r*.5], 1); P = np.r_[[[x-dx*.1, y+prof*.85, H*.55], [x, y+prof*.62, H*.96]], P]; P[1:, 2] = np.maximum(P[1:, 2], S.sol(P[1:]@D)+r*.55)
+    n = 6; u = np.linspace(0, 1, n); dx = h.normal()*1.5; w = h.random()*6; P = np.stack([x+dx*u+.22*np.sin(u*5+w)+h.normal(size=n)*.07, y+prof*(.35-.80*u**1.3)+h.normal(size=n)*.05, H*(1-u)**.85*(1+.10*np.sin(u*7+w))+r*.5], 1); P = np.r_[[[x-dx*.3, y+prof*1.75, -.3], [x-dx*.2, y+prof*1.35, H*.45], [x, y+prof*.72, H*.92]], P]; P[1:, 2] = np.maximum(P[1:, 2], S.sol(P[1:]@D)+r*.55)
     ev = lambda p, q: np.array([0, 1.8*lis(-p[1]+q, borne-1.2, borne), 0]); A, B = ramper(h, P[-1], nrm(P[-1]-P[-2]), r*.80, h.uniform(1.6, 4.2), ev); Q = np.r_[np.linspace(1.12, .82, len(P))*r, B[1:]]; P = np.r_[P, A[1:]]; S.brin(P@D, Q, tors=h.normal()*.4, noeuds=int(r > .13), haut=[1, 1, 1.15, 1])
     for _ in range(h.integers(1, 3)):                                                  # it forks on its way down
         k = h.integers(3, 6); d = nrm(P[k+1]-P[k]); A, B = ramper(h, P[k], d+np.array([h.choice([-1, 1])*h.uniform(.7, 1.2), 0, 0]), Q[k]*h.uniform(.45, .7), P[k][2]*1.3+h.uniform(.8, 2.4), ev); A = np.array(A); A[:, 2] = np.maximum(A[:, 2], S.sol(A@D)*(np.abs(A[:, 1]-y) < prof*1.3)+B[0]*.4); S.brin(A@D, B, tors=h.normal()*.4)
@@ -43,17 +43,17 @@ def enchevetrer(S, L, haut, prof, nb, h, gros=.36, y0=0.):
     """A wall of roots L long, along x, seen from -y: big ones pour over the bank, others leave the ground and climb across them, thin ones hang and rise."""
     for i in range(nb):
         f = i/nb; r = (gros*(1-f)**1.2+.05)*h.uniform(.8, 1.2)
-        if i % 5 < 3: couler(S, L*((i*.381966+.2) % 1-.5)*.92, y0, haut*h.uniform(.72, 1.08), prof, r*.82, h)
+        if i % 7 < 6: couler(S, L*((i*.381966+.2) % 1-.5)*.92, y0, haut*h.uniform(.72, 1.08), prof, r*.82, h)
         else: l = h.uniform(.4, .8)*L*(1-.35*f); c = h.uniform(-L/2+l*.35, L/2-l*.35); y = y0-prof*h.uniform(.1, .7); arc(S, (c-l/2, y+h.normal()*.4, 0), (c+l/2, y+h.normal()*.5, 0), haut*h.uniform(.45, .95), r*.8, h, .4*prof, k=8, raide=1.25)
-    for i in range(nb//2):
+    for i in range(nb//3):
         x = h.uniform(-L/2, L/2)*.9; p = np.array([x, y0+h.normal()*prof*.3, haut*h.uniform(.5, .9)]); branche(S, p, nrm([h.normal()*.6, .1+h.normal()*.25, h.uniform(.3, 1.)]), h.uniform(.04, .11), haut*h.uniform(.4, .8), h, 1, casse=.3, monte=.02, coude=.5)
 def mur_racines(nom, g, haut):
-    S = Piece(nom, g=g, detail=.9); h = S.h; S.butte((-3.5, .55, 0), (3.5, .55, 0), 3.0, lambda t: haut*.86*(.80+.22*np.sin(t*9+g)), (20, 12), g); enchevetrer(S, 6.2, haut, 1.7, 15, h, y0=.2)
+    S = Piece(nom, g=g, detail=.78); h = S.h; S.butte((-3.5, .55, 0), (3.5, .55, 0), 3.0, lambda t: haut*.86*(.80+.22*np.sin(t*9+g)), (20, 12), g); enchevetrer(S, 6.2, haut, 1.7, 15, h, y0=.2)
     for k in range(5): S2 = h.uniform(-2.6, 2.6); A, B = ramper(h, (S2, .9, haut*h.uniform(.5, .8)), (h.normal()*.4, 1, -.2), h.uniform(.10, .22), h.uniform(2.5, 4)); S.brin(A, B)                    # a few on the other side: it can be seen from there too
     for i in range(8): S.roc((h.uniform(-3, 3), h.choice([-1, 1])*h.uniform(.7, 1.5)+.3, h.uniform(.05, .5)), np.array([.95, .75, .65])*h.uniform(.5, 1.25), finesse=2)
     S.rayon = 1.4; return S.fini()
 def talus(nom, g, brins):
-    S = Piece(nom, g=g, detail=.95); h = S.h; f = lambda t: 1.75*(.80+.25*np.sin(t*7+g)); S.butte((-4.2, 0, 0), (4.2, 0, 0), 4.0, f, (38, 19), g)
+    S = Piece(nom, g=g, detail=.80); h = S.h; f = lambda t: 1.75*(.80+.25*np.sin(t*7+g)); S.butte((-4.2, 0, 0), (4.2, 0, 0), 4.0, f, (38, 19), g)
     for i in range(17): x = h.uniform(-3.7, 3.7); y = h.choice([-1, 1])*h.random()**.8*1.8; t = np.array([1.45, 1.0, .95])*h.uniform(.35, 1.2); S.roc((x, y, max(f((x+4.2)/8.4)*(1-(abs(y)/2.)**1.7)*lis(4.2-abs(x), 0, 1.5), 0)*.88-.02), t, finesse=3 if t[0] > 1.1 else 2)
     for i in range(brins):
         couler(S, 7*((i*.381966+.3) % 1-.5)+h.normal()*.2, 0, f(.5)*h.uniform(.75, .95), 1.7, h.uniform(.09, .21), h, 3.4, np.diag([-1., -1, 1]) if i % 2 else np.eye(3))     # half of them go down the other side
@@ -66,13 +66,15 @@ def lisiere():
 
 # ------------------------------------------------------------------ the gorge: x across, y along the path, towards the way out
 LIBRE = 4.5                                                                        # half width of the path
+CAP = np.radians(-12); tourne = lambda x, y, z: nrm([x*np.cos(CAP)-y*np.sin(CAP), x*np.sin(CAP)+y*np.cos(CAP), z]); APPOINT, LUNE = tourne(-.26, -.74, .62), tourne(-.337, .878, .339)      # fill and moon of the act, seen from the gorge, whose heading is -12 degrees
 def hors(p, r):
     """Keeps a root off the path: it turns and goes along it."""
     k = 1.7*lis(LIBRE+.75+r-abs(p[0]), 0, 1.3); return np.array([np.sign(p[0]) if abs(p[0]) > .05 else 1., 0, 0])*k
 def voute(s, y0, y1, clair, W, R, fin, h, bosse=.45):
     """Middle line of a root that leaves the ground at side s and goes over the path. clair: free height under it at its top. fin: share of the way over, 1 back into the ground."""
-    a = np.linspace(.02, np.pi*fin*(.965 if fin > .95 else 1), 11); H = clair+1.2*np.interp(.5, [0, 1], [R[0], R[-1]]); e = 2/2.7; x = s*W*np.sign(np.cos(a))*np.abs(np.cos(a))**e; z = H*np.abs(np.sin(a))**e; k = np.sin(np.pi*np.linspace(0, 1, 11)); n = lambda q: np.convolve(h.normal(size=13), [.3, .4, .3], 'valid')*q*k
-    P = np.stack([x+n(bosse*.7), y0+(y1-y0)*a/np.pi+n(bosse*1.3), z+np.abs(n(bosse))*1.1], 1); P[0, 2] = 0; return P, np.interp(np.linspace(0, 1, 11), np.linspace(0, 1, len(R)), R)
+    m = max(5, int(round(4+7*fin))); a = np.linspace(.02, np.pi*fin*(.965 if fin > .95 else 1), m); H = clair+1.2*np.interp(.5, [0, 1], [R[0], R[-1]]); e = 2/2.7; x = s*W*np.sign(np.cos(a))*np.abs(np.cos(a))**e; z = H*np.abs(np.sin(a))**e; k = np.sin(np.pi*np.linspace(0, 1, m)); n = lambda q: np.convolve(h.normal(size=m+2), [.3, .4, .3], 'valid')*q*k
+    P = np.stack([x+n(bosse*.7), y0+(y1-y0)*a/np.pi+n(bosse*1.3), z+np.abs(n(bosse))*1.1], 1); j = h.integers(m//2, m-1); P[j] += np.array([-np.sign(x[j]+.01)*.2, h.choice([-1, 1])*.8, .55])*bosse                                 # one elbow, high up: a vault is not a hoop
+    P[0, 2] = 0; return P, np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(R)), R)
 def pendre(S, f, nb, h, bas=6.7):
     """Thin roots that hang from the vault, longer away from the path."""
     for _ in range(nb):
@@ -94,28 +96,37 @@ def pied(S, c, R, h, nb=5):
     s = np.sign(c[0]); a = np.array([c[0]+s*R*.9, c[1]-R*1.9, 0]); b = np.array([c[0]+s*R*1.1, c[1]+R*1.9, 0]); q = h.random()*9; S.butte(a, b, R*3.2, lambda t: R*1.15*(.8+.25*np.sin(t*8+q)), (14, 11), h.integers(99))
     for _ in range(nb):
         w = h.uniform(-1.2, 1.2) if s > 0 else np.pi+h.uniform(-1.2, 1.2); p = np.array([c[0], c[1], 0])+np.array([np.cos(w), np.sin(w)*1.4, 0])*R*h.uniform(1.0, 2.0); S.roc(p+Z*h.uniform(.0, .75)*R*.6, np.array([1.25, .95, .8])*h.uniform(.4, 1.05)*R*.85, finesse=2)
-# foot: y and side; where it lands on the other side; free height; half width; radius; share of the way over
-GRANDES = ((-14.6, 1, -11.2, 8.9, 7.5, 1.12), (-7.6, -1, -4.4, 7.3, 7.1, 1.18), (-1.6, 1, 1.8, 9.2, 7.6, 1.04), (6.6, -1, 3.4, 7.3, 7.1, 1.12), (8.6, 1, 12.2, 9.0, 7.5, 1.06), (16.8, -1, 14.6, 7.8, 7.3, .98))
-AUTRES = ((-15.9, -1, -11.4, 9.6, 7.7, .82, .70), (2.6, -1, -1.2, 8.2, 7.5, .84, .62), (13.6, 1, 17.4, 8.6, 7.5, .74, .60))
+# foot: y and side; where it lands on the other side; free height; half width; radius; share of the way over.
+# The moon is seen, and lights the path, along x-.434 z, y+2.74 z. The first two vaults are whole: their shadow falls before the entrance. The next ones are broken along that line, up on the left, and the last one stays open for the castle.
+GRANDES = ((-14.6, 1, -11.2, 9.2, 7.8, 1.10, 1), (-8.6, -1, -5.6, 7.1, 7.4, .96, 1), (-2.4, 1, 1.0, 8.4, 7.7, 1.12, .50), (4.0, -1, 7.0, 8.8, 7.8, 1.10, .27), (9.6, 1, 12.6, 9.0, 7.7, 1.06, .47), (17.4, -1, 15.4, 8.8, 7.8, 1.04, .34))
+AUTRES = ((-16.2, -1, -11.8, 9.8, 7.9, .74, .66), (-1.2, -1, .4, 8.4, 7.6, .90, .24), (4.8, 1, 7.4, 8.2, 7.6, .84, .52), (10.6, -1, 12.2, 9.2, 7.7, .92, .25), (16.2, 1, 19.0, 8.6, 7.6, .84, .40))
 def fourche(S, G, Q, s, h, evite):
     """A second leg: from the ground, further along the path, up into the side of the trunk G."""
     j = h.integers(2, 4); d = h.choice([-1, 1])*h.uniform(2.3, 3.4); a = np.array([s*h.uniform(6.6, 7.6), G[0][1]+d, 0]); b = G[j]; c = G[j+1]; P = np.array([a, a+[s*.25, -d*.10, b[2]*.38], a*[.45, .45, 0]+b*[.55, .55, .80]+[s*.3, 0, 0], b*.8+c*.2, c]); q = Q[j]*h.uniform(.44, .60); return tronc(S, P, [q*1.25, q, q*.85, q*.75, q*.5], 3, h.choice([-1, 1])*h.uniform(.2, .34), racines=q*4.6, evite=evite, tete='fondu', noeuds=.8, epingle=2, coeur=False)
+def jour(L):
+    """Where the moon falls on the path, seen from above (exit at the top), and how much of it shows from the camera of the game while one walks."""
+    from mathutils.bvhtree import BVHTree; V, F, n = [], [], 0
+    for S in L: V.append(S.R[0]); F.append(S.R[5]+n); n += len(S.R[0])
+    jet = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist()).ray_cast; xs = np.arange(-4.4, 4.5, .55); tot = []
+    for y in np.arange(20, -34.1, -1.5): l = [jet((x, y, .15), LUNE.tolist(), 60)[0] is None for x in xs]; tot.append((y, np.mean(l))); print(f'{y:6.1f} '+''.join('O' if v else '.' for v in l))
+    a = np.array(tot); u = nrm(np.cross(LUNE, Z)); w = np.cross(u, LUNE); D = [nrm(LUNE+.055*r*(np.cos(q)*u+np.sin(q)*w)).tolist() for r in (0, .55, .95) for q in np.linspace(0, 6.28, 7)[:-1]]; print('chemin eclaire', round(a[np.abs(a[:, 0]) <= 20, 1].mean(), 2), 'approche', round(a[a[:, 0] < -20, 1].mean(), 2)); print('lune vue', ' '.join(f'{y}:{np.mean([jet((0, y, 4.2), d, 60)[0] is None for d in D]):.1f}' for y in range(-34, 17, 3)))
 def gorge():
-    L = []; F = []; tors = lambda h: h.choice([-1, 1])*h.uniform(.17, .27)
-    for i, (y, s, y1, clair, W, R) in enumerate(GRANDES):
-        S = Piece(f'Arche_{i+1}_A', (s*W, y, 0), g=100+i, detail=.72, haut=True); h = S.h; G, Q = voute(s, y, y1, clair, W, [R*1.2, R*.98, R*.80, R*.62, R*.50], 1, h, .75); f = tronc(S, G, Q, 5, tors(h), racines=R*3.9, evite=hors, tete='racines', noeuds=1.6, epingle=3, ouvre=[0, .05, h.uniform(.1, .4), h.uniform(.35, .75), h.uniform(.1, .4), 0]); f2 = fourche(S, G, Q, s, h, hors); pendre(S, f, 7, h); couronne(S, f, 8 if i in (0, 5) else 5, h); pied(S, G[0], R*1.1, h); L.append(S); F.append(f)
+    L = []; F = []; tors = lambda h: h.choice([-1, 1])*h.uniform(.17, .27); bout = lambda h, a, b: lambda p, d, r, k: pousser(h, p, d+h.normal(size=3)*.45, r, h.uniform(a, b), .02, .5, 0, .15)
+    for i, (y, s, y1, clair, W, R, fin) in enumerate(GRANDES):
+        S = Piece(f'Arche_{i+1}_A', (s*W, y, 0), g=100+i, detail=.68, haut=True); h = S.h; e = 1 if fin == 1 else 1.35; G, Q = voute(s, y, y1, clair, W, [R*1.2*e, R*.98*e, R*.80*e, R*.62*e, R*.50*e], fin, h, .75); f = tronc(S, G, Q, 5, tors(h), racines=R*3.9, evite=hors, tete='racines' if fin == 1 else bout(h, .8, 3.6), noeuds=1.6, epingle=3, ouvre=[0, .05, .3, h.uniform(.6, .9), h.uniform(.4, .7), .1] if fin == 1 else [0, .05, .1, .3, 1.0], coeur=fin < 1)
+        if i in (0, 2, 4): fourche(S, G, Q, s, h, hors)
+        pendre(S, f, 7, h); couronne(S, f, 6, h); pied(S, G[0], R*1.1, h); L.append(S); F.append(f)
     for i, (y, s, y1, clair, W, R, fin) in enumerate(AUTRES):
-        S = Piece(f'Arche_{i+1}_B', (s*W, y, 0), g=140+i, detail=.72, haut=True); h = S.h; G, Q = voute(s, y, y+(y1-y)/fin, clair, W, [R*1.2, R*.95, R*.72, R*.5], fin, h, .65)
-        bout = lambda p, d, r, k, h=h: pousser(h, p, d+h.normal(size=3)*.4, r, h.uniform(1.4, 3.8), .03, .45, 0, .15)
-        f = tronc(S, G, Q, 4, tors(h)*1.2, racines=R*3.6, evite=hors, tete=bout, noeuds=1.3, epingle=4, ouvre=[0, .1, .2, .6, 1.3]); pendre(S, f, 5, h); couronne(S, f, 3, h); pied(S, G[0], R*1.1, h, 4)
-        for _ in range(2):                                                            # two long roots that run from this vault to the next one, over the path
-            k = (0, 2, 4)[i]; X, r = F[k][h.integers(len(F[k]))]; Y, r2 = F[k+1][h.integers(len(F[k+1]))]; a = X[h.choice(np.where(X[:, 2] > 6.8)[0])]; b = Y[h.choice(np.where(Y[:, 2] > 6.8)[0])]; u = np.linspace(-.04, 1.04, 8); P = a+np.outer(u, b-a)+h.normal(size=(8, 3))*[.45, .1, .22]*np.sin(np.pi*np.clip(u, 0, 1))[:, None]; P[:, 2] = np.maximum(P[:, 2]+.35*np.sin(np.pi*np.clip(u, 0, 1)), 7.2); S.brin(P, h.uniform(.14, .26)*np.linspace(1.1, .5, 8), tors=h.normal()*.5, noeuds=1)
+        k = (0, 2, 3, 4, 5)[i]; S = Piece(f'Arche_{k+1}_B', (s*W, y, 0), g=140+i, detail=.68, haut=True); h = S.h; G, Q = voute(s, y, y1, clair, W, [R*1.25, R*1.05, R*.86, R*.66], fin, h, .65); f = tronc(S, G, Q, 4, tors(h)*1.2, racines=R*3.9, evite=hors, tete=bout(h, .8, 3.2), noeuds=1.3, epingle=4, ouvre=[0, .1, .2, .9], coeur=fin < .6); pendre(S, f, 4, h); couronne(S, f, 4, h); pied(S, G[0], R*1.1, h, 4)
+        if k < 5:                                                                     # long roots that run from this vault to the next one, over the path: what is left of the roof
+            for _ in range(2):
+                X, r = F[k][h.integers(len(F[k]))]; Y, r2 = F[k+1][h.integers(len(F[k+1]))]; a = X[h.choice(np.where(X[:, 2] > 6.4)[0])]; b = Y[h.choice(np.where(Y[:, 2] > 6.4)[0])]; u = np.linspace(-.04, 1.04, 8); P = a+np.outer(u, b-a)+h.normal(size=(8, 3))*[.45, .1, .22]*np.sin(np.pi*np.clip(u, 0, 1))[:, None]; P[:, 2] = np.maximum(P[:, 2]+.35*np.sin(np.pi*np.clip(u, 0, 1)), 7.2*(np.abs(P[:, 0]) < LIBRE+.6)); S.brin(P, h.uniform(.12, .22)*np.linspace(1.1, .5, 8), tors=h.normal()*.5, noeuds=1)
         L.append(S)
     # walls between the vaults: earth and roots climbing over each other, dense enough to hide what is outside
     ys = [-14, -8, -2, 4, 10, 16]
     for k, (a, b) in enumerate(zip(ys, ys[1:])):
         for s in (-1, 1):
-            S = Piece(f'Mur_{k+1}_{"G" if s < 0 else "D"}', (s*7.4, (a+b)/2, 0), g=200+2*k+(s > 0), detail=.70, haut=True); h = S.h; l = b-a+1.8; H = h.uniform(2.4, 3.7); w = h.random()*9; S.butte((-l/2-1.3, 1.8, 0), (l/2+1.3, 1.8, 0), 4.6, lambda t, H=H, w=w: H*1.05*(.82+.25*np.sin(t*7+w)), (18, 12), k*7+s); enchevetrer(S, l, H, 1.9, 15, h, gros=.44, y0=.4)
+            S = Piece(f'Mur_{k+1}_{"G" if s < 0 else "D"}', (s*7.4, (a+b)/2, 0), g=200+2*k+(s > 0), detail=.60, haut=True); h = S.h; l = b-a+1.8; H = h.uniform(2.4, 3.7); w = h.random()*9; S.butte((-l/2-1.3, 1.8, 0), (l/2+1.3, 1.8, 0), 4.6, lambda t, H=H, w=w: H*1.05*(.82+.25*np.sin(t*7+w)), (18, 12), k*7+s); enchevetrer(S, l, H, 1.9, 14, h, gros=.50, y0=.4)
             for _ in range(6): S.roc((h.uniform(-l/2, l/2), h.uniform(-1.3, .6), h.uniform(0, .9)), np.array([1.2, .9, .75])*h.uniform(.4, 1.2), finesse=2)
             S.placer(-s*np.pi/2, (s*7.35, (a+b)/2, 0)); L.append(S)
     # both ends thin out: waist high, then knee high, then one root across the way
@@ -133,7 +144,7 @@ def gorge():
     for y in (-17.5, -13, -9.5, -5.2, -1.4, 2.6, 7.2, 11.4, 16.2):
         s = h.choice([-1, 1]); A, B = ramper(h, (s*6.2, y, .02), (-s, h.normal()*1.1, 0), h.uniform(.10, .18), h.uniform(5, 9.5), droit=.75); A = np.array(A); A[:, 2] = np.minimum(A[:, 2], .05); S.brin(A, B, noeuds=1)
         for j in sorted(h.integers(3, max(4, len(A)-4), 2)): t = nrm(A[j+1]-A[j]); w = h.choice([-1, 1])*h.uniform(.6, 1.1); C, D = ramper(h, A[j], [t[0]*np.cos(w)-t[1]*np.sin(w), t[0]*np.sin(w)+t[1]*np.cos(w), 0], B[j]*.6, h.uniform(1.2, 3), droit=.7); C = np.array(C); C[:, 2] = np.minimum(C[:, 2], .04); S.brin(C, D)
-    L.append(S); L = [S.fini() for S in L]; bas = np.concatenate([S.R[0] for S in L]); bas = bas[(np.abs(bas[:, 0]) < LIBRE) & (bas[:, 2] > 2.2)]; j = bas[:, 2].argmin(); print('point le plus bas au dessus du passage', bas[j].round(2), 'part sous 6,5 m', round((bas[:, 2] < 6.5).mean(), 4)); return L
+    L.append(S); L = [S.fini() for S in L]; jour(L); bas = np.concatenate([S.R[0] for S in L]); bas = bas[(np.abs(bas[:, 0]) < LIBRE) & (bas[:, 2] > 2.2)]; j = bas[:, 2].argmin(); print('point le plus bas au dessus du passage', bas[j].round(2), 'part sous 6,5 m', round((bas[:, 2] < 6.5).mean(), 4)); return L
 def obstacles(L):
     """Discs that stop the steps, out of the strands themselves: what stands between the ankle and the chest, near enough to the path to be met."""
     C = [(x[0], x[1], r*1.02) for S in L if S.nom != 'Sol_Racines' for X, R in S.B for x, r in zip(X, R) if x[2]-r < 1.7 and x[2]+r > .42 and r > .05 and abs(x[0])-r < LIBRE+1.6]; C.sort(key=lambda c: -c[2]); G = []
@@ -163,7 +174,6 @@ def semis():
     L.append(S); return [S.fini() for S in L]
 
 # ------------------------------------------------------------------ light, Blender, file for the game
-CAP = np.radians(-12); tourne = lambda x, y, z: nrm([x*np.cos(CAP)-y*np.sin(CAP), x*np.sin(CAP)+y*np.cos(CAP), z]); APPOINT, LUNE = tourne(-.26, -.74, .62), tourne(-.337, .878, .339)      # fill and moon of the act, seen from the gorge, whose heading is -12 degrees
 def cuire(L, ensemble):
     """Sky seen (G). In the gorge, whose heading is known, also the share of the fill light (A) and of the moon (UV2 y)."""
     from mathutils.bvhtree import BVHTree; h = np.random.default_rng(1)

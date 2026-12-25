@@ -26,7 +26,7 @@ Shader "Orc/Ciel"
                 float s = step(seuil, h2.x) * exp(-e * e / (r * r)) * (.05 * .05) / (r * r) * (.35 + h2.y * h2.y * 2.5) * (.75 + .25 * sin(_Time.y * (1.5 + h2.z * 4.) + h.x * 50.)); return s * force * lerp(float3(.62, .78, 1.), float3(1., .86, .68), h2.z * h2.z);
             }
             /// The moon as a ball lit from the side: seas, craters that catch the light near the shadow. rgb, and a: inside the disc.
-            #define RAYON_LUNE .062
+            #define RAYON_LUNE (_ActeCarteV.w > .5 ? .0868 : .062)
             float4 Lune(float3 d, float3 l, float pxd)
             {
                 float3 x = normalize(cross(float3(0, 1, 0), l)), y = cross(l, x); float2 u = float2(dot(d, x), dot(d, y)) / RAYON_LUNE; float r = length(u), px = pxd / RAYON_LUNE; [branch] if (r > 1. + px || dot(d, l) < 0.) return 0.; float bord = r, fente = 0., paroi = 0.;
@@ -51,7 +51,7 @@ Shader "Orc/Ciel"
                 float3 c = lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), mont = 0.; float2 q = d.xz / (h + .22), a2 = d.xz / max(length(d.xz), 1e-4), vent = _Time.y * float2(.006, .003); float3 pn = float3(q * .9 + vent, _Time.y * .01); float couvre = 0., pente = d.y / max(length(d.xz), 1e-4), angle = 2. / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y), pxd = 1.41 * angle, pxp = angle * (1. + pente * pente),
                     // size of a pixel from the lens, not from ddx: the compiler moves ddx into the branches below, where it is wrong along their edge and draws a line across the sky
                     s1 = h + .22, niv = log2(7.2 * angle * (1. + .22 * h) / (s1 * s1));
-                float halo = pow(saturate(m), 900.) * .30 + pow(saturate(m), 60.) * .030 + pow(saturate(m), 8.) * .010;
+                float halo = pow(saturate(m), _ActeCarteV.w > .5 ? 460. : 900.) * .30 + pow(saturate(m), 60.) * .030 + pow(saturate(m), 8.) * .010;
                 // a storm far behind the mountains, silent: one flash in two beats every nine seconds, somewhere around. eclair: the glow, trait: the bolt
                 float eclair = 0., trait = 0., te = _Time.y / 9., fe = frac(te) * 9.;
                 [branch] if (fe < .9)

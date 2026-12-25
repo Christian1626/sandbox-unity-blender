@@ -10,7 +10,8 @@
 float3 Horizon(float3 d)
 {
     float2 a = d.xz / max(length(d.xz), 1e-4), l = _MainLightPosition.xz / max(length(_MainLightPosition.xz), 1e-4);
-    float n = Bruit(float3(a * 2.2, _Time.y * .015), 1., 3, .55); return BRUME_NUIT * TeinteAir() * (.35 + n * 1.3) * (1. + 1.1 * pow(saturate(dot(a, l) * .5 + .5), 5.));
+    float n = Bruit(float3(a * 2.2, _Time.y * .015), 1., 3, .55); float bord = (d.y / max(length(d.xz), 1e-4) + .038) / .036;      // over the lake a thin bright line of mist lies on the far edge of the water
+    return BRUME_NUIT * TeinteAir() * (.35 + n * 1.3) * (1. + _ActeAir.r * 1.25 * (.45 + n) * exp(-bord * bord)) * (1. + 1.1 * pow(saturate(dot(a, l) * .5 + .5), 5.));
 }
 /// Gaps in the clouds: 0 in their shade, 1 under a moonbeam. The same all along the light, so a pool on the floor sits at the foot of its beam in the mist.
 float Trouee(float3 p)
