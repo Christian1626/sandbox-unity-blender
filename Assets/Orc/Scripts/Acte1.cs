@@ -21,14 +21,14 @@ using UnityEngine.Rendering;
     static Vector3 P(float x, float z, float r) => new(x, z, r);
     public static readonly Place[] TABLE =
     {
-        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(-12, 1.18f, 1.2f), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
+        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(-16, 1.18f, 1.5f), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
         new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(-3, .95f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
-        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(-9, 1.12f, .8f), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
+        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(-16, 1.12f, 1.5f), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
         new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(-3, .95f, 0), new(1, 5), Riviere()),
         new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(-5, 1.08f, .4f), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
         new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(-5, 1.08f, .4f), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
-        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(-9, 1.05f, .9f), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
-        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(-10, 1.12f, 1), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
+        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(-16.5f, 1.05f, 1.4f), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
+        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(-16, 1.12f, 1.4f), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
     };
     /// The dry bed winds, and is straight again at both ends.
     static Vector3[] Riviere() { var l = new Vector3[15]; for (int i = 0; i < 15; i++) { float z = 4 * i - 28, c = Mathf.Cos(Mathf.PI * z / 56); l[i] = P(6 * Mathf.Sin(2 * Mathf.PI * z / 56) * c * c, z, 4.5f); } return l; }
@@ -121,7 +121,7 @@ using UnityEngine.Rendering;
     /// The horde waits: he has just woken up. Until he has walked ten metres, or struck.
     public static bool Calme => I && I.calme; bool calme; Vector3 reveil; float vue, vueVit, attente;
     public void Reveiller() { calme = false; vue = attente = 0; }
-    static readonly Vector3 OUVERTURE = new(-18, 1.5f, 2.6f), PIED = new(-20, 1.1f, 2.4f);                 // framing of the first picture: wide and low, castle and moon above him; and of the foot of the gate, which is as high as eight orcs
+    static readonly Vector3 OUVERTURE = new(-18, 1.9f, .2f), PIED = new(-20, 1.1f, 2.4f);                 // framing of the first picture: far behind him and down on the water, castle and moon above him; and of the foot of the gate, which is as high as eight orcs
     /// What the place where the orc stands adds to the view. It slides with his steps along the road: nothing to cross, nothing that moves when he does not.
     public Vector3 Cadrer(Vector3 o, float dt)
     {
@@ -134,7 +134,7 @@ using UnityEngine.Rendering;
     /// Puts him at the start of a place, to look at them one after the other. The first one is the start of the game.
     void Aller(int i)
     {
-        var l = TABLE[i]; Vector3 p = i == 0 ? Vector3.zero : Point(l.s0 + 1, out _), v = TABLE[^1].centre - p; if (i > 0) { Point(l.s0 + 6, out v); } var o = Orc.I; var cc = o.GetComponent<CharacterController>(); cc.enabled = false; o.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, o.cap, 0)); cc.enabled = true;
+        var l = TABLE[i]; Vector3 p = i == 0 ? Vector3.zero : Point(l.s0 + 1, out _), v = Chateau(p, out _); if (i > 0) { Point(l.s0 + 6, out v); } var o = Orc.I; var cc = o.GetComponent<CharacterController>(); cc.enabled = false; o.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, o.cap, 0)); cc.enabled = true;
         calme = i == 0; reveil = p; vue = i == 0 ? 1 : 0; attente = 7; vueVit = 0; Arene.I.Rejoindre(); Ecorce.Disperser();
     }
     /// The next place, or the one before.
@@ -188,6 +188,14 @@ using UnityEngine.Rendering;
     {
         foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, Chateau(e, out _)) < 7) return true; } return false;
     }
+
+    /// Would something that high seem to grow out of the top of a pillar, for somebody who walks up the forecourt? The camera follows him 10 m behind.
+    public bool Juche(Vector3 p, float haut)
+    {
+        var g = TABLE[^1]; if (Vector3.Distance(p, g.centre) > 75) return false; if (piliers == null) { var m = Resources.Load<Porte>("Porte"); piliers = m ? System.Array.ConvertAll(m.piliers, r => { var q = m.transform.InverseTransformPoint(r.transform.position); q.y = r.transform.TransformPoint(r.localBounds.center).y + Mathf.Abs(r.transform.TransformVector(r.localBounds.extents).y); return g.centre + g.sens * new Vector3(-q.x, q.y, -q.z); }) : new Vector3[0]; }
+        for (float s = g.s0 - 16; s < Bout - 22; s += 2) { var c = Point(s, out _); foreach (var q in piliers) { Vector3 a = q - c, b = p - c; float h = a.y - 3.5f; a.y = 0; float la = a.magnitude, lb = b.magnitude; if (lb > la && (haut - 3.5f) / lb > h / la && Vector3.Angle(a, b) < 5) return true; } } return false;
+    }
+    Vector3[] piliers;
 
     // ------------------------------------------------------------------ what the shaders read: see Acte1.hlsl
     static readonly int CARTE = Shader.PropertyToID("_ActeCarte"), BORD = Shader.PropertyToID("_ActeBord"), CARTEV = Shader.PropertyToID("_ActeCarteV"), CHATEAU = Shader.PropertyToID("_ActeChateau"), AIR = Shader.PropertyToID("_ActeAir");

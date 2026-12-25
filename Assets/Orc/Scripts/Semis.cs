@@ -49,20 +49,20 @@ public class Semis
         foreach (var q in coins) if (couches.Length > 0 && q.b < -2.4f && q.b > -7 && q.a < .5f && a.Marge(q.s) < 4 && a.Brule(q.s) < .6f && Prendre(q.p, 5, 2)) Mettre(Un(couches), q.p, Cap(a.Dedans(q.p)) + (q.c < .5f ? 180 : 0) + Al(-18, 18), Al(.8f, 1.1f), q.b);
         foreach (var q in coins)
         {
-            int brule = Brule(q, 7); var l = brule == 2 ? noirs : brule == 1 ? demis : geants; if (l.Length == 0) continue; var g = l[(int)(q.a * 977) % l.Length]; float e = .8f + .45f * (q.a * 31 % 1), bois = a.Bois(q.s); if (q.b > -Mathf.Max(g.r * e + .7f, a.Marge(q.s)) || q.b < -15 || q.a > bois || a.Vue(q.p) || !Prendre(q.p, Mathf.Lerp(7, 3.8f, bois), 1.9f)) continue; Mettre(g, q.p, brule == 1 ? Cap(a.Eclat - q.p) + Al(-25, 25) : q.c * 360, e, q.b);      // the black side is its z
+            int brule = Brule(q, 7); var l = brule == 2 ? noirs : brule == 1 ? demis : geants; if (l.Length == 0) continue; var g = l[(int)(q.a * 977) % l.Length]; float e = .8f + .45f * (q.a * 31 % 1), bois = a.Bois(q.s); if (q.b > -Mathf.Max(g.r * e + .7f, a.Marge(q.s)) || q.b < -15 || q.a > bois || a.Vue(q.p) || a.Juche(q.p, 18) || !Prendre(q.p, Mathf.Lerp(7, 3.8f, bois), 1.9f)) continue; Mettre(g, q.p, brule == 1 ? Cap(a.Eclat - q.p) + Al(-25, 25) : q.c * 360, e, q.b);      // the black side is its z
         }
         foreach (var q in coins) if (souches.Length > 0 && q.b < -1 && q.b > -9 && q.a < .4f && a.Marge(q.s) < 4 && a.Brule(q.s) < .6f && Prendre(q.p, 2, 1.3f)) Mettre(Un(souches), q.p, q.c * 360, Al(.7f, 1.2f), q.b);
         // the trees: thick along the ways, thin around the places that open
         foreach (var q in coins)
         {
-            float bois = a.Bois(q.s), fond = Mathf.InverseLerp(0, -PROFOND, q.b); if (q.b > -Mathf.Max(1.3f, a.Marge(q.s)) || a.Vue(q.p) || !Prendre(q.p, Mathf.Lerp(1.35f, 2.3f, fond) / Mathf.Sqrt(bois))) continue;
+            float bois = a.Bois(q.s), fond = Mathf.InverseLerp(0, -PROFOND, q.b); if (q.b > -Mathf.Max(1.3f, a.Marge(q.s)) || a.Vue(q.p) || a.Juche(q.p, 9) || !Prendre(q.p, Mathf.Lerp(1.35f, 2.3f, fond) / Mathf.Sqrt(bois))) continue;
             int n = h.Next(5); arbres.Add(new Arbre { p = q.p, cap = q.c * 360, taille = Al(.8f, 1.3f), forme = Brule(q, 9) == 2 ? 10 + n : q.b < -8 ? 5 + n : n });
         }
-        // the small pieces. Those that stop the feet stay against the edge; the others lie everywhere, but few in the middle
+        // the small pieces. Those that stop the feet stay against the edge; the others lie everywhere, but few in the middle, and hardly any on the open water where he wakes up
         var kits = System.Array.ConvertAll(Acte1.TABLE, l => Kit("Semis_" + l.nom)); var poids = new float[kits.Length]; foreach (var q in coins)
         {
             if (q.b < -7) continue; float somme = 0, s = q.s + 6 * Acte1.Bruit(q.p.x, q.p.z, .13f); for (int i = 0; i < kits.Length; i++) { var l = Acte1.TABLE[i]; float d = kits[i].Length == 0 ? 0 : Mathf.Clamp01(1 - Mathf.Max(l.s0 - s, s - l.s1, 0) / AVANT); somme += poids[i] = d * d; }
-            if (q.a > Mathf.Min(somme, 1) * (q.b > 1.5f ? .05f : .24f)) continue; float x = q.c * somme; int k = 0; while (k < kits.Length - 1 && (x -= poids[k]) > 0) k++; if (kits[k].Length == 0) continue; var g = Un(kits[k]); float e = Al(.75f, 1.25f); if (g.r > 0 && q.b > .3f || !Prendre(q.p, Mathf.Max(g.r * e, .45f))) continue; Mettre(g, q.p, Al(0, 360), e, q.b);
+            if (q.a > Mathf.Min(somme, 1) * (q.b > 1.5f ? .05f : .24f) * (q.p.sqrMagnitude < 484 ? .2f : 1)) continue; float x = q.c * somme; int k = 0; while (k < kits.Length - 1 && (x -= poids[k]) > 0) k++; if (kits[k].Length == 0) continue; var g = Un(kits[k]); float e = Al(.75f, 1.25f); if (g.r > 0 && q.b > .3f || !Prendre(q.p, Mathf.Max(g.r * e, .45f))) continue; Mettre(g, q.p, Al(0, 360), e, q.b);
         }
     }
     /// Wakes up what is near the camera c. Beyond, the mist hides it, and what stands above the mist has melted.
