@@ -96,8 +96,8 @@ using UnityEngine.Rendering;
         }
         return p;
     }
-    /// May something lie there? haut: how wide it is when it is tall, and then it stays off the road; 0 for what is low, which only keeps out of the water.
-    public static bool Libre(Vector3 p, float haut) => !I || (haut > 0 ? I.Bord(p) < -haut : I.Peint(p).r < 90);
+    /// May something lie there? Never in the water. haut: how wide it is when it is tall, and then it stays off the road too; 0 for what is low.
+    public static bool Libre(Vector3 p, float haut) => !I || I.Peint(p).r < 90 && (haut == 0 || I.Bord(p) < -haut);
     Color32 Peint(Vector3 p) => peint[Mathf.Clamp((int)((p.z - coin.y) / maille), 0, N - 1) * N + Mathf.Clamp((int)((p.x - coin.x) / maille), 0, N - 1)];
     /// Where a husk at p has to walk to reach o: straight to it when the way stays on the ground, along the middle of the road when a bend lies between them.
     public static Vector3 Vers(Vector3 p, Vector3 o)
@@ -173,7 +173,10 @@ using UnityEngine.Rendering;
     T Entre<T>(float s, float sur, System.Func<Place, T> f, System.Func<T, T, float, T> g) { float r = Rang(s, sur); int i = Mathf.Min((int)r, TABLE.Length - 2); return g(f(TABLE[i]), f(TABLE[i + 1]), r - i); }
     /// How thick the forest is along the road. Things change around the middle of the way between two places, after the ground and before the air.
     public float Bois(float s) => Mathf.Max(Entre(s, 26, l => l.foret.x, Mathf.Lerp), Etroit(s) * .85f);
-    public float Cendre(float s) => Entre(s, 24, l => l.sol.y, Mathf.Lerp);
+    /// How burnt the trees are, 0 to 1: more and more over the last 35 m before the ash, and back twice as fast after it.
+    public float Brule(float s) { var c = System.Array.Find(TABLE, l => l.nom == "Cendre"); return Mathf.Min(Mathf.InverseLerp(c.s0 - 48, c.s0 - 2, s), Mathf.InverseLerp(c.s1 + 20, c.s1 - 2, s)); }
+    /// The shard of the moon that burnt them, in the ash.
+    public Vector3 Eclat { get { var c = System.Array.Find(TABLE, l => l.nom == "Cendre"); return c.centre + c.sens * new Vector3(-13, 0, 14); } }
     /// 1 where the road is a path, 0 where it opens.
     public float Etroit(float s) { int i = 1; while (i < ou.Length - 1 && ou[i] < s) i++; return Mathf.InverseLerp(9, 6, Mathf.Lerp(route[i - 1].z, route[i].z, Mathf.InverseLerp(ou[i - 1], ou[i], s))); }
     /// Metres that a place which has been made keeps for its own scenery beyond the edge.
@@ -183,7 +186,7 @@ using UnityEngine.Rendering;
     /// Would something tall hide the castle from somebody who enters a place that opens?
     public bool Vue(Vector3 p)
     {
-        foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, TABLE[^1].centre - e) < 7) return true; } return false;
+        foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, Chateau(e, out _)) < 7) return true; } return false;
     }
 
     // ------------------------------------------------------------------ what the shaders read: see Acte1.hlsl
@@ -206,12 +209,17 @@ using UnityEngine.Rendering;
         carte = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "ActeCarte", wrapMode = TextureWrapMode.Clamp }; carte.SetPixels32(sol); carte.Apply(false, true); bord = new Texture2D(N, N, TextureFormat.R16, false, true) { name = "ActeBord", wrapMode = TextureWrapMode.Clamp }; bord.SetPixelData(bords, 0); bord.Apply(false, true);
         Shader.SetGlobalTexture(CARTE, carte); Shader.SetGlobalTexture(BORD, bord); Shader.SetGlobalVector(CARTEV, new(coin.x, coin.y, 1 / cote, 1));
     }
+    /// Way to the castle seen from c, and the tangent of half its height. A cheat for the picture: from the lake it stands right under the moon, once and a half as large. Both come back to the truth along the road, before the ash ends; it only ever grows while he walks on.
+    Vector3 Chateau(Vector3 c, out float haut)
+    {
+        var g = TABLE[^1]; Vector3 v = g.centre + g.sens * Vector3.forward * CHATEAU_LOIN - c, l = -RenderSettings.sun.transform.forward; v.y = l.y = 0; float triche = 1 - Mathf.SmoothStep(0, 1, Long(c) / 300); haut = CHATEAU_HAUT / 2 / v.magnitude * (1 + .5f * triche); return Quaternion.Euler(0, Vector3.SignedAngle(v, l, Vector3.up) * triche, 0) * v.normalized;
+    }
     void LateUpdate()
     {
         Vector3 o = Arene.I.cible.position, c = Arene.I.cam.transform.position; Voisiner(o); if ((c - la).sqrMagnitude > 9) { la = c; semis.Montrer(c); } Montrer(o, c);
         // the air changes last, 8 m after the middle, and all at once: the same four weights as the floor
         Shader.SetGlobalVector(AIR, Sol(Rang(Long(c) - 8, 34)));
         // the castle that the sky draws, until the mist lets the real gate through
-        var g = TABLE[^1]; Vector3 v = g.centre + g.sens * Vector3.forward * CHATEAU_LOIN - c; v.y = 0; float loin = v.magnitude; Shader.SetGlobalVector(CHATEAU, new(v.x / loin, v.z / loin, CHATEAU_HAUT / 2 / loin, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(56, 78, loin - CHATEAU_LOIN))));
+        var v = Chateau(c, out float haut); Shader.SetGlobalVector(CHATEAU, new(v.x, v.z, haut, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(56, 78, Vector3.Distance(c, TABLE[^1].centre)))));
     }
 }
