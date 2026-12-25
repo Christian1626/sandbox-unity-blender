@@ -31,7 +31,7 @@ def tronc(T, H, R, g, C=36, K=46, brise=.22, ecorce=.55, fuite=.42, racines=6, m
     dents = np.max([a*np.clip(1-ecart(w, c)/l, 0, 1)**.8 for c, l, a in P], 0)+np.abs(h.normal(size=C))*.14*min(1, H/6); t = np.linspace(0, 1, K); t = t+.05*np.sin(TAU*t)*(-1); z = np.where(t < .82, -.7+t/.82*(base+.7), base)[:, None]+np.clip((t-.82)/.18, 0, 1)[:, None]*dents; W = np.broadcast_to(w, z.shape); q = np.stack([np.cos(W), np.sin(W), 0*z], 2); q[..., 2] = z
     pl = lambda a, b, s, n=3: fbm((q*[a, a, b]).reshape(-1, 3), 1, g+s, n).reshape(z.shape); z1 = np.clip(z, 0, None)
     lob = sum(a*np.sin(n*W+p+.10*z*s) for n, a, p, s in ((2, .05, h.uniform(0, 6), .5), (3, .06, h.uniform(0, 6), 1), (5, .05, h.uniform(0, 6), -1), (8, .035, h.uniform(0, 6), 1)))
-    rac = [(i*TAU/racines+h.normal()*.28, h.uniform(.35, .75), h.uniform(.16, .26) if C > 40 else h.uniform(.26, .34)) for i in range(racines)]; pied = sum(a*np.exp(-(ecart(W, c)/l)**2) for c, a, l in rac)*np.exp(-z1/(R*.55))+.09*np.exp(-z1/(R*1.2))
+    rac = [(i*TAU/racines+h.normal()*.28, h.uniform(.35, .75)*(1 if C > 40 else .6), h.uniform(.16, .26) if C > 40 else h.uniform(.26, .34)) for i in range(racines)]; pied = sum(a*np.exp(-(ecart(W, c)/l)**2) for c, a, l in rac)*np.exp(-z1/(R*.55))+.09*np.exp(-z1/(R*1.2))
     nu = lis(pl(1.1, .22, 1)+.30*lis(z/H, .3, 1)-.25*np.exp(-z1/1.2)+(ecorce-.5)*-1.6, -.10, .02); cot = np.abs(pl(C/21, .30, 3, 2)); fib = pl(C/14, .16, 6, 2)                                                 # 1: bare wood
     fente = 0
     for _ in range(3): c0, z0, l = h.uniform(0, TAU), h.uniform(.0, .55)*H, h.uniform(.10, .17); c = c0+.35*bruit(np.stack([0*z.ravel(), z.ravel()*.35, 0*z.ravel()+_], 1), 1, g).reshape(z.shape); fente = np.maximum(fente, np.exp(-(ecart(W, c)/l)**2)*lis(z, z0, z0+1.2)*(1 if h.random() < .6 else lis(-z, -z0-H*.4, -z0-H*.25)))
@@ -62,12 +62,12 @@ def pieu(T, H, R, g, n=4, C=14, K=24, branches=1, pied=4, m=0):
     for i in range(n): a = a0+i*TAU/n+h.normal()*.3; d = R*h.uniform(.45, .85); fleche(T, (np.cos(a)*d, np.sin(a)*d), H*h.uniform(.22, .78), R*h.uniform(.34, .58), g*31+i, C, K, np.array([np.cos(a), np.sin(a)])*h.uniform(-.02, .07), m)
     for i in range(pied): a = a0+i*TAU/max(pied, 1)+h.normal()*.5; d = R*h.uniform(1.0, 1.35); fleche(T, (np.cos(a)*d, np.sin(a)*d), h.uniform(.10, .26)*H, R*h.uniform(.16, .30), g*17+i, 8, 9, np.array([np.cos(a), np.sin(a)])*h.uniform(.02, .12), m)      # what split off at the foot and stayed
     for _ in range(branches): a, z = h.uniform(0, TAU), h.uniform(.25, .55)*H; d = np.array([np.cos(a), np.sin(a), h.uniform(.3, .9)]); l = h.uniform(.5, 1.4); p = np.array([0, 0, z])+d*R*.4*[1, 1, 0]; tube(T, [p-d*.1, p+d*l*.4, p+d*l*.7+[0, 0, .12], p+d*l+[h.normal()*.15, h.normal()*.15, .3]], [.10*R/.6, .07*R/.6, .045*R/.6, .008], 6, 7, m, cretes=.2, g=g)
-def couche(T, L, R, g, C=14, K=22, souche=10, m=0, branches=5):
+def couche(T, L, R, g, C=14, K=22, souche=7, m=0, branches=2):
     """A trunk the blast has laid down, modelled standing: splinters at the foot, where it snapped, bare boughs higher up."""
-    h = np.random.default_rng(g); fleche(T, (0, 0), L, R, g, C, K, h.normal(size=2)*.03, m, 0, fin=.25); fleche(T, (R*.3, -R*.2), L*h.uniform(.5, .75), R*.7, g+1, C-2, K-6, h.normal(size=2)*.05, m, 0, fin=.4)
+    h = np.random.default_rng(g); dv = h.normal(size=2)*.012; fleche(T, (0, 0), L, R, g, C, K, dv, m, 0, fin=.25); fleche(T, (R*.3, -R*.2), L*h.uniform(.5, .75), R*.7, g+1, C-2, K-6, h.normal(size=2)*.015, m, 0, fin=.4)
     for i in range(souche):
-        a = i*TAU/souche+h.normal()*.25; d = np.array([np.cos(a), np.sin(a)]); l = h.uniform(.5, 1.5)*(R/.42); n0 = T.n; fleche(T, (0, 0), l, R*h.uniform(.22, .42), g*7+i, 6, 7, d*h.uniform(.10, .75), m, -.35); T.P[-1] = T.P[-1]*[1, 1, -1]+[*(d*R*h.uniform(.25, .8)), .12]; T.F[-1] = T.F[-1][:, ::-1]
-    for i in range(branches): a, z = h.uniform(0, TAU), h.uniform(.35, .85)*L; d = np.array([np.cos(a), np.sin(a), h.uniform(1.0, 2.2)]); l = h.uniform(.3, 1.0)*L*.10; p = np.array([0, 0, z]); w = h.normal(size=3)*.10*l; tube(T, [p, p+d*(R*.5+l*.35), p+d*(R*.5+l*.7)+w, p+d*(R*.5+l)+w*2.4], [R*.24, R*.17, R*.10, .006], 5, 6, m, cretes=.2, g=g+i+9)
+        a = i*TAU/souche+h.normal()*.25; d = np.array([np.cos(a), np.sin(a)]); l = h.uniform(.4, 1.0)*(R/.42); fleche(T, (0, 0), l, R*h.uniform(.22, .42), g*7+i, 6, 7, d*h.uniform(.05, .35), m, -.35); T.P[-1] = T.P[-1]*[1, 1, -1]+[*(d*R*h.uniform(.25, .8)), .12]; T.F[-1] = T.F[-1][:, ::-1]
+    for i in range(branches): a, z = h.uniform(0, TAU), h.uniform(.35, .85)*L; d = np.array([np.cos(a), np.sin(a), h.uniform(1.0, 2.2)]); l = h.uniform(.3, 1.0)*L*.10; p = np.array([*(dv*(z/L)**1.4*L), z]); w = h.normal(size=3)*.04*l; tube(T, [p, p+d*(R*.5+l*.35), p+d*(R*.5+l*.7)+w, p+d*(R*.5+l)+w*2.4], [R*.24, R*.17, R*.10, .006], 5, 6, m, cretes=.2, g=g+i+9)
 def racine(T, L, r, haut, g, seg=26, C=12, m=0):
     """A root that rises out of the water, arches and dives again, with two daughters. Along x."""
     h = np.random.default_rng(g); u = np.linspace(0, 1, 7); P = np.stack([L*(u-.5), .10*L*np.sin(u*5+h.uniform(0, 6))*(1-u*.4), haut*np.sin(np.pi*np.clip(u*1.12-.06, 0, 1))**.8*(1-.25*u)-.45+.10*h.normal(size=7)], 1); P[0, 2] = P[-1, 2] = -.9; n = len(T.P); X = tube(T, P, r*np.interp(u, [0, .3, 1], [1.15, 1, .35]), C, seg, m, cretes=.15, g=g)
@@ -99,16 +99,16 @@ def plaque(T, P, z, ep, g, incl=(0, 0), pas=.16, casse=1., m=0, strates=0., pent
     for f, zz, o, us in ((0, -ep, .35, .38), (strates*1.0, -ep*.62, .6, .46), (strates*.9, -ep*.55, .9, .74), (.0, -ep*.50, .55, .40), (.004*biseau, -.018*biseau, 1, .5+.1*biseau), (-.012*biseau, -.002, 1, .5+.34*biseau), (-.03-.045*biseau, 0, 1, .52)):
         X = Q+d*(f*(1+.6*fbm(z3(Q), 1.5, g+len(R)))[:, None])-d*(np.minimum(br, .6)*(.16 if zz > -.1 else 0))[:, None]; R.append((np.c_[X, z+zz+(X-p0)@np.array(incl)-(br*.07 if zz == -.002 else br*.10 if zz == -.018 else 0)], np.stack([np.clip(us-.4*br, 0, 1), np.full(n, o), np.full(n, num), np.ones(n)], 1)))
     grille(T, np.array([a for a, _ in R]), np.tile([1., 0], (len(R), n, 1)), np.array([b for _, b in R]), None, m)
-def dalle(T, rx, ry, g, taille=1.5, z=.10, m=0, ruine=.4):
+def dalle(T, rx, ry, g, taille=1.5, z=.055, m=0, ruine=.55):
     """A bed of flat stone that breaks the surface: a few big plates that no longer lie level, each one crazed into pieces that still fit, a lower bed under the edges."""
     h = np.random.default_rng(g); L = max(rx, ry)*1.3+2.5; t = h.uniform(0, np.pi); c, s_ = np.cos(t), np.sin(t); A = np.array([[c, -s_], [s_, c]])@np.diag([1.38, .74])@np.array([[c, s_], [-s_, c]])       # the rock parts more easily one way
     def semer(e): S = []; [S.append((*p, k)) for p, k in zip(h.uniform(-L, L, (6000, 2)), .4+1.7*h.random(6000)**1.6) if all(np.hypot(p[0]-a, p[1]-b) > e*(k+c)/2 for a, b, c in S)]; return np.array(S)[:, :2]
-    G, S0 = semer(taille*.72)@A.T, semer(taille*.36); S = S0@A.T; qui = np.linalg.norm(S[:, None]-G, axis=2).argmin(1); bord = lambda s: np.hypot(s[0]/rx, s[1]/ry)+.34*bruit(np.array([[s[0]*.9, s[1]*.9, g*.7]]))[0]; bg = np.array([bord(s) for s in G]); inc = h.normal(size=(len(G), 2))*.022; zg = z+h.normal(size=len(G))*.022; bas = (bg > .60) & (h.random(len(G)) < ruine); zg[bas] -= h.uniform(.07, .13, bas.sum())
+    G, S0 = semer(taille*.72)@A.T, semer(taille*.36); S = S0@A.T; qui = np.linalg.norm(S[:, None]-G, axis=2).argmin(1); bord = lambda s: np.hypot(s[0]/rx, s[1]/ry)+.55*bruit(np.array([[s[0]*.9, s[1]*.9, g*.7]]))[0]; bg = np.array([bord(s) for s in G]); inc = h.normal(size=(len(G), 2))*.009; zg = z+h.normal(size=len(G))*.012; bas = (bg > .60) & (h.random(len(G)) < ruine); zg[bas] -= h.uniform(.03, .06, bas.sum())
     for i, P, V in voronoi(S0, 40):
         k = qui[i]; P = P@A.T
-        if bg[k] > .98 or bord(S[i]) > 1.12 or (bord(S[i]) > .8 and h.random() < .12): continue
+        if bg[k] > .98 or bord(S[i]) > 1.12 or (bord(S[i]) > .62 and h.random() < .22): continue
         q = [.0015 if j >= 0 and qui[j] == k else .020 for j in V]; ext = any(j >= 0 and (bg[qui[j]] > .98 or bas[qui[j]]) for j in V); P = rentrer(P, q)
-        if np.linalg.norm(P-P.mean(0), axis=1).max() < taille*1.7: plaque(T, P, zg[k]+h.normal()*.004, .34, g*500+i, inc[k], pas=.17, m=m, casse=1.2 if ext else .18, strates=.09+.10*h.random() if ext and not bas[k] else .01, pente0=G[k], biseau=1. if ext else .25)
+        if np.linalg.norm(P-P.mean(0), axis=1).max() < taille*1.7: plaque(T, P, zg[k]+h.normal()*.004, .15, g*500+i, inc[k], pas=.17, m=m, casse=1.2 if ext else .18, strates=.09+.10*h.random() if ext and not bas[k] else .01, pente0=G[k], biseau=1. if ext else .25)
 def levee(T, r, ep, g, m=0):
     """One heaved slab: a corner of the old ground."""
     h = np.random.default_rng(g); a = np.sort(h.uniform(0, TAU, 7)+np.arange(7)*.2)%TAU; a.sort(); P = np.stack([np.cos(a), np.sin(a)], 1)*(r*h.uniform(.75, 1.15, 7))[:, None]*[1.25, .9]; plaque(T, P, ep/2, ep, g, pas=.15, casse=1.5, m=m, strates=.10); n = T.n
@@ -141,32 +141,32 @@ def facettes(P, pas, amp, pente, h):
 def eclat(T, g=5, m=2):
     """The piece of the Moon, 7.6 m out of the ground. Old crust with its craters on two sides, sharp breaks where it came off, light deep in the cracks."""
     h = np.random.default_rng(g); u = lambda *v: np.array(v, float)/np.linalg.norm(v)
-    A = [(u(.62, -.76, .20), 2.30, 1), (u(-.42, -.90, .16), 2.15, 0), (u(1, .12, .30), 2.75, 0), (u(.80, -.10, .62), 4.75, 1), (u(-1, .10, .12), 2.35, 0), (u(-.86, -.45, .30), 2.75, 1), (u(-.35, .9, .25), 2.2, 0), (u(.5, .85, .30), 2.3, 1), (u(.42, -.25, .88), 6.35, 0), (u(-.52, .05, .85), 7.30, 0), (u(.02, -.80, .60), 5.05, 0), (u(.98, -.35, -.05), 2.75, 0), (u(0, 0, -1), .9, 0)]
-    A += [(lambda n: (n, max(n@q for q in [np.array([x, y, z]) for x in (-1.9, 1.9) for y in (-1.6, 1.6) for z in (0, 4.6)]+[np.array([-.9, -.1, 7.4])])*h.uniform(.93, 1.0), 0))(u(*(h.normal(size=3)+[0, -.3, .3]))) for _ in range(16)]
+    A = [(u(.62, -.76, .20), 2.30, 1), (u(-.42, -.90, .16), 2.15, 1), (u(1, .12, .30), 2.75, 1), (u(.80, -.10, .62), 4.75, 1), (u(-1, .10, .12), 2.35, 1), (u(-.86, -.45, .30), 2.75, 1), (u(-.35, .9, .25), 2.2, 1), (u(.5, .85, .30), 2.3, 1), (u(.42, -.25, .88), 6.35, 1), (u(-.52, .05, .85), 7.30, 1), (u(.02, -.80, .60), 5.05, 1), (u(.98, -.35, -.05), 2.75, 1), (u(0, 0, -1), .9, 1)]
+    A += [(lambda n: (n, max(n@q for q in [np.array([x, y, z]) for x in (-1.9, 1.9) for y in (-1.6, 1.6) for z in (0, 4.6)]+[np.array([-.9, -.1, 7.4])])*h.uniform(.93, 1.0), int(_ % 4 > 0)))(u(*(h.normal(size=3)+[0, -.3, .3]))) for _ in range(16)]
     corps = [(A, np.zeros(3))]
     for i, (a, d, H, r, dev) in enumerate(((-.55, 2.75, 2.5, .95, .26), (2.75, 2.6, 2.9, 1.0, .22), (-2.25, 2.35, 1.5, .8, .30), (1.5, 2.6, 2.4, .95, .24), (-1.35, 2.55, 1.0, .62, .34))):
-        o = np.array([np.cos(a)*d, np.sin(a)*d, 0]); B = [(u(np.cos(b+a), np.sin(b+a), h.uniform(.02, .40)), r*h.uniform(.7, 1.1), int(k == 1)) for k, b in enumerate(np.linspace(0, TAU, 7)[:-1]+h.normal(size=6)*.25)]+[(u(h.normal()*.5, h.normal()*.5, .8), H*.80, 0), (u(-np.cos(a)*.6, -np.sin(a)*.6, .9), H*.9, 0), (u(0, 0, -1), .9, 0)]; corps.append(([(n, k+n@o, t) for n, k, t in B], o))
+        o = np.array([np.cos(a)*d, np.sin(a)*d, 0]); B = [(u(np.cos(b+a), np.sin(b+a), h.uniform(.02, .40)), r*h.uniform(.7, 1.1), int(k != 1)) for k, b in enumerate(np.linspace(0, TAU, 7)[:-1]+h.normal(size=6)*.25)]+[(u(h.normal()*.5, h.normal()*.5, .8), H*.80, 0), (u(-np.cos(a)*.6, -np.sin(a)*.6, .9), H*.9, 0), (u(0, 0, -1), .9, 0)]; corps.append(([(n, k+n@o, t) for n, k, t in B], o))
     P, F = mailler([polyedre([(n, k) for n, k, _ in b]) for b, _ in corps], .055); s, ty = np.full(len(P), 9.), np.zeros(len(P))
     for b, _ in corps: d = np.stack([P@n-k for n, k, _ in b], 1); i = d.argmax(1); v = np.abs(d.max(1)); q = v < s; s[q] = v[q]; ty[q] = np.array([t for *_, t in b])[i][q]
     N = normales(P, F); croute = ty*lis(fbm(P, .6, 77)+.15, -.12, -.06); f = (F0 := np.array(F))
     for _ in range(3): a = np.zeros(len(P)); n = np.zeros(len(P)); [(np.add.at(a, f[:, i], croute[f].mean(1)), np.add.at(n, f[:, i], 1)) for i in range(4)]; croute = a/np.maximum(n, 1)
     # craters, many small and a few wide, only where the skin is old
     D = np.zeros(len(P)); ou = np.where((croute > .8) & (P[:, 2] > .3))[0]; plein = []
-    for r in np.sort(.95*h.random(170)**2.4+.12)[::-1]:
+    for r in np.sort(.62*h.random(150)**3+.10)[::-1]:
         c = P[h.choice(ou)]; 
         if any(np.linalg.norm(c-q) < .75*(r+k) for q, k in plein if r > .3): continue
-        plein.append((c, r)); x = np.linalg.norm(P-c, axis=1)/r; D += croute*np.where(x < 1.9, r*(.34*np.minimum(x*x-1, 0)+.12*np.exp(-((x-1.03)/.20)**2)), 0)
-    ch = P+.10*np.stack([fbm(P, 1.3, k) for k in (1, 2, 3)], 1); ca = facettes(ch, .85, .13, .16, h)+facettes(ch, .30, .030, .14, h); D += (1-croute)*ca+croute*(.10*fbm(P, .7, 5)+.030*fbm(P, 5, 6, 2)+.05)
-    S = np.array([[h.uniform(-3, 3), h.uniform(-2.8, 2.8), h.uniform(-.5, 7.6)] for _ in range(17)]); q = np.sort(np.linalg.norm((ch[:, None]-S)*[1, 1, .62], axis=2), 1); fis = q[:, 1]-q[:, 0]; ouverte = lis(fbm(P, .5, 31), -.16, .14); creux = np.exp(-(fis/.075)**2)*ouverte; D -= .24*creux
-    P = P+N*D[:, None]; lueur = np.clip(np.exp(-fis/.16)*ouverte*(.6+.4*(1-croute))+.40*(1-croute)*lis(-ca, .0, .22)+.35*np.exp(-np.clip(P[:, 2], 0, None)/.5)*(1-.6*croute), 0, 1); us = np.clip(.5+croute*(D-.05)*1.6+1.4*(1-croute)*ca-.3*creux, 0, 1)
-    P[:, :2] *= (1.34-.02*np.clip(P[:, 2:], 0, None)); V, G, A = alleger(P, F, {'c': croute, 'l': lueur, 'u': us}, .20); T.plus(V, G, np.stack([A['u'], np.ones(len(V)), np.full(len(V), .5), np.ones(len(V))], 1), m, np.stack([A['c'], A['l']], 1))
+        plein.append((c, r)); x = np.linalg.norm(P-c, axis=1)/r; D += croute*np.where(x < 1.9, r*(.26*np.minimum(x*x-1, 0)+.07*np.exp(-((x-1.03)/.20)**2)), 0)
+    ch = P+.10*np.stack([fbm(P, 1.3, k) for k in (1, 2, 3)], 1); ca = facettes(ch, 1.25, .07, .10, h)+facettes(ch, .38, .022, .10, h); D += (1-croute)*ca+croute*(.05*fbm(P, .7, 5)+.022*fbm(P, 5, 6, 2)+.02)
+    S = np.array([[h.uniform(-3, 3), h.uniform(-2.8, 2.8), h.uniform(-.5, 7.6)] for _ in range(9)]); q = np.sort(np.linalg.norm((ch[:, None]-S)*[1, 1, .62], axis=2), 1); fis = q[:, 1]-q[:, 0]; ouverte = lis(fbm(P, .5, 31), -.04, .20); creux = np.exp(-(fis/.05)**2)*ouverte; D -= .13*creux
+    P = P+N*D[:, None]; lueur = np.clip(np.exp(-fis/.09)*ouverte*(.6+.4*(1-croute))+.40*(1-croute)*lis(-ca, .0, .22)+.35*np.exp(-np.clip(P[:, 2], 0, None)/.5)*(1-.6*croute), 0, 1); us = np.clip(.5+croute*(D-.03)*.5+1.4*(1-croute)*ca-.3*creux, 0, 1)
+    P[:, :2] *= 1.50-.012*np.clip(P[:, 2:], 0, None); P[:, 2] *= 1.10; V, G, A = alleger(P, F, {'c': croute, 'l': lueur, 'u': us}, .20); T.plus(V, G, np.stack([A['u'], np.ones(len(V)), np.full(len(V), .5), np.ones(len(V))], 1), m, np.stack([A['c'], A['l']], 1))
 def caillou(g, n=9, pas=.15, ratio=.5):
     """A broken stone of radius 1. Moon or burnt ground."""
     h = np.random.default_rng(g); D = h.normal(size=(n, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); P, F = mailler([polyedre([(d, h.uniform(.55, .95)) for d in D]+[(np.array(x, float), 1.1) for x in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))], 6)], pas); N = normales(P, F); b = fbm(P, 2.2, g); P = P+N*(.03*b+facettes(P, .75, .045, .20, h)+.10*np.minimum(np.linalg.norm(P-P[h.integers(len(P))], axis=1)/.45-1, 0))[:, None]; V, G, A = alleger(P, F, {'b': b}, ratio); return V, G, A['b']
 def pierres(T, C, g=3, m=2):
     """Small stones held in the air around the shard: they turn in the shader, each on itself and all around its axis. C receives, for each point, the centre of its stone and its number."""
     h = np.random.default_rng(g); formes = [caillou(60+i, ratio=.30) for i in range(4)]
-    for i in range(17): V, G, b = formes[i % 4]; a = h.uniform(0, TAU); d, z = h.uniform(3.1, 5.4), h.uniform(1.2, 7.2); e = .10+.36*h.random()**2.2; c = np.array([np.cos(a)*d, np.sin(a)*d, z]); T.plus(V*e@rot(i % 3, i*1.3).T+c, G, np.stack([np.clip(.5+b, 0, 1), np.ones(len(V)), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile([.4, .22], (len(V), 1))); C.append(np.tile(np.r_[c, (i+.5)/17], (len(V), 1)))
+    for i in range(17): V, G, b = formes[i % 4]; a = h.uniform(0, TAU); d, z = h.uniform(4.6, 7.0), h.uniform(1.2, 7.8); e = .10+.36*h.random()**2.2; c = np.array([np.cos(a)*d, np.sin(a)*d, z]); T.plus(V*e@rot(i % 3, i*1.3).T+c, G, np.stack([np.clip(.5+b, 0, 1), np.ones(len(V)), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile([.4, .22], (len(V), 1))); C.append(np.tile(np.r_[c, (i+.5)/17], (len(V), 1)))
 def roc(T, r, g, m=1, plat=.7, o=(0, 0, 0), uv=(0., 0.), ratio=.4):
     V, G, b = caillou(g, ratio=ratio); V = V*[r, r, r*plat]; h = np.random.default_rng(g); T.plus(V+np.array(o), G, np.stack([np.clip(.5+b*.9, 0, 1), np.clip(.55+V[:, 2]/r*.6, .2, 1), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile(uv, (len(V), 1)))
 
@@ -190,17 +190,18 @@ def formes(lieu):
     F = {}
     def F_(nom, f, *a, **k): T = Tas(); r = f(T, *a, **k); F[nom] = (T, r)
     if lieu == 'Lac':
-        F_('Tronc_A', tronc, 13.2, 1.08, 3, 72, 84, .13, .74, .36, 7, 4, 7, 5, .35); F_('Tronc_B', tronc, 12.2, .98, 15, 72, 78, .16, .50, .30, 6, 3, 6, 4, .35)
-        F_('Tronc_C', tronc, 11, .72, 21, 34, 46, .17, .62, .38, 6, 3, 4, 4, .3); F_('Tronc_D', tronc, 10, .62, 32, 32, 44, .20, .35, .42, 5, 3, 3, 3, .35); F_('Tronc_E', tronc, 9.2, .78, 43, 34, 42, .22, .60, .32, 7, 2, 4, 3, .25); F_('Tronc_F', tronc, 10.4, .50, 54, 28, 44, .12, .30, .5, 5, 4, 2, 3, .4)
+        F_('Tronc_A', tronc, 14.0, 1.00, 3, 72, 84, .09, .74, .17, 7, 4, 7, 5, .25); F_('Tronc_B', tronc, 13.0, .92, 15, 72, 78, .11, .50, .15, 6, 3, 6, 4, .25)
+        F_('Tronc_C', tronc, 12.6, .50, 21, 30, 44, .09, .62, .16, 5, 3, 4, 3, .3); F_('Tronc_D', tronc, 11.2, .43, 32, 28, 42, .12, .35, .18, 4, 3, 3, 3, .3); F_('Tronc_E', tronc, 9.8, .56, 43, 30, 40, .07, .60, .13, 5, 2, 4, 2, .2); F_('Tronc_F', tronc, 13.2, .37, 54, 26, 44, .06, .30, .22, 4, 4, 2, 2, .4)
+        F_('Tronc_G', tronc, 11.6, .46, 61, 12, 15, .08, .5, .16, 3, 1, 0, 1, .2); F_('Tronc_H', tronc, 13.4, .37, 62, 11, 15, .06, .4, .2, 3, 2, 0, 1, .3)          # far away
         F_('Dalle_A', dalle, 3.4, 2.2, 1, 1.9, m=1); F_('Dalle_B', dalle, 2.5, 1.7, 2, 1.7, m=1); F_('Dalle_C', dalle, 1.6, 1.15, 3, 1.4, m=1); F_('Dalle_D', dalle, 3.9, 1.6, 4, 1.9, m=1)
         F_('Ramure_A', ramure, 7, 10.5); F_('Ramure_B', ramure, 12, 8.6); F_('Racine_A', racine, 8.5, .42, 2.0, 3); F_('Racine_B', racine, 6.2, .30, 1.2, 8, 22, 10)
         F_('Herbe_A', touffes, 1, 1.5, 9, .46); F_('Herbe_B', touffes, 2, .7, 5, .55)
-        F_('Semis_Souche_A', tronc, 1.5, .42, 71, 26, 18, .45, .6, .25, 6, 0, 0, 4, .1); F_('Semis_Souche_B', tronc, 2.6, .30, 72, 22, 20, .35, .4, .35, 5, 1, 1, 3, .2); F_('Semis_Dalle_A', dalle, 1.15, .8, 73, .75, .07, m=1); F_('Semis_Dalle_B', dalle, .75, .55, 74, .6, .06, m=1); F_('Semis_Racine', racine, 3.2, .17, .75, 75, 16, 8); F_('Semis_Bois', ramure, 76, 1.5)
+        F_('Semis_Souche_A', tronc, 1.5, .42, 71, 26, 18, .45, .6, .25, 6, 0, 0, 4, .1); F_('Semis_Souche_B', tronc, 2.6, .30, 72, 22, 20, .35, .4, .35, 5, 1, 1, 3, .2); F_('Semis_Dalle_A', dalle, 1.15, .8, 73, .75, .05, m=1); F_('Semis_Dalle_B', dalle, .75, .55, 74, .6, .045, m=1); F_('Semis_Racine', racine, 3.2, .17, .75, 75, 16, 8); F_('Semis_Bois', ramure, 76, 1.5)
         for n, s in (('Semis_Dalle_A', 5), ('Semis_Dalle_B', 6)): touffes(F[n][0], s, .8, 4, .34)
     else:
-        F_('Pieu_A', pieu, 11, 1.0, 1, 5, 18, 34, 2); F_('Pieu_B', pieu, 9.4, .95, 2, 6, 18, 30, 1); F_('Pieu_C', pieu, 8.2, .62, 3, 3, 13, 22); F_('Pieu_D', pieu, 6.6, .70, 4, 4, 12, 18); F_('Pieu_E', pieu, 5.2, .52, 5, 3, 12, 16, 0); F_('Pieu_F', pieu, 9.6, .50, 6, 2, 12, 24, 2)
-        F_('Pieu_G', pieu, 9.0, .85, 7, 5, 7, 11, 1, 2)
-        F_('Couche_A', couche, 9, .44, 11, 15, 24); F_('Couche_B', couche, 7, .36, 12, 13, 20, 9); F_('Couche_C', couche, 5, .28, 13, 11, 16, 8)
+        F_('Pieu_A', tronc, 11.4, .90, 104, 34, 40, .46, .5, .14, 6, 3, 0, 6, .5); F_('Pieu_B', pieu, 10.8, .98, 2, 6, 18, 32, 1); F_('Pieu_C', pieu, 8.4, .60, 3, 3, 13, 24); F_('Pieu_D', tronc, 6.6, .66, 107, 26, 26, .55, .5, .12, 5, 2, 0, 4, .3); F_('Pieu_E', tronc, 3.2, .60, 109, 22, 18, .50, .5, .2, 5, 0, 0, 4, .1); F_('Pieu_F', pieu, 10.4, .52, 6, 2, 12, 26, 2)
+        F_('Pieu_G', pieu, 9.0, .80, 7, 4, 7, 11, 1, 2); F_('Pieu_H', tronc, 9.6, .62, 112, 12, 16, .42, .5, .24, 3, 1, 0, 2, .4)                                    # far away
+        F_('Couche_A', couche, 9.5, .46, 11, 14, 22); F_('Couche_B', couche, 7.4, .38, 12, 12, 18, 6); F_('Couche_C', couche, 5.6, .27, 13, 10, 14, 5)
         F_('Levee_A', levee, 1.5, .42, 21, m=1); F_('Levee_B', levee, 1.1, .34, 22, m=1); F_('Levee_C', levee, .8, .30, 23, m=1); F_('Roc_A', roc, .55, 41); F_('Roc_B', roc, .34, 42)
         F_('Eclat', eclat); C = []; F_('Pierres', pierres, C); F['Pierres'] = (F['Pierres'][0], np.concatenate(C)); F_('Lune_A', roc, .8, 51, 2, .8, uv=(.6, .30), ratio=.8); F_('Lune_B', roc, .42, 52, 2, .75, uv=(.3, .22), ratio=.5)
         def paves(T):
@@ -224,40 +225,45 @@ def places(lieu):
         for x in (('Tronc_A', -14.9, -4.6, 1.08), ('Tronc_B', 15.6, -1.2, 1.05), ('Tronc_C', -20.0, 5.0, 1.08), ('Tronc_F', -22.4, 6.6, .92), ('Tronc_E', -17.6, 14.0, 1.05), ('Tronc_D', -15.6, 23.5, 1.10), ('Tronc_C', -12.2, 33.0, .92), ('Tronc_F', -25.5, 17.5, 1.0), ('Tronc_D', -31.0, 10.0, .95), ('Tronc_E', -22.0, 30.5, 1.10), ('Tronc_F', -14.5, 46.0, 1.05), ('Tronc_C', -38.0, 37.0, 1.05), ('Tronc_D', -34.0, 24.0, 1.0),
                   ('Tronc_C', 20.6, 8.6, 1.12), ('Tronc_D', 23.6, 10.0, .92), ('Tronc_F', 21.8, 15.5, 1.02), ('Tronc_E', 16.8, 19.0, 1.0), ('Tronc_F', 14.0, 29.5, 1.0), ('Tronc_D', 15.2, 31.0, .84), ('Tronc_C', 25.4, 25.0, 1.05), ('Tronc_E', 32.0, 14.5, 1.15), ('Tronc_D', 15.5, 45.0, 1.0), ('Tronc_F', 34.0, 34.0, 1.08), ('Tronc_C', 36.0, 24.0, .95),
                   # behind the start and on the sides, for the player who looks round
-                  ('Tronc_E', -20.5, -12.5, 1.0), ('Tronc_C', -13.5, -27.5, 1.0), ('Tronc_D', -26.5, -4.0, 1.0), ('Tronc_F', -7.0, -34.0, 1.05), ('Tronc_C', 21.5, -11.0, 1.0), ('Tronc_D', 13.0, -25.0, 1.0), ('Tronc_E', 9.5, -36.0, 1.1), ('Tronc_F', 27.5, -3.0, 1.0), ('Tronc_D', 28.0, -20.0, 1.0), ('Tronc_E', -28.0, -22.0, 1.1)): p(x[0], x[1], x[2], -.05, incl=abs(h.normal())*1.6, vers=h.uniform(0, 360), e=x[3])
+                  ('Tronc_E', -20.5, -12.5, 1.0), ('Tronc_C', -13.5, -27.5, 1.0), ('Tronc_D', -26.5, -4.0, 1.0), ('Tronc_F', -7.0, -34.0, 1.05), ('Tronc_C', 21.5, -11.0, 1.0), ('Tronc_D', 13.0, -25.0, 1.0), ('Tronc_E', 9.5, -36.0, 1.1), ('Tronc_F', 27.5, -3.0, 1.0), ('Tronc_D', 28.0, -20.0, 1.0), ('Tronc_E', -28.0, -22.0, 1.1)): p(x[0], x[1], x[2], -.05, incl=abs(h.normal())*.7, vers=h.uniform(0, 360), e=x[3])
+        for z0, z1, x0, pas in ((34, 44, 27, 6.5), (48, 58, 20, 5.5), (62, 76, 22, 6)):                 # and more and more of them, small and pale, on each side of the way out
+            for c in (-1, 1):
+                x = x0+h.uniform(0, 4)
+                while x < 62: p(('Tronc_G', 'Tronc_H')[h.integers(2)], c*x, h.uniform(z0, z1), -.05, incl=abs(h.normal())*.8, vers=h.uniform(0, 360), e=h.uniform(.78, 1.12)); x += pas*h.uniform(.35, 1.9)
         for i, l in enumerate(L):
             if l[2] > -14: L[i] = (l[0], l[1]-.063*(l[2]+14), *l[2:])                  # he wakes up looking at the castle, 3.6 degrees to the left of the way out
         # leaning ones: one crosses the depth on the left, one rests far on the right
-        p('Tronc_F', -24.5, 11.5, -.6, incl=24, vers=20, e=.95); p('Tronc_D', 27.0, 19.5, -.5, incl=17, vers=165, e=1.0); p('Tronc_F', 11.6, 40.0, -.5, incl=13, vers=200, e=.9)
+        p('Tronc_F', -24.5, 11.5, -.6, incl=21, vers=20, e=.95); p('Tronc_D', 27.0, 19.5, -.5, incl=15, vers=165, e=1.0)
         p('Ramure_A', -26.0, 40.0, -1.1, 172, 6, 90, 1.75); p('Ramure_B', 23.0, 40.5, -1.0, 12, 9, 90, 1.8); p('Ramure_B', -29.5, 1.0, -1.1, 70, 10, 0, .9)
-        for n, x, y, z, t, e in (('Dalle_A', -9.6, -17.4, -.03, 12, 1.05), ('Dalle_C', -8.4, -11.6, -.06, 70, 1.0), ('Dalle_B', -12.8, -9.8, .02, -15, 1.0), ('Dalle_D', -17.2, -1.0, .06, 20, .95), ('Dalle_B', 9.9, -13.4, -.02, 40, 1.0), ('Dalle_C', 9.4, -9.4, -.03, 10, 1.1), ('Dalle_D', 13.6, -5.4, .03, -20, 1.0), ('Dalle_A', 18.4, 3.4, .08, 75, .9), ('Dalle_C', -18.6, 9.0, .04, 0, 1.1),
+        for n, x, y, z, t, e in (('Dalle_A', -9.6, -17.4, -0.015, 12, 1.05), ('Dalle_C', -8.4, -11.6, -0.015, 70, 1.0), ('Dalle_B', -12.8, -9.8, 0, -15, 1.0), ('Dalle_D', -17.2, -1.0, 0, 20, .95), ('Dalle_B', 9.9, -13.4, -0.015, 40, 1.0), ('Dalle_C', 9.4, -9.4, -0.015, 10, 1.1), ('Dalle_D', 13.6, -5.4, 0, -20, 1.0), ('Dalle_A', 18.4, 3.4, 0, 75, .9), ('Dalle_C', -18.6, 9.0, 0, 0, 1.1),
                                # the ford: stones closer and closer, then a bank, on the side of the way out
-                               ('Dalle_C', -3.0, 12.6, -.07, 30, 1.0), ('Dalle_B', 2.2, 16.4, -.07, 80, .9), ('Dalle_C', -1.6, 19.8, -.06, 150, 1.05), ('Dalle_A', 3.0, 23.4, -.06, 10, .95), ('Dalle_B', -3.8, 24.6, -.06, 110, 1.05), ('Dalle_D', -.6, 28.4, -.05, 95, 1.0), ('Dalle_A', 5.4, 30.0, -.03, 60, 1.05), ('Dalle_A', -5.6, 31.4, -.03, 130, 1.05), ('Dalle_D', 1.2, 34.0, -.05, 5, 1.1), ('Dalle_B', -9.4, 28.0, .02, 45, 1.1), ('Dalle_B', 9.8, 25.6, .02, 20, 1.0)): p(n, x, y, z, t, e=e)
+                               ('Dalle_C', 3.6, 19.6, -0.015, 150, 1.0), ('Dalle_A', 3.0, 23.4, -0.015, 10, .95), ('Dalle_B', -3.8, 24.6, -0.015, 110, 1.05), ('Dalle_D', -.6, 28.4, -0.015, 95, 1.0), ('Dalle_A', 5.4, 30.0, -0.015, 60, 1.05), ('Dalle_A', -5.6, 31.4, -0.015, 130, 1.05), ('Dalle_D', 1.2, 34.0, -0.015, 5, 1.1), ('Dalle_B', -9.4, 28.0, 0, 45, 1.1), ('Dalle_B', 9.8, 25.6, 0, 20, 1.0)): p(n, x, y, z, t, e=e)
         for n, x, y, t, e in (('Racine_A', -10.6, 33.5, 62, 1.0), ('Racine_B', 9.6, 32.0, 115, 1.05), ('Racine_A', 11.4, 37.0, 80, 1.1), ('Racine_B', -8.6, 27.6, 40, .9), ('Racine_B', -13.0, 38.0, 100, 1.2)): p(n, x, y, -.05, t, e=e)
-        for n, x, y, z in (('Herbe_A', -10.6, -17.6, .05), ('Herbe_B', -7.6, -16.9, .05), ('Herbe_A', -13.4, -9.6, .09), ('Herbe_B', 10.4, -13.0, .06), ('Herbe_A', 14.6, -5.8, .10), ('Herbe_B', 12.2, -5.0, .10), ('Herbe_A', -17.6, -.8, .13), ('Herbe_A', 18.6, 4.0, .16), ('Herbe_B', 9.8, -9.2, .05), ('Herbe_A', -5.8, 31.0, .05), ('Herbe_A', 6.2, 30.4, .05), ('Herbe_A', -9.4, 28.2, .10), ('Herbe_B', 9.6, 25.4, .10), ('Herbe_B', 7.6, 34.4, .04), ('Herbe_B', -3.8, 25.6, .02)): p(n, x, y, z)
+        for n, x, y, z in (('Herbe_A', -10.6, -17.6, 0.03), ('Herbe_B', -7.6, -16.9, 0.03), ('Herbe_A', -13.4, -9.6, 0.03), ('Herbe_B', 10.4, -13.0, 0.03), ('Herbe_A', 14.6, -5.8, 0.03), ('Herbe_B', 12.2, -5.0, 0.03), ('Herbe_A', -17.6, -.8, 0.03), ('Herbe_A', 18.6, 4.0, 0.03), ('Herbe_B', 9.8, -9.2, 0.03), ('Herbe_A', -5.8, 31.0, 0.03), ('Herbe_A', 6.2, 30.4, 0.03), ('Herbe_A', -9.4, 28.2, 0.03), ('Herbe_B', 9.6, 25.4, 0.03), ('Herbe_B', 7.6, 34.4, 0.03), ('Herbe_B', -3.8, 25.6, .02)): p(n, x, y, z)
     else:
         E = np.array([-13., 14.]); p('Eclat', *E, 0, 0); p('Pierres', *E, 0, 0)
         # standing: uneven groups round the disc of 25 m; the first one stands alone far ahead of the place, nothing on the way in and out
-        for i, x in enumerate((('Pieu_F', -8.4, -39.5, .95), ('Pieu_E', 9.5, -34.5, 1.0), ('Pieu_D', -13.5, -31.0, .9), ('Pieu_C', 14.6, -29.0, 1.0),
+        for i, x in enumerate((('Pieu_F', -8.4, -39.5, .95), ('Pieu_E', 9.5, -34.5, 1.0), ('Pieu_C', -17.5, -33.0, 1.0),
+                  ('Pieu_A', -10.9, -24.9, 1.02), ('Pieu_E', -8.6, -26.6, .9), ('Pieu_F', -13.6, -23.6, 1.05), ('Pieu_D', -14.2, -27.4, 1.0), ('Pieu_B', 11.8, -24.4, 1.04), ('Pieu_D', 9.4, -26.4, .95), ('Pieu_E', 14.4, -23.4, 1.1), ('Pieu_F', 16.0, -26.8, .95),
                   ('Pieu_A', -19.8, -18.0, 1.0), ('Pieu_D', -17.6, -20.2, 1.0), ('Pieu_E', -21.8, -15.4, 1.1), ('Pieu_C', -24.5, -20.0, 1.0), ('Pieu_F', -26.8, -9.0, 1.0), ('Pieu_D', -26.0, -5.8, 1.05), ('Pieu_B', -28.2, 1.6, 1.0), ('Pieu_E', -26.4, 3.4, .9),
-                  ('Pieu_B', 20.4, -16.8, 1.08), ('Pieu_E', 18.2, -19.0, 1.0), ('Pieu_D', 23.0, -13.6, 1.1), ('Pieu_F', 25.6, -18.4, 1.0), ('Pieu_C', 26.4, -3.8, 1.0), ('Pieu_A', 26.6, 3.6, 1.05), ('Pieu_E', 25.0, 6.2, 1.0), ('Pieu_D', 28.8, .4, 1.1), ('Pieu_C', 24.4, 11.6, 1.05), ('Pieu_F', 26.8, 13.6, .95), ('Pieu_B', 20.6, 18.8, 1.0), ('Pieu_E', 18.8, 20.6, 1.05), ('Pieu_D', 22.6, 21.0, 1.0), ('Pieu_C', 14.2, 25.4, 1.0), ('Pieu_E', 12.0, 27.0, .9), ('Pieu_F', 17.0, 28.6, 1.05),
+                  ('Pieu_B', 20.4, -16.8, 1.08), ('Pieu_E', 18.2, -19.0, 1.0), ('Pieu_D', 23.0, -13.6, 1.1), ('Pieu_F', 25.6, -18.4, 1.0), ('Pieu_C', 26.4, -3.8, 1.0), ('Pieu_A', 26.6, 3.6, 1.05), ('Pieu_E', 25.0, 6.2, 1.0), ('Pieu_D', 28.8, .4, 1.1), ('Pieu_A', 24.2, 12.4, 1.0), ('Pieu_E', 22.4, 14.6, 1.0), ('Pieu_F', 26.8, 15.0, .95), ('Pieu_B', 20.6, 18.8, 1.0), ('Pieu_E', 18.8, 20.6, 1.05), ('Pieu_D', 22.6, 21.0, 1.0), ('Pieu_C', 14.2, 25.4, 1.0), ('Pieu_E', 12.0, 27.0, .9), ('Pieu_F', 17.0, 28.6, 1.05),
                   ('Pieu_C', -8.6, 29.0, 1.0), ('Pieu_E', -10.4, 27.4, 1.1), ('Pieu_A', -14.6, 31.5, .95), ('Pieu_D', -18.8, 28.0, 1.1), ('Pieu_F', -23.5, 25.5, 1.0), ('Pieu_C', -28.0, 18.5, 1.05), ('Pieu_E', -30.0, 13.0, 1.15), ('Pieu_B', -32.0, 24.0, 1.1), ('Pieu_F', 9.0, 34.0, 1.0), ('Pieu_D', -11.0, 37.0, 1.0), ('Pieu_A', 32.0, 20.0, 1.0), ('Pieu_C', 33.0, 8.0, 1.1), ('Pieu_F', 34.0, -10.0, 1.1), ('Pieu_B', -35.0, 8.0, 1.05), ('Pieu_D', -34.0, -14.0, 1.2), ('Pieu_C', 24.0, 32.0, 1.1))): p(*x[:3], e=x[3], incl=abs(h.normal())*4, vers=h.uniform(0, 360))
         # the forest behind them, thicker and thicker
         for a in np.arange(0, 360, 10.5):
-            for r in (h.uniform(31, 37), h.uniform(39, 47)):
+            for r in (h.uniform(31, 37), h.uniform(39, 47), h.uniform(50, 58)):
                 b = np.radians(a+h.normal()*3.5); x, y = r*np.cos(b), r*np.sin(b)
-                if abs(x) < 13 or h.random() < .16 or any(np.hypot(x-q[1], y-q[2]) < 3 for q in L[2:]): continue
-                p('Pieu_G', x, y, 0, e=h.uniform(.75, 1.3), incl=abs(h.normal())*5, vers=h.uniform(0, 360))
+                if abs(x) < 13 or np.hypot(x-9.7, y+60) < 29 or h.random() < .22 or any(np.hypot(x-q[1], y-q[2]) < 3 for q in L[2:]): continue
+                p(('Pieu_G', 'Pieu_H')[h.integers(2)], x, y, 0, e=h.uniform(.65, 1.25), incl=abs(h.normal())*4, vers=h.uniform(0, 360))
         # laid down by the blast: the foot towards the shard, the top away from it. Thin and half buried where one fights
         k = 0
-        for r0, r1, nb in ((6.6, 8.2, 7), (10.5, 13.5, 11), (16, 20, 13), (23, 28, 15), (32, 37, 6)):
+        for r0, r1, nb in ((6.4, 7.6, 9), (11.5, 14, 10), (17, 21, 13), (24, 28, 14), (32, 37, 6)):
             for a in np.arange(nb)*360/nb+h.uniform(0, 30)+h.normal(size=nb)*7:
                 r = h.uniform(r0, r1); x, y = E+r*np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); c = np.hypot(x, y); bout = E+(r+8)*np.array([np.cos(np.radians(a)), np.sin(np.radians(a))])
                 if y < -13 or abs(x) < 6.5 and abs(y) > 22 or abs(bout[0]) < 5.5 and abs(bout[1]) > 24 or c > 43: continue
                 if any(np.hypot(x-q[1], y-q[2]) < 1.9 for q in L if q[0][0] == 'P' and q[0] != 'Pierres'): continue
                 dedans = c < 24 or np.hypot(*bout) < 23
                 if dedans and r > 14 and h.random() < .45: continue
-                n = 'Couche_C' if dedans else ('Couche_A', 'Couche_B', 'Couche_A')[k % 3]; k += 1; L.append((n, x, y, .0 if dedans else .16, h.uniform(0, 360), 90-h.uniform(0, 2), a+h.normal()*3, h.uniform(.85, 1.1)))
+                n = 'Couche_C' if dedans else ('Couche_A', 'Couche_B', 'Couche_A')[k % 3]; k += 1; L.append((n, x, y, .0 if dedans else .16, h.uniform(0, 360), 90-h.uniform(0, 2), a+h.normal()*1.5, h.uniform(.85, 1.1)))
         for i, a in enumerate(np.linspace(0, 360, 14)[:-1]+h.normal(size=13)*8): r = h.uniform(3.9, 5.0); x, y = E+r*np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); p(f'Levee_{"ABC"[(i*2) % 3]}', x, y, h.uniform(.05, .30), a+90, h.uniform(22, 48), a+180, h.uniform(.85, 1.2))
         for i in range(20): a = np.radians(h.uniform(0, 360)); r = h.uniform(3.4, 7.8); p(('Roc_A', 'Roc_B', 'Lune_B', 'Roc_B', 'Lune_A')[i % 5], *(E+r*np.array([np.cos(a), np.sin(a)])), .05, e=h.uniform(.6, 1.15)*(1 if r < 6 else .6))
         for a, d in ((20, 16), (27, 17.5), (75, 21), (140, 22), (147, 20.5), (205, 17), (212, 18), (250, 12), (285, 15.5), (292, 17), (330, 11), (338, 21), (350, 8.5), (110, 8)): a = np.radians(a+h.normal()*2); p(('Roc_B', 'Levee_C')[int(d*2) % 2], np.cos(a)*d, np.sin(a)*d, .03, e=h.uniform(.55, .95), incl=8, vers=h.uniform(0, 360))
@@ -267,6 +273,12 @@ def matrice(l):
     n, x, y, z, tour, incl, vers, e = l; v = np.radians(vers); ax = Vector((-np.sin(v), np.cos(v), 0)); return Matrix.Translation((x, y, z))@Matrix.Rotation(np.radians(incl), 4, ax)@Matrix.Rotation(np.radians(tour), 4, 'Z')@Matrix.Scale(e, 4)
 
 # ------------------------------------------------------------------ into Blender
+def vif(me, angle=26):
+    """Broken stone: at each corner, only the faces that turn less than this share their normal, big ones first. The ridges stay sharp."""
+    k = len(me.polygons); assert all(len(p.vertices) == 3 for p in me.polygons); v, n, a = np.empty(3*k, int), np.empty(3*k), np.empty(k); me.loops.foreach_get('vertex_index', v); me.polygons.foreach_get('normal', n); me.polygons.foreach_get('area', a); n = n.reshape(-1, 3); f = np.repeat(np.arange(k), 3)
+    ordre = np.argsort(v, kind='stable'); deb = np.searchsorted(v[ordre], np.arange(len(me.vertices)+1)); N = np.zeros((3*k, 3)); c = np.cos(np.radians(angle))
+    for i in range(len(me.vertices)): l = ordre[deb[i]:deb[i+1]]; q = n[f[l]]; N[l] = ((q@q.T > c)*a[f[l]])@q
+    me.normals_split_custom_set((N/np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)).tolist())
 def modele(lieux):
     for lieu in lieux:
         bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete();
@@ -275,6 +287,7 @@ def modele(lieux):
         for i, (n, (T, r)) in enumerate(F.items()):
             for k, u in enumerate(T.U): T.U[k] = np.asarray(u, float)
             used = sorted({int(m) for M in T.M for m in M}); T.M = [np.array([used.index(int(m)) for m in M]) for M in T.M]; o = objet(n, T, [MATS[lieu][m] for m in used]); tri[n] = len(o.data.loop_triangles); o['rayon'] = 0.
+            if n.startswith(('Eclat', 'Lune', 'Roc')): vif(o.data)
             if 2 in used and lieu == 'Cendre':                                    # the shader reads both on the shard too: without them it gets rubbish
                 r = r if n == 'Pierres' else np.zeros((len(o.data.vertices), 4)); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', li)
                 for nom, c in (('C1', (0, 1)), ('C2', (2, 3))): o.data.uv_layers.new(name=nom).data.foreach_set('uv', r[li][:, c].ravel())      # x, y of the stone; its height, its number
@@ -307,7 +320,8 @@ def ecrire(lieux):
     for lieu in lieux:
         bpy.ops.wm.open_mainfile(filepath=f'{TR}/{lieu.lower()}.blend'); R = {o.name: o['rayon'] for o in bpy.data.objects if 'rayon' in o}; pieces, obst = [], []
         for l in places(lieu):
-            n, x, y, z, tour, incl, vers, e = l; q = matrice(l).to_quaternion(); r = round(R[n]*e, 2); haut = n.startswith(('Tronc', 'Pieu', 'Eclat')) or n == 'Couche_A' and False; pieces.append(dict(forme=n, x=round(x, 3), y=round(z, 3), z=round(y, 3), qx=-q.x, qy=-q.z, qz=-q.y, qw=q.w, e=round(e, 3), haut=bool(haut)))
+            n, x, y, z, tour, incl, vers, e = l; q = matrice(l).to_quaternion(); r = round(R[n]*e, 2); pres = np.hypot(x, y) < (42 if lieu == 'Lac' else 36); haut = pres and n.startswith(('Tronc', 'Pieu', 'Eclat')); pieces.append(dict(forme=n, x=round(x, 3), y=round(z, 3), z=round(y, 3), qx=-q.x, qy=-q.z, qz=-q.y, qw=q.w, e=round(e, 3), haut=bool(haut)))
+            if not pres: continue
             if n.startswith('Couche'):                                                    # a log: a string of circles along it, not where one can step over
                 if n == 'Couche_C': continue
                 L = {'Couche_A': 9, 'Couche_B': 7}[n]*e; obst += [(round(x+np.cos(np.radians(vers))*k, 2), round(y+np.sin(np.radians(vers))*k, 2), .55) for k in np.arange(.2, L*.75, .9)]
