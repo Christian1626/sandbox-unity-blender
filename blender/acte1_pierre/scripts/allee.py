@@ -6,7 +6,7 @@ ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI); sys.p
 from champ import *; import jeu, porte
 from siege import rocher, pierre_legere, eboulis, bruit
 E = 3.65; CAP = 0                                                                                  # from the size of a man to 6.2 m
-FACES = {'A': (('Corps', 14500), ('Tete', 2200), ('Bras', 1500)), 'B': (('Corps', 15500), ('Tete', 2200)), 'C': (('Haut', 9500), ('Bas', 8500), ('Tete', 2200))}
+FACES = {'A': (('Corps', 13000), ('Tete', 2000), ('Bras', 1300)), 'B': (('Corps', 14000), ('Tete', 2000)), 'C': (('Haut', 8800), ('Bas', 7800), ('Tete', 2000))}
 def statues():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for q, l in FACES.items():
@@ -15,19 +15,19 @@ def statues():
 def socle(g):
     """Two metres of pedestal, cut like the stones of the gate. g 1: a corner gone and its slabs moved; g 2: only the foot is left."""
     T = porte.Tas(); h = np.random.default_rng(90+g); z = -.30; porte._id = np.random.default_rng(70+g)
-    for l, e, n in ((2.95, .62, 6), (2.62, .24, 6)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.045, n=(n, n, 2), dos=True, casse=1.5, tour=.006); z += e-.01
+    for l, e, n in ((2.95, .62, 6), (2.62, .24, 6)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.028, n=(4, 4, 1), dos=True, casse=1.3, bosse=.002, tour=.005); z += e-.01
     s = 2.26; hd = 1.10
     for i, dz in enumerate((.56, .54) if g < 2 else (.56,)):
         k = h.uniform(.38, .62)
         for a in (-1, 1):
             for b in (-1, 1):
                 if (g == 1 and i == 1 and a > 0 and b > 0) or (g == 2 and (a, b) in ((1, 1), (-1, 1), (1, -1))): continue
-                kk = k if (i+(b > 0)) % 2 else 1-k; u = s*(kk if a < 0 else 1-kk); cx = -s/2+u/2 if a < 0 else s/2-u/2; porte.bloc(T, (cx+h.normal()*.008, b*s/4, z+dz/2), (u-.010, s/2-.010, dz-.010), r=.030, n=(5, 5, 4), dos=True, casse=1.5, bosse=.004, tour=.004)
+                kk = k if (i+(b > 0)) % 2 else 1-k; u = s*(kk if a < 0 else 1-kk); cx = -s/2+u/2 if a < 0 else s/2-u/2; porte.bloc(T, (cx+h.normal()*.008, b*s/4, z+dz/2), (u-.010, s/2-.010, dz-.010), r=.018, n=(3, 3, 2), dos=True, casse=1.3, bosse=.0015, tour=.004)
         z += dz
-    porte.bloc(T, (0, 0, 1.0 if g < 2 else .5), (s-.20, s-.20, 1.7 if g < 2 else .7), r=.05, n=(6, 6, 5), dos=True, casse=2., bosse=.03); T.C[-1][:, :2] *= .72
+    porte.bloc(T, (0, 0, 1.0 if g < 2 else .5), (s-.20, s-.20, 1.7 if g < 2 else .7), r=.05, n=(4, 4, 3), dos=True, casse=2., bosse=.03); T.C[-1][:, :2] *= .72
     if g < 2:
-        for l, e, q in ((2.42, .16, 1.6), (2.66, .24, 2.8)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.05, n=(7, 7, 2), dos=True, casse=q*.7, tour=.006); z += e-.01
-    print('socle', g, 'haut', round(z, 2)); return T
+        for l, e, q in ((2.42, .16, 1.6), (2.66, .24, 2.8)): porte.bloc(T, (0, 0, z+e/2), (l, l, e), r=.028, n=(5, 5, 1), dos=True, casse=q*.6, bosse=.002, tour=.005); z += e-.01
+    print('socle', g, 'haut', round(z, 2), 'triangles', sum(2 if len(f) == 4 and len(set(f)) == 4 else 1 for F in T.F for f in F)); return T
 def pierres(nom, T): P = np.concatenate(T.P); return jeu.objet(nom, P, np.concatenate(T.F), C=np.concatenate(T.C)*[1, 1, 1, 0]+[0, 0, 0, 1], U=np.tile([1., 0], (len(P), 1)))
 def hallebarde(L, casse=False):
     """Ten metres of stone pole, its iron carved with it: a long leaf, a crescent, a hook. Stands on its butt."""
@@ -51,7 +51,7 @@ def main_ouverte():
 def dalle(g, t, tris): P, Q, u, _ = rocher(t, g); return P, Q, u, tris
 def modele():
     bpy.ops.wm.open_mainfile(filepath=TR+'/allee_statues.blend'); [pierres('Socle_'+'ABC'[g], socle(g)) for g in range(3)]
-    P, Q, u = hallebarde(10.2); pierre_legere('Hallebarde_A', P, Q, u, 2600, .55); fer = P[Q].mean(1)[:, 2] > 7.45; k = np.unique(Q[fer]); r = -np.ones(len(P), int); r[k] = np.arange(len(k)); tip = (P[k]-[0, 0, 7.45], r[Q[fer]], u[k]); P, Q, u = hallebarde(10.2, True); pierre_legere('Hallebarde_B', P, Q, u, 800, .5); pierre_legere('Hallebarde_Fer', *tip, 1500, .55)
+    P, Q, u = hallebarde(10.2); pierre_legere('Hallebarde_A', P, Q, u, 1900, .55); fer = P[Q].mean(1)[:, 2] > 7.45; k = np.unique(Q[fer]); r = -np.ones(len(P), int); r[k] = np.arange(len(k)); tip = (P[k]-[0, 0, 7.45], r[Q[fer]], u[k]); P, Q, u = hallebarde(10.2, True); pierre_legere('Hallebarde_B', P, Q, u, 800, .5); pierre_legere('Hallebarde_Fer', *tip, 1500, .55)
     P, F, C, U = trainee(); jeu.objet('Trainee', P, F, C=C, U=U)
     for i, (t, n) in enumerate((((.62, .48, .30), 520), ((.95, .70, .16), 520), ((.55, .75, .13), 380), ((.34, .28, .20), 220), ((1.05, .85, .55), 800))): pierre_legere('Gravat_'+'ABCDE'[i], *dalle(120+i, t, n)[:3], n)
     # kit that announces the avenue: light, no texture of their own
