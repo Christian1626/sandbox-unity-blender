@@ -19,8 +19,8 @@ float3 Fond(float3 d)
     float h = max(d.y, 0.), m = dot(normalize(d.xz), normalize(_MainLightPosition.xz)) * .5 + .5; float3 c = lerp(lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), float3(.0083, .0121, .0218) + BRUME_NUIT * (.15 + .4 * pow(saturate(m), 5.)), 1. - Lis(h, .09, .17));
     return lerp(c, Horizon(d), exp(-h * 9.));
 }
-/// Scenery takes the colour of what is behind it before the camera stops drawing, at 90 m: nothing is left to see when Fondre drops it.
-float3 Partir(float3 c, float3 ws) { float3 d = ws - _WorldSpaceCameraPos; float parti = Lis(length(d.xz), 62., 85.); [branch] if (parti > 0.) c = lerp(c, Fond(normalize(d)), parti); return c; }
+/// Scenery takes the colour of what is behind it before the camera stops drawing, at 90 m: nothing is left to see when Fondre drops it. debut: how far away it begins; later for the gate, which takes over from the painted castle.
+float3 Partir(float3 c, float3 ws, float debut = 62.) { float3 d = ws - _WorldSpaceCameraPos; float parti = Lis(length(d.xz), debut, 85.); [branch] if (parti > 0.) c = lerp(c, Fond(normalize(d)), parti); return c; }
 /// Gaps in the clouds: 0 in their shade, 1 under a moonbeam. The same all along the light, so a pool on the floor sits at the foot of its beam in the mist.
 float Trouee(float3 p)
 {

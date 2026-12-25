@@ -28,7 +28,7 @@ Shader "Orc/Acte1_Bois"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 82., 89.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
         ENDHLSL
@@ -70,7 +70,10 @@ Shader "Orc/Acte1_Bois"
                 InputData kd = (InputData)0; kd.positionWS = i.ws; kd.positionCS = i.cs; kd.normalWS = n; kd.viewDirectionWS = v; kd.shadowCoord = TransformWorldToShadowCoord(i.ws); kd.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); kd.bakedGI = SampleSH(n); kd.shadowMask = 1.; kd.preExposureMultiplier = 1.;
                 float ombre, cuite = lerp(1., i.uv.w, Lis(loin, 16., 23.)); float3 f = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + f * saturate(dot(n, _Appoint.xyz))) + f * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(kd, s, false, cuite * Clair(Trouee(i.ws)), ombre); c = Doux(c + Lisere(n, v, ombre * cuite) * lis * s.occlusion);
-                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014) * (1. - Lis(loin, 54., 82.)));       // the air between, as in Porte.shader; then the mist takes it whole, before the dots of Fondre
+                float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, as in Porte.shader
+            #if defined(_P_FONDU)
+                c = Partir(c, i.ws);
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL
