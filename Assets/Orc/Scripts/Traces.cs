@@ -13,7 +13,7 @@ using UnityEngine;
     {
         float cendre = Shader.GetGlobalVector(AIR).y; if (cendre < .01f || Time.deltaTime <= 0) { if (cendre < .01f) Shader.SetGlobalVector(OU, Vector4.zero); return; }
         if (!a) { RenderTexture T() => new(N, N, 0, RenderTextureFormat.R8) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; a = T(); b = T(); Graphics.Blit(Texture2D.blackTexture, a); m = new Material(Resources.Load<Shader>("Traces")); lame = FindAnyObjectByType<Traine>(); pieds = System.Array.FindAll(Orc.I.animator.GetComponentsInChildren<Transform>(), t => t.name is "L_foot" or "R_foot"); avant = lame.transform.position; }
-        n = 0; var o = Orc.I.transform; for (int i = 0; i < pieds.Length; i++) { var p = pieds[i].position; if (p.y > .19f || (p - poses[i]).sqrMagnitude < .0004f) continue; poses[i] = p; Vector3 v = pieds[i].up; v.y = 0; v = v.sqrMagnitude > .1f ? v.normalized : o.forward; Marquer(p - o.forward * .04f, p + o.forward * .20f, .105f, .62f); }
+        n = 0; var o = Orc.I.transform; for (int i = 0; i < pieds.Length; i++) { var p = pieds[i].position; if (p.y > .19f || (p - poses[i]).sqrMagnitude < .0004f) continue; poses[i] = p; Vector3 v = pieds[i].up; v.y = 0; v = v.sqrMagnitude > .1f ? v.normalized : o.forward; Marquer(p - o.forward * .04f, p + o.forward * .20f, .105f, .46f); }
         var l = lame.transform.position; if (lame.Bas < .28f && (l - avant).sqrMagnitude < 9) { if ((l - avant).sqrMagnitude > .0009f) { Marquer(avant, l, .15f, Mathf.Lerp(1, .35f, lame.Bas / .28f)); avant = l; } } else avant = l;      // it scrapes when dragged, and digs a long arc at the bottom of a blow
         foreach (var e in Ecorce.Tous) if (e.Vivant)
         {
