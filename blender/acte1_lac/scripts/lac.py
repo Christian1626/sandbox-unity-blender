@@ -150,13 +150,13 @@ def eclat(T, g=5, m=2):
     for b, _ in corps: d = np.stack([P@n-k for n, k, _ in b], 1); i = d.argmax(1); v = np.abs(d.max(1)); q = v < s; s[q] = v[q]; ty[q] = np.array([t for *_, t in b])[i][q]
     N = normales(P, F); croute = ty*lis(fbm(P, .6, 77)+.15, -.12, -.06); f = (F0 := np.array(F))
     for _ in range(3): a = np.zeros(len(P)); n = np.zeros(len(P)); [(np.add.at(a, f[:, i], croute[f].mean(1)), np.add.at(n, f[:, i], 1)) for i in range(4)]; croute = a/np.maximum(n, 1)
-    # craters, many small and a few wide, only where the skin is old
+    # craters: a few, wide, shallow, with soft edges, only where the skin is old
     D = np.zeros(len(P)); ou = np.where((croute > .8) & (P[:, 2] > .3))[0]; plein = []
-    for r in np.sort(.55*h.random(64)**2.6+.10)[::-1]:
+    for r in (1.15, .95, .80, .70, .60, .50, .45, .40):
         c = P[h.choice(ou)]; 
-        if any(np.linalg.norm(c-q) < .75*(r+k) for q, k in plein if r > .3): continue
-        plein.append((c, r)); x = np.linalg.norm(P-c, axis=1)/r; D += croute*np.where(x < 1.9, r*(.26*np.minimum(x*x-1, 0)+.07*np.exp(-((x-1.03)/.20)**2)), 0)
-    ch = P+.10*np.stack([fbm(P, 1.3, k) for k in (1, 2, 3)], 1); ca = facettes(ch, 1.7, .05, .07, h)+facettes(ch, .5, .012, .06, h); D += (1-croute)*ca+croute*(.05*fbm(P, .7, 5)+.022*fbm(P, 5, 6, 2)+.02)
+        if any(np.linalg.norm(c-q) < 1.15*(r+k) for q, k in plein): continue
+        plein.append((c, r)); x = np.linalg.norm(P-c, axis=1)/r; D += croute*np.where(x < 2.2, r*(-.17*np.clip(1-x*x, 0, 1)**1.5+.035*np.exp(-((x-1.1)/.38)**2)), 0)
+    ch = P+.10*np.stack([fbm(P, 1.3, k) for k in (1, 2, 3)], 1); ca = facettes(ch, 2.2, .022, .045, h); D += (1-croute)*ca+croute*(.05*fbm(P, .7, 5)+.022*fbm(P, 5, 6, 2)+.02)
     S = np.array([[h.uniform(-3, 3), h.uniform(-2.8, 2.8), h.uniform(-.5, 7.6)] for _ in range(9)]); q = np.sort(np.linalg.norm((ch[:, None]-S)*[1, 1, .62], axis=2), 1); fis = q[:, 1]-q[:, 0]; ouverte = lis(fbm(P, .5, 31), -.04, .20); creux = np.exp(-(fis/.05)**2)*ouverte; D -= .13*creux
     P = P+N*D[:, None]; lueur = np.clip(np.exp(-fis/.05)*ouverte*(.6+.4*(1-croute))+.40*(1-croute)*lis(-ca, .0, .22)+.35*np.exp(-np.clip(P[:, 2], 0, None)/.5)*(1-.6*croute), 0, 1); us = np.clip(.5+croute*(D-.03)*.5+1.4*(1-croute)*ca-.3*creux, 0, 1)
     P[:, :2] *= 1.50-.012*np.clip(P[:, 2:], 0, None); P[:, 2] *= 1.10; V, G, A = alleger(P, F, {'c': croute, 'l': lueur, 'u': us}, .20); T.plus(V, G, np.stack([A['u'], np.ones(len(V)), np.full(len(V), .5), np.ones(len(V))], 1), m, np.stack([A['c'], A['l']], 1))
@@ -166,7 +166,7 @@ def caillou(g, n=9, pas=.15, ratio=.5):
 def pierres(T, C, g=3, m=2):
     """Small stones held in the air around the shard: they turn in the shader, each on itself and all around its axis. C receives, for each point, the centre of its stone and its number."""
     h = np.random.default_rng(g); formes = [caillou(60+i, ratio=.30) for i in range(4)]
-    for i in range(17): V, G, b = formes[i % 4]; a = h.uniform(0, TAU); d, z = h.uniform(4.6, 7.0), h.uniform(1.2, 7.8); e = .10+.36*h.random()**2.2; c = np.array([np.cos(a)*d, np.sin(a)*d, z]); T.plus(V*e@rot(i % 3, i*1.3).T+c, G, np.stack([np.clip(.5+b, 0, 1), np.ones(len(V)), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile([.4, .22], (len(V), 1))); C.append(np.tile(np.r_[c, (i+.5)/17], (len(V), 1)))
+    for i in range(12): V, G, b = formes[i % 4]; a = h.uniform(0, TAU); d, z = h.uniform(6.2, 8.4), h.uniform(1.2, 7.8); e = .10+.36*h.random()**2.2; c = np.array([np.cos(a)*d, np.sin(a)*d, z]); T.plus(V*e@rot(i % 3, i*1.3).T+c, G, np.stack([np.clip(.5+b, 0, 1), np.ones(len(V)), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile([.4, .22], (len(V), 1))); C.append(np.tile(np.r_[c, (i+.5)/12], (len(V), 1)))
 def roc(T, r, g, m=1, plat=.7, o=(0, 0, 0), uv=(0., 0.), ratio=.4):
     V, G, b = caillou(g, ratio=ratio); V = V*[r, r, r*plat]; h = np.random.default_rng(g); T.plus(V+np.array(o), G, np.stack([np.clip(.5+b*.9, 0, 1), np.clip(.55+V[:, 2]/r*.6, .2, 1), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile(uv, (len(V), 1)))
 

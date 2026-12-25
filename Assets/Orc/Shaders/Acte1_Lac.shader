@@ -47,8 +47,14 @@ Shader "Orc/Acte1_Lac"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 70., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
+        }
+        /// What stands behind a far trunk: the low part of Ciel.shader, without its stars, clouds and castle. d: from the eye.
+        float3 Fond(float3 d)
+        {
+            float h = max(d.y, 0.), m = dot(normalize(d.xz), normalize(_MainLightPosition.xz)) * .5 + .5; float3 c = lerp(lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), float3(.0083, .0121, .0218) + BRUME_NUIT * (.15 + .4 * pow(saturate(m), 5.)), 1. - Lis(h, .09, .17));
+            return lerp(c, Horizon(d), exp(-h * 9.));
         }
         ENDHLSL
         Pass
@@ -85,12 +91,12 @@ Shader "Orc/Acte1_Lac"
                 float ash = Lis(haut + (b - .5) * .9 + k1 * .35 - .25 * Lis(use, .1, .4), .50, .92) * _Opacite; s.albedo = lerp(s.albedo, float3(.150, .156, .168) * (.7 + .6 * b), ash * .9); s.smoothness = lerp(.28, .10, ash); lis = .45;
                 [branch] if (_Opacite < .5) { float eau = 1. - Lis(i.ws.y + k1 * .03 + (b - .5) * .07, .0, .055), mousse = Lis(haut + (b - .5) * 1.8 - Lis(use, .1, .4) * .3, .72, 1.0) * (1. - eau); s.albedo = lerp(s.albedo, lerp(float3(.018, .022, .015), float3(.066, .074, .044), saturate(.5 + r2.w)), mousse * .65) * lerp(1., .34, eau); s.smoothness = lerp(s.smoothness, .74, eau) * (1. - .5 * mousse); s.occlusion *= saturate(1. + k1 * .5); }
             #elif defined(_L_ECLAT)
-                // old crust: pale dust and small pits; breaks: darker, crystalline, and the light that comes from inside, brighter as one looks deeper
-                float4 r1 = Roche(p * .42, no), r2 = Roche(p * 1.9, no); float k1 = r1.w * .6 + r2.w * .5, croute = i.uv.x, b = Bruit(p, 1.1, 3, .6); float3 q = p * 2.6; float l = Niveau(q), trou = Lis(LIRE(q, l).x, .30, .46) * croute * (1. - Lis(l, 1., 3.));
-                no = normalize(no + r1.xyz * lerp(.75, .55, croute) + r2.xyz * .55); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(lerp(.18, .72, croute) + use * .9 + k1 * .45 + (b - .5) * .6)) * (1. - .35 * trou); s.smoothness = lerp(.42, .14, croute); lis = .55; cuite = id;
+                // old crust: pale dust; breaks: darker, crystalline, and the light that comes from inside, brighter as one looks deeper
+                float4 r1 = Roche(p * .42, no), r2 = Roche(p * 1.9, no); float k1 = r1.w * .6 + r2.w * .5, croute = i.uv.x, b = Bruit(p, 1.1, 3, .6);
+                no = normalize(no + r1.xyz * lerp(.75, .55, croute) + r2.xyz * .55); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(lerp(.18, .72, croute) + use * .9 + k1 * .45 + (b - .5) * .6)); s.smoothness = lerp(.42, .14, croute); lis = .55; cuite = id;
                 float3 z = p * float3(1.5, .8, 1.5); float lz = Niveau(z), fil = (1. - Lis(abs(LIRE(z, lz).y + .30 * LIRE(z * 3.3, lz + 1.7).x), .0, .030)) * Lis(LIRE(z * .5 + 3., 0).z + (i.uv.y - .3) * .8, .05, .35), souffle = .85 + .15 * LIRE(float3(p.xz * .4, _Time.y * .22), 0).x * 2.;
                 float3 d = normalize(TransformObjectToWorldNormal(no)); propre = (1.05 * i.uv.y * i.uv.y * (.75 + .5 * saturate(.5 - k1)) + fil * .30 * (1. - .6 * croute)) * souffle
-                    + dot(s.albedo, .33) * i.c.g * (1. - .4 * trou) * (.05 + .17 * saturate(dot(d, normalize(_Appoint.xyz + float3(0, .1, 0)))) + .42 * exp(-max(i.obj.y, 0.) * .55) * (.45 + .55 * saturate(k1 + b)));      // it is a piece of the Moon: the whole rock shines a little, more by its foot
+                    + dot(s.albedo, .33) * i.c.g * (.05 + .17 * saturate(dot(d, normalize(_Appoint.xyz + float3(0, .1, 0)))) + .42 * exp(-max(i.obj.y, 0.) * .55) * (.45 + .55 * saturate(k1 + b)));      // it is a piece of the Moon: the whole rock shines a little, more by its foot
             #elif defined(_L_HERBE)
                 if (dot(nw, v) < 0.) nw = -nw; s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(i.uv.x * .75 + (id - .5) * .5)); s.smoothness = .25; lis = 0.; traverse = i.uv.x; no = nw;
             #else
@@ -103,11 +109,15 @@ Shader "Orc/Acte1_Lac"
             #if defined(_L_HERBE)
                 n = nw;
             #endif
+                { float3 nx = ddx(n), ny = ddy(n); float va = dot(nx, nx) + dot(ny, ny), ru = 1. - s.smoothness; ru *= ru; s.smoothness = 1. - sqrt(sqrt(saturate(ru * ru + min(va, .35)))); lis /= 1. + 12. * va; }      // relief smaller than a pixel: duller, or it twinkles
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre, clair = Clair(Trouee(i.ws)); if (cuite >= 0.) clair *= cuite;
                 float3 f0 = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + LueurEclat(i.ws, n) * step(propre, 0.) + f0 * saturate(dot(n, _Appoint.xyz))) + f0 * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
                 float3 c = Eclairage(k, s, false, clair, ombre); c += s.albedo * traverse * _MainLightColor.rgb * ombre * clair * (.25 + 1.6 * pow(saturate(dot(-v, _MainLightPosition.xyz)), 3.)) * .5;
                 c = Doux(c + Lisere(n, v, ombre) * (cuite >= 0. ? cuite : 1.) * lis * s.occlusion + float3(.74, .86, 1.) * propre);
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, as in Porte.shader
+            #if defined(_P_FONDU)
+                float parti = Lis(distance(i.ws.xz, _WorldSpaceCameraPos.xz), 62., 85.); [branch] if (parti > 0.) c = lerp(c, Fond(-v), parti);       // then it takes the colour of what is behind it: nothing is left to see when Fondre drops it
+            #endif
                 return float4(c, 1.);
             }
             ENDHLSL
