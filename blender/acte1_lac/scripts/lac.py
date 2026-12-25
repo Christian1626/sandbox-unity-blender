@@ -27,7 +27,7 @@ def lame(T, P, l, e, u, m=0, us=.6, peau=0.):
     V = np.stack([P-s*l[:, None], P-n*e[:, None], P+s*l[:, None], P+n*e[:, None]], 1); C = np.tile([us, 1, .5, 1.], (k, 4, 1)); C[:, 1] = .75; C[..., 2] = (abs(P[0].sum())*7.3) % 1; grille(T, V, np.tile([peau, 0.], (k, 4, 1)), C, None, m)
 def tronc(T, H, R, g, C=36, K=46, brise=.22, ecorce=.55, fuite=.42, racines=6, moignons=3, lambeaux=4, pointes=4, penche=.35, m=0):
     """A drowned tree without its branches: fluted trunk on spread roots, bark left in plates, long splits, a top torn into teeth, hollow inside."""
-    h = np.random.default_rng(g); w = np.linspace(0, TAU, C, endpoint=False); base = H*(1-brise); P = [(h.uniform(0, TAU), h.uniform(.25, .80), h.uniform(.12, .75)*H*brise) for _ in range(pointes+3)]; P[0] = (P[0][0], h.uniform(.55, .85), H*brise); P[1] = (P[0][0]+h.choice([-1, 1])*h.uniform(.5, .9), h.uniform(.35, .6), H*brise*h.uniform(.5, .8))
+    h = np.random.default_rng(g); w = np.linspace(0, TAU, C, endpoint=False); base = H*(1-brise); P = [(h.uniform(0, TAU), h.uniform(.25, .80), (h.uniform(.12, .75) if brise < .3 else h.uniform(.35, .95))*H*brise) for _ in range(pointes+3)]; P[0] = (P[0][0], h.uniform(.55, .85), H*brise); P[1] = (P[0][0]+h.choice([-1, 1])*h.uniform(.5, .9), h.uniform(.35, .6), H*brise*h.uniform(.5, .8))
     dents = np.max([a*np.clip(1-ecart(w, c)/l, 0, 1)**.8 for c, l, a in P], 0)+np.abs(h.normal(size=C))*.14*min(1, H/6); t = np.linspace(0, 1, K); t = t+.05*np.sin(TAU*t)*(-1); z = np.where(t < .82, -.7+t/.82*(base+.7), base)[:, None]+np.clip((t-.82)/.18, 0, 1)[:, None]*dents; W = np.broadcast_to(w, z.shape); q = np.stack([np.cos(W), np.sin(W), 0*z], 2); q[..., 2] = z
     pl = lambda a, b, s, n=3: fbm((q*[a, a, b]).reshape(-1, 3), 1, g+s, n).reshape(z.shape); z1 = np.clip(z, 0, None)
     lob = sum(a*np.sin(n*W+p+.10*z*s) for n, a, p, s in ((2, .05, h.uniform(0, 6), .5), (3, .06, h.uniform(0, 6), 1), (5, .05, h.uniform(0, 6), -1), (8, .035, h.uniform(0, 6), 1)))
@@ -212,7 +212,8 @@ def formes(lieu):
                     l, p = h.uniform(.75, 1.15), h.uniform(.6, .85); bloc(T, ((i-2)*1.12+h.normal()*.08+.5*(j % 2), (j-1.5)*.9+h.normal()*.06, -.09+h.normal()*.03), (l, p, .28), r=.05, n=(4, 3, 1), casse=2.2, dos=True, tour=.02, R=rot(0, h.normal()*.035)@rot(1, h.normal()*.035), m=1)
         def socle(T): bloc(T, (0, 0, .28), (1.7, 1.7, .62), r=.08, n=(6, 6, 3), casse=2.6, dos=True, m=1); bloc(T, (.05, -.04, .82), (1.35, 1.35, .52), r=.07, n=(5, 5, 3), casse=3.0, dos=True, tour=.02, m=1); [bloc(T, p, t, r=.07, n=(4, 4, 3), casse=3, dos=True, R=rot(2, a)@rot(0, .2*a)@rot(1, .12), m=1) for p, t, a in (((-.16, .10, 1.35), (.62, .50, .75), .2), ((.33, .05, 1.22), (.42, .46, .50), -.3), ((1.5, -.7, .20), (.8, .55, .5), .9), ((-1.3, .9, .12), (.55, .5, .4), 2.1))]
         F_('Paves', paves); F_('Socle', socle)
-        F_('Semis_Pieu_A', pieu, 2.4, .32, 81, 3, 10, 13, 0, 0); F_('Semis_Pieu_B', pieu, 1.4, .22, 82, 3, 10, 10, 0, 0); F_('Semis_Branche', couche, 2.8, .13, 83, 9, 14, 4); F_('Semis_Dalle', levee, .7, .24, 84, m=1)
+        F_('Semis_Pieu_A', pieu, 2.4, .32, 81, 3, 10, 13, 0, 0); F_('Semis_Pieu_B', pieu, 1.4, .22, 82, 3, 10, 10, 0, 0); F_('Semis_Branche', couche, 2.8, .13, 83, 9, 14, 4); T = F['Semis_Branche'][0]; T.P = [P[:, [2, 1, 0]]*[1, 1, -1]+[-1.3, 0, .07] for P in T.P]      # it lies
+        F_('Semis_Dalle', levee, .7, .24, 84, m=1)
         def lunes(T, g, L): h = np.random.default_rng(g); [roc(T, r, g+i, 2, .75, (h.normal()*.5, h.normal()*.5, r*.25), (.4, .20), .22) for i, r in enumerate(L)]
         F_('Semis_Lune_A', lunes, 90, (.26, .13, .09, .06)); F_('Semis_Lune_B', lunes, 95, (.15, .10, .07, .05, .05)); F_('Semis_Roc', roc, .38, 97, ratio=.4)
     return F
@@ -230,6 +231,9 @@ def places(lieu):
             for c in (-1, 1):
                 x = x0+h.uniform(0, 4)
                 while x < 62: p(('Tronc_G', 'Tronc_H')[h.integers(2)], c*x, h.uniform(z0, z1), -.05, incl=abs(h.normal())*.8, vers=h.uniform(0, 360), e=h.uniform(.78, 1.12)); x += pas*h.uniform(.35, 1.9)
+        for a in np.arange(118, 423, 7.5):                                             # all round him too, further than he can walk
+            b, r = np.radians(a+h.normal()*2.5), h.uniform(39, 60); x, y = r*np.cos(b), r*np.sin(b)
+            if y < 32 and h.random() < .8: p(('Tronc_G', 'Tronc_H')[h.integers(2)], x, y, -.05, incl=abs(h.normal())*.8, vers=h.uniform(0, 360), e=h.uniform(.78, 1.12))
         for i, l in enumerate(L):
             if l[2] > -14: L[i] = (l[0], l[1]-.063*(l[2]+14), *l[2:])                  # he wakes up looking at the castle, 3.6 degrees to the left of the way out
         # leaning ones: one crosses the depth on the left, one rests far on the right
@@ -328,7 +332,7 @@ def ecrire(lieux):
             elif n.startswith('Racine'): obst += [(round(x+np.cos(np.radians(tour))*k*e, 2), round(y+np.sin(np.radians(tour))*k*e, 2), .55) for k in np.linspace(-.42, .42, 6)*(8.5 if n[-1] == 'A' else 6.2)]
             elif n.startswith('Ramure'): obst += [(round(x+np.cos(np.radians(tour))*k*e, 2), round(y+np.sin(np.radians(tour))*k*e, 2), .8) for k in np.linspace(-.35, .4, 5)*(10.5 if n[-1] == 'A' else 8.6)]
             elif n.startswith(('Tronc', 'Pieu', 'Eclat', 'Levee_A', 'Levee_B', 'Roc_A', 'Lune_A', 'Socle')) and r > .3: obst.append((round(x, 2), round(y, 2), r*(.8 if n.startswith(('Levee', 'Roc', 'Lune')) else 1)))
-        f = f'{DEPOT}/Assets/Orc/Modele/Acte1_{lieu}.json'; json.dump(dict(pieces=pieces, obstacles=[dict(x=a, y=b, z=round(c, 2)) for a, b, c in obst], rayons=[dict(forme=n, r=0 if n in ('Semis_Dalle_A', 'Semis_Dalle_B', 'Semis_Lune_B') else round(r, 2)) for n, r in R.items() if n.startswith('Semis')]), open(f, 'w'), indent=0); print(lieu, len(pieces), 'pieces', len(obst), 'obstacles')
+        f = f'{DEPOT}/Assets/Orc/Modele/Acte1_{lieu}.json'; json.dump(dict(pieces=pieces, obstacles=[dict(x=a, y=b, z=round(c, 2)) for a, b, c in obst], rayons=[dict(forme=n, r=0 if n in ('Semis_Dalle_A', 'Semis_Dalle_B', 'Semis_Lune_B', 'Semis_Branche') else round(r, 2)) for n, r in R.items() if n.startswith('Semis')]), open(f, 'w'), indent=0); print(lieu, len(pieces), 'pieces', len(obst), 'obstacles')
 def fbx(lieux):
     """One file per place, each shape at the origin. Blender writes the folder of the source in it: wiped, the repository is public."""
     for lieu in lieux:
