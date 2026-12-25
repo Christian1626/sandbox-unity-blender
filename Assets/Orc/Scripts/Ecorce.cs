@@ -113,7 +113,7 @@ public class Ecorce : MonoBehaviour
     /// Draws a living body, then its pieces, in a tiny picture: the graphics card builds its programs now, not in the middle of the first fight.
     public static void Preparer(Camera cam)
     {
-        var e = Tous[0]; float r = e.retour; e.Placer(Orc.I.transform.position + Orc.I.transform.forward * 3); Animer(); cam.Render(); var m = e.Cuire(); Decoupe.Chauffer(m, ENSEMBLE); Destroy(m); e.acheve = true; e.Trancher(1, e.buste.position, Vector3.up, Quaternion.identity); e.acheve = false; cam.Render(); while (e.morceaux.Count > 0) e.Retirer(e.morceaux[0]); e.retour = r;
+        var e = Tous[0]; float r = e.retour; e.Placer(Orc.I.transform.position + Orc.I.transform.forward * 3); Animer(); cam.Render(); var m = e.Cuire(); Decoupe.Chauffer(m, ENSEMBLE); Destroy(m); e.acheve = true; e.Trancher(1, e.buste.position, Vector3.up, Quaternion.identity); e.acheve = false; cam.Render(); foreach (var x in e.morceaux) x.r.sharedMaterials = e.matieres; cam.Render(); while (e.morceaux.Count > 0) e.Retirer(e.morceaux[0]); e.retour = r;
     }
     void Vivre(float dt)
     {
@@ -187,13 +187,17 @@ public class Ecorce : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ death: pieces on the video time, 30 frames per second
-    class Morceau { public Transform t; public MeshRenderer r; public Mesh m; public Vector3 centre, vit, axe, p0; public Quaternion r0 = Quaternion.identity; public float coupe = -1e9f, lib = 1e9f, tour, sol = .12f, feu0 = 1e9f, feu1 = 1e9f, touche = -1e9f, arrivee = -1, angArr; public bool debout = true, bras; public Vector3 axeBerce; public float[] berceT, berceA; public MaterialPropertyBlock b = new(); public bool pris; public float flash = 3.4f; public float an, h, ray, k, vh; public Quaternion rm; }
+    class Morceau { public Transform t; public MeshRenderer r; public Mesh m; public Vector3 centre, vit, axe, p0; public Quaternion r0 = Quaternion.identity; public float coupe = -1e9f, lib = 1e9f, tour, sol = .12f, feu0 = 1e9f, feu1 = 1e9f, touche = -1e9f, arrivee = -1, angArr; public bool debout = true, bras; public Vector3 axeBerce; public float[] berceT, berceA; public MaterialPropertyBlock b = new(); public bool pris; public float flash = 3.4f; public float an, h, ray, k, vh; public Quaternion rm; public bool feu; }
     readonly List<Morceau> morceaux = new(); float V;
+    /// The materials of the pieces, without the cut: until its fire starts, a piece has nothing to lose, and the noise of the fire was worked out for each of its pixels three times per picture. 0.4 ms in a big fight, same picture.
+    static Material[] pleines;
+    /// Never burns, or not yet: no cut in the shader, drawn with the solid things. See Ronger in Solide.shader.
+    public static void Entier(Material m) { m.DisableKeyword("_DEVANT"); m.EnableKeyword("_ENTIER"); m.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual); m.SetFloat("_ZWrite", 1); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry; }
     static readonly int BR = Shader.PropertyToID("_Brulure"), CH = Shader.PropertyToID("_Chaleur"), FL = Shader.PropertyToID("_Flash"), COEUR = Shader.PropertyToID("_Coeur"), CENDRE = Shader.PropertyToID("_Cendre");
     static readonly float[] FEU_T = { 0, 2, 6, 9 }, FEU_A = { 1, .8f, .1f, 0 };
     Morceau Creer(Mesh m, Vector3 p, Quaternion q)
     {
-        var g = new GameObject("Morceau"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = q; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = matieres; r.renderingLayerMask |= ProfondeurHorde.COUCHE; r.meshLodSelectionBias = peau.meshLodSelectionBias; var x = new Morceau { t = g.transform, r = r, m = m, centre = m.bounds.center, p0 = p, r0 = q }; morceaux.Add(x); return x;
+        var g = new GameObject("Morceau"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = q; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); if (pleines == null || !pleines[0]) pleines = System.Array.ConvertAll(matieres, x => { var y = new Material(x); Entier(y); return y; }); r.sharedMaterials = pleines; r.renderingLayerMask |= ProfondeurHorde.COUCHE; r.meshLodSelectionBias = peau.meshLodSelectionBias; var x = new Morceau { t = g.transform, r = r, m = m, centre = m.bounds.center, p0 = p, r0 = q }; morceaux.Add(x); return x;
     }
     void Retirer(Morceau m) { Destroy(m.m); Destroy(m.t.gameObject); morceaux.Remove(m); }
     /// The living body becomes one still piece, in the pose of this very frame.
@@ -308,7 +312,7 @@ public class Ecorce : MonoBehaviour
                 var r = Quaternion.AngleAxis(ang, transform.InverseTransformDirection(m.axe)) * m.r0; m.t.localRotation = r; m.t.localPosition = c0 + transform.InverseTransformDirection(d) - r * m.centre;
             }
             else if (m.berceT != null) { var b = Quaternion.AngleAxis(Courbe(m.berceT, m.berceA, V - m.coupe) * Mathf.Rad2Deg, transform.InverseTransformDirection(m.axeBerce)); m.t.localRotation = b * m.r0; m.t.localPosition = b * m.p0; }
-            m.b.SetFloat(BR, 1.05f * Mathf.InverseLerp(m.feu0, m.feu1, V)); m.b.SetFloat(CH, Mathf.Lerp(1, .1f, (V - m.coupe - 3) / 11)); m.b.SetFloat(FL, Courbe(FEU_T, FEU_A, V - m.touche) * m.flash); m.b.SetFloat(COEUR, 1 - Mathf.InverseLerp(0, 14, V - m.touche)); m.r.SetPropertyBlock(m.b);
+            if (!m.feu && V > m.feu0) { m.feu = true; m.r.sharedMaterials = matieres; } m.b.SetFloat(BR, 1.05f * Mathf.InverseLerp(m.feu0, m.feu1, V)); m.b.SetFloat(CH, Mathf.Lerp(1, .1f, (V - m.coupe - 3) / 11)); m.b.SetFloat(FL, Courbe(FEU_T, FEU_A, V - m.touche) * m.flash); m.b.SetFloat(COEUR, 1 - Mathf.InverseLerp(0, 14, V - m.touche)); m.r.SetPropertyBlock(m.b);
         }
     }
 }

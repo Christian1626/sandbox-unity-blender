@@ -10,22 +10,23 @@ Vrai build Windows, RX 6950 XT et Ryzen 7 5800X, 2560x1440, le 2026-12-25. « Co
 
 | Monstres | Avant (`main`, d2809ad) | Maintenant | 99 % des images sous |
 |---|---|---|---|
-| 10 | 189 fps | 315 fps | 3,6 ms |
-| 50 | 65 fps | 201 fps | 5,4 ms |
-| 100, foule serrée | 41 fps | 150 fps | 7,2 ms |
-| 100, combat | 77 fps, 49 à-coups de plus de 25 ms en 24 s | 140 fps (130 à 143), aucun | 12,4 ms |
+| 10 | 189 fps | 348 fps | 3,1 ms |
+| 50 | 65 fps | 213 fps | 5,0 ms |
+| 100, foule serrée | 41 fps | 155 fps | 6,9 ms |
+| 100, combat | 77 fps, 49 à-coups de plus de 25 ms en 24 s | 165 fps, aucun | 9,9 ms |
 
 **Avant de livrer** un changement qui touche au rendu ou aux monstres : menu Orc > Livrer Windows > Livrer pour mesurer, puis `Builds/Mesure/unity-blademaster.exe -mesure resultat.txt` (`Mesure.cs`, une minute). Comparer à ce tableau, le mettre à jour s'il s'améliore. Relancer une fois si un pic isolé apparaît : le premier lancement d'un build neuf en a eu un de 122 ms, jamais revu ensuite.
 
-## Les cinq erreurs qui coûtaient le plus
+## Les six erreurs qui coûtaient le plus
 
 Elles étaient invisibles avec 10 monstres. Les reconnaître dans tout nouvel élément.
 
 1. **Une lumière par monstre, calculée en entier par chaque pixel** (carte 10,6 → 9,5 ms). URP donne à chaque pixel la liste des lumières voisines et fait tout le calcul même pour celles qui n'éclairent rien. Dans `Lune.hlsl`, une lumière hors de portée ou derrière la surface est sautée avant : image identique au pixel près. Reprendre ce test dans tout nouveau shader éclairé.
 2. **Éclairer ce qui est caché** (10,6 → 7,0 ms). Dans une foule, dix monstres se cachent les uns les autres. `ProfondeurHorde.cs` dessine d'abord leur profondeur. Tout nouvel objet opaque présent en nombre porte `ProfondeurHorde.Plein` dans son `renderingLayerMask`.
-3. **Un objet découpé (`clip`) éclaire toutes ses couches cachées** (31 morceaux de monstres : 9,7 ms → 1,8). Vivant ou jamais découpé : matière pleine (`_ENTIER`). Découpé et présent en nombre : profondeur d'abord, puis couleur sans `clip` et `ZTest Equal` (`_DEVANT`, `Construire.Devant`).
+3. **Un objet découpé (`clip`) éclaire toutes ses couches cachées** (31 morceaux de monstres : 9,7 ms → 1,8). Vivant ou jamais découpé : matière pleine (`_ENTIER`). Découpé et présent en nombre : profondeur d'abord, puis couleur sans `clip` et `ZTest Equal` (`_DEVANT`, `Construire.Devant`). Pas encore en feu : matière pleine, échangée au départ du feu (`Ecorce.pleines`), 0,4 ms aux pics du combat.
 4. **Un travail lourd par mort, fait d'un bloc** (six découpes de 6 ms dans la même image). `Ecorce.Retarder` et `Achever` : le monstre se fige, la découpe se calcule sur un autre cœur, et chaque image ne dépense que 3 ms. Toute action qui peut toucher dix monstres d'un coup passe par là.
 5. **Refaire pour chaque monstre un calcul qui est le même pour tous** (trajet de la lame : 12 ms au début d'un coup). Le calculer une fois, puis le lire (`Orc.Prevoir`).
+6. **Une texture lue partout, en 16 bits par canal** (carte : 1,2 ms de moins aux pics du combat, 0,2 hors combat). `Bruit.asset` est lu par presque tous les shaders, jusqu'à des dizaines de fois par pixel, et les cartes AMD filtrent ce format bien plus lentement. En 8 bits signés (`Construire.Bruit`), l'œil ne voit rien : aucune valeur ne bouge de plus d'un demi-pas. Toute texture de calcul commence en 8 bits ; 16 seulement si un défaut se voit.
 
 ## À vérifier avant de livrer
 
@@ -68,16 +69,22 @@ Sur RX 6950 XT :
 - **Alléger la géométrie n'est pas la clé.** Déformer 100 monstres de 51 000 sommets : 0,4 ms. Niveaux de détail automatiques pour l'orc : 0,1 à 0,2 ms, et des trous dans le tissu. Niveaux plus agressifs pour les monstres : 0,7 à 1,2 ms, mais les crânes se percent.
 - Brume éclairée un pas sur deux, ombre de la brume sans les monstres, lumière sautée si elle paraît négligeable : 0,1 à 0,2 ms, et l'image change (jusqu'à 45 niveaux sur 255).
 - Sans gain net : ombres en 2048, bloom en qualité normale, texture opaque coupée, particules cachées, boucles des flaques de `Sol.shader`. Avec perte visible : MSAA coupé (0,9 ms), ombres coupées (0,6 ms).
+- Bruit de la brûlure à 2 octaves dans l'ombre des morceaux : 0,1 ms avec le bruit 16 bits, rien avec le bruit 8 bits. Retiré.
+- Brume : profondeur recopiée en petit pour le lissage et la pose (0,04 ms, contours changés) ; lumière sautée au-delà de 42 m (0,01) ; ombre propre sans les monstres (0,04).
+- Filtrage anisotrope coupé (0,15 ms, sol flou de loin), menu replié, yeux cachés (0,05 ou moins).
 - Rendu allégé (touche F) : pas de gain net en foule, 1,3 ms de moins au pic du coup 3.
 
 Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne. `Cull Back` sur l'Écorcé : des lamelles disparaissent.
 
 ## Pistes, pas faites
 
-- **IL2CPP** (C# compilé en natif) : le module n'est pas installé dans cet éditeur, les builds sont en Mono. Gain non mesuré ; utile surtout si le processeur redevient la limite.
+- **IL2CPP** (C# compilé en natif) : le module n'est pas installé dans cet éditeur, les builds sont en Mono. Gain non mesuré, peu utile ici : à 100 monstres, processeur 4,4 ms, carte 5,9.
 - **Vrais modèles allégés de l'Écorcé** faits dans Blender (environ 10 000 triangles, relief dans la texture) à la place des niveaux automatiques : environ 1 ms en foule serrée d'après l'essai en LOD 3.
-- **Lumières des effets** : une trentaine allumées en même temps dans une grosse mêlée, d'une portée de 14 à 18 m, coûtent 1,9 ms sur 9,5. Elles éclairent tout l'écran, donc le test de portée n'y change rien. En allumer moins (une par groupe de gerbes) changerait l'image : à proposer d'abord.
+- **Brume, 0,3 ms de plus hors combat, image très proche mais pas identique** : 432 lignes au lieu de 540 (0,25 à 0,30 ms, contours un peu changés), ou moins de pas sur les rayons courts, `22 * sqrt(longueur / 35 m)` (0,15 ms). Rien ne se voit sur une image fixe ; le mouvement n'a pas été jugé.
+- **Morceaux en feu** : 1,3 ms aux pics avant le bruit 8 bits.
+- **Lumières des effets** : une trentaine allumées en même temps dans une grosse mêlée, d'une portée de 14 à 18 m, coûtent 1,9 ms sur 9,5. Elles éclairent tout l'écran, donc le test de portée n'y change rien. En allumer moins (une par groupe de gerbes) changerait l'image : à proposer d'abord. En couper une sur deux : 0,7 ms aux pics.
 - Rayon de la Veuve (`Ecorce.Fendre`) : trois découpes encore faites sur le fil principal, une par image.
+- **Hors combat, 10 monstres (2,9 ms avant le bruit 8 bits), un élément coupé à la fois** : brume 0,95, orc 0,42 dont cheveux 0,20, MSAA 0,41, monstres 0,28, leurs lueurs 0,26, ombres 0,25, ciel 0,18, post-traitement 0,17, sol 0,14, le reste sous 0,1. Rien d'autre que la brume ne domine.
 - Reste de l'image à 100 monstres (6,1 ms) : monstres 1,8, brume 1,3, ombres 0,8, orc 0,5, sol 0,4. Sur M4 Pro seulement : ombres en 2048, 0,8 à 2,6 ms de moins ; brume à 400 lignes, environ 1 ms.
 
 ## Selon la carte graphique
@@ -95,7 +102,8 @@ Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité n
 ## Mesurer sans se tromper
 
 - **Tester chaque hypothèse avant de corriger.** Le 2026-12-25, deux évidences étaient fausses : les 5 millions de sommets et les triangles de l'orc. Couper un élément, lire le temps, le remettre. Vérifier qu'il est vraiment coupé : `Effet` rallume ses lumières à chaque image, le premier essai ne mesurait rien.
-- **Mesurer dans un build.** L'éditeur ajoute environ 3 ms par image et cache la vraie limite. Regarder aussi les pires images, pas seulement la moyenne : ce sont elles qui se sentent.
+- **Mesurer dans un build.** L'éditeur ajoute environ 3 ms par image et cache la vraie limite : hors combat, 246 fps dans une vue de 1469x732, quand le build en fait 348 en 2560x1440. Regarder aussi les pires images, pas seulement la moyenne : ce sont elles qui se sentent.
+- **Essayer sans toucher au projet** : copier `Builds/Mesure` ailleurs, y ajouter des chronomètres ou des interrupteurs en recompilant `Assembly-CSharp.dll` avec le `csc.dll` de l'éditeur, contre les DLL du build. Cinq secondes par essai. Dans le combat, changer de variante toutes les 5 images et comparer aux témoins juste avant et juste après : bruit de 0,1 ms au lieu de 0,7.
 - Repères du profileur, laissés dans le jeu : `Ecorce.Animer`, `Brumer`, `Cuire`, `Achever`, `Attendre`, `Decoupe.Lire`, `Calculer`, `Faire`, `Orc.Prevoir`. En ajouter un à tout calcul de plus de 0,5 ms.
 - `FrameTimingManager` donne le temps de la carte et du processeur séparément (pas de la carte sur Mac). Celui de la carte est stable à 2 %. Écarter le premier passage après une réimportation.
 - Comparer deux rendus dans la **même image figée**, `dithering` de la caméra coupé, avec un témoin qui ne change rien et un cas volontairement faux qui doit se voir. Refaire le test en foule serrée. Pour figer un combat : `Time.timeScale = 0`.

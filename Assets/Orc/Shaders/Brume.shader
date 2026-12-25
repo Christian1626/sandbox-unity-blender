@@ -78,13 +78,14 @@ Shader "Orc/Brume"
             float Densite(float3 p, out float remous)
             {
                 float r = length(Large(p)), t = _Time.y, vent = 0., oeil = 0.; float3 z = p; [branch] if (_Tornade.z > 0.) { float2 x = p.xz - _Tornade.xy; oeil = length(x); vent = exp(-2. * oeil * oeil / (_Tornade.z * _Tornade.z)); float s, c; sincos(_Tornade.w * vent, s, c); z.xz = _Tornade.xy + float2(x.x * c + x.y * s, x.y * c - x.x * s); }      // the mist is wound around him: its noise is read where it came from
-                float4 a = LIRE(z * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(z * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
+                float4 a = LIRE(z * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0);
                 bool jeu = _OrcVue.w > .5;
                 float loin = Lis(r + a.y * 7., 6., 16.), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
-                float h = lerp(centre, 3.9 * (1. + 1.3 * a.w), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
+                float h = lerp(centre, 3.9 * (1. + 1.3 * a.w), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1, brume = .017 * saturate(1. - p.y / PLAFOND);      // brume: a thin haze that shows the moonbeams
+                remous = 0.; [branch] if (f <= -.70 && p.y > 2.6 && vent <= .01) return brume;      // above the banks: the second noise, 1 at most, cannot bring f back over .05, and everything that follows stays below 2.6 m. Same picture
+                float4 b = LIRE(z * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0); f += b.x * .75;
                 float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin);
-                remous = 0.;
                 if (jeu)
                 {
                     d = max(d, (1. - loin) * .22 * (1. - Lis(p.y, .08, .76)));
@@ -105,7 +106,7 @@ Shader "Orc/Brume"
                 {
                     float x = SillonS(p.xz).x + a.z * .9 + b.y * .45, bas = _SillonT.y * (1. - Lis(p.y + a.x * .8, 1.2, 2.6)), bourre = bas * Gauss(x - 1., .55) * Lis(b.z * .7 + a.w * .8, -.12, .45) * (1. - Lis(p.y + b.x * .7, .35, 1.25)); d = d * (1. - .93 * bas * (1. - Lis(x, .1, .9))) + bourre * .55; remous += bourre * .40;
                 }
-                return d + .017 * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
+                return d + brume;
             }
             float4 frag(Varyings i) : SV_Target
             {
@@ -122,7 +123,7 @@ Shader "Orc/Brume"
                     {
                         float x = (k + 1.) / PAS, ap = t0 + (fin - t0) * x * sqrt(x), ds = ap - av; float3 p = o + v * (av + ds * j); av = ap;
                         float remous, dessus; float d = Densite(p, remous) * Lis(distance(p, o), .6, 3.5); if (d < .002) continue;
-                        float r = length(Large(p)), sh = exp(-Densite(p + L * .9, dessus) * 5.) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - distance(p, o), 0., 5.)), tr = Trouee(p); sh *= lerp(.42, 1.22, tr);   // light eaten by the mist above, then by the scene
+                        float r = length(Large(p)), sh = exp(-Densite(p + L * .9, dessus) * 5.), tr = Trouee(p), portee = Lis(24. - distance(p, o), 0., 5.); [branch] if (portee > 0.) sh *= lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), portee); sh *= lerp(.42, 1.22, tr);   // light eaten by the mist above, then by the scene
                         float3 e = hz * lerp(.30 + 1.25 * sh, 1., Lis(r, 20., 42.)) + float3(.066, .086, .122) * ph * sh * (.10 + 3.2 * tr) * (1. - Lis(r, 24., 42.));
                         e += (float3(.047, .064, .088) * _OrcVue.w * (1. - Lis(r, 5., 14.)) * (1. - Lis(p.y, .32, 1.25)) + float3(.20, .26, .34) * remous) * (.42 + .58 * sh);
                         for (int q = 0; q < NF; q++) { float3 w = _Follets[q].xyz - p; e += _FolletCoul.rgb * _Follets[q].w / (.10 + dot(w, w) * 1.6); }
