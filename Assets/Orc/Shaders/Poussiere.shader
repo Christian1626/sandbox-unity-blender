@@ -1,4 +1,4 @@
-// Dust in the air. It has no light of its own: it shows in the moonbeams, near the wisps, the eyes of the husks, the blade and the fires. Out of focus next to the camera, like through a lens. _P_BRAISE: embers that keep rising long after the slam. _P_AME: what leaves a husk when it dies, and what puts it together when it is born. _P_REGARD: the smoke of their eyes. All the light is worked out per grain, not per pixel.
+// Dust in the air, flakes of ash in the ash wood of act 1. It has no light of its own: it shows in the moonbeams, near the wisps, the eyes of the husks, the blade and the fires. Out of focus next to the camera, like through a lens. _P_BRAISE: embers that keep rising long after the slam. _P_AME: what leaves a husk when it dies, and what puts it together when it is born. _P_REGARD: the smoke of their eyes. All the light is worked out per grain, not per pixel.
 Shader "Orc/Poussiere"
 {
     Properties { [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {} }
@@ -43,7 +43,7 @@ Shader "Orc/Poussiere"
             struct V { float4 cs : SV_POSITION; float3 c : TEXCOORD0; float3 u : TEXCOORD1; };
             V vert(float3 q : POSITION, uint id : SV_InstanceID)
             {
-                V o = (V)0; o.cs = float4(0, 0, -10, 1); float3 h = Hash3(id + 7u), g = Hash3(id + 90001u); float t = _Time.y; float3 p;
+                V o = (V)0; o.cs = float4(0, 0, -10, 1); float3 h = Hash3(id + 7u), g = Hash3(id + 90001u); float t = _Time.y; float3 p; bool flocon = false;
             #if defined(_P_BRAISE)
                 float vie = lerp(2.2, 7., g.y * g.y), a = _Foyer.w - h.x * h.x * 1.8; if (a < 0. || a > vie) return o; float s, k0, u = a / vie; sincos(h.y * TWO_PI, s, k0); float r1 = sqrt(h.z) * 5.5 + 1.8 * (1. - exp(-a * 1.6)) * g.x;
                 p = _Foyer.xyz + float3(s * r1, .05 + lerp(.5, 1.5, g.z) * (a + 1.2 * (1. - exp(-a * 1.8))), k0 * r1); p.xz += Vent(p) * a * 1.5; p += LIRE(p * .45 + float3(0, -t * .25, g.x * 9.), 0).xyz * float3(1.6, .7, 1.6) * min(a, 1.6);
@@ -68,17 +68,19 @@ Shader "Orc/Poussiere"
                 p = O.xyz + face * (id & 1u ? .055 : -.055) + float3(fuite.x, 0, fuite.y) * a * .8 + float3(0, .30 * a + .30 * a * a, 0) + LIRE(float3(a * 1.6 - t * 1.5, qui * 1.7, (id & 1u) * 2.3), 0).xyz * a * .55;
                 float bord = Lis(age, 0., .06) * (1. - age) * (1. - age) * (1. - Lis(d, 18., 26.)); float3 c = (O.w < 0. ? float3(1., .075, .020) : float3(.06, .80, .68)) * 2.4 * saturate(force * 13.);
             #else
-                p.xz = Replier(h.xy * _Centre.z + VENT_DIR * t * lerp(.10, .34, g.x), _Centre.xy, _Centre.z); p.y = _Centre.w * frac(h.z + t * lerp(-.006, .012, g.y)); p += LIRE(p * .5 + float3(0, t * .10, 0), 0).xyz * float3(.8, .5, .8); p.xz += Souffle(p.xz) * 1.8 * exp(-p.y * .5); p.y += dot(Souffle(p.xz), Souffle(p.xz)) * .6;
+                float acte = saturate(dot(_ActeAir, 1.)), part = Lis(_ActeAir.g * 1.15 - h.x * .85 - .05, 0., .12); flocon = part > .5;               // act 1, ash wood: one grain after the other turns into a flake that comes down swinging
+                p.xz = Replier(h.xy * _Centre.z + VENT_DIR * t * lerp(.10, .34, g.x), _Centre.xy, _Centre.z); p.y = _Centre.w * frac(h.z + t * (flocon ? -.05 - .05 * g.x : lerp(-.006, .012, g.y))); if (flocon) p.xz += float2(sin(t * lerp(.9, 1.7, g.y) + g.z * 6.), cos(t * lerp(.7, 1.5, g.z) + g.x * 6.)) * .22; p += LIRE(p * .5 + float3(0, t * .10, 0), 0).xyz * float3(.8, .5, .8); p.xz += Souffle(p.xz) * 1.8 * exp(-p.y * .5); p.y += dot(Souffle(p.xz), Souffle(p.xz)) * .6;
                 float bord = (1. - Lis(max(abs(p.x - _Centre.x), abs(p.z - _Centre.y)), _Centre.z * .36, _Centre.z * .5)) * Lis(p.y, .0, .25) * (1. - Lis(p.y, _Centre.w * .7, _Centre.w)), d = distance(p, _WorldSpaceCameraPos); if (bord * Lis(d, .5, 1.1) < .01) return o;
+                bord *= abs(part * 2. - 1.) * (flocon ? 1. : lerp(1., Lis(d, 2., 5.5) * (1. - Lis(g.y * .55 + .45 * h.y, .62 - .30 * _ActeAir.a - .16 * _ActeAir.r, .72 - .30 * _ActeAir.a - .16 * _ActeAir.r)), acte)); if (bord < .01) return o;      // less dust, and none in the way of the lens
                 // light
-                float3 v = (p - _WorldSpaceCameraPos) / d, L = _MainLightPosition.xyz, c = float3(.60, .76, 1.) * (.12 + 3.0 * Trouee(p) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - d, 0., 5.))) * (.35 + 1.5 * pow(saturate(dot(v, L) * .5 + .5), 5.)); int k;
+                float3 v = (p - _WorldSpaceCameraPos) / d, L = _MainLightPosition.xyz, c = float3(.60, .76, 1.) * (.12 + 3.0 * Trouee(p) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - d, 0., 5.))) * (.35 + 1.5 * pow(saturate(dot(v, L) * .5 + .5), 5.)); int k; if (flocon) c = float3(.115, .122, .140) + c * .10;
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; c += _FolletCoul.rgb * _Follets[k].w * 4.5 / (.12 + dot(w, w) * 1.4); }
                 [loop] for (k = 0; k < min(_HordeN, 24); k++) { float3 w = _HordeLueur[k].xyz - p; float f = _HordeLueur[k].w; c += (f < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(f) * 4. / (.05 + dot(w, w) * 5.); }
                 float3 w = _BrumeTraine.xyz - p; c += Pal(.50) * _BrumeTraine.w * 5. / (.10 + dot(w, w) * 1.6) + Pal(.52) * _BrumeFeu.w * 7. * exp(-distance(p, _BrumeFeu.xyz) * .38) + (LueurTornade(p, float3(0, 1, 0)) + LueurSalve(p, float3(0, 1, 0))) * .30; if (_RayonA.w > .001) { w = VersRayon(p); c += float3(.50, .49, 1.) * _RayonA.w * .55 / (.12 + dot(w, w) * .9); }
             #endif
                 // sharp around the orc, a soft disc close to the lens: the same light, spread wider
-                                float px = d * 2. / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y), r0 = GRAIN_R, flou = FLOU, r = max(r0 + .017 * flou * flou * (.4 + g.x), px * 1.3); float e = r0 / r; c *= pow(e, 1.45) * (.75 + .25 * sin(t * lerp(.6, 2.2, g.y) + h.x * 50.)) * bord * Lis(d, .5, 1.1);
-                if (dot(c, 1.) < .004) return o; o.c = c * min(1., 1.7 / max(c.r, max(c.g, c.b))); o.u = float3(q.xy, flou); float3 vs = TransformWorldToView(p); vs.xy += q.xy * r; o.cs = TransformWViewToHClip(vs); return o;
+                                float px = d * 2. / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y), r0 = flocon ? lerp(.008, .021, g.z * g.z) : GRAIN_R, flou = FLOU, r = max(r0 + .017 * flou * flou * (.4 + g.x), px * 1.3); float e = r0 / r; c *= pow(e, 1.45) * (.75 + .25 * sin(t * lerp(.6, 2.2, g.y) + h.x * 50.)) * bord * Lis(d, .5, 1.1);
+                if (dot(c, 1.) < .004) return o; o.c = c * min(1., 1.7 / max(c.r, max(c.g, c.b))); o.u = float3(q.xy, flou); float3 vs = TransformWorldToView(p); float2 k2 = q.xy; if (flocon) { float s, c0; sincos(t * lerp(.8, 2.2, h.y) + g.y * 6., s, c0); k2.y *= .35 + .65 * abs(s); k2 = float2(k2.x * c0 - k2.y * s, k2.x * s + k2.y * c0); } vs.xy += k2 * r; o.cs = TransformWViewToHClip(vs); return o;
             }
             float4 frag(V i) : SV_Target { float r = dot(i.u.xy, i.u.xy), net = exp(-r * 4.5) - .011, disque = (1. - smoothstep(.70, 1., r)) * (.55 + .45 * r); return float4(i.c * max(lerp(net, disque * .8, i.u.z), 0.) * step(r, 1.), 0.); }
             ENDHLSL

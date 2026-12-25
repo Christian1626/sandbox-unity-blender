@@ -1,7 +1,8 @@
-// Night sky: gradient, twinkling stars, slow clouds edged with silver, mountains in the mist, and a moon where the shadow light comes from. _Globe: the real Moon (NASA, CGI Moon Kit), R rock, G B slope east and north.
+// Night sky (in act 1: the Moon is cracked, and the castle stands on the horizon, see blender/acte1_ciel/scripts): gradient, twinkling stars, slow clouds edged with silver, mountains in the mist, and a moon where the shadow light comes from. _Globe: the real Moon (NASA, CGI Moon Kit), R rock, G B slope east and north.
 Shader "Orc/Ciel"
 {
-    Properties { [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Globe ("Globe", 2D) = "grey" {} }
+    Properties { [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Globe ("Globe", 2D) = "grey" {}
+        [NoScaleOffset] _Fissure ("Fente de la Lune : distance (R), glissement (GB)", 2D) = "black" {}  [NoScaleOffset] _Chateau ("Chateau : couverture, lumiere, distance", 2D) = "black" {} }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Background" "RenderType" = "Background" "PreviewType" = "Skybox" }
@@ -14,7 +15,7 @@ Shader "Orc/Ciel"
             #pragma fragment frag
             #include "Ciel.hlsl"
             #include "Tornade.hlsl"
-            TEXTURE2D(_Globe); SAMPLER(sampler_Globe);
+            TEXTURE2D(_Globe); SAMPLER(sampler_Globe); TEXTURE2D(_Fissure); TEXTURE2D(_Chateau); SAMPLER(sampler_Chateau);
             struct V { float4 cs : SV_POSITION; float3 d : TEXCOORD0; };
             V vert(float4 p : POSITION) { V o; o.cs = TransformObjectToHClip(p.xyz); o.d = p.xyz; return o; }
             float3 Hash(float3 p) { p = float3(dot(p, float3(127.1, 311.7, 74.7)), dot(p, float3(269.5, 183.3, 246.1)), dot(p, float3(113.5, 271.9, 124.6))); return frac(sin(p) * 43758.5453); }
@@ -28,10 +29,16 @@ Shader "Orc/Ciel"
             #define RAYON_LUNE .062
             float4 Lune(float3 d, float3 l, float pxd)
             {
-                float3 x = normalize(cross(float3(0, 1, 0), l)), y = cross(l, x); float2 u = float2(dot(d, x), dot(d, y)) / RAYON_LUNE; float r = length(u), px = pxd / RAYON_LUNE; [branch] if (r > 1. + px || dot(d, l) < 0.) return 0.;
+                float3 x = normalize(cross(float3(0, 1, 0), l)), y = cross(l, x); float2 u = float2(dot(d, x), dot(d, y)) / RAYON_LUNE; float r = length(u), px = pxd / RAYON_LUNE; [branch] if (r > 1. + px || dot(d, l) < 0.) return 0.; float bord = r, fente = 0., paroi = 0.;
+                // act 1: cracked to the heart. A few slivers have slipped, their picture with them; light falls on the far side of the crack
+                [branch] if (_ActeCarteV.w > .5)
+                {
+                    float nf = max(log2(px * 256. / 1.1), 0.); float3 k = SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, u / 2.2 + .5, nf).rgb; float s = (k.r - .5) * .16, s2 = (SAMPLE_TEXTURE2D_LOD(_Fissure, sampler_Chateau, (u + float2(.87, -.49) * .034) / 2.2 + .5, nf).r - .5) * .16;
+                    fente = saturate(s / max(px, .006) + .5); paroi = saturate(.5 - s2 / .012); u += (k.gb - .50196) * .2 * step(.004, max(abs(k.g - .50196), abs(k.b - .50196))); float l2 = length(u); u *= min(1., .999 / max(l2, 1e-3)); r = min(l2, .999);
+                }
                 float z = sqrt(saturate(1. - r * r)); float3 s = float3(u, z), est = normalize(float3(z + 1e-3, 0., -u.x)), nord = cross(s, est); float2 uv = float2(atan2(u.x, z) / TWO_PI + .60, asin(clamp(u.y, -1., 1.)) / PI + .5);
                 float niv = max(log2(1024. * px * .5), 0.); float4 g = SAMPLE_TEXTURE2D_LOD(_Globe, sampler_Globe, uv, niv); float mers = lerp(g.r, SAMPLE_TEXTURE2D_LOD(_Globe, sampler_Globe, uv, max(niv, 5.)).r, .72); float2 p = g.gb * 2. - 1.; float3 n = normalize(s - (est * p.x + nord * p.y) * .30); float jour = saturate(dot(n, normalize(float3(-.60, .34, .72))) * 1.20 + .06);
-                return float4(float3(.80, .87, 1.) * (Lis(mers, .22, .62) * .62 + .40) * (jour + .012) * (.80 + .20 * z), saturate((1. - r) / px + .5));
+                float3 c = float3(.80, .87, 1.) * (Lis(mers, .22, .62) * .62 + .40) * (jour + .012) * (.80 + .20 * z); return float4(lerp(c, float3(.010, .014, .026) + c * .34 * paroi, fente), saturate((1. - bord) / px + .5));
             }
             /// Ridges on the horizon, the furthest first: slope of the skyline seen in this direction.
             float Crete(float2 a, float graine, float bas, float haut, float ech) { float n = 1. - abs(LIRE(float3(a * ech, graine), 0).x) * 1.5 + LIRE(float3(a * ech * 2.7, graine + 4.), 0).y * .34 + LIRE(float3(a * ech * 8., graine + 7.), 0).z * .12 + LIRE(float3(a * ech * 27., graine + 2.), 0).x * .045; return bas + haut * n * (.55 + .9 * saturate(LIRE(float3(a * ech * .4, graine + 1.), 0).w + .4)); }
@@ -55,6 +62,17 @@ Shader "Orc/Ciel"
                     float g = z.y * 90., x = cote - (Zig(pente, 13., g) * .075 + Zig(pente, 47., g) * .022 + Zig(pente, 140., g) * .007), part = .26 - pente, y = x - part * (z.z > .5 ? .55 : -.55) - Zig(pente, 60., g + 9.) * .018, haut = 1. - Lis(pente, .30, .46), fin = step(0., part) * saturate(1. - part / .15);
                     trait = bat * ((exp(-x * x / (w * w)) * (.0012 / w) + .10 * exp(-abs(x) * 55.)) * haut + (exp(-y * y / (w * w * .5)) * (.0012 / w) * .55 + .04 * exp(-abs(y) * 70.)) * fin);
                 }
+                // act 1: the castle on its hill, in front of the mountains. Its foot sinks into the ground as he comes near: the real gate stands on the plain
+                float chateau = 0.;
+                [branch] if (_ActeChateau.w > .001 && _ActeCarteV.w > .5)
+                {
+                    float z = _ActeChateau.z, face = dot(a2, _ActeChateau.xy), x = (a2.x * _ActeChateau.y - a2.y * _ActeChateau.x) / max(face, .05); float2 k = float2(.5 + x / (4. * z), pente / (2. * z) + .22 * Lis(z, .13, .25) - .005);
+                    [branch] if (face > .1 && k.x > 0. && k.x < 1. && k.y > -.2 && k.y < 1.)
+                    {
+                        float3 m = SAMPLE_TEXTURE2D_LOD(_Chateau, sampler_Chateau, float2(k.x, max(k.y, .002)), max(log2(pxp * 1024. / (2. * z)), 0.)).rgb; float lune = pow(saturate(dot(a2, l.xz / max(length(l.xz), 1e-4)) * .5 + .5), 5.), pied = exp(-max(k.y, 0.) * 5.5);
+                        chateau = m.r * _ActeChateau.w; mont = chateau * (lerp(float3(.0036, .0056, .0108), float3(.0100, .0148, .0262), m.b * .75) * (.45 + 1.5 * m.g) * (1. + .6 * lune) + BRUME_NUIT * (.30 + .8 * lune) * pied); couvre = chateau; chateau *= Lis(k.y, .10, .55);
+                    }
+                }
                 // the ridges first, the nearest before the others: what they hide is not worked out
                 [branch] if (d.y < .30 && d.y > -.02)
                 {
@@ -77,7 +95,7 @@ Shader "Orc/Ciel"
                     float2 x = _WorldSpaceCameraPos.xz - _TorPied.xy + d.xz * min((24. - _WorldSpaceCameraPos.y) / max(d.y, .02), 260.); float r = max(length(x), 1.), a = 16. * (atan2(x.y, x.x) - _TorForme.w * .35) * .1591549, lr = log(r); float2 w = LIRE(float3(a, lr * 2.2 + a, _Time.y * .06), 0).xy;
                     float bras = Lis(LIRE(float3(a + w.x * .5, lr * 5. + 2. * a + w.y, 6.), 0).x + .55 * w.x + .35 * LIRE(float3(2. * a, lr * 12. + 4. * a, 2.), 0).y, -.28, .50), f = _TorPied.w * Lis(d.y, .02, .16) * (1. - Lis(r, 70., 240.)); c = lerp(c, float3(.007, .009, .015) + FEU_TOR * bras * bras * _TorVent.z * (.26 * exp(-r * .020) + .020), f * (.35 + .60 * bras));
                 }
-                float bancs = Bruit(float3(d.xz / max(length(d.xz), 1e-4) * 3.1, h * 5. + _Time.y * .012), 1., 4, .55); return float4(lerp(c, Horizon(d) + halo * float3(.35, .45, .6) + eclair * float3(.075, .092, .150), exp(-h * lerp(4., 17., Lis(bancs, .3, .7)))), 1.);   // banks of mist of uneven height
+                float bancs = Bruit(float3(d.xz / max(length(d.xz), 1e-4) * 3.1, h * 5. + _Time.y * .012), 1., 4, .55); return float4(lerp(c, Horizon(d) + halo * float3(.35, .45, .6) + eclair * float3(.075, .092, .150), exp(-h * lerp(4., 17., Lis(bancs, .3, .7))) * (1. - .62 * chateau)), 1.);   // banks of mist of uneven height
             }
             ENDHLSL
         }

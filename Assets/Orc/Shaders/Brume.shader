@@ -80,14 +80,15 @@ Shader "Orc/Brume"
                 float r = length(Large(p)), t = _Time.y, vent = 0., oeil = 0.; float3 z = p; [branch] if (_Tornade.z > 0.) { float2 x = p.xz - _Tornade.xy; oeil = length(x); vent = exp(-2. * oeil * oeil / (_Tornade.z * _Tornade.z)); float s, c; sincos(_Tornade.w * vent, s, c); z.xz = _Tornade.xy + float2(x.x * c + x.y * s, x.y * c - x.x * s); }      // the mist is wound around him: its noise is read where it came from
                 float4 a = LIRE(z * float3(.15, .22, .15) + float3(t * .030, t * .012, -t * .021), 0), b = LIRE(z * float3(.52, .75, .52) + a.xyz * 1.1 + float3(-t * .05, -t * .06, t * .03), 0);
                 bool jeu = _OrcVue.w > .5;
-                float loin = Lis(r + a.y * 7., 6., 16.), orc = distance(p.xz, _OrcVue.xz);
+                float lac = _ActeAir.r, voie = _ActeAir.a, axe = 0., seuil = 0.; [branch] if (voie > .01) { float2 g = float2(p.x * _ActeAxe.y - p.z * _ActeAxe.x, dot(p.xz, _ActeAxe.xy)) - _ActeAxe.zw; axe = voie * (1. - Lis(abs(g.x) + b.x * 5., 5., 17.)); seuil = voie * Lis(g.y + a.x * 6., -30., -9.); }      // act 1: a sheet a hand deep over the lake, a clear lane down the avenue, almost nothing at the foot of the gate
+                float loin = Lis(r + a.y * 7., 6. + 9. * lac + 5. * axe, 16. + 24. * lac + 14. * axe), orc = distance(p.xz, _OrcVue.xz);
                 float centre = jeu ? 1.14 * (1. + .66 * a.w) : .55 * (1. + 1.3 * a.w);
-                float h = lerp(centre, 3.9 * (1. + 1.3 * a.w), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
-                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin);
+                centre *= 1. - .66 * lac; float h = lerp(centre, 3.9 * (1. + 1.3 * a.w) * (1. - .66 * lac - .30 * axe), loin), f = 1. - p.y / max(h, .15) + a.x * 1.1 + b.x * .75;
+                float d = Lis(f, .05, 1.25) * lerp(jeu ? .44 : .20, .46, loin) * (1. - .58 * lac - .42 * axe) * (1. - .80 * seuil);
                 remous = 0.;
                 if (jeu)
                 {
-                    d = max(d, (1. - loin) * .22 * (1. - Lis(p.y, .08, .76)));
+                    d = max(d, (1. - loin) * .22 * (1. - .72 * lac - .7 * seuil) * (1. - Lis(p.y, .08, .76)));
                     d *= lerp(.52, 1., Lis(orc, .15, 1.85));
                     [branch] if (p.y < 1.65 && orc < 7. && _Sillage[0].z + _Sillage[1].z + _Sillage[2].z + _Sillage[3].z + _Sillage[4].z > 0.)
                         remous = Sillage(p, a, b, d);
@@ -105,7 +106,7 @@ Shader "Orc/Brume"
                 {
                     float x = SillonS(p.xz).x + a.z * .9 + b.y * .45, bas = _SillonT.y * (1. - Lis(p.y + a.x * .8, 1.2, 2.6)), bourre = bas * Gauss(x - 1., .55) * Lis(b.z * .7 + a.w * .8, -.12, .45) * (1. - Lis(p.y + b.x * .7, .35, 1.25)); d = d * (1. - .93 * bas * (1. - Lis(x, .1, .9))) + bourre * .55; remous += bourre * .40;
                 }
-                return d + .017 * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
+                return d + .017 * (1. - .62 * lac - .45 * seuil) * saturate(1. - p.y / PLAFOND);   // plus a thin haze that shows the moonbeams
             }
             float4 frag(Varyings i) : SV_Target
             {
@@ -132,7 +133,7 @@ Shader "Orc/Brume"
                         T *= 1. - a; if (T < .02) break;
                     }
                 }
-                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., 9., 15.); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
+                if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., lerp(9., 34., max(_ActeAir.r, .5 * _ActeAir.a)), lerp(15., 72., max(_ActeAir.r, .5 * _ActeAir.a))); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
                 return float4(c, 1. - T);
             }
             ENDHLSL

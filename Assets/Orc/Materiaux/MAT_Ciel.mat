@@ -27,6 +27,14 @@ Material:
         m_Texture: {fileID: 11700000, guid: c4bb69edbffbf402aa7c4d2992d35fc7, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Chateau:
+        m_Texture: {fileID: 2800000, guid: b748a0b10625944bb80f076993090812, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Fissure:
+        m_Texture: {fileID: 2800000, guid: 7e69c094eba544e1ebda84b996aea8f6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Globe:
         m_Texture: {fileID: 2800000, guid: 8998a568f923744489696a67eab1bcb9, type: 3}
         m_Scale: {x: 1, y: 1}
