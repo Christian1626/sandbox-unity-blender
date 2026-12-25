@@ -40,7 +40,7 @@ Shader "Orc/Acte1_Lac"
         #endif
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n);
         #if defined(_L_HERBE)
-            o.ws.xz += (Vent(o.ws) * .34 + Souffle(o.ws.xz) * .3) * i.uv.x * i.uv.x;
+            o.ws.xz += (Vent(o.ws) * .34 + (distance(o.ws.xz, _BrumeSouffle.xy) < 60. ? Souffle(o.ws.xz) * .3 : 0.)) * i.uv.x * i.uv.x;
         #endif
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
@@ -96,7 +96,7 @@ Shader "Orc/Acte1_Lac"
                 // drowned trunk: plates of bark, grey bare wood where it fell, a dark wet foot under the pale line the water left
                 float4 g = Ecorce(p, no, float2(1.25, 2.9)), g2 = Ecorce(p.zyx * 1.9 + 3., no.zyx, float2(1.25, 2.9)); g2.xyz = g2.zyx; float ec = Lis(i.uv.x + g.w * .25, .35, .65); float3 q = float3(p.x * 13., p.y * .55, p.z * 13.); float l = Niveau(q); float4 f = LIRE(q, l), f2 = LIRE(q * float3(2.7, 1.7, 2.7), l + 1.43); float b = Bruit(p, .7, 2, .6), fil = f.x * .7 + f2.y * .5, k1 = lerp(fil * .8, g.w * .8 + g2.w * .35, ec);
                 no = normalize(no + lerp(float3(f.y + f2.x, 0, f.z + f2.z) * .55, g.xyz * 1.5 + g2.xyz * .6, ec)); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.30 + k1 * .9 + use * 1.1 + (b - .5) * .6)); s.albedo = lerp(lerp(s.albedo, dot(s.albedo, .33) * float3(.98, 1.02, 1.08), .6) * 1.35, s.albedo, ec);
-                float eau = i.ws.y + (b - .5) * .55 + k1 * .06, pied = Lis(eau, .30, .62), ligne = Gauss(eau - .80, .16) * (1. - .6 * abs(k1)); s.albedo = lerp(s.albedo * lerp(.30, 1., pied), float3(.150, .158, .160), ligne * .35); s.smoothness = lerp(.72, .24, pied) - .1 * ligne; s.occlusion *= lerp(1., saturate(.75 + k1), .6); lis = .42;
+                float eau = i.ws.y + (b - .5) * .55 + k1 * .06, pied = Lis(eau, .30, .62), ligne = Gauss(eau - .80, .16) * (1. - .6 * abs(k1)); s.albedo = lerp(s.albedo * lerp(.30, 1., pied), float3(.150, .158, .160), ligne * .35); s.smoothness = lerp(.55, .24, pied) - .1 * ligne; s.occlusion *= lerp(1., saturate(.75 + k1), .6); lis = .42;
             #endif
                 float3 n = normalize(TransformObjectToWorldNormal(no));
             #if defined(_L_HERBE)
