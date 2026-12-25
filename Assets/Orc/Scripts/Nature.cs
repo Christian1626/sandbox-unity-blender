@@ -25,19 +25,21 @@ using UnityEngine.Rendering;
             // not on the arena of the start, not on top of each other
             Vector2 p; int essais = 0; do p = new(Al(-MAILLE / 2, MAILLE / 2), Al(-MAILLE / 2, MAILLE / 2)); while (essais++ < 200 && (p.magnitude < 10.5f || places.Exists(q => { var d = q - p; d.x -= MAILLE * Mathf.Round(d.x / MAILLE); d.y -= MAILLE * Mathf.Round(d.y / MAILLE); return d.magnitude < 7.5f; }))); places.Add(p);
             var g = new GameObject("Arbre mort"); g.transform.SetParent(transform); g.transform.SetPositionAndRotation(new(p.x, 0, p.y), Quaternion.Euler(0, Al(0, 360), 0)); float e = Al(.78f, 1.25f); g.transform.localScale = Vector3.one * e; g.AddComponent<MeshFilter>().sharedMesh = formes[i % formes.Length]; var r = peaux[i] = g.AddComponent<MeshRenderer>(); r.sharedMaterial = ecorce; r.reflectionProbeUsage = ReflectionProbeUsage.Off; r.lightProbeUsage = LightProbeUsage.Off;
-            var c = g.AddComponent<CapsuleCollider>(); c.radius = TRONC; c.height = 5; c.center = Vector3.up * 2; arbres[i] = g.transform; vus[i] = 1;
+            var c = g.AddComponent<CapsuleCollider>(); c.radius = TRONC; c.height = 5; c.center = Vector3.up * 2; arbres[i] = g.transform; vus[i] = 1; g.SetActive(Porte.Libre(g.transform.position));
         }
         corbeaux = gameObject.AddComponent<Corbeaux>(); corbeaux.Nicher(arbres, formes, M("Corbeau")); Cerner();
     }
-    void Cerner() { for (int i = 0; i < arbres.Length; i++) { var p = arbres[i].position; Troncs[i] = new(p.x, p.z, TRONC * arbres[i].localScale.x + .1f); } }
+    void Cerner() { for (int i = 0; i < arbres.Length; i++) { var p = arbres[i].position; Troncs[i] = new(p.x, p.z, arbres[i].gameObject.activeSelf ? TRONC * arbres[i].localScale.x + .1f : -99); } }
+    /// Is this place between the camera c and the orc o, or right in front of the lens?
+    public static bool Gene(Vector3 p, Vector3 c, Vector3 o) { Vector2 a = new(c.x, c.z), b = new Vector2(o.x, o.z) - a, x = new Vector2(p.x, p.z) - a; float u = Mathf.Clamp01(Vector2.Dot(x, b) / Mathf.Max(b.sqrMagnitude, .01f)), d = (x - b * u).magnitude; return d < 2.4f && u < .93f || x.magnitude < 7.5f; }
     void LateUpdate()
     {
         bool choc = ar.cam.clearFlags == CameraClearFlags.SolidColor; Vector3 o = ar.cible.position, c = ar.cam.transform.position; bool bouge = false;      // the white flash of the slam shows nothing of the arena
         for (int i = 0; i < arbres.Length; i++)
         {
-            Vector3 p = arbres[i].position, q = Arene.Replier(p, o, MAILLE); if (q != p) { arbres[i].position = p = q; bouge = true; } peaux[i].enabled = !choc;
+            Vector3 p = arbres[i].position, q = Arene.Replier(p, o, MAILLE); if (q != p) { arbres[i].position = p = q; arbres[i].gameObject.SetActive(Porte.Libre(q)); bouge = true; } peaux[i].enabled = !choc;
             // a tree between the camera and the orc, or right in front of the lens, melts away; its shadow stays
-            Vector2 a = new(c.x, c.z), b = new Vector2(o.x, o.z) - a, x = new Vector2(p.x, p.z) - a; float u = Mathf.Clamp01(Vector2.Dot(x, b) / Mathf.Max(b.sqrMagnitude, .01f)), d = (x - b * u).magnitude, veut = d < 2.4f && u < .93f || x.magnitude < 7.5f ? 0 : 1;
+            float veut = Gene(p, c, o) || !arbres[i].gameObject.activeSelf ? 0 : 1;
             if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool plein = vus[i] >= 1; peaux[i].shadowCastingMode = vus[i] <= 0 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; peaux[i].sharedMaterial = plein ? ecorce : ecorceFondue; bloc.SetFloat(FONDU, vus[i]); peaux[i].SetPropertyBlock(plein ? null : bloc);
         }
         corbeaux.Montrer(!choc); corbeaux.Vivre(o, foyer, vus); if (bouge) Cerner(); if (choc) return;
