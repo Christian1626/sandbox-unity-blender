@@ -35,7 +35,7 @@ Shader "Orc/Acte1 Os"
             // under the others it is dark: neither sky, nor fill, nor moon
             float jour = 1. - Lis(b.haut - p.y, -.04, .30); o.c = float4(i.c.r, lerp(.10, 1., jour), saturate(b.ton + (i.c.b - .5) * .2), lerp(.05, 1., jour)); o.uv = float4(i.uv, lerp(.08, 1., jour), i.u2.y * .5);
             // whole antlers go down under his feet, are pushed by the blast, sink where the floor is open
-            float2 e = _OrcVue.xz - b.p.xz, m = b.p.xz + l.xz * .5; float foule = _OrcVue.w * (1. - Lis(length(e - l.xz * saturate(dot(e, l.xz) / max(dot(l.xz, l.xz), 1e-3))), .28, .95)); p.y *= 1. - .62 * foule; float2 so = Souffle(m); p.xz += so * .30; p.y += min(length(so), 1.) * .22 - 1.2 * (1. - Intact(m));
+            float2 e = _OrcVue.xz - b.p.xz, m = b.p.xz + l.xz * .5; float foule = _OrcVue.w * (1. - Lis(length(e - l.xz * saturate(dot(e, l.xz) / max(dot(l.xz, l.xz), 1e-3))), .45, 1.35)); p.y *= 1. - .78 * foule; float2 so = Souffle(m); p.xz += so * .30; p.y += min(length(so), 1.) * .22 - 1.2 * (1. - Intact(m));
             o.ws = p; o.cs = TransformWorldToHClip(p); return o;
         }
     #else

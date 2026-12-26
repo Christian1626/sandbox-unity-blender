@@ -1,4 +1,4 @@
-"""Le lit de la riviere de bois : des milliers de bois de cerf, vraiment lachés l'un apres l'autre sur ce qui est deja la. Blender -b --python ramures.py -- [fbx] [voir]
+"""Le lit de la riviere de bois : des milliers de bois de cerf, vraiment lachés l'un apres l'autre sur ce qui est deja la. Blender -b --python ramures.py -- [fbx | places] [voir]
 Eight shapes at four levels of detail go to the game once (Acte1_Ramures.fbx); where each antler lies goes in Acte1_Ramures.bytes, twelve floats each: place (x, y, z of Unity), size, turn (x, y, z, w), tone, how high the heap is above the floor there, shape, unused."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outils import *
@@ -16,8 +16,8 @@ def demi(z): return .58+.30*np.sin(z*.9+1)*np.sin(z*.37)                        
 def debit(z): return lis(z, -52, -22)**1.9*(1-lis(z, 14, 52))**1.1                                            # how full the river is
 def large(z): return np.interp(z, [-47, -36, -29, -16, 17, 30, 47], [4.6, 4.7, 6.2, 7.4, 7.4, 6.6, 8.5])     # half width of the bed
 def plafond(d, z):
-    """How high an antler may stick out: the ankle on the trail, mid-calf where he may walk, then the knee and the waist against the banks."""
-    a = np.abs(d); return np.minimum(.42+.26*lis(a, 2.6, 4.5)+.62*lis(a, 4.5, 6.4), .17+.27*lis(np.abs(d-sentier(z)), demi(z), demi(z)+.7)+9*lis(a, 2.6, 4.))
+    """How high an antler may stick out: under the ankle on the trail, the ankle wherever he may walk, so that his feet are seen from the camera behind him; then the knee and the waist against the banks."""
+    a = np.abs(d); return np.minimum(.23+.13*lis(a, 2.8, 4.5)+.94*lis(a, 4.5, 6.4), .12+.13*lis(np.abs(d-sentier(z)), demi(z), demi(z)+.7)+9*lis(a, 2.6, 4.))
 class Lit:
     def __init__(s): x, z = np.arange(X0, -X0, M), np.arange(Z0, 52, M); X, Z = np.meshgrid(x, z, indexing='ij'); s.sol = np.where(np.abs(Z) < 31, np.maximum(terrain(X, Z), 0), 0); s.H = s.sol.copy(); s.n = np.zeros(X.shape, np.int16)
     def ici(s, x, z): return np.clip(((x-X0)/M).round().astype(int), 0, s.H.shape[0]-1), np.clip(((z-Z0)/M).round().astype(int), 0, s.H.shape[1]-1)
@@ -44,6 +44,7 @@ def semer(F):
             y -= max(trop, 0); np.maximum.at(L.H, I, P[:, 2]+y); np.add.at(L.n, tuple(np.unique(np.stack(I), axis=1)), 1); C[n] = x, z; n += 1; B.append((np.array([x, z, y])-R@np.array([0, .45*e, 0]), e, R, k, np.clip(h.normal(*ton), 0, 1)))
     couche(2700, (.75, 1.15), (.20, .85), .08, .78, (.14, .10), range(8), passage=.12, trop_=.05)        # filling: dark, flat, its horns along the ground
     couche(560, (.40, .80), (.25, .85), .05, .75, (.34, .18), (4, 5, 6, 7), (0, .20), passage=1., trop_=.07)          # broken on the trail
+    couche(1500, (.60, 1.05), (.45, .95), .04, .74, (.52, .16), range(8), (0, .62), passage=.22, trop_=.06)      # lying flat where he walks: the river stays full there, only lower
     couche(1500, (1.1, 1.65), (-.45, .50), .12, .80, (.76, .14), sur=.35, trop_=.09)                     # the ones that are seen, one by one
     couche(64, (1.75, 2.05), (-.95, -.30), .18, .82, (.82, .10), borne=(.76, .97), sur=.75, trop_=.2)            # a few huge ones by the banks
     B = [b for b in B if b[1] < 1.7 or np.abs(ecart(b[0][0], b[0][1])) > 4.5]                 # no huge one takes root where he walks
@@ -53,8 +54,8 @@ def semer(F):
     for n, (o, e, R, k, t) in enumerate(B): c = o+R@np.array([0, .45*e, 0]); i = L.ici(c[0], c[1]); D[n] = (o[0], o[2], o[1], e, *quat(S@R@S), t, L.sol[i]+max(G[i], .05), k, 0)
     d = np.array([ecart(b[0][0], b[0][1]) for b in B]); z = np.array([b[0][1] for b in B]); m = np.abs(z) < 24; X, Z = np.meshgrid(np.arange(X0, -X0, M), np.arange(Z0, 52, M), indexing='ij'); dd = ecart(X, Z); mm = np.abs(Z) < 24
     print('bois', len(B), 'perdus', perdus, '| au metre carre', round(m.sum()/(48*14.8), 2)); [print(f'  de {a} a {b} m : couvert {(L.n[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)] > 0).mean():.2f}, haut {np.quantile(H[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)], (.5, .95, 1)).round(2)}') for a, b in ((0, 1), (1, 2.6), (2.6, 4.5), (4.5, 6.4), (6.4, 7.4))]
-    # what must be true: nothing over the knee where he walks, and something he can see in every circle that stops him, up to the side he comes from
-    assert L.H[(np.abs(dd) < 4.5) & (np.abs(Z) < 46)].max() < .72; J = json.load(open(DEPOT+'/Assets/Orc/Modele/Acte1_Riviere.json')); vus = [(L.H[(np.hypot(X-x, Z-z) < r) & (np.abs(dd) < 5.6)].max(), L.H[np.hypot(X-x, Z-z) < r].max()) for x, z, r in np.array(J['obstacles']).reshape(-1, 3)]; print('  cercles', len(vus), ': au bord, haut mini', round(min(v[0] for v in vus), 2), 'median', round(float(np.median([v[0] for v in vus])), 2), '; dedans mini', round(min(v[1] for v in vus), 2)); assert min(v[1] for v in vus) > .6; return D, B
+    # what must be true: nothing over the shin where he walks, and something he can see in every circle that stops him, up to the side he comes from
+    assert L.H[(np.abs(dd) < 4.5) & (np.abs(Z) < 46)].max() < .40; J = json.load(open(DEPOT+'/Assets/Orc/Modele/Acte1_Riviere.json')); vus = [(L.H[(np.hypot(X-x, Z-z) < r) & (np.abs(dd) < 5.6)].max(), L.H[np.hypot(X-x, Z-z) < r].max()) for x, z, r in np.array(J['obstacles']).reshape(-1, 3)]; print('  cercles', len(vus), ': au bord, haut mini', round(min(v[0] for v in vus), 2), 'median', round(float(np.median([v[0] for v in vus])), 2), '; dedans mini', round(min(v[1] for v in vus), 2)); assert min(v[1] for v in vus) > .6; return D, B
 if __name__ == '__main__':
     quoi = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     F = formes(); D, B = semer(F); print('triangles par niveau', [[t.tri() for t in f] for f in F])
@@ -62,5 +63,6 @@ if __name__ == '__main__':
         bpy.ops.wm.open_mainfile(filepath=TR+'/riviere.blend'); L = [[objet(f'r{k}_{j}', t, ('Bois',)).data for j, t in enumerate(f)] for k, f in enumerate(F)]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name[:1] == 'r' and '_' in o.name]
         for o, e, R, k, _ in B: a = bpy.data.objects.new('b', L[k][1]); bpy.context.collection.objects.link(a); a.matrix_world = Matrix(np.r_[np.c_[R*e, o], [[0, 0, 0, 1]]].tolist())
         bpy.ops.wm.save_as_mainfile(filepath=TR+'/ramures_vue.blend')
+    if 'fbx' in quoi or 'places' in quoi: D.tofile(DEPOT+'/Assets/Orc/Modele/Acte1_Ramures.bytes')
     if 'fbx' in quoi:
-        D.tofile(DEPOT+'/Assets/Orc/Modele/Acte1_Ramures.bytes'); purger(); fbx('Ramures', [objet(f'Ramure_{k}_{j}', t, ('Bois',), usure=.35) for k, f in enumerate(F) for j, t in enumerate(f)])
+        purger(); fbx('Ramures', [objet(f'Ramure_{k}_{j}', t, ('Bois',), usure=.35) for k, f in enumerate(F) for j, t in enumerate(f)])
