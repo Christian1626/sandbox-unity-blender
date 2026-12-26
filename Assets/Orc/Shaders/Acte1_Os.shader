@@ -92,7 +92,7 @@ Shader "Orc/Acte1 Os"
               #endif
                 creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float ton;
               #if defined(_O_RAMURE)
-                ton = saturate(.30 + use * 1.9 + g1.w * .40 + (id - .5) * .45);       // brown at the root, ivory at the points
+                ton = saturate(.30 + use * 1.7 + g1.w * .60 + (id - .5) * .75);       // brown at the root, ivory at the points
               #else
                 gros = Bruit(i.ws, .24, 3, .55); ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
               #endif
