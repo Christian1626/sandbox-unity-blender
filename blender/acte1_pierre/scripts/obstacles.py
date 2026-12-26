@@ -16,7 +16,7 @@ if __name__ == '__main__':
         for o in bpy.data.objects: me = o.data; me.calc_loop_triangles(); V = np.array([v.co for v in me.vertices])[:, [0, 2, 1]]*[-1, 1, -1]; w = V[np.array([t.vertices for t in me.loop_triangles])]; M[o.name] = np.vstack([V, w.mean(1), (w+np.roll(w, 1, 1)).reshape(-1, 3)/2])
         for l in L:
             p = l.split()
-            if p[:2] != ['pose', lieu]: continue
+            if p[:2] != ['pose', lieu] or p[2].startswith('Pont_'): continue                          # the edge of the bridge is the edge of the ground
             x, y, z, rx, ry, rz, *s = map(float, p[3:12]); V = (M[p[2]]*s)@(R('Y', ry)@R('X', rx)@R('Z', rz)).T+[x, y, z]; c = V[(V[:, 1] > .45) & (V[:, 1] < 1.9)][:, [0, 2]]
             if len(c) > 2: D += disques(c)
             d = np.hypot(V[:, 0], V[:, 2]); k = V[((np.abs(V[:, 0]) < 4.5) if lieu == 'Allee' else (d < 10) | (np.abs(V[:, 0]) < 3.) & (np.abs(V[:, 2]) < 28)) & (V[:, 1] > .4)]

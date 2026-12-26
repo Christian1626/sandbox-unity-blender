@@ -142,7 +142,7 @@ public class Lien : MonoBehaviour
     void Voler(int i, float dt)
     {
         float a = libre[i] += dt; if (a > 90) return; Vector3 p = perles[i].position, chez = cou.position; float rappel = .22f + .30f * Mathf.Repeat(i * .618f, 1); if (a < rappel) vit[i].y -= 15 * dt; else { vit[i] = Vector3.Lerp(vit[i], (chez - p).normalized * (9 + 60 * (a - rappel)), 1 - Mathf.Exp(-dt * 12)); if (Random.value < dt * 16) Briller(p, vit[i] * .1f, 1, .02f); }
-        p += vit[i] * dt; if (p.y < .06f) { p.y = .06f; vit[i] = new Vector3(vit[i].x * .7f, Mathf.Abs(vit[i].y) * .45f, vit[i].z * .7f); } if ((chez - p).sqrMagnitude < .12f || a > 1.4f) { libre[i] = 99; perles[i].localScale = Vector3.zero; return; }
+        p += vit[i] * dt; if (p.y < .06f && !Acte1.Vide(p)) { p.y = .06f; vit[i] = new Vector3(vit[i].x * .7f, Mathf.Abs(vit[i].y) * .45f, vit[i].z * .7f); } if ((chez - p).sqrMagnitude < .12f || a > 1.4f) { libre[i] = 99; perles[i].localScale = Vector3.zero; return; }
         perles[i].SetPositionAndRotation(p, Quaternion.AngleAxis(700 * dt, new Vector3(vit[i].z, .1f, -vit[i].x).normalized) * perles[i].rotation);
     }
 

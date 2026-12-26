@@ -95,6 +95,7 @@ Shader "Orc/Brume"
                         remous = Sillage(p, a, b, d);
                 }
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
+                [branch] if (voie + _ActeAir.g > .01) d *= 1. - .85 * ActeVide(ActeSol(p.xz));      // no carpet over the void: its mist is far below
                 [branch] if (vent > .01) { d *= lerp(1., saturate(.25 + 1.5 * (b.x + a.y + .35)), min(vent * 1.6, 1.) * .85); d += .30 * Gauss(oeil - _Tornade.z * .36, _Tornade.z * .16) * (1. - Lis(p.y + b.y * .6, .3, 1.5)) * saturate(.5 + b.x * 1.4); }
                 int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
@@ -114,6 +115,7 @@ Shader "Orc/Brume"
                 if (_BrumeForce < .01) return 0.;
                 float2 uv = i.texcoord; float z = SampleSceneDepth(uv); bool ciel = z == UNITY_RAW_FAR_CLIP_VALUE; float3 o = _WorldSpaceCameraPos, v = ComputeWorldSpacePosition(uv, z, UNITY_MATRIX_I_VP) - o; float fin = length(v); v /= fin; if (ciel) fin = 55.;
                 float sol = v.y < -1e-4 ? -o.y / v.y : 1e5; bool auSol = sol < (ciel && _ActeCarteV.w > .5 ? 1e4 : fin + .08); if (_ActeCarteV.w > .5) fin = min(fin, 55.); fin = min(fin, sol);      // act 1 is seen from further: past the far plane the sky takes over from the floor, and the line must not show
+                [branch] if (auSol && _ActeAir.a + _ActeAir.g > .01) auSol = ActeVide(ActeSol(o.xz + v.xz * sol)) < .5;      // seen through the void, what lies below keeps its own mist: see Acte1_Gouffre.hlsl
                 float t0 = 0.; if (o.y > PLAFOND) t0 = v.y < 0. ? (PLAFOND - o.y) / v.y : 1e5; else if (v.y > 1e-4) fin = min(fin, (PLAFOND - o.y) / v.y);
                 float3 hz = Horizon(v), L = _MainLightPosition.xyz, c = 0.; float T = 1., g = dot(v, L), ph = .35 + 1.6 * pow(saturate(g * .5 + .5), 6.);
                 if (fin > t0)

@@ -20,6 +20,8 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. Mais les pieds de l'orc restent visibles, au repos comme en combat : là où il marche, les objets sont nombreux mais couchés (23 cm au milieu, 36 cm au bord du passage) ; la hauteur est pour les rives. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, puis « dégage les ramures », 2026-12-26 |
 | La lune et le haut du château se voient au premier plan du jeu. En marche, la caméra ne se recadre pas pour les garder : le joueur lève lui-même la vue (clic droit). | caméra de l'acte 1 | revue de l'acte 1, corrigée par « la caméra n'arrête pas de bouger toute seule », 2026-12-26 |
 | La lune a l'air d'être au fond du ciel, derrière l'air et les nuages, comme sur une vraie photo. On ne doit pas deviner un modèle 3D : pas de boule éclairée de côté, pas d'ombre plus sombre que le ciel, pas de blanc brûlé. | lune, tout astre | lune « posée sur le décor », acte 1, 2026-12-26 |
+| Des statues qui bordent un chemin regardent celui qui arrive, pas le but. | statues, gardes, tout personnage de décor le long d'une route | allée des gardes de l'acte 1, 2026-12-26 |
+| Le dernier passage avant un boss s'élargit et se détache du reste du parcours : ici un pont, avec le vide à gauche et à droite. | arrivée devant un boss | allée des gardes de l'acte 1, 2026-12-26 |
 
 ## Pièges constatés
 

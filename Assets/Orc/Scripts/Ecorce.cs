@@ -310,7 +310,7 @@ public class Ecorce : MonoBehaviour
             {
                 // ballistic flight about the centre of the piece, settles on the floor
                 float t = (V - m.lib) / 30, f = (1 - Mathf.Exp(-1.2f * t)) / 1.2f, ang = m.tour * t; Vector3 c0 = m.p0 + m.r0 * m.centre, d = new Vector3(m.vit.x * f, m.vit.y * t - 4.905f * t * t, m.vit.z * f);
-                if (c0.y + d.y < m.sol && t > .05f) { if (m.arrivee < 0) { m.arrivee = V; m.angArr = ang; } float a = V - m.arrivee; d.y = m.sol - c0.y + .10f * Mathf.Abs(Mathf.Sin(a * .55f)) * Mathf.Exp(-a * .25f); ang = m.angArr + (ang - m.angArr) * Mathf.Exp(-a * .3f) * .3f; }
+                if (c0.y + d.y < m.sol && t > .05f && (m.arrivee >= 0 || !Acte1.Vide(transform.position + transform.rotation * c0 + d))) { if (m.arrivee < 0) { m.arrivee = V; m.angArr = ang; } float a = V - m.arrivee; d.y = m.sol - c0.y + .10f * Mathf.Abs(Mathf.Sin(a * .55f)) * Mathf.Exp(-a * .25f); ang = m.angArr + (ang - m.angArr) * Mathf.Exp(-a * .3f) * .3f; }
                 var r = Quaternion.AngleAxis(ang, transform.InverseTransformDirection(m.axe)) * m.r0; m.t.localRotation = r; m.t.localPosition = c0 + transform.InverseTransformDirection(d) - r * m.centre;
             }
             else if (m.berceT != null) { var b = Quaternion.AngleAxis(Courbe(m.berceT, m.berceA, V - m.coupe) * Mathf.Rad2Deg, transform.InverseTransformDirection(m.axeBerce)); m.t.localRotation = b * m.r0; m.t.localPosition = b * m.p0; }

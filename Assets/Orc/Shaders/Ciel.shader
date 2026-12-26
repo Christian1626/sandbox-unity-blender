@@ -14,6 +14,7 @@ Shader "Orc/Ciel"
             #pragma fragment frag
             #include "Ciel.hlsl"
             #include "Tornade.hlsl"
+            #include "Acte1_Gouffre.hlsl"
             TEXTURE2D(_Chateau); SAMPLER(sampler_Chateau); TEXTURE2D(_Photo); SAMPLER(sampler_Photo);
             struct V { float4 cs : SV_POSITION; float3 d : TEXCOORD0; };
             V vert(float4 p : POSITION) { V o; o.cs = TransformObjectToHClip(p.xyz); o.d = p.xyz; return o; }
@@ -103,7 +104,7 @@ Shader "Orc/Ciel"
                     float2 x = _WorldSpaceCameraPos.xz - _TorPied.xy + d.xz * min((24. - _WorldSpaceCameraPos.y) / max(d.y, .02), 260.); float r = max(length(x), 1.), a = 16. * (atan2(x.y, x.x) - _TorForme.w * .35) * .1591549, lr = log(r); float2 w = LIRE(float3(a, lr * 2.2 + a, _Time.y * .06), 0).xy;
                     float bras = Lis(LIRE(float3(a + w.x * .5, lr * 5. + 2. * a + w.y, 6.), 0).x + .55 * w.x + .35 * LIRE(float3(2. * a, lr * 12. + 4. * a, 2.), 0).y, -.28, .50), f = _TorPied.w * Lis(d.y, .02, .16) * (1. - Lis(r, 70., 240.)); c = lerp(c, float3(.007, .009, .015) + FEU_TOR * bras * bras * _TorVent.z * (.26 * exp(-r * .020) + .020), f * (.35 + .60 * bras));
                 }
-                float bancs = Bruit(float3(d.xz / max(length(d.xz), 1e-4) * 3.1, h * 5. + _Time.y * .012), 1., 4, .55); return float4(lerp(c, Horizon(d) + halo * float3(.35, .45, .6) + eclair * float3(.075, .092, .150), exp(-h * lerp(4., 17., Lis(bancs, .3, .7))) * (1. - .74 * chateau)), 1.);   // banks of mist of uneven height
+                float bancs = Bruit(float3(d.xz / max(length(d.xz), 1e-4) * 3.1, h * 5. + _Time.y * .012), 1., 4, .55); return float4(lerp(c, Dessous(d) + halo * float3(.35, .45, .6) + eclair * float3(.075, .092, .150), exp(-h * lerp(4., 17., Lis(bancs, .3, .7))) * (1. - .74 * chateau)), 1.);   // banks of mist of uneven height
             }
             ENDHLSL
         }

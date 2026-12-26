@@ -53,7 +53,7 @@ using UnityEngine.Rendering;
             var g = Resources.Load<GameObject>("Acte1/" + l.nom); if (!g) continue; g = Instantiate(g, l.centre, l.sens, transform); l.lieu = g.TryGetComponent<Lieu>(out var x) ? x : g.AddComponent<Lieu>();      // a place that has not been made yet is only its floor
             foreach (var o in l.lieu.obstacles) { var p = l.centre + l.sens * new Vector3(o.x, 0, o.y); ob.Add(new(p.x, p.z, o.z)); } l.boite = new Bounds(l.centre, Vector3.one); foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true)) { l.boite.Encapsulate(r.bounds); Compter(r, System.Array.IndexOf(l.lieu.hauts, r) >= 0); }
         }
-        semis = new Semis(this, ob); ob.AddRange(semis.obstacles); tous = ob.ToArray();
+        semis = new Semis(this, ob); Ouvrir(); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
     void Start() => Aller(0);
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
@@ -98,8 +98,25 @@ using UnityEngine.Rendering;
         return p;
     }
     /// May something lie there? Never in the water. haut: how wide it is when it is tall, and then it stays off the road too; 0 for what is low.
-    public static bool Libre(Vector3 p, float haut) => !I || I.Peint(p).r < 90 && (haut == 0 || I.Bord(p) < -haut);
+    public static bool Libre(Vector3 p, float haut) => !I || I.Peint(p).r < 90 && (haut == 0 || I.Bord(p) < -haut) && !I.Suspendu(p, 2.5f);
     Color32 Peint(Vector3 p) => peint[Mathf.Clamp((int)((p.z - coin.y) / maille), 0, N - 1) * N + Mathf.Clamp((int)((p.x - coin.x) / maille), 0, N - 1)];
+    /// Is it over the void? What falls there goes on falling.
+    public static bool Vide(Vector3 p) { if (!I) return false; var c = I.Peint(p); return c.g + c.a > 380; }
+    Place pont; const float TABLIER = 10.3f, ENTREE = -30, SORTIE = 46;                                 // the avenue is a bridge: half width where one walks, and its two ends, past the cliffs
+    Vector3 Local(Vector3 p) => Quaternion.Inverse(pont.sens) * (p - pont.centre);
+    /// Metres to the edge of the void, positive above it.
+    float Trou(float x, float z)
+    {
+        var v = pont.lieu.vide; int n = v.Length / 2, a = x < 0 ? 0 : n; float d = 1e9f; bool dans = false; for (int i = 0, j = n - 1; i < n; j = i++)
+        {
+            Vector2 p = v[a + j], e = v[a + i] - p; float px = x - p.x, pz = z - p.y, u = Mathf.Clamp01((px * e.x + pz * e.y) / e.sqrMagnitude), qx = px - e.x * u, qz = pz - e.y * u; d = Mathf.Min(d, qx * qx + qz * qz); if (p.y > z != p.y + e.y > z && x < p.x + e.x * (z - p.y) / e.y) dans = !dans;
+        }
+        return Mathf.Sqrt(d) * (dans ? 1 : -1);
+    }
+    /// Would something this wide hang over the void, or lie on the deck?
+    bool Suspendu(Vector3 p, float r) { if (pont == null) return false; p = Local(p); if (p.z < ENTREE - 25 || p.z > 85) return false; return Mathf.Abs(p.x) < TABLIER + 2 && p.z > ENTREE && p.z < SORTIE || Trou(p.x, p.z) > -r; }
+    /// Keeps a light that wanders at p over the stone of the bridge.
+    public static Vector3 Rentrer(Vector3 p) { if (!I || I.pont == null) return p; var q = I.Local(p); float l = q.z < 0 ? 10.6f + Mathf.Max(0, ENTREE + 3 - q.z) * 3 : 10.6f + Mathf.Clamp((q.z - 31) * 2, 0, 3.4f); return I.pont.centre + I.pont.sens * new Vector3(Mathf.Clamp(q.x, -l, l), q.y, Mathf.Min(q.z, 73)); }
     /// Where a husk at p has to walk to reach o: straight to it when the way stays on the ground, along the middle of the road when a bend lies between them.
     public static Vector3 Vers(Vector3 p, Vector3 o)
     {
@@ -241,8 +258,26 @@ using UnityEngine.Rendering;
                 sol[j * N + i] = new((byte)(c.x * 255), (byte)(c.y * 255), (byte)(c.z * 255), (byte)(c.w * 255)); bords[j * N + i] = (ushort)(65535 * Mathf.Clamp01((d + .8f * n2 + .4f * n3) / 32 + .5f));
             }
         });
-        carte = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "ActeCarte", wrapMode = TextureWrapMode.Clamp }; carte.SetPixels32(sol); carte.Apply(false, true); bord = new Texture2D(N, N, TextureFormat.R16, false, true) { name = "ActeBord", wrapMode = TextureWrapMode.Clamp }; bord.SetPixelData(bords, 0); bord.Apply(false, true);
+        carte = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "ActeCarte", wrapMode = TextureWrapMode.Clamp }; bord = new Texture2D(N, N, TextureFormat.R16, false, true) { name = "ActeBord", wrapMode = TextureWrapMode.Clamp }; bord.SetPixelData(bords, 0); bord.Apply(false, true);
         Shader.SetGlobalTexture(CARTE, carte); Shader.SetGlobalTexture(BORD, bord); Shader.SetGlobalVector(CARTEV, new(coin.x, coin.y, 1 / cote, 1));
+    }
+    /// The avenue crosses a void. The map is painted and the forest sown as if there were none, so that nothing moves in the other places; then the deck opens to its whole width, the void is painted, the floor gets its hole, and what hung over it goes.
+    void Ouvrir()
+    {
+        pont = System.Array.Find(TABLE, l => l.lieu && l.lieu.vide.Length > 0); if (pont != null)
+        {
+            Parallel.For(0, N, j =>
+            {
+                for (int i = 0; i < N; i++)
+                {
+                    float x = coin.x + (i + .5f) * maille, z = coin.y + (j + .5f) * maille; var q = Local(new(x, 0, z)); if (q.z < ENTREE - 25 || q.z > 85 || Mathf.Abs(q.x) > 110) continue; int k = j * N + i; float d = Trou(q.x, q.z), n = 1.1f * Bruit(x, z, .19f) + .7f * Bruit(x, z, .75f);
+                    champ[k] = Mathf.Min(Mathf.Max(champ[k], Mathf.Min(TABLIER - Mathf.Abs(q.x), Mathf.Min(q.z - ENTREE, SORTIE - q.z))), -d - .7f); if (d > .4f) { peint[k].g = peint[k].a = 255; continue; }
+                    float pave = Mathf.SmoothStep(0, 1, (Mathf.Min(13 - Mathf.Abs(q.x), Mathf.Min(q.z - ENTREE - 3, SORTIE - q.z)) + n) / 1.6f); var c = peint[k]; float g = 1 - pave * .75f; peint[k] = new(c.r, (byte)(c.g * g), (byte)(c.b * g), (byte)Mathf.Max(c.a, 255 * pave * (1 - c.g * g / 255)));
+                }
+            });
+            semis.Elaguer(Suspendu); foreach (var l in TABLE) if (l.lieu && l != pont) foreach (var r in l.lieu.GetComponentsInChildren<MeshRenderer>(true)) if (Suspendu(r.transform.position, .8f)) r.gameObject.SetActive(false); Arene.I.Paver(pont.lieu.sol, pont.centre, pont.sens);
+        }
+        carte.SetPixels32(peint); carte.Apply(false, true);
     }
     /// Way to the castle seen from c, and the tangent of half its height. A cheat for the picture: from the lake it stands right under the moon, once and a half as large. Both come back to the truth along the road, before the ash ends; it only ever grows while he walks on.
     Vector3 Chateau(Vector3 c, out float haut)

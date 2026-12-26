@@ -92,7 +92,7 @@ using UnityEngine.Rendering;
         {
             if (ne < 0) return; if (vole)                                                            // thrown by the beam, bounces, comes to rest
             {
-                v.y -= 13 * dt; p += v * dt; q = Quaternion.AngleAxis(v.magnitude * 90 * dt, Vector3.Cross(Vector3.up, v)) * q; if (p.y < .05f && v.y < 0) { v = new Vector3(v.x * .4f, -v.y * .28f, v.z * .4f); if (v.y < .7f) { vole = false; ne = T - 1; } }
+                v.y -= 13 * dt; p += v * dt; q = Quaternion.AngleAxis(v.magnitude * 90 * dt, Vector3.Cross(Vector3.up, v)) * q; if (p.y < .05f && v.y < 0 && !Acte1.Vide(p)) { v = new Vector3(v.x * .4f, -v.y * .28f, v.z * .4f); if (v.y < .7f) { vole = false; ne = T - 1; } }
                 t.SetPositionAndRotation(p, q); return;
             }
             float x = Mathf.Clamp01((T - ne) / .34f), monte = 1 + 2.4f * Mathf.Pow(x - 1, 3) + 1.4f * Mathf.Pow(x - 1, 2), tr = Mathf.Exp(-(T - ne) * 3) * 5; if (ouvert <= 0) { t.gameObject.SetActive(false); ne = -1; return; }      // springs out of the floor a little too far, settles

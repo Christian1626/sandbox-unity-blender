@@ -28,7 +28,7 @@ public static class Reflet
             // where the water is, read back once from the painted map
             lue = t; eau.Clear(); int n = COTE * 4; var a = RenderTexture.active; var r = RenderTexture.GetTemporary(n, n, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); Graphics.Blit(t, r); RenderTexture.active = r; var x = new Texture2D(n, n, TextureFormat.RGBA32, false, true); x.ReadPixels(new Rect(0, 0, n, n), 0, 0); var p = x.GetPixels32(); RenderTexture.active = a; RenderTexture.ReleaseTemporary(r); Object.Destroy(x);
             float cote = 1 / v.z, m = cote / COTE; for (int j = 0; j < COTE; j++) for (int i = 0; i < COTE; i++) { bool y = false; for (int k = 0; k < 16; k++) y |= p[(j * 4 + k / 4) * n + i * 4 + k % 4].r > 4; if (y) eau.Add(new(v.x + (i + .5f) * m, m * .75f, v.y + (j + .5f) * m)); }
-            Arene.I.decor[0].transform.localScale = new(1.5f, 1, 1.5f);                 // the floor stopped 48 m away: the water has to reach the haze
+            if (!Arene.I.fixe) Arene.I.decor[0].transform.localScale = new(1.5f, 1, 1.5f);                 // the floor stopped 48 m away: the water has to reach the haze
         }
         if (eau.Count == 0) return false; GeometryUtility.CalculateFrustumPlanes(c, plans); Vector3 o = c.transform.position;
         foreach (var b in eau)

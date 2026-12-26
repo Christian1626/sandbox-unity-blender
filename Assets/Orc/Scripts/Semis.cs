@@ -8,7 +8,7 @@ public class Semis
     /// forme: 0 to 4, the trees of the arena; 5 to 9 the same, lighter, for the rows behind; 10 to 14 charred.
     public struct Arbre { public Vector3 p; public float cap, taille; public int forme; }
     public readonly List<Arbre> arbres = new(); public readonly List<Vector3> obstacles = new();
-    class Objet { public GameObject g; public Vector3 p; public float loin; } readonly List<Objet> objets = new();
+    class Objet { public GameObject g; public Vector3 p; public float loin, r; } readonly List<Objet> objets = new();
     class Graine { public GameObject g; public string nom; public float r; }
     struct Coin { public Vector3 p; public float b, s, a, c; }                                          // a spot: metres inside the walkable ground, metres along the road, two dice of its own
     const float AVANT = 38, PROFOND = 27; readonly Acte1 acte; readonly Transform racine; readonly System.Random h = new(1912); readonly Dictionary<(int, int), List<Vector3>> pris = new(); float Al(float a, float b) => a + (b - a) * (float)h.NextDouble();
@@ -29,7 +29,7 @@ public class Semis
     void Mettre(Graine g, Vector3 p, float cap, float e, float b)
     {
         var o = Object.Instantiate(g.g, racine); var t = g.g.transform; o.transform.SetPositionAndRotation(p + Vector3.up * t.localPosition.y * e, Quaternion.Euler(0, cap, 0) * t.localRotation); o.transform.localScale = t.localScale * e; float haut = 0; foreach (var r in o.GetComponentsInChildren<MeshRenderer>()) { haut = Mathf.Max(haut, r.bounds.max.y); if (r.bounds.max.y > 1.2f) acte.Compter(r, true); }
-        float ray = g.r * e; if (ray > 0 && b > -ray) obstacles.Add(new(p.x, p.z, ray)); objets.Add(new Objet { g = o, p = p, loin = haut > 4 ? 92 : 60 }); o.SetActive(false);
+        float ray = g.r * e; if (ray > 0 && b > -ray) obstacles.Add(new(p.x, p.z, ray)); objets.Add(new Objet { g = o, p = p, r = ray, loin = haut > 4 ? 92 : 60 }); o.SetActive(false);
     }
 
     public Semis(Acte1 a, List<Vector3> deja)
@@ -65,6 +65,8 @@ public class Semis
             if (q.a > Mathf.Min(somme, 1) * (q.b > 1.5f ? .05f : .24f) * (q.p.sqrMagnitude < 484 ? .2f : 1)) continue; float x = q.c * somme; int k = 0; while (k < kits.Length - 1 && (x -= poids[k]) > 0) k++; if (kits[k].Length == 0) continue; var g = Un(kits[k]); float e = Al(.75f, 1.25f); if (g.r > 0 && q.b > .3f || !Prendre(q.p, Mathf.Max(g.r * e, .45f))) continue; Mettre(g, q.p, Al(0, 360), e, q.b);
         }
     }
+    /// Takes away what hangs over the void (place, radius: does it?). A tree goes out of sight instead: Nature and the crows throw their dice once for each.
+    public void Elaguer(System.Func<Vector3, float, bool> pend) { objets.RemoveAll(o => pend(o.p, o.r + .8f)); obstacles.RemoveAll(o => pend(new(o.x, 0, o.y), o.z + .8f)); for (int i = 0; i < arbres.Count; i++) if (pend(arbres[i].p, 1.6f)) { var a = arbres[i]; a.p += Vector3.down * 9000; arbres[i] = a; } }
     /// Wakes up what is near the camera c. Beyond, the mist hides it, and what stands above the mist has melted.
     public void Montrer(Vector3 c) { foreach (var o in objets) { bool b = (o.p - c).sqrMagnitude < o.loin * o.loin; if (o.g.activeSelf != b) o.g.SetActive(b); } }
 }

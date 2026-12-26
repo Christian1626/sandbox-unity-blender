@@ -21,7 +21,7 @@ public class Corbeaux : MonoBehaviour
     }
     void Choisir(Oiseau c, int arbre) { c.arbre = arbre; var p = perches[Mathf.Min(forme[arbre], 4)]; for (int k = 0; k < 25; k++) { c.pose = p[h.Next(p.Length)]; if (!tous.Exists(o => o != c && o.arbre == arbre && (o.pose - c.pose).magnitude < 1)) break; } }      // not on the back of another
     /// Another tree, between these two distances from the orc, where nobody sits yet.
-    bool Percher(Oiseau c, Vector3 orc, float min, float max, float[] vus = null) { for (int k = 0; k < 40; k++) { int z = Proches[h.Next(Proches.Length)]; if (forme[z] > 4) continue; float d = Plat(arbres[z].position, orc); if (d < min || d > max || vus != null && vus[z] < 1 || tous.Exists(o => o != c && o.arbre == z && !o.vole)) continue; Choisir(c, z); return true; } return false; }
+    bool Percher(Oiseau c, Vector3 orc, float min, float max, float[] vus = null) { for (int k = 0; k < 40 && Proches.Length > 0; k++) { int z = Proches[h.Next(Proches.Length)]; if (forme[z] > 4) continue; float d = Plat(arbres[z].position, orc); if (d < min || d > max || vus != null && vus[z] < 1 || tous.Exists(o => o != c && o.arbre == z && !o.vole)) continue; Choisir(c, z); return true; } return false; }
     Vector3 Nid(Oiseau c) => arbres[c.arbre].TransformPoint(c.pose) + Vector3.up * .085f;
     public void Montrer(bool b) { foreach (var c in tous) c.r.enabled = b; }
 

@@ -14,6 +14,8 @@ float4 ActeSol(float2 p)
     float2 u = (p - _ActeCarteV.xy) * _ActeCarteV.z; float4 a = _ActeCarteV.w * SAMPLE_TEXTURE2D_LOD(_ActeCarte, sampler_ActeCarte, u, 0) * step(0., min(u.x, u.y)) * step(max(u.x, u.y), 1.);
     a.r = max(a.r, _ActeAir.r * smoothstep(30., 44., distance(p, _WorldSpaceCameraPos.xz)) * (1. - smoothstep(0., .2, dot(a.gba, 1.)))); return a;      // the map is painted 45 m around the road: the lake goes on to the haze
 }
+/// 1 over the void under the bridge, 0 on the ground: painted ash and paving both at once, which exists nowhere else.
+float ActeVide(float4 a) { return saturate((a.g + a.a - 1.1) * 1.25); }
 /// Metres inside the walkable ground, negative outside, within 16.
 float ActeBord(float2 p) { float2 u = (p - _ActeCarteV.xy) * _ActeCarteV.z; return _ActeCarteV.w > .5 ? (SAMPLE_TEXTURE2D_LOD(_ActeBord, sampler_ActeCarte, saturate(u), 0).r * 2. - 1.) * 16. : 16.; }
 #if defined(ORC_FX_COMMUN)
