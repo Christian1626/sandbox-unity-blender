@@ -16,6 +16,7 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 | Garder la silhouette crantée de la lame : les effets du combo en dépendent. | arme de l'orc | validée le 2026-12-22 |
 | Placer chaque accessoire là où il serait vraiment attaché : le ruban est au bout du pommeau, pas au milieu du manche. | rubans, sangles, bijoux | orc v2 |
 | Le monstre doit aller avec l'orc et l'arène, et sa silhouette doit se lire dans la brume. | monstres | Écorcé |
+| Tous les monstres, boss compris, ont les yeux qui luisent cyan au fond des orbites, comme l'Écorcé. | monstres, boss | monstres de l'acte 1, 2026-12-26 |
 | Le second héros (lanceur de sorts et soigneur) est une femme morte-vivante, embaumée, avec un bâton porté dans le dos : la Veuve de lune, croissant d'argent et magie blanc argenté. | second héros | choisie parmi quatre bâtons, le sablier refusé, 2026-12-23 |
 | Cheveux, bottes et voiles se finissent au niveau de la planche : mèches libres et ondulées à pointes argentées, plis et couches du cuir, tissu fin plissé et usé. Un volume juste mais lisse ne suffit pas. | tout personnage | Veuve de lune v1, 2026-12-23 |
 | De face, le modèle doit être aussi beau que la planche : comparer visage, buste et silhouette en grand, même échelle, et corriger avant de montrer et avant d'animer. | tout personnage | Veuve de lune v2, 2026-12-23 |
