@@ -1,7 +1,7 @@
 """The Moon of the sky as one photograph, all by calculation :  python lune.py <NASA maps folder> <Textures folder> [working size]
 Maps: lroc_color_poles_4k.tif and ldem_16_uint.tif, CGI Moon Kit, NASA's Scientific Visualization Studio, public domain, https://science.nasa.gov/svs/cgi-moon-kit
-T_Lune : light sent back by the disc, linear, disc of radius 1 in a square of side 2.5, black where nothing is seen (crack, night side, sky). The sky shader only ADDS it: what is black has exactly the colour of the air in front.
-R full, whole  |  G full, cracked  |  B gibbous, whole  |  A gibbous, broken
+T_Lune : light sent back by the disc, linear, disc of radius 1 in a square of side 2.5, black where nothing is seen (crack, sky). The sky shader only ADDS it: what is black has exactly the colour of the air in front.
+R whole (arena)  |  G cracked (act 1)
 Shaded as moon dust is (Lommel-Seeliger, a little Lambert away from full: McEwen 1996), never with a plain cosine: at full moon the disc is as bright at its edge as in its middle."""
 import sys, numpy as np, tifffile; from PIL import Image; from scipy import ndimage as nd
 Image.MAX_IMAGE_PIXELS = None
@@ -54,9 +54,9 @@ def cailloux(h, vide, I, F, n, taille):
     for j in J[h.choice(len(J), min(n, len(J)), replace=False)] if len(J) else []:
         cx, cy = X[0, j[1]*4], Y[j[0]*4, 0]; r = min(h.uniform(*taille), d[tuple(j)]*.75); polygone(h, cx, cy, r, K, C, I, h.uniform(-.1, .1, 2))
     return K, C
-def polygone(h, cx, cy, r, K, C, I, d, k=7, etire=1.6):
+def polygone(h, cx, cy, r, K, C, I, d):
     """Draws in K a shard of radius r around cx, cy, its picture taken d away; its shaded side is a few darker facets. C: where it hides what is behind."""
-    i0, i1 = np.clip(((CADRE/2-cy)/CADRE*N+np.array([-1, 1])*r*etire/CADRE*N*1.2).astype(int), 0, N); j0, j1 = np.clip(((cx+CADRE/2)/CADRE*N+np.array([-1, 1])*r*etire/CADRE*N*1.2).astype(int), 0, N)
+    k, etire = 7, 1.6; i0, i1 = np.clip(((CADRE/2-cy)/CADRE*N+np.array([-1, 1])*r*etire/CADRE*N*1.2).astype(int), 0, N); j0, j1 = np.clip(((cx+CADRE/2)/CADRE*N+np.array([-1, 1])*r*etire/CADRE*N*1.2).astype(int), 0, N)
     if i1 <= i0 or j1 <= j0: return
     x, y = X[i0:i1, j0:j1]-cx, Y[i0:i1, j0:j1]-cy; a = np.sort(h.uniform(0, 2*np.pi, k)); a0 = h.uniform(0, np.pi); D = np.full_like(x, -9.)
     for t in np.linspace(0, 2*np.pi, k, endpoint=False)+h.uniform(-.3, .3, k): e = 1+(etire-1)*abs(np.cos(t-a0)); D = np.maximum(D, x*np.cos(t)+y*np.sin(t)-r*e*h.uniform(.45, 1)*(1+.10*np.sin(9*t+(x*np.sin(t)-y*np.cos(t))/r*7)))
@@ -73,7 +73,7 @@ def monter(I, F, h, caillou, force=.22, large=.010):
     return J, vide
 def reduire(I): k = N//FIN; return nd.gaussian_filter(I, k*.42).reshape(FIN, k, FIN, k).mean((1, 3))
 
-def pleines():
+def lunes():
     """Full: one long break from the upper right edge to the foot of the disc, widest in the middle; arms leave it and die before the other edge."""
     h = np.random.default_rng(21); g = np.radians(5); I = photo(tour(24, 4, -5), (-np.sin(g), .4*np.sin(g), np.cos(g)), 5.)
     tronc = Faille(h, (.62, .86), (.02, -1.10), [(.20, .10), (.38, -.02), (.52, .06), (.66, .10), (.84, -.04)], (-.054, .010), [(-.05, .40), (.25, .62), (.45, 1), (.62, .85), (.80, .60), (1.05, .40)], .9, .075)
@@ -81,18 +81,7 @@ def pleines():
     est = Faille(h, tronc.point(.55), (.90, -.38), [(.4, -.07), (.75, .02)], (.004, .020), [(0, 1), (.5, .5), (1, .1)], .4, .09); haut = Faille(h, tronc.point(.24), (-.02, .86), [(.5, -.05)], (.012, .006), [(0, 1), (.5, .5), (1, 0)], .3, .09)
     lame = Faille(h, tronc.point(.33), tronc.point(.60), [(.3, .035), (.7, .05)], (-.024, .006), [(0, .3), (.3, 1), (.7, .8), (1, .3)], .10, .07); lame2 = Faille(h, tronc.point(.50), tronc.point(.80), [(.5, -.045)], (-.014, -.006), [(0, .3), (.4, 1), (1, .2)], .08, .07)
     G = [tronc, lame, lame2, ouest, sud, est, haut]; return I, monter(I, G+branches(h, G, (10, 2, 2, 6, 4, 4, 3), (.05, .22), (.003, .007)), h, (34, (.004, .013)))[0]
-def gibbeuses():
-    """Gibbous: the lower left of the disc has come off in three pieces and drifts away, one is missing (it lies in the ash wood), small shards follow."""
-    h = np.random.default_rng(8); g = np.radians(50); I = photo(tour(24, 4, -5), (-np.sin(g)*np.cos(.30), np.sin(g)*np.sin(.30), np.cos(g)), 50.)
-    bord = Faille(h, (-1.10, .22), (-.05, -1.12), [(.25, .10), (.5, .02), (.75, .09)], (-.085, -.070), [(-.1, 1.15), (.5, .9), (1.1, .55)], 3., .06)
-    c1 = Faille(h, bord.point(.40), (-.98, -.45), [], (-.030, .045), [(0, .6), (1, 1.2)], .5, .09); c2 = Faille(h, bord.point(.66), (-.66, -.95), [], (-.020, .035), [(0, .6), (1, 1.2)], .5, .09)
-    fuite = Faille(h, bord.point(.46), (.52, .56), [(.3, .06), (.65, -.05)], (.016, -.018), [(0, 1), (.4, .6), (1, 0)], .5, .08); f2 = Faille(h, bord.point(.72), (.42, -.46), [(.5, .05)], (.006, -.016), [(0, 1), (.5, .5), (1, 0)], .4, .09); f3 = Faille(h, bord.point(.2), (-.52, .52), [(.5, .03)], (.012, .008), [(0, 1), (.5, .5), (1, 0)], .3, .09)
-    G = [bord, c1, c2, fuite, f2, f3]; J, vide = monter(I, G+branches(h, G, (9, 2, 2, 6, 4, 3), (.05, .2), (.003, .007)), h, (30, (.005, .020)))
-    # the middle piece fell: only crumbs of it are left, small ones many, large ones few, thinning out as they drift away
-    x, y, _ = casser(G); u = bord.cadre(x, y); m1 = c1.cadre(x, y); m2 = c2.cadre(x, y); parti = (u[1] < np.interp(u[0], bord.u, bord.f)) & (m1[1] > np.interp(m1[0], c1.u, c1.f)) & (m2[1] < np.interp(m2[0], c2.u, c2.f)); J[parti] = 0; K = np.zeros_like(I); C = np.zeros_like(I)
-    for r in np.sort(.0055*(1-h.random(46))**-.62)[::-1]: d = h.exponential(.10)-.05; a = np.radians(217+h.normal()*(11+90*max(d, 0))); polygone(h, (.97+d)*np.cos(a), (.97+d)*np.sin(a), min(r, .06), K, C, I, np.array([.45, .40])+h.uniform(-.15, .15, 2), k=int(h.integers(6, 10)))
-    return I, np.where(C > 0, K, J)
 if __name__ == '__main__':
-    P, A = pleines(); C, D = gibbeuses(); ech = np.percentile(P[P > 0], 99.7); doux = lambda v: v/(1+(v/.86)**5)**.2; R = [np.clip(doux(reduire(i)/ech*k), 0, 1) for i, k in ((P, 1), (A, 1), (C, 1.45), (D, 1.45))]      # a gibbous moon is dimmer: the eye opens up, and the brightest edge does not burn
-    for n, i in zip('RGBA', R): d = i[(np.hypot(*np.mgrid[-1.25:1.25:FIN*1j, -1.25:1.25:FIN*1j]) < .93)]; print(n, 'mean %.3f p10 %.3f p50 %.3f p90 %.3f p10/p90 %.2f' % (d.mean(), *np.percentile(d, (10, 50, 90)), np.percentile(d, 10)/np.percentile(d, 90)))
-    Image.fromarray(np.uint8(np.stack(R, 2)*255+.5), 'RGBA').save(out+'/T_Lune.png', optimize=True)
+    P, A = lunes(); ech = np.percentile(P[P > 0], 99.7); doux = lambda v: v/(1+(v/.86)**5)**.2; R = [np.clip(doux(reduire(i)/ech), 0, 1) for i in (P, A)]
+    for n, i in zip('RG', R): d = i[(np.hypot(*np.mgrid[-1.25:1.25:FIN*1j, -1.25:1.25:FIN*1j]) < .93)]; print(n, 'mean %.3f p10 %.3f p50 %.3f p90 %.3f p10/p90 %.2f' % (d.mean(), *np.percentile(d, (10, 50, 90)), np.percentile(d, 10)/np.percentile(d, 90)))
+    Image.fromarray(np.uint8(np.stack(R+[R[0]*0], 2)*255+.5)).save(out+'/T_Lune.png', optimize=True)

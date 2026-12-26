@@ -60,7 +60,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 
 ### Nature morte et ciel (2026-12-25, validé en entier)
 - **Skills** : aucun skill de décor chargé.
-- **Références** : [ambiances d'Unity](https://unity.com/en/blog/how-to-create-atmospheric-environments-on-a-budget) et [herbe instanciée](https://utkaka.github.io/posts/gpu-instanced-grass-in-unity), lues en résumé seulement. Lune : `Rayon_Globe.png`, déjà dans le projet (NASA, CGI Moon Kit).
+- **Références** : [ambiances d'Unity](https://unity.com/en/blog/how-to-create-atmospheric-environments-on-a-budget) et [herbe instanciée](https://utkaka.github.io/posts/gpu-instanced-grass-in-unity), lues en résumé seulement. Lune en boule, remplacée depuis : voir « Lune voilée ».
 - **Fabrication** : `Nature.cs` (formes faites au lancement, toujours les mêmes), `Corbeaux.cs` (vol), `Nature.shader` (écorce, roche, corbeau, gravier), `Herbe.shader` (herbe, feuilles), `Poussiere.shader` (poussière, braises, âmes, fumée des yeux), `Ciel.shader` (lune, montagnes, bord argenté des nuages, étoile filante), `Sol.shader` (ronds dans l'eau), `Vent.hlsl` (vent, souffle, corps, sol ouvert). Matières : menu Orc > « 11 Nature », dans `Resources/Nature`.
 - **Ce qui marche** : silhouettes noires sur la brume claire ; ombres de branches au sol et dans la brume ; herbe dans les joints, couchée par les corps et l'explosion ; poussière visible seulement dans la lumière ; corbeaux qui s'envolent au troisième coup ; âme cyan qui monte d'un monstre tué ; herbe qui prend feu autour du cratère, puis reste noire une dizaine de secondes ; deux filets cyan qui s'enroulent et assemblent le monstre à sa naissance (même matière et même tampon que l'âme).
 - **Filet de lumière** (âme, fumée des yeux) : grains régulièrement espacés qui se recouvrent sur un seul chemin. Tirés au hasard, ils font des points épars ; trop espacés, un collier de perles : plus le filet va vite, plus il faut les serrer.
@@ -70,6 +70,16 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Coût** : nul au total (3024 x 1898, avec contre sans : -0,5 ms à 10 monstres, -0,1 ms à 50 ; au pic du coup 3, -0,2 et +0,3 ms, dans le bruit). Le ciel a remboursé le reste : montagnes d'abord, puis nuages et étoiles seulement là où elles ne les cachent pas, 1 ms de gagnée contre l'ancien ciel.
 - **Essais retirés** : éclaboussures sous les pieds, `Sillage.cs` lève déjà des grains à chaque foulée ; braises trop fortes en fin de vie, elles finissaient en points rouges de pointeur laser ; lichen pendu aux branches, invisible à la distance de jeu ; gravier clair et brillant, on aurait dit des cristaux.
 - **Limites** : un arbre ne casse pas sous les coups ; les sorts passent au travers ; les corbeaux sont muets.
+
+### Lune voilée (validée le 2026-12-26, version B sur trois)
+- **Skills** : aucun chargé.
+- **Sources** : cartes de la vraie Lune, [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit) (NASA, domaine public). Photos mesurées, non gardées dans le dépôt, sur images.nasa.gov (domaine public) : `201408100002HQ` et `iss064e027820` (nuit claire), `NHQ202012290001` et `MAF_20210525_NOLAMoonrise1` (crépuscule), `NHQ202003090004` (nuages).
+- **Leçons des photos** (lumière linéaire, moyenne du disque = 1) : une pleine lune est aussi claire au bord (0,98 à 1,15) qu'au centre ; l'ancienne tombait à 0,55, d'où la boule. Mers à 0,35 des terres claires. Au crépuscule, l'air devant la lune fait les trois quarts de sa lumière et les mers prennent la couleur du ciel. Derrière des nuages, halo à 0,8 du disque contre le bord et 0,47 à 1,6 rayon, et la bande de nuage passe du ciel au disque sans coupure.
+- **Fabrication** : `lune.py` (`blender/acte1_ciel/scripts`) calcule une seule photo, `T_Lune` : poussière lunaire (Lommel-Seeliger), pas un éclairage de boule ; fissure faite en écartant deux plaques, leurs bords se répondent. `Ciel.shader` ne fait qu'**ajouter** cette lumière au ciel : la fissure a la couleur du ciel, jamais plus sombre. `Voile()` étire des nuages d'un seul tenant sur le disque, le halo et le ciel. Disque entier dans l'ancienne arène, fendu dans l'acte 1.
+- **À régler dans l'image du jeu**, après étalonnage : terres claires vers 170 à 190 sur 255, rien au-dessus de 215. La maquette est à 192, l'ancienne lune à 240.
+- **Poussière** : un grain clair devant le disque se lit comme une étoile plus proche que la lune. `Poussiere.shader` l'efface là.
+- **Refusé** : la boule éclairée de côté, avec son ombre plus sombre que le ciel et ses fentes dessinées ; A, la même photo sans nuages, plus nette ; C, une lune entamée, un morceau détaché et ses débris.
+- **Coût** : nul contre l'ancienne lune (Mac, éditeur, 2560 x 1440, même image figée) : +0,04 à +0,08 ms sur 14 ms, témoin à 0,02 ms près. Pas mesuré sous Windows.
 
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.
