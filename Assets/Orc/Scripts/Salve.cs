@@ -38,7 +38,7 @@ public class Salve : MonoBehaviour
     public void Preparer(Orc o, Sorts s, Camera cam)
     {
         orc = o; sorts = s; d = o.donnees; bloc = new(); var tr = FindAnyObjectByType<Traine>(); main = tr.main; foreach (var x in tr.bords) if (x.sqrMagnitude > pointe.sqrMagnitude) pointe = x; garde = pointe * .32f;
-        Mesh g = Tornade.Grille(120, 20), g2 = Tornade.Grille(120, 48), g3 = Bandes(BRINS + 3, 1, 90); for (int i = 0; i < couches.Length; i++) { couches[i] = Tornade.Objet("Croissant " + i / COUCHES + "." + i % COUCHES, (i % COUCHES) switch { < 2 => g2, < 6 => g, _ => g3 }, d.salveLame, 296 + i / COUCHES * COUCHES + (i % COUCHES + 1) % COUCHES); couches[i].transform.position = Vector3.zero; }
+        Mesh g = Tornade.Grille(120, 20), g2 = Tornade.Grille(120, 48), g3 = Bandes(BRINS + 3, 1, 90); for (int i = 0; i < couches.Length; i++) couches[i] = Tornade.Objet("Croissant " + i / COUCHES + "." + i % COUCHES, (i % COUCHES) switch { < 2 => g2, < 6 => g, _ => g3 }, d.salveLame, 296 + i / COUCHES * COUCHES + (i % COUCHES + 1) % COUCHES);
         lampe = new GameObject("Lumiere de la salve").AddComponent<Light>(); lampe.type = LightType.Point; lampe.color = new Color(1, .40f, .12f); lampe.range = 9; lampe.enabled = false;
         for (int i = 0; i < NB; i++) { Effet.Preparer(d.salves[i], 1, cam); vagues[i].t = .3f; vagues[i].av = Vector3.forward; vagues[i].p = o.transform.position; } Dessiner(.01f); cam.Render(); Eteindre();                  // drawn once now, or the first one would stutter
     }
@@ -97,7 +97,7 @@ public class Salve : MonoBehaviour
             for (int k = 0; k < COUCHES; k++)                                       // wake, wake, four strokes, strands, and the glare, drawn before the others
             {
                 var r = couches[i * COUCHES + k]; bool trait = k is > 1 and < 6; int n = k - 2, passage = 0; float tr = 0, sens = i == 1 ? 1 : -1, gros = F.x / 9.5f, ouvert = Mathf.Clamp01(t / .09f); if (trait) { tr = t / COUP + DEPART[n]; passage = Mathf.FloorToInt(tr); tr = passage < 0 ? 0 : tr - passage; }
-                r.enabled = k < 2 ? t < VIE[i] + RESTE : f > 0 && (!trait || tr > 0); if (!r.enabled) continue;
+                r.enabled = k < 2 ? t < VIE[i] + RESTE : f > 0 && (!trait || tr > 0); if (!r.enabled) continue; r.transform.position = p;      // the shader does not read it, but Unity draws nothing whose box is out of sight
                 bloc.Clear(); bloc.SetFloat(GRAINE, i * 7.3f + k * 2.9f + passage * 1.7f); bloc.SetFloat(FORCE, 1);
                 if (k < 2) { bloc.SetFloat(TETE, ouvert); bloc.SetFloat(LONGUEUR, LONG[i]); bloc.SetVector(C1, new(i, LONG[i] * (k == 0 ? 1 : .62f), LANGUE[i] * (k == 0 ? .7f : 1), k == 0 ? .35f : 0)); bloc.SetVector(C2, new(PENTE[i], sens, Mathf.InverseLerp(VIE[i] * .55f, VIE[i] + RESTE, t), 1)); }
                 else if (trait) { float ha = Hasard(i * 31 + n * 7 + passage * 13), hb = Hasard(i * 17 + n * 5 + passage * 29); bloc.SetFloat(TETE, (ha - .5f) * .34f); bloc.SetVector(C1, new(i, (hb * .55f - .12f) * F.w * g, (.45f + .5f * ha) * F.w * g, (ha - .5f) * .16f * F.w)); bloc.SetVector(C2, new(PENTE[i] + (hb - .5f) * .40f * F.w, (passage + n) % 2 == 0 ? sens : -sens, tr, 0)); }
