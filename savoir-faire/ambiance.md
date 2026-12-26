@@ -17,6 +17,8 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Le premier plan du jeu montre l'ampleur du monde : le héros apparaît dans le lac noir, château et lune reflétés. | début d'un acte | maquettes de l'acte 1, 2026-12-25 |
 | Passer d'un lieu à l'autre est progressif et naturel, comme dans WoW : les signes du lieu suivant arrivent avant lui, sol, objets, brume et teinte glissent ensemble, rien n'apparaît à vue. | tout parcours, toute transition de décor | acte 1, 2026-12-25 |
 | Maquettes de référence de l'acte 1, jugées « parfaites » : porte aux ramures, lac noir, ossuaire, champ des vaincus, forêt de cendre, gorge de racines, allée des gardes, rivière de bois. Les mélanger ou les enrichir est permis, dans le thème. | décor de l'acte 1 | 2026-12-25 |
+| La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, 2026-12-26 |
+| La lune et le haut du château restent dans le cadre pendant la marche, partout où un décor ne les cache pas. | caméra de l'acte 1 | revue de l'acte 1, 2026-12-26 |
 
 ## Pièges constatés
 

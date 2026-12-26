@@ -11,7 +11,8 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 | Pas de nappe métallique en fond. | ambiance | première brume sonore, refusée |
 | L'ambiance va avec le lieu : nuit, brume, bois mort. | ambiance | 2026-12-22 |
 | Un son qui se répète à chaque mort ou à chaque coup ne doit pas tinter : ni note tenue, ni métal qui résonne. Répété vite, il devient une cloche. | morts, impacts, tout son joué en rafale | coup de tambour le plus fort de l'exemple de musique, 2026-12-24 |
-| Proposer 3 sons vraiment différents, sur une page où tout s'écoute, avant d'intégrer. | tout nouveau son | lames et ambiances, 2026-12-22 |
+| Proposer 3 sons vraiment différents, sur une page où tout s'écoute, avant d'intégrer. Sauf s'il laisse le choix du contenu, comme pour les ambiances de l'acte 1 : intégrer directement le meilleur. | tout nouveau son | lames et ambiances, 2026-12-22 ; acte 1, 2026-12-26 |
+| Chaque lieu a sa propre ambiance sonore, et passer d'un lieu à l'autre ne s'entend pas : les sons glissent avec la position, sans coupure ni creux. | tout parcours, tout niveau | acte 1, 2026-12-26 |
 
 ## Pièges constatés
 
