@@ -122,11 +122,11 @@ using UnityEngine.Rendering;
     public static bool Calme => I && I.calme; bool calme; Vector3 reveil; float vue, vueVit, attente;
     public void Reveiller() { calme = false; vue = attente = 0; }
     static readonly Vector3 OUVERTURE = new(-18, 1.9f, .2f), PIED = new(-20, 1.1f, 2.4f);                 // framing of the first picture: far behind him and down on the water, castle and moon above him; and of the foot of the gate, which is as high as eight orcs
-    /// What the place where the orc stands adds to the view. It slides with his steps along the road: nothing to cross, nothing that moves when he does not.
+    /// What the place where the orc stands adds to the view. It slides with his steps along the road: nothing to cross, nothing that moves when he does not. The look goes up early and comes down late, so that the moon stays whole from one end of the ribs to the other.
     public Vector3 Cadrer(Vector3 o, float dt)
     {
         if (calme && ((o - reveil).magnitude > 10 || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; attente -= dt; if ((o - reveil).magnitude > .3f || !calme) attente = 0; vue = Mathf.SmoothDamp(vue, attente > 0 ? 1 : 0, ref vueVit, .9f, 9, dt);      // the first picture lasts as long as he looks at it, seven seconds at most
-        float s = Long(o), r = Rang(s, 32); int i = Mathf.Min((int)r, TABLE.Length - 2); var c = Vector3.Lerp(TABLE[i].cadre, TABLE[i + 1].cadre, r - i); c = Vector3.Lerp(c, PIED, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(TABLE[^1].s0 - 8, Bout - 8, s))); return Vector3.Lerp(c, OUVERTURE, vue);
+        float s = Long(o), r = Rang(s, 32); int i = Mathf.Min((int)r, TABLE.Length - 2); r -= i; r = TABLE[i + 1].cadre.x < TABLE[i].cadre.x ? r * (2 - r) : r * r; var c = Vector3.Lerp(TABLE[i].cadre, TABLE[i + 1].cadre, r); c = Vector3.Lerp(c, PIED, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(TABLE[^1].s0 - 8, Bout - 8, s))); return Vector3.Lerp(c, OUVERTURE, vue);
     }
     /// Room behind what the camera looks at, before it goes deep into the trees or the walls: they melt around it, up to a point.
     public static float Recul(Vector3 vise, Vector3 dos) { if (!I) return 99; float a = 9; for (float t = 0; t < 20; t += .5f) { float b = I.Bord(vise + dos * t) + DEHORS; if (b < 0) return Mathf.Max(t - .5f * b / (b - a), .3f); a = b; } return 99; }
@@ -187,7 +187,7 @@ using UnityEngine.Rendering;
     public bool Vue(Vector3 p)
     {
         var os = System.Array.Find(TABLE, l => l.nom == "Ossuaire"); var crane = os.centre + os.sens * new Vector3(8.5f, 0, 35); for (float s = os.s0 - 8; s < os.s1 + 1; s += 3) { Vector3 c = Point(s, out _), v = crane - c, u = p - c; float t = Vector3.Dot(u, v) / v.sqrMagnitude; if (t > 0 && t < 1.2f && (u - v * t).magnitude < 7 * t + 2.5f) return true; }
-        foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.sqrMagnitude < 70 * 70 && Vector3.Angle(v, Chateau(e, out _)) < 7) return true; } return false;
+        foreach (var l in TABLE) if (l.forme.Length > 2 && l.nom != "Riviere" && l.nom != "Porte") { Vector3 e = l == TABLE[0] ? Vector3.zero : Point(l.s0, out _), v = p - e; if (v.magnitude < (l == TABLE[0] ? 95 : 70) && Vector3.Angle(v, Chateau(e, out _)) < 7) return true; } return false;
     }
 
     /// Would something that high seem to grow out of the top of a pillar, for somebody who walks up the forecourt? The camera follows him 10 m behind.
