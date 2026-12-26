@@ -1,0 +1,24 @@
+# Savoir-faire : interface
+
+Ce qui se dessine par-dessus le jeu : vie, sorts, menu, aide. Lire d'abord [general.md](general.md), où se trouve la règle « interface discrète ».
+
+## Pièges constatés
+
+- **Un éditeur lancé sans fenêtre ne dessine jamais `OnGUI` et ne reçoit aucune touche** : contrôler l'affichage dans une app construite, avec un clavier et une souris virtuels de l'Input System, lancée par `open -g` pour ne pas prendre l'écran.
+- **Compter les attentes d'un essai en secondes, pas en images** : à 190 images par seconde, des contrôles justes échouaient.
+- **`-mesure` appartient à `Mesure.cs`** : un autre banc qui prend le même argument tourne en même temps que lui et fausse les temps.
+- **Un signe clair se perd sur le feu et la lave** : cuire un bord sombre dans l'image, la teinte du jeu ne l'efface pas.
+- **Rangée de signes qui se recentre** : un signe qui s'efface garde son rang jusqu'au bout, sinon son voisin lui passe dessus (écart de 2,7 au lieu de 46).
+
+## Recettes
+
+### Le fil : vie et recharges (validé le 2026-12-26)
+- **Skills** : `brainstorming` ; `unity:ui` et `maquettes-compare` (consultés).
+- **Choix** : cinq maquettes jouables sur de vraies captures du jeu. Retenue : « Le fil ». Pas retenues : la lune (globe qui décroît dans un coin), les talismans (papiers qui brûlent), le cercle (anneau de lune au sol), la lame (runes sur le sabre).
+- **Fabrication** : `Fil.cs`, en IMGUI comme le reste de l'affichage, sans nouveau paquet. Deux images blanches à bord sombre, teintées par le jeu : `blender/hud/signes.py` les dessine (tracés faits pour le jeu, aucune source extérieure). Tailles pour un écran de 1080 de haut.
+- **Vie** (`Orc.cs`) : un coup reçu en retire un dixième, plancher à 4 %, pas de mort. Elle remonte d'un cinquième par seconde après 4 s sans coup ni sort. Le soin en rend un dixième. La Veuve partage celle de l'orc.
+- **Couleurs** : trait ivoire, perte en rouge sang ; sous 30 % le trait rougit et bat. Le cyan reste aux monstres.
+- **À la demande** : Tab maintenu montre tous les sorts et leurs touches, comme les 7 premières secondes du jeu et le réglage des touches. Échap ouvre le menu, où se trouvent « Quitter le jeu » et les FPS.
+- **Un nouveau sort** : son signe dans `signes.py`, son rang dans `GUERRIER` ou `SORCIERE` de `Fil.cs`, en plus de `Raccourcis.cs` et `Sorts.cs`. L'image est découpée en dixièmes : changer aussi ce nombre.
+- **Coût** : aucun écart mesurable avec l'ancienne barre. 83 fps en combat et 126 à 127 au calme des deux côtés (M4 Pro, 2560x1440, 10 monstres, deux passages chacun).
+- **Remis à plus tard** : les branches mortes qui se referment sur l'écran quand la vie baisse, et la mort.

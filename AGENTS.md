@@ -12,6 +12,7 @@
 | coup, traînée, impact, particules | `savoir-faire/vfx.md` |
 | arme, pas, voix, ambiance sonore | `savoir-faire/sons.md` |
 | décor, sol, brume, lumière, couleurs | `savoir-faire/ambiance.md` |
+| affichage à l'écran, menu, vie, signes des sorts | `savoir-faire/interface.md` |
 | shader, matière, effet, lumière, objet présent en nombre, réglage de rendu | `savoir-faire/performances.md`, en plus du fichier du métier |
 
 1. **Avant** de proposer, créer ou modifier un asset : lire `general.md` et le ou les fichiers du métier. Prendre la recette la plus proche : charger les mêmes skills, repartir des mêmes références et des mêmes scripts. Dire en une ligne quelles règles et quelle recette servent. S'en écarter est permis, en disant pourquoi.

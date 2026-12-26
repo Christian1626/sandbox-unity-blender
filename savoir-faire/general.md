@@ -1,6 +1,6 @@
 # Savoir-faire : général
 
-À lire avant tout travail sur un asset, puis le fichier du métier : [modèles](modeles.md), [animations](animations.md), [VFX](vfx.md), [sons](sons.md), [ambiance](ambiance.md), [performances](performances.md). Le mode d'emploi est dans `AGENTS.md`.
+À lire avant tout travail sur un asset, puis le fichier du métier : [modèles](modeles.md), [animations](animations.md), [VFX](vfx.md), [sons](sons.md), [ambiance](ambiance.md), [interface](interface.md), [performances](performances.md). Le mode d'emploi est dans `AGENTS.md`.
 
 Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dépôt. `blender/` ici n'en est qu'une copie : modifier l'original, puis recopier.
 
@@ -17,6 +17,7 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Ne jamais écraser un ancien aperçu ni une ancienne version : nouveau nom à chaque fois. | tout | VFX du combo, 2026-12-21 |
 | Aucun son sans que l'utilisateur le demande : le jeu démarre toujours muet, éditeur, app et essais compris. Seule la touche L, ou sa ligne dans le menu, remet le son ; ce choix n'est jamais gardé d'un lancement à l'autre. Ne pas remettre `AudioListener.volume` à 1 dans un script. Dans une copie lancée sans fenêtre, ajouter `EditorUtility.audioMasterMute = true`. | tout lancement du jeu, essai, capture ou mesure | deux éditeurs de test qui jouaient en même temps, puis « ne jamais mettre le son quand tu lances le jeu », 2026-12-24 |
 | Les touches des sorts appartiennent au joueur : un nouveau sort entre dans `Raccourcis.cs` avec sa touche d'origine, jamais de touche lue en dur. | tout nouveau sort | demande de raccourcis à changer en jeu, 2026-12-24 |
+| Interface discrète, le jeu reste immersif : n'afficher que ce qui manque (vie perdue, sort en recharge) et rien hors combat. Ce qui sert à apprendre (touches, réglages) s'ouvre à la demande : Tab, Échap. | tout affichage par-dessus le jeu | demande du HUD, cinq maquettes, « Le fil » choisi, 2026-12-26 |
 | Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. Liste à vérifier : [performances.md](performances.md). | tout shader, matière, effet, monstre, réglage de rendu | 2026-12-22 |
 | Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
 
