@@ -1,6 +1,6 @@
 # Décor de l'acte 1 : contrat commun
 
-Date : 2026-12-25. Statut : en construction, demandé par l'utilisateur (« je veux le rendu final dans Unity »), choix de détail délégués au directeur (session principale).
+Date : 2026-12-25. Statut : validé le 2026-12-26, demandé par l'utilisateur (« je veux le rendu final dans Unity »), choix de détail délégués au directeur (session principale).
 
 ## Ce que l'utilisateur veut
 
@@ -96,7 +96,7 @@ Un fichier d'un autre a besoin d'un changement : l'écrire dans le rapport, ne p
 
 - Chaque agent travaille dans son propre worktree et sa propre branche, partis de `acte-1`. Commits locaux autorisés et attendus, en anglais comme l'historique (`feat: ...`). **Jamais de push.** Ne pas toucher `main`, `spell`, `perf`, ni le dossier principal.
 - Sources Blender : `<dépôts>/blender/acte1_<nom>/scripts`, copiées dans `blender/` du dépôt. Blender en arrière-plan seulement.
-- Unity : une copie à soi (`cp -cR` de Assets, Packages, ProjectSettings, Library), éditeur sans fenêtre piloté par `unity command script eval`. **Prendre un tour avant de l'ouvrir** : `/private/tmp/claude-501/s/000554023410/scratchpad/acte1/tour.sh prendre <nom>`, puis `rendre <nom>` dès qu'on n'en a plus besoin, après avoir fermé l'éditeur. Trois tours en tout. Faire le plus possible dans Blender avant. Ne jamais fermer un Unity qu'on n'a pas lancé. Jeu muet.
+- Unity : une copie à soi (`cp -cR` de Assets, Packages, ProjectSettings, Library), éditeur sans fenêtre piloté par `unity command script eval`. **Prendre un tour avant de l'ouvrir** : `tour.sh prendre <nom>`, puis `rendre <nom>` dès qu'on n'en a plus besoin, après avoir fermé l'éditeur. Trois tours en tout. Faire le plus possible dans Blender avant. Ne jamais fermer un Unity qu'on n'a pas lancé. Jeu muet.
 - Commandes courtes, ou en arrière-plan.
 - **Commit local à chaque étape qui tient debout**, même imparfaite : une coupure peut arriver à tout moment. Livrer d'abord une version simple de tout ce qui est demandé, puis affiner.
 - Se juger avec la caméra du jeu (9 m, 16°) et avec le cadrage de la maquette. Regarder chaque image en grand, lister les défauts, corriger, regarder encore, au moins deux passes. Comparer côte à côte avec la maquette et avec l'orc.

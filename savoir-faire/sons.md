@@ -65,5 +65,12 @@ Armes, pas, cris, ambiance sonore. Lire d'abord [general.md](general.md).
 - **Contrôle** : `controle.py` mesure si une rafale tinte, avec la cloche refusée comme témoin, les niveaux en dBA et l'écart de timbre entre propositions. Sous 2 dB d'écart moyen, trois propositions se ressemblent : les refaire.
 - **Écarté** : Cordage (corde tendue, amarre, arbalète), Étincelle (arcs électriques, trop d'aigus au premier jet). Gardés dans `orc_sons/lien/out/`.
 
+### Ambiances des lieux de l'acte 1 (intégrées le 2026-12-26, commit `877b02b`)
+- **Principe** : « Bois mort » reste sous toute la route ; une boucle par lieu par-dessus, et un son isolé de temps en temps, placé sur ce qui existe vraiment (bannière, porte, os). Contenu laissé au choix de l'agent ; acte 1 validé en entier, sans avis précis sur chaque son.
+- **Passages** : la part de chaque lieu suit la position de l'orc, sur 60 m et en puissance. Les boucles ont des durées différentes et ne repartent jamais de zéro.
+- **Sources** (domaine public ou CC0) : 25 enregistrements de radio aporee, des bibliothèques de l'USC et d'OpenGameArt, tous listés avec auteur et licence dans `../blender/orc_sons/acte1/SOURCES.md`.
+- **Fabrication** : `prendre.py` (refuse toute autre licence), `lieux.py`, `encoder.sh`, `controle.py`, dans `../blender/orc_sons/acte1/scripts`. Dans le jeu : `Ambiances.cs`, sons dans `Resources/Ambiances`.
+- **Écarté après mesure** : vent dans un tube (un moteur), vent de cheminée (une note tenue), vent sous une porte de cabane (un sifflement), corbeau ralenti (un chien).
+
 ### Reste à faire
 - Sons propres à l'Écorcé : il emprunte l'impact sur bois, `06-Lame-Revers` (ancien son, côté « arcane ») et la voix d'ogre.

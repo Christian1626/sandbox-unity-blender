@@ -81,6 +81,19 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Refusé** : la boule éclairée de côté, avec son ombre plus sombre que le ciel et ses fentes dessinées ; A, la même photo sans nuages, plus nette ; C, une lune entamée, un morceau détaché et ses débris.
 - **Coût** : nul contre l'ancienne lune (Mac, éditeur, 2560 x 1440, même image figée) : +0,04 à +0,08 ms sur 14 ms, témoin à 0,02 ms près. Pas mesuré sous Windows.
 
+### Décor de l'acte 1, huit lieux sur une route (validé le 2026-12-26, branche `acte-1`)
+- **Skills** : aucun skill de décor retrouvé.
+- **Références** : 27 maquettes dessinées par GPT Sol via Copilot, à partir d'une capture du jeu ; huit choisies par l'utilisateur.
+- **Méthode** : un contrat commun d'abord (repère, cap, zone libre, sens de la lumière, budget, qui touche à quel fichier), `docs/superpowers/specs/2026-12-25-acte1-decors.md`, puis un modeleur par famille de lieux. Se juger avec la caméra du jeu, à côté de la maquette.
+- **Route** : `Acte1.cs`, une seule table (centre, cap, sol, cadrage, zone libre). Sol, caméra, monstres et ambiances en sortent. `Lieu.cs` : obstacles et morceaux hauts qui fondent. `Acte1.Voulu = false` rend l'ancienne arène.
+- **Lieux** : scripts Blender dans `blender/acte1_*/scripts` et `blender/porte_ramures/scripts` ; menus Orc > « 12 Porte », « 13 … » et « Acte 1 » ; prefabs dans `Resources/Acte1`. Les pièces `Semis_*` sont semées dans les lieux voisins : c'est ce qui rend les passages progressifs.
+- **Lumière** : la lune est derrière le décor. Part de lune, creux et appoint sont cuits dans le maillage, avec les mêmes directions pour tous. Ce qui porte une vraie ombre ne cuit pas la lune.
+- **Mur ou tas de pierres** : fond noir dans un petit maillage à part, sinon les niveaux de détail le suppriment et la brume passe entre les pierres.
+- **Rivière de ramures** : environ 5 000 bois posés par `ramures.py` et dessinés par instances (`Acte1_Ramures.cs`), couchés sous les pas par le shader. Refusés : des tas sur les bords, puis des bois hauts autour des pieds.
+- **Sources** (CC0) : écorces et bois scannés de Poly Haven (`bark_willow`, `bark_willow_02`, `wood_trunk_wall`) ; corps des statues, Human Base Meshes de Blender Studio.
+- **Sons** : voir [sons.md](sons.md). **Coût** : voir [performances.md](performances.md).
+- **Limites** : cent monstres peuvent enfermer l'orc s'il court sans frapper ; la lune s'ovalise près des bords de l'image. Pas essayé sous Windows.
+
 ### Écran de chargement (validé le 2026-12-26, commit `5d99731`)
 - **Skills** : aucun chargé.
 - **Références** : cinq maquettes dessinées par GPT Sol via Copilot. Gardées : la lame, les lunes, la porte, une au hasard à chaque lancement. Écartées sans être refusées : le chemin de l'acte, les perles du collier.
