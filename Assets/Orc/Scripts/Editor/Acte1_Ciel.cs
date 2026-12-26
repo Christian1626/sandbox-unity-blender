@@ -3,6 +3,12 @@ using UnityEngine;
 
 public static partial class Construire
 {
+    // proposals of 2026-12-26, to compare while the game runs; goes away with the refused moons
+    [MenuItem("Orc/Lune, essai/0 Aujourd'hui")] static void Lune0() => Shader.SetGlobalFloat("_LuneVue", 0);
+    [MenuItem("Orc/Lune, essai/A Photographie")] static void Lune1() => Shader.SetGlobalFloat("_LuneVue", 1);
+    [MenuItem("Orc/Lune, essai/B Voilee")] static void Lune2() => Shader.SetGlobalFloat("_LuneVue", 2);
+    [MenuItem("Orc/Lune, essai/C Brisee")] static void Lune3() => Shader.SetGlobalFloat("_LuneVue", 3);
+
     /// Castle and cracked Moon of the sky, grain of the paving: see Ciel.shader, Sol.shader and blender/acte1_ciel/scripts.
     [MenuItem("Orc/13 Acte 1, ciel et sols")] public static void Acte1Ciel()
     {
