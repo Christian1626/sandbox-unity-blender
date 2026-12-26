@@ -153,7 +153,7 @@ def lunes(noter):
     for i in range(12): a, d = i*2.4+h.normal()*.5, h.uniform(5.2, 8.2); L.append((P(i), .16+.62*h.random()**2.2, (np.cos(a)*d, np.sin(a)*d, h.uniform(1.4, 8.4)), (i+.5)/12))
     
     for i in range(110):                                                                         # chips of its glass that rise from the ash: number 1 to 2, see the vertex shader
-        a, d, w = h.uniform(0, TAU), h.uniform(3.7, 6.6), h.normal(size=(6, 3))*.16+np.array([[1, 0, 0], [-1, 0, 0], [0, .8, 0], [0, -.8, 0], [0, 0, 1.5], [0, 0, -1.2]]); eclis.append((w*(.020+.055*h.random()**3), (np.cos(a)*d, np.sin(a)*d, 0), 1.001+.998*(i+.5)/110))
+        a, d, w = h.uniform(0, TAU), h.uniform(3.7, 6.6), (h.normal(size=(6, 3))*.30+np.array([[1, 0, 0], [-1, 0, 0], [0, .8, 0], [0, -.8, 0], [0, 0, 1.3], [0, 0, -1.]]))*h.uniform(.35, 1.2, 3); eclis.append((w*(.020+.055*h.random()**3), (np.cos(a)*d, np.sin(a)*d, 0), 1.001+.998*(i+.5)/110))
     reunir('Pierres', L, eclis=eclis); reunir('Lune_A', [(P(1), 1.45, (0, 0, .22), -1)]); reunir('Lune_B', [(P(3), .78, (0, 0, .12), -1)])
     for nom, R in (('A', (.26, .13, .09, .06)), ('B', (.15, .10, .07, .05, .05))): reunir('Semis_Lune_'+nom, [(P(i+(nom == 'B')*2), r*1.8, (*h.normal(size=2)*.5, r*.25), -1) for i, r in enumerate(R)])
 if __name__ == '__main__':
