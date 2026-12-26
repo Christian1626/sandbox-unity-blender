@@ -54,7 +54,7 @@ Shader "Orc/Ciel"
             /// Thin clouds drawn out by the wind, that cross the disc and its glow in one piece. u: as above; the picture of the sky barely turns there.
 float Voile(float2 u, float l)
             {
-                float2 p = float2(u.x * .62 + u.y * .24 - _Time.y * .022, u.y * 1.35 - u.x * .30); float3 w = LIRE(float3(p * .55, _Time.y * .007 + 3.), l).xyz; p += w.xy * float2(.9, .8); float n = LIRE(float3(p, _Time.y * .010), l).x + .55 * LIRE(float3(p * 2.1 + 5., _Time.y * .016), l + 1.).y;
+                float2 p = float2(u.x * .62 + u.y * .24 - _Time.y * .042, u.y * 1.35 - u.x * .30); float3 w = LIRE(float3(p * .55, _Time.y * .007 + 3.), l).xyz; p += w.xy * float2(.9, .8); float n = LIRE(float3(p, _Time.y * .010), l).x + .55 * LIRE(float3(p * 2.1 + 5., _Time.y * .016), l + 1.).y;
                 p += n * float2(.10, .16); return Lis(n + .30 * LIRE(float3(p * 4.6 + 2., 7.), l + 2.).z + .15 * LIRE(float3(p * 10.3, 4.), l + 3.).x + .30 * w.z, -.34, .46);
             }
             /// Ridges on the horizon, the furthest first: slope of the skyline seen in this direction.
