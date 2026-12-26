@@ -19,7 +19,7 @@ public class Salve : MonoBehaviour
 
     class Croissant { public Vector3 p, av; public float t = 99, avant; public readonly HashSet<Ecorce> vus = new(); }
     readonly Croissant[] vagues = { new(), new(), new() }; readonly MeshRenderer[] couches = new MeshRenderer[NB * COUCHES]; readonly Vector4[] pied = new Vector4[NB], cap = new Vector4[NB], forme = new Vector4[NB];
-    Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu;
+    Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu; Effet elan;
     static readonly int PIED = Shader.PropertyToID("_SalPied"), CAP = Shader.PropertyToID("_SalCap"), FORMES = Shader.PropertyToID("_SalForme"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete"), LONGUEUR = Shader.PropertyToID("_Longueur"), FORCE = Shader.PropertyToID("_Force");
 
     /// He strikes: the keys only turn him, nothing can claw him.
@@ -38,7 +38,7 @@ public class Salve : MonoBehaviour
     public void Preparer(Orc o, Sorts s, Camera cam)
     {
         orc = o; sorts = s; d = o.donnees; bloc = new(); var tr = FindAnyObjectByType<Traine>(); main = tr.main; foreach (var x in tr.bords) if (x.sqrMagnitude > pointe.sqrMagnitude) pointe = x; garde = pointe * .32f;
-        Mesh g = Tornade.Grille(120, 20), g2 = Tornade.Grille(120, 48), g3 = Bandes(BRINS + 3, 1, 90); for (int i = 0; i < couches.Length; i++) { couches[i] = Tornade.Objet("Croissant " + i / COUCHES + "." + i % COUCHES, (i % COUCHES) switch { < 2 => g2, < 6 => g, _ => g3 }, d.salveLame, 296 + i / COUCHES * COUCHES + (i % COUCHES + 1) % COUCHES); couches[i].transform.position = Vector3.zero; }
+        Mesh g = Tornade.Grille(120, 20), g2 = Tornade.Grille(120, 48), g3 = Bandes(BRINS + 3, 1, 90); for (int i = 0; i < couches.Length; i++) couches[i] = Tornade.Objet("Croissant " + i / COUCHES + "." + i % COUCHES, (i % COUCHES) switch { < 2 => g2, < 6 => g, _ => g3 }, d.salveLame, 296 + i / COUCHES * COUCHES + (i % COUCHES + 1) % COUCHES);
         lampe = new GameObject("Lumiere de la salve").AddComponent<Light>(); lampe.type = LightType.Point; lampe.color = new Color(1, .40f, .12f); lampe.range = 9; lampe.enabled = false;
         for (int i = 0; i < NB; i++) { Effet.Preparer(d.salves[i], 1, cam); vagues[i].t = .3f; vagues[i].av = Vector3.forward; vagues[i].p = o.transform.position; } Dessiner(.01f); cam.Render(); Eteindre();                  // drawn once now, or the first one would stutter
     }
@@ -49,15 +49,15 @@ public class Salve : MonoBehaviour
         var m = new Mesh { name = "Bandes" }; m.SetVertices(new Vector3[u.Count]); m.SetUVs(0, u); m.SetTriangles(q, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 40); return m;
     }
     public void Commencer() { V = 0; Tient = true; }
-    /// Cut short: what has left the blade flies on.
-    public void Rompre() => Tient = false;
+    /// Cut short: what has left the blade flies on, and the sparks and the light sent ahead of the next crescent go out with it.
+    public void Rompre() { Tient = false; if (elan) elan.V = 1e6f; elan = null; }
     public void Avancer(float dt)
     {
         if (dt <= 0) return; float v0 = V; Pas = 0; if (Tient || Poids > 0) V = Mathf.Min(V + dt * (Tient ? 30 : 12), FIN);
         if (Tient)
         {
             Pas = d.salveAvance.Lire(V, 0, 1) - d.salveAvance.Lire(v0, 0, 1); bool Passe(float v) => v0 < v && V >= v;
-            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * (d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)), orc.transform.rotation); } if (Passe(LACHE[i])) Lacher(i); }
+            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); elan = Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * (d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)), orc.transform.rotation); } if (Passe(LACHE[i])) Lacher(i); }
             if (Passe(ARME + 2)) orc.sons.Embraser(); if (Passe(31)) orc.sons.Effort(); if (Passe(39.6f)) Arene.I.Ralentir(.30f, .34f); if (V >= FIN) Tient = false;
         }
         Poids = Mathf.MoveTowards(Poids, Tient ? 1 : 0, dt / (Tient ? .09f : .30f)); float chaud = Tient ? V < LACHE[2] ? Mathf.Max(.10f * Mathf.Min(V / 5, 1), Mathf.InverseLerp(ARME, 36, V)) : 1 - Mathf.InverseLerp(46, FIN, V) : 0; Chaud = Mathf.MoveTowards(Chaud, chaud, dt * (chaud > Chaud ? 5 : 1.6f));
@@ -65,7 +65,7 @@ public class Salve : MonoBehaviour
     }
     void Lacher(int i)
     {
-        var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
+        elan = null; var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
         orc.sons.Dechainer(); orc.sons.FrapperSol(); Arene.I.Percuter(c.p + c.av * 5 + Vector3.up * 1.5f, .055f);
     }
     /// It mows what its edge meets. One cut at most per picture, a cut takes 15 ms; the others are thrown ahead.
@@ -97,7 +97,7 @@ public class Salve : MonoBehaviour
             for (int k = 0; k < COUCHES; k++)                                       // wake, wake, four strokes, strands, and the glare, drawn before the others
             {
                 var r = couches[i * COUCHES + k]; bool trait = k is > 1 and < 6; int n = k - 2, passage = 0; float tr = 0, sens = i == 1 ? 1 : -1, gros = F.x / 9.5f, ouvert = Mathf.Clamp01(t / .09f); if (trait) { tr = t / COUP + DEPART[n]; passage = Mathf.FloorToInt(tr); tr = passage < 0 ? 0 : tr - passage; }
-                r.enabled = k < 2 ? t < VIE[i] + RESTE : f > 0 && (!trait || tr > 0); if (!r.enabled) continue;
+                r.enabled = k < 2 ? t < VIE[i] + RESTE : f > 0 && (!trait || tr > 0); if (!r.enabled) continue; r.transform.position = p;      // the shader does not read it, but Unity draws nothing whose box is out of sight
                 bloc.Clear(); bloc.SetFloat(GRAINE, i * 7.3f + k * 2.9f + passage * 1.7f); bloc.SetFloat(FORCE, 1);
                 if (k < 2) { bloc.SetFloat(TETE, ouvert); bloc.SetFloat(LONGUEUR, LONG[i]); bloc.SetVector(C1, new(i, LONG[i] * (k == 0 ? 1 : .62f), LANGUE[i] * (k == 0 ? .7f : 1), k == 0 ? .35f : 0)); bloc.SetVector(C2, new(PENTE[i], sens, Mathf.InverseLerp(VIE[i] * .55f, VIE[i] + RESTE, t), 1)); }
                 else if (trait) { float ha = Hasard(i * 31 + n * 7 + passage * 13), hb = Hasard(i * 17 + n * 5 + passage * 29); bloc.SetFloat(TETE, (ha - .5f) * .34f); bloc.SetVector(C1, new(i, (hb * .55f - .12f) * F.w * g, (.45f + .5f * ha) * F.w * g, (ha - .5f) * .16f * F.w)); bloc.SetVector(C2, new(PENTE[i] + (hb - .5f) * .40f * F.w, (passage + n) % 2 == 0 ? sens : -sens, tr, 0)); }

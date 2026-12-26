@@ -33,6 +33,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un sort lancé en boucle reste stylé mais petit : une aura courte autour du personnage touché, jamais un effet qui remplit l'écran. | soins et sorts sans temps de recharge | soin de la Veuve de lune, cinq versions grandioses jugées trop grandes, 2026-12-24 |
 | Un rayon n'est pas un tube : à largeur constante la perspective en fait un cône aux bords tirés à la règle. L'élargir en avançant, faire vivre sa surface, déchirer ses bords, laisser des volutes s'en détacher | rayon, jet, souffle, tout effet long vu de dos | rayon de la Veuve, 2026-12-24 |
 | Un astre ou un objet invoqué est un vrai volume : bombé, éclairé de côté avec une part d'ombre, relief qui change la silhouette, et il bouge en profondeur. Un disque de face, même avec des cratères dessinés, fait « juste une image ». | lune du rayon, sceaux, boucliers, portails | 2026-12-24 |
+| Un sort s'affiche en entier partout où l'on peut aller, pas seulement là où la partie commence. L'essayer dans au moins un lieu loin du départ et sous plusieurs angles. | tous les sorts, tous les effets | salve : « des fois ça bug, le VFX est tout cassé », 2026-12-26 |
 
 ## Pièges constatés
 
@@ -55,6 +56,8 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Débris noirs sur noir** : la matière standard d'URP ne reçoit pas la lumière des sorts. Prendre `Orc/Solide`.
 - **Étincelles fines** : sous deux pixels de large elles se cassent en pointillés. Fixer une taille minimale à l'écran, puis varier leur force et les éteindre par la transparence.
 - **Globe qui reste plat** : éclairé de face, son relief disparaît. Lumière rasante sur le côté vu, part d'ombre franche, liseré du rayon derrière. Les vrais cratères de la Lune sont trop petits à l'écran : en ajouter de grands sur la face que voit la caméra, fonds à peine plus sombres, sinon on obtient un gruyère ou un crâne.
+- **Effet qui disparaît loin du départ** : Unity ne dessine pas un objet dont la boîte est hors champ. Un shader ou des os qui placent la forme dans le monde ne bougent pas cette boîte : la faire suivre à chaque image (`transform.position`, `localBounds` ou `mesh.bounds`). Contrôle : `Essai`, séquence `loin`, à compléter à chaque nouveau sort.
+- **Effet lancé en avance** (étincelles avant le départ de la lame) : l'éteindre si le geste est coupé avant.
 - **Touches testées sans fenêtre** : Unity coupe clavier et souris. `InputSystem.EnableDevice` sur les deux, et une touche connue comme témoin (`Essai`, séquence `rayon_reel`).
 - **Étincelles qui fuient dans l'axe du regard** : ce ne sont plus que des points. Autour d'un rayon vu de dos, dessiner les rubans dans le shader.
 
