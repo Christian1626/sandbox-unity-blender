@@ -13,6 +13,7 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 | En course, bras droit tendu et lame qui traîne au sol, parce que l'arme est lourde. | orc et sa lame, porteurs d'arme lourde | 2026-12-22 |
 | Enchaînement fluide entre les attaques : ralentir à l'impact, ne jamais figer. | tous les combos | combo VFX, 2026-12-22 |
 | Reprendre la main vite après un coup : une touche de direction coupe la fin du geste. | personnage joué | 2026-12-22 |
+| Un coup reçu ne coupe jamais une attaque du joueur, attaques de base comprises : il tressaille, perd de la vie, et le geste va au bout. | personnage joué | « quand mon personnage se fait toucher, ça annule mes attaques de base », 2026-12-26 |
 | Une attaque de base ne doit pas être trop simple. | attaques | combo de trois coups, 2026-12-21 |
 | L'orc ne lâche pas son arme pendant un sort, sinon le personnage perd sa dynamique. Exception : un sort dont le but est de lancer la lame, et elle revient toute seule. | tous les sorts | taunt « lame plantée » refusé, 2026-12-23 ; lancer d'épée demandé, 2026-12-24 |
 | Une épée frappe avec le tranchant, jamais avec le plat. Vérifier l'orientation de la lame à l'impact, image par image, sur les maquettes aussi. | toutes les armes tranchantes | lame géante de l'orc : « il tape avec le plat et non avec la tranche », 2026-12-24 |
@@ -61,5 +62,5 @@ Marche, course, attaques, réactions. Lire d'abord [general.md](general.md).
 - **Reste** : pieds qui glissent d'environ 2 cm par pas.
 
 ### Coup reçu par l'orc (validé le 2026-12-22, commit `a6c652b`)
-- **Choix** : l'orc encaisse et recule d'environ 0,8 m, son combo est coupé, sauf pendant l'écrasement final. Pas de barre de vie.
+- **Choix** : l'orc encaisse et recule d'environ 0,8 m s'il ne frappait pas. S'il frappe, le corps tressaille et l'attaque continue (avant le 2026-12-26, le combo était coupé).
 - **Fabrication** : `Orc.Encaisser` et `Orc.Flechir`, par le code, sans clip dédié.
