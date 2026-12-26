@@ -46,6 +46,7 @@ def semer(F):
     couche(560, (.40, .80), (.25, .85), .05, .75, (.34, .18), (4, 5, 6, 7), (0, .20), passage=1., trop_=.07)          # broken on the trail
     couche(1500, (1.1, 1.65), (-.45, .50), .12, .80, (.76, .14), sur=.35, trop_=.09)                     # the ones that are seen, one by one
     couche(64, (1.75, 2.05), (-.95, -.30), .18, .82, (.82, .10), borne=(.76, .97), sur=.75, trop_=.2)            # a few huge ones by the banks
+    B = [b for b in B if b[1] < 1.7 or np.abs(ecart(b[0][0], b[0][1])) > 4.5]                 # no huge one takes root where he walks
     H = L.H-L.sol; G = H.copy()                                                          # skin of the heap, smoothed: what is under it is dark
     for _ in range(3): G = sum(np.roll(np.roll(G, a, 0), b, 1) for a in (-3, 0, 3) for b in (-3, 0, 3))/9
     S = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]); D = np.zeros((len(B), 12), '<f4')
