@@ -31,6 +31,7 @@ public class Sons
         fond.clip = ambiance;
         fond.loop = true;
         fond.Play();
+        new GameObject("Ambiances").AddComponent<Ambiances>().fond = fond;
     }
 
     static void Jouer(AudioSource source, AudioClip clip, float gain = 1)
