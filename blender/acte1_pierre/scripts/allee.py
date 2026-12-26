@@ -1,16 +1,23 @@
 """The avenue of the guards: the statues of statues.py made light, their pedestals, their halberds, and what broke. Blender 5.2, windowless, after statues.py A, B and C:
-  ORC_DEPOT=<worktree> Blender -b --python allee.py -- statues modele cuire fbx       (statues: the three atlases, slow; kept in travail/allee_statues.blend)
+  ORC_DEPOT=<worktree> Blender -b --python allee.py -- statues modele cuire fbx       (statues: the three atlases, slow; kept in travail/allee_statues.blend. lumiere: only their light again)
 Facing -y like the statues. Unity x, y, z = Blender -x, z, -y."""
 import bpy, os, sys, numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI); sys.path.insert(0, ICI+'/../../porte_ramures/scripts'); TR = ICI+'/../travail'; DEPOT = os.path.abspath(os.environ.get('ORC_DEPOT', ICI+'/../../..'))
 from champ import *; import jeu, porte
 from siege import rocher, pierre_legere, eboulis, bruit
-E = 3.65; CAP = 0                                                                                  # from the size of a man to 6.2 m
+E = 3.65; CAP = 0; FACE = 180                                                                                  # from the size of a man to 6.2 m; the guards face him: their light comes from the other side
 FACES = {'A': (('Corps', 13000), ('Tete', 2000), ('Bras', 1300)), 'B': (('Corps', 14000), ('Tete', 2000)), 'C': (('Haut', 8800), ('Bas', 7800), ('Tete', 2000))}
 def statues():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for q, l in FACES.items():
-        z = np.load(TR+f'/{q}_brut.npz'); L = jeu.atlas('Garde_'+q, [(f'Garde_{q}_{n}', z[n+'_P']*E, z[n+'_Q'], z[n+'_U'], t) for n, t in l], 'Garde_'+q, DEPOT, marge=.003, cage=.055, ao=1.1); jeu.cuire(L, CAP, sol=-.20, ciel=2.5, lune=True)
+        z = np.load(TR+f'/{q}_brut.npz'); L = jeu.atlas('Garde_'+q, [(f'Garde_{q}_{n}', z[n+'_P']*E, z[n+'_Q'], z[n+'_U'], t) for n, t in l], 'Garde_'+q, DEPOT, marge=.003, cage=.055, ao=1.1); jeu.cuire(L, FACE, sol=-.20, ciel=2.5, lune=True)
+    bpy.ops.wm.save_as_mainfile(filepath=TR+'/allee_statues.blend')
+def lumiere():
+    bpy.ops.wm.open_mainfile(filepath=TR+'/allee_statues.blend')
+    for q in FACES:
+        L = [o for o in bpy.data.objects if o.name.startswith('Garde_'+q)]
+        for o in L: o.data.color_attributes['Col'].data.foreach_set('color_srgb', np.tile([.5, 1, .5, 1.], len(o.data.vertices)))
+        jeu.cuire(L, FACE, sol=-.20, ciel=2.5, lune=True)
     bpy.ops.wm.save_as_mainfile(filepath=TR+'/allee_statues.blend')
 def socle(g):
     """Two metres of pedestal, cut like the stones of the gate. g 1: a corner gone and its slabs moved; g 2: only the foot is left."""
@@ -75,6 +82,6 @@ def cuire():
     bpy.ops.wm.save_as_mainfile(filepath=TR+'/allee.blend')
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-    for n, f in (('statues', statues), ('modele', modele), ('cuire', cuire)):
+    for n, f in (('statues', statues), ('lumiere', lumiere), ('modele', modele), ('cuire', cuire)):
         if n in a: f()
     if 'fbx' in a: bpy.ops.wm.open_mainfile(filepath=TR+'/allee.blend'); jeu.fbx(DEPOT+'/Assets/Orc/Modele/Acte1_Allee.fbx', TR+'/allee.blend')

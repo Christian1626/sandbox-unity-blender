@@ -7,20 +7,20 @@ import math, os, random
 L = []; h = random.Random(8)
 def pose(lieu, m, x, z, ry=0, y=0, rx=0, rz=0, s=1., mir=False, f='oh'):
     L.append('pose %s %s %.3f %.3f %.3f %.2f %.2f %.2f %.3f %.3f %.3f %s' % (lieu, m, x, y, z, rx, ry, rz, -s if mir else s, s, s, f or '-'))
-# ------------------------------------------------------------------ the avenue. He walks along z, between two rows at 8 m; every guard looks at the gate; their left hand is on his side, or their right one when they are mirrored
+# ------------------------------------------------------------------ the avenue. He walks along z, between two rows at 8 m; every guard faces him as he comes, turned a little towards the way; the hand that holds the halberd is on the side of the way
 A = 'Allee'; E = 3.65; HAUT = 1.98; PIED = .19                                                       # top of a pedestal; the slab under the feet
 def garde(q, c, z, x=8., sans='', y=0., rx=0., rz=0., ry=None, socle='A', hampe=True, yaw_s=0, lean=32, droite=False):
     """c: 1 the row on his right, -1 on his left. sans: T head, B arm, H the upper half."""
-    ry = h.uniform(-5, 5) if ry is None else ry; mir_ = (q == 'C' and hampe and not droite); k = dict(ry=ry, y=y+HAUT+PIED, rx=rx, rz=rz, mir=(c < 0) != mir_); X = c*(x+h.uniform(-.12, .12)); pose(A, 'Socle_'+socle, X, z, yaw_s+h.choice((0, 90, 180, 270))+h.uniform(-2, 2), y, rx, rz, f='oh')
+    ry = 180+c*h.uniform(7, 15) if ry is None else ry; mir_ = (q == 'C' and hampe and not droite); k = dict(ry=ry, y=y+HAUT+PIED, rx=rx, rz=rz, mir=(c > 0) != mir_); X = c*(x+h.uniform(-.12, .12)); pose(A, 'Socle_'+socle, X, z, yaw_s+h.choice((0, 90, 180, 270))+h.uniform(-2, 2), y, rx, rz, f='oh')
     P = {'A': ('Corps', 'Tete', 'Bras'), 'B': ('Corps', 'Tete'), 'C': ('Bas', 'Haut', 'Tete')}[q]
     for p in P:
         if (p == 'Tete' and ('T' in sans or 'H' in sans)) or (p == 'Bras' and 'B' in sans) or (p == 'Haut' and 'H' in sans): continue
         pose(A, f'Garde_{q}_{p}', X, z, f='oh', **k)
-    a = math.radians(ry); m = -c if mir_ else c; loc = lambda bx, by: (X+math.cos(a)*(-bx*E*m)+math.sin(a)*(-by*E), z-math.sin(a)*(-bx*E*m)+math.cos(a)*(-by*E))
+    a = math.radians(ry); m = c if mir_ else -c; loc = lambda bx, by: (X+math.cos(a)*(-bx*E*m)+math.sin(a)*(-by*E), z-math.sin(a)*(-bx*E*m)+math.cos(a)*(-by*E))
     if not hampe or 'H' in sans or (q == 'A' and 'B' in sans): return
     # the pole goes through his fist and leans over the way; droite: C holds it on the far side, upright. b: how far its butt is below the fist
     fx, fy, fz, b = {'A': (.655, -.235, 1.17, 9.), 'B': (0, -.275, 1.01, 3.1), 'C': (-.30, -.24, 1.235, 3.7)}[q]; L_ = math.radians(6.8 if droite else lean); haut = fz*E+(PIED if q != 'A' else 0); b = haut/math.cos(L_) if q == 'A' else (haut+HAUT+PIED+.3)/math.cos(L_) if droite else b; px, pz = loc(fx, fy)
-    pose(A, 'Hallebarde_A', px+c*math.sin(L_)*b*math.cos(a), pz-c*math.sin(L_)*b*math.sin(a), ry, y+HAUT+(.02 if q == 'A' else 0)+haut-b*math.cos(L_), 0, math.degrees(L_)*c, mir=c < 0, f='oh')
+    pose(A, 'Hallebarde_A', px-c*math.sin(L_)*b*math.cos(a), pz+c*math.sin(L_)*b*math.sin(a), ry, y+HAUT+(.02 if q == 'A' else 0)+haut-b*math.cos(L_), 0, -math.degrees(L_)*c, mir=c > 0, f='oh')
 def gravats(x, z, n, r):
     for _ in range(n): a = h.uniform(0, 6.28); d = r*math.sqrt(h.random()); X, Z = x+math.cos(a)*d, z+math.sin(a)*d; m = h.choice('ABCDDD'); s = h.uniform(.7, 1.25); pose(A, 'Gravat_'+m, X, Z, h.uniform(0, 360), h.uniform(-.10, .06), h.uniform(-14, 14), h.uniform(-14, 14), s, f='')
 # broken stumps first, half lost in the ash; whole ones later; the last pair a few steps from the pillars of the forecourt. One pair every 7.8 m
