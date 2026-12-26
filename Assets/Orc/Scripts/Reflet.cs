@@ -55,13 +55,13 @@ public static class Reflet
             d.pleins = Liste(new RenderQueueRange(2000, 2009), SortingCriteria.CommonOpaque); d.percees = Liste(new RenderQueueRange(2011, 2500), SortingCriteria.CommonOpaque);      // 2010: the grass
             d.voiles = Liste(RenderQueueRange.transparent, SortingCriteria.CommonTransparent); d.ciel = g.CreateSkyboxRendererList(c.camera, p, v); 
             b.UseRendererList(d.pleins); b.UseRendererList(d.percees); b.UseRendererList(d.voiles); b.UseRendererList(d.ciel);
-            d.v = v; d.v0 = v0; d.p = d.p0 = GL.GetGPUProjectionMatrix(p, true); d.oeil = new(o.x, -o.y, o.z, 0); d.oeil0 = o; d.ecran = new(w, h, 1 + 1f / w, 1 + 1f / h); d.ecran0 = new(t.width, t.height, 1 + 1f / t.width, 1 + 1f / t.height); d.noir = g.defaultResources.blackTexture; d.lampes = Shader.IsKeywordEnabled(LAMPES);
+            d.v = v; d.v0 = v0; d.p = d.p0 = GL.GetGPUProjectionMatrix(p, true); d.oeil = new(o.x, -o.y, o.z, 0); d.oeil0 = o; d.ecran = new(w, h, 1 + 1f / w, 1 + 1f / h); float le = c.camera.pixelWidth, he = c.camera.pixelHeight; d.ecran0 = new(le, he, 1 + 1 / le, 1 + 1 / he); d.noir = g.defaultResources.blackTexture; d.lampes = Shader.IsKeywordEnabled(LAMPES);
             b.UseTexture(d.noir); b.UseAllGlobalTextures(true); b.AllowGlobalStateModification(true); b.AllowPassCulling(false); b.SetRenderAttachment(coul, 0); b.SetRenderAttachmentDepth(prof, AccessFlags.ReadWrite); b.SetGlobalTextureAfterPass(coul, COULEUR); b.SetGlobalTextureAfterPass(prof, PROFONDEUR);
             b.SetRenderFunc(static (Donnees d, RasterGraphContext x) =>
             {
                 var m = x.cmd; RenderingUtils.SetViewAndProjectionMatrices(m, d.v, d.p, true); m.SetGlobalVector(OEIL, d.oeil); m.SetGlobalVector(ECRAN, d.ecran); m.SetGlobalTexture(DEVANT, d.noir); m.SetKeyword(LAMPES, false); m.SetInvertCulling(true);      // the lists of nearby lights only hold for the picture itself: here the moon is enough. No depth yet: soft edges stay off
                 m.DrawRendererList(d.pleins); m.DrawRendererList(d.percees); m.SetInvertCulling(false); m.DrawRendererList(d.ciel); RenderingUtils.SetViewAndProjectionMatrices(m, d.v, d.p, true); m.SetInvertCulling(true); m.DrawRendererList(d.voiles);
-                m.SetInvertCulling(false); m.SetKeyword(LAMPES, d.lampes); RenderingUtils.SetViewAndProjectionMatrices(m, d.v0, d.p0, true); m.SetGlobalVector(OEIL, d.oeil0); m.SetGlobalVector(ECRAN, d.ecran0);
+                m.SetInvertCulling(false); m.SetKeyword(LAMPES, d.lampes); RenderingUtils.SetViewAndProjectionMatrices(m, d.v0, d.p0, true); m.SetGlobalVector(OEIL, d.oeil0); m.SetGlobalVector(ECRAN, d.ecran0);      // the size of the screen, not that of a picture drawn smaller: FSR reads it, and showed only a corner
             });
         }
     }
