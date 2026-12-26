@@ -17,7 +17,7 @@ def au_crane(x, z):
 def terrain(x, z):
     """Banks of dark earth on both sides of the bed, flat ground at both ends; they give way to the skull. Under zero, the floor of the game shows instead."""
     x, z = np.asarray(x, float), np.asarray(z, float); p = np.stack([x, z, 0*x], -1).reshape(-1, 3); a, b, c = (fbm(p, e, g).reshape(x.shape) for e, g in ((.16, 1), (.62, 4), (1.7, 9))); d, z0 = rive(x, z); d = np.abs(d); bout = 1-lis(np.abs(z)+a*4, 20, 33)
-    return lis(au_crane(x, z), 1.2, 3.2)*(.30*lis(d+a*.8, 4.8, 7.2)+lis(d+a*1.4, 6.9, 9.9)*(1.25+.8*a)*(1-lis(d, 15, 20)*1.3)+(.22*b+.10*c)*lis(d, 5.6, 8.5))*bout-.12-lis(d, 17, 21)*1.2
+    return lis(au_crane(x, z), 1.2, 3.2)*(.85*lis(d+a*.6, 4.7, 7.2)+lis(d+a*1.4, 6.9, 9.9)*(1.25+.8*a)*(1-lis(d, 15, 20)*1.3)+(.22*b+.10*c)*lis(d, 5.6, 8.5))*bout-.12-lis(d, 17, 21)*1.2
 def crane_petit(h):
     d = np.load(DEPOT_CRANE); T = Tas(); P = (d['P']-[.01, -.30, 1.74])*2.1; plusSDF(T, P, d['F'], 2, h.random(), .3); return T
 DEPOT_CRANE = ICI+'/../../porte_ramures/travail/crane.npz'

@@ -26,21 +26,21 @@ def quat(R):
     w = np.sqrt(max(0, 1+R[0, 0]+R[1, 1]+R[2, 2]))/2; x = np.copysign(np.sqrt(max(0, 1+R[0, 0]-R[1, 1]-R[2, 2]))/2, R[2, 1]-R[1, 2]); y = np.copysign(np.sqrt(max(0, 1-R[0, 0]+R[1, 1]-R[2, 2]))/2, R[0, 2]-R[2, 0]); z = np.copysign(np.sqrt(max(0, 1-R[0, 0]-R[1, 1]+R[2, 2]))/2, R[1, 0]-R[0, 1]); return x, y, z, w
 def semer(F):
     h = np.random.default_rng(23); L = Lit(); Q = [f[2].tout()[::3] for f in F]; Q = [q-[0, .45, 0] for q in Q]; B = []; perdus = 0
-    def couche(nb, taille, penche, droit, fond, borne=(0, 1)):
-        """nb antlers, each where the least lies among a few places. penche: how far it tips; droit: share that lies on its side, points up; fond: share of its points above which it rests."""
+    def couche(nb, taille, penche, droit, fond, borne=(0, 1), leve=None):
+        """nb antlers, each where the least lies among a few places. penche: how far it tips; droit: share that lies on its side, points up; fond: share of its points above which it rests; leve: planted on its burr, points to the sky, so many radians from the floor."""
         nonlocal perdus
         for _ in range(nb):
             z = h.uniform(-47, 47, 9); d = h.uniform(-1, 1, 9)*large(z); a = np.abs(d)/large(z); x = milieu(z)+d/np.interp(z, _z, _k); i = L.ici(x, z); ok = (h.random(9) < debit(z)) & (a >= borne[0]) & (a <= borne[1]) & (au_crane(x, z) > 2.6) & ((np.abs(d-sentier(z)) > .6) | (h.random(9) < .45))
             if not ok.any(): perdus += 1; continue
             j = int(np.argmin(np.where(ok, L.n[i]+(L.H[i]-L.sol[i])*3, 1e9))); x, z, d = x[j], z[j], d[j]; pas = abs(d-sentier(z)) < .75; k = h.integers(8) if h.random() > (.6 if pas else .07) else h.integers(8, 10); e = h.uniform(*taille)*(.72 if pas else 1); fil = np.arctan(np.interp(z, _z, _p)); mieux = None
             for essai in range(4):
-                g = (1, .7, .4, .15)[essai]; roule = h.choice([-1, 1])*h.normal(1.35, .3) if h.random() < droit*g else h.normal()*penche*1.6*g+(np.pi if h.random() < .5 else 0); R = rot(2, h.uniform(0, 2*np.pi) if h.random() < .7 else -fil+h.normal()*.5+(np.pi if h.random() < .5 else 0))@rot(0, h.normal()*penche*g)@rot(1, roule); P = Q[k]*e@R.T; I = L.ici(P[:, 0]+x, P[:, 1]+z); y = np.quantile(L.H[I]+.02-P[:, 2], fond); trop = (P[:, 2]+y-L.sol[I]-plafond(ecart(P[:, 0]+x, P[:, 1]+z), P[:, 1]+z)).max()
+                g = (1, .7, .4, .15)[essai]; roule = h.choice([-1, 1])*h.normal(1.35, .3) if h.random() < droit*g else h.normal()*penche*1.6*g+(np.pi if h.random() < .5 else 0); R = rot(2, h.uniform(0, 2*np.pi) if h.random() < .7 else -fil+h.normal()*.5+(np.pi if h.random() < .5 else 0))@rot(0, h.uniform(*leve)*(1-essai*.15) if leve else h.normal()*penche*g)@rot(1, roule); P = Q[k]*e@R.T; I = L.ici(P[:, 0]+x, P[:, 1]+z); y = np.quantile(L.H[I]+.02-P[:, 2], fond); trop = (P[:, 2]+y-L.sol[I]-plafond(ecart(P[:, 0]+x, P[:, 1]+z), P[:, 1]+z)-(.55*lis(np.abs(ecart(P[:, 0]+x, P[:, 1]+z)), 4.8, 6.2) if leve else 0)).max()
                 if mieux is None or trop < mieux[0]: mieux = trop, R, P, I, y
                 if trop < .04: break
             trop, R, P, I, y = mieux; y -= max(trop, 0)
             if (P[:, 2]+y-L.sol[I]).max() < .05: perdus += 1; continue                    # all in the mud
             np.maximum.at(L.H, I, P[:, 2]+y); np.add.at(L.n, tuple(np.unique(np.stack(I), axis=1)), 1); B.append((np.array([x, z, y])-R@np.array([0, .45*e, 0]), e, R, k))
-    couche(2700, (1.1, 1.8), .16, .25, .50); couche(2500, (1.3, 2.1), .30, .70, .55); couche(800, (1.7, 2.6), .42, .80, .50, (.42, 1)); couche(260, (.5, .9), .3, .3, .5)
+    couche(2700, (1.1, 1.8), .16, .25, .50); couche(2500, (1.3, 2.1), .30, .70, .55); couche(800, (1.7, 2.6), .42, .80, .50, (.42, 1)); couche(330, (1.5, 2.3), 0, .5, .86, (.66, 1), (.6, 1.25)); couche(260, (.5, .9), .3, .3, .5)
     H = L.H-L.sol; G = H.copy()                                                          # skin of the heap, smoothed: what is under it is dark
     for _ in range(3): G = sum(np.roll(np.roll(G, a, 0), b, 1) for a in (-3, 0, 3) for b in (-3, 0, 3))/9
     S = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]); D = np.zeros((len(B), 12), '<f4')
