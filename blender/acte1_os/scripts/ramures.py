@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outils import *
 from riviere_formes import bois_tombe
 from riviere import axe, terrain, au_crane
-FINS = (4, 1, 0, 3); FORMES_ = (0, 1, 2, 3, 4, 0, 2, 3, 5, 5); GROS, POINTES = 1.10, 1.30; M = .08; X0, Z0 = -14., -52.
+FINS = (4, 1, 0, 3); FORMES_ = (0, 1, 2, 3, 4, 0, 2, 3, 5, 5); GROS, POINTES = .86, 1.5; M = .08; X0, Z0 = -14., -52.
 # road beyond both ends of the river, in its frame: the ossuary behind, the field of the vanquished ahead (from the table of Acte1.cs)
 _ZR, _XR = np.array([-64.7, -43.3, -34.4, -28, 28, 36.4, 57.2]), np.array([-7.6, -2.27, -.87, 0, 0, .3, 3.2])
 def milieu(z): z = np.asarray(z, float); return np.where(np.abs(z) < 28, axe(z), np.interp(z, _ZR, _XR))
@@ -21,7 +21,7 @@ class Lit:
     def ici(s, x, z): return np.clip(((x-X0)/M).round().astype(int), 0, s.H.shape[0]-1), np.clip(((z-Z0)/M).round().astype(int), 0, s.H.shape[1]-1)
 def formes():
     """The same antler at each level: same seed."""
-    return [[bois_tombe(np.random.default_rng(100+k), i, f, GROS, POINTES) for f in FINS] for k, i in enumerate(FORMES_)]
+    return [[bois_tombe(np.random.default_rng(100+k), i, f, GROS, POINTES, True) for f in FINS] for k, i in enumerate(FORMES_)]
 def quat(R):
     w = np.sqrt(max(0, 1+R[0, 0]+R[1, 1]+R[2, 2]))/2; x = np.copysign(np.sqrt(max(0, 1+R[0, 0]-R[1, 1]-R[2, 2]))/2, R[2, 1]-R[1, 2]); y = np.copysign(np.sqrt(max(0, 1-R[0, 0]+R[1, 1]-R[2, 2]))/2, R[0, 2]-R[2, 0]); z = np.copysign(np.sqrt(max(0, 1-R[0, 0]-R[1, 1]+R[2, 2]))/2, R[1, 0]-R[0, 1]); return x, y, z, w
 def semer(F):
@@ -40,11 +40,11 @@ def semer(F):
             trop, R, P, I, y = mieux; y -= max(trop, 0)
             if (P[:, 2]+y-L.sol[I]).max() < .05: perdus += 1; continue                    # all in the mud
             np.maximum.at(L.H, I, P[:, 2]+y); np.add.at(L.n, tuple(np.unique(np.stack(I), axis=1)), 1); B.append((np.array([x, z, y])-R@np.array([0, .45*e, 0]), e, R, k))
-    couche(2700, (1.1, 1.8), .16, .25, .50); couche(2500, (1.25, 2.0), .28, .55, .60); couche(700, (1.7, 2.5), .36, .65, .60, (.42, 1)); couche(260, (.5, .9), .3, .3, .5)
+    couche(2700, (1.1, 1.8), .16, .25, .50); couche(2500, (1.3, 2.1), .30, .70, .55); couche(800, (1.7, 2.6), .42, .80, .50, (.42, 1)); couche(260, (.5, .9), .3, .3, .5)
     H = L.H-L.sol; G = H.copy()                                                          # skin of the heap, smoothed: what is under it is dark
     for _ in range(3): G = sum(np.roll(np.roll(G, a, 0), b, 1) for a in (-3, 0, 3) for b in (-3, 0, 3))/9
     S = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]); D = np.zeros((len(B), 12), '<f4')
-    for n, (o, e, R, k) in enumerate(B): c = o+R@np.array([0, .45*e, 0]); i = L.ici(c[0], c[1]); D[n] = (o[0], o[2], o[1], e, *quat(S@R@S), np.clip(h.normal(.52, .24), 0, 1), L.sol[i]+max(G[i], .05), k, 0)
+    for n, (o, e, R, k) in enumerate(B): c = o+R@np.array([0, .45*e, 0]); i = L.ici(c[0], c[1]); D[n] = (o[0], o[2], o[1], e, *quat(S@R@S), np.clip(h.normal(.50, .30), 0, 1), L.sol[i]+max(G[i], .05), k, 0)
     d = np.array([ecart(b[0][0], b[0][1]) for b in B]); z = np.array([b[0][1] for b in B]); m = np.abs(z) < 24; X, Z = np.meshgrid(np.arange(X0, -X0, M), np.arange(Z0, 52, M), indexing='ij'); dd = ecart(X, Z); mm = np.abs(Z) < 24
     print('bois', len(B), 'perdus', perdus, '| au metre carre', round(m.sum()/(48*14.8), 2)); [print(f'  de {a} a {b} m : couvert {(L.n[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)] > 0).mean():.2f}, haut {np.quantile(H[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)], (.5, .95, 1)).round(2)}') for a, b in ((0, 1), (1, 2.6), (2.6, 4.5), (4.5, 6.4), (6.4, 7.4))]; return D, B
 if __name__ == '__main__':
