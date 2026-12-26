@@ -1,6 +1,6 @@
 """Le lit de la riviere de bois : des milliers de bois de cerf, vraiment lachés l'un apres l'autre sur ce qui est deja la. Blender -b --python ramures.py -- [fbx] [voir]
 Ten shapes at four levels of detail go to the game once (Acte1_Ramures.fbx); where each antler lies goes in Acte1_Ramures.bytes, twelve floats each: place (x, y, z of Unity), size, turn (x, y, z, w), tone, how high the heap is above the floor there, shape, unused."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outils import *
 from riviere_formes import bois_tombe
 from riviere import axe, terrain, au_crane
@@ -46,7 +46,9 @@ def semer(F):
     S = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]); D = np.zeros((len(B), 12), '<f4')
     for n, (o, e, R, k) in enumerate(B): c = o+R@np.array([0, .45*e, 0]); i = L.ici(c[0], c[1]); D[n] = (o[0], o[2], o[1], e, *quat(S@R@S), np.clip(h.normal(.50, .30), 0, 1), L.sol[i]+max(G[i], .05), k, 0)
     d = np.array([ecart(b[0][0], b[0][1]) for b in B]); z = np.array([b[0][1] for b in B]); m = np.abs(z) < 24; X, Z = np.meshgrid(np.arange(X0, -X0, M), np.arange(Z0, 52, M), indexing='ij'); dd = ecart(X, Z); mm = np.abs(Z) < 24
-    print('bois', len(B), 'perdus', perdus, '| au metre carre', round(m.sum()/(48*14.8), 2)); [print(f'  de {a} a {b} m : couvert {(L.n[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)] > 0).mean():.2f}, haut {np.quantile(H[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)], (.5, .95, 1)).round(2)}') for a, b in ((0, 1), (1, 2.6), (2.6, 4.5), (4.5, 6.4), (6.4, 7.4))]; return D, B
+    print('bois', len(B), 'perdus', perdus, '| au metre carre', round(m.sum()/(48*14.8), 2)); [print(f'  de {a} a {b} m : couvert {(L.n[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)] > 0).mean():.2f}, haut {np.quantile(H[mm & (np.abs(dd) >= a) & (np.abs(dd) < b)], (.5, .95, 1)).round(2)}') for a, b in ((0, 1), (1, 2.6), (2.6, 4.5), (4.5, 6.4), (6.4, 7.4))]
+    # what must be true: nothing over the knee where he walks, and something he can see in every circle that stops him, up to the side he comes from
+    assert L.H[(np.abs(dd) < 4.5) & (np.abs(Z) < 46)].max() < .72; J = json.load(open(DEPOT+'/Assets/Orc/Modele/Acte1_Riviere.json')); vus = [(L.H[(np.hypot(X-x, Z-z) < r) & (np.abs(dd) < 5.6)].max(), L.H[np.hypot(X-x, Z-z) < r].max()) for x, z, r in np.array(J['obstacles']).reshape(-1, 3)]; print('  cercles', len(vus), ': au bord, haut mini', round(min(v[0] for v in vus), 2), 'median', round(float(np.median([v[0] for v in vus])), 2), '; dedans mini', round(min(v[1] for v in vus), 2)); assert min(v[1] for v in vus) > .6; return D, B
 if __name__ == '__main__':
     quoi = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     F = formes(); D, B = semer(F); print('triangles par niveau', [[t.tri() for t in f] for f in F])
