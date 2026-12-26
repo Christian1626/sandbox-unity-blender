@@ -11,7 +11,7 @@ def milieu(z): z = np.asarray(z, float); return np.where(np.abs(z) < 28, axe(z),
 _z = np.linspace(-60, 60, 2401); _p = np.gradient(milieu(_z), _z); _k = np.cos(np.arctan(_p))
 def ecart(x, z): return (x-milieu(z))*np.interp(z, _z, _k)                                                      # metres to the middle, right side above zero; close enough for a bed this soft
 def sentier(z): return .85*np.sin(z*.21+.6)+.45*np.sin(z*.53+2.)                                          # the trail that feet have trodden wanders in the bed
-def debit(z): return lis(z, -47, -30)**1.4*(1-lis(z, 15, 47))**1.3                                            # how full the river is
+def debit(z): return lis(z, -52, -22)**1.9*(1-lis(z, 14, 52))**1.1                                            # how full the river is
 def large(z): return np.interp(z, [-47, -36, -29, -16, 17, 30, 47], [4.6, 4.7, 6.2, 7.4, 7.4, 6.6, 8.5])     # half width of the bed
 def plafond(d, z):
     """How high an antler may stick out: the ankle on the trail, mid-calf where he may walk, then the knee and the waist against the banks."""
@@ -30,9 +30,9 @@ def semer(F):
         """nb antlers, each where the least lies among a few places. penche: how far it tips; droit: share that lies on its side, points up; fond: share of its points above which it rests; leve: planted on its burr, points to the sky, so many radians from the floor."""
         nonlocal perdus
         for _ in range(nb):
-            z = h.uniform(-47, 47, 9); d = h.uniform(-1, 1, 9)*large(z); a = np.abs(d)/large(z); x = milieu(z)+d/np.interp(z, _z, _k); i = L.ici(x, z); ok = (h.random(9) < debit(z)) & (a >= borne[0]) & (a <= borne[1]) & (au_crane(x, z) > 2.6) & ((np.abs(d-sentier(z)) > .6) | (h.random(9) < .45))
+            z = h.uniform(-50, 50, 9); d = h.uniform(-1, 1, 9)*large(z); a = np.abs(d)/large(z); x = milieu(z)+d/np.interp(z, _z, _k); i = L.ici(x, z); ok = (h.random(9) < debit(z)*5) & (a >= borne[0]) & (a <= borne[1]) & (au_crane(x, z) > 2.6) & ((np.abs(d-sentier(z)) > .6) | (h.random(9) < .45))
             if not ok.any(): perdus += 1; continue
-            j = int(np.argmin(np.where(ok, L.n[i]+(L.H[i]-L.sol[i])*3, 1e9))); x, z, d = x[j], z[j], d[j]; pas = abs(d-sentier(z)) < .75; k = h.integers(8) if h.random() > (.6 if pas else .07) else h.integers(8, 10); e = h.uniform(*taille)*(.72 if pas else 1); fil = np.arctan(np.interp(z, _z, _p)); mieux = None
+            j = int(np.argmin(np.where(ok, (L.n[i]+(L.H[i]-L.sol[i])*3+h.uniform(.1, .7, 9))/np.maximum(debit(z), .02), 1e9))); x, z, d = x[j], z[j], d[j]; pas = abs(d-sentier(z)) < .75; k = h.integers(8) if h.random() > (.6 if pas else .07) else h.integers(8, 10); e = h.uniform(*taille)*(.72 if pas else 1); fil = np.arctan(np.interp(z, _z, _p)); mieux = None
             for essai in range(4):
                 g = (1, .7, .4, .15)[essai]; roule = h.choice([-1, 1])*h.normal(1.35, .3) if h.random() < droit*g else h.normal()*penche*1.6*g+(np.pi if h.random() < .5 else 0); R = rot(2, h.uniform(0, 2*np.pi) if h.random() < .7 else -fil+h.normal()*.5+(np.pi if h.random() < .5 else 0))@rot(0, h.uniform(*leve)*(1-essai*.15) if leve else h.normal()*penche*g)@rot(1, roule); P = Q[k]*e@R.T; I = L.ici(P[:, 0]+x, P[:, 1]+z); y = np.quantile(L.H[I]+.02-P[:, 2], fond); trop = (P[:, 2]+y-L.sol[I]-plafond(ecart(P[:, 0]+x, P[:, 1]+z), P[:, 1]+z)-(.55*lis(np.abs(ecart(P[:, 0]+x, P[:, 1]+z)), 4.8, 6.2) if leve else 0)).max()
                 if mieux is None or trop < mieux[0]: mieux = trop, R, P, I, y
