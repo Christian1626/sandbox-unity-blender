@@ -19,7 +19,7 @@ public class Salve : MonoBehaviour
 
     class Croissant { public Vector3 p, av; public float t = 99, avant; public readonly HashSet<Ecorce> vus = new(); }
     readonly Croissant[] vagues = { new(), new(), new() }; readonly MeshRenderer[] couches = new MeshRenderer[NB * COUCHES]; readonly Vector4[] pied = new Vector4[NB], cap = new Vector4[NB], forme = new Vector4[NB];
-    Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu;
+    Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu; Effet elan;
     static readonly int PIED = Shader.PropertyToID("_SalPied"), CAP = Shader.PropertyToID("_SalCap"), FORMES = Shader.PropertyToID("_SalForme"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete"), LONGUEUR = Shader.PropertyToID("_Longueur"), FORCE = Shader.PropertyToID("_Force");
 
     /// He strikes: the keys only turn him, nothing can claw him.
@@ -49,15 +49,15 @@ public class Salve : MonoBehaviour
         var m = new Mesh { name = "Bandes" }; m.SetVertices(new Vector3[u.Count]); m.SetUVs(0, u); m.SetTriangles(q, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 40); return m;
     }
     public void Commencer() { V = 0; Tient = true; }
-    /// Cut short: what has left the blade flies on.
-    public void Rompre() => Tient = false;
+    /// Cut short: what has left the blade flies on, and the sparks and the light sent ahead of the next crescent go out with it.
+    public void Rompre() { Tient = false; if (elan) elan.V = 1e6f; elan = null; }
     public void Avancer(float dt)
     {
         if (dt <= 0) return; float v0 = V; Pas = 0; if (Tient || Poids > 0) V = Mathf.Min(V + dt * (Tient ? 30 : 12), FIN);
         if (Tient)
         {
             Pas = d.salveAvance.Lire(V, 0, 1) - d.salveAvance.Lire(v0, 0, 1); bool Passe(float v) => v0 < v && V >= v;
-            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * (d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)), orc.transform.rotation); } if (Passe(LACHE[i])) Lacher(i); }
+            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); elan = Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * (d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)), orc.transform.rotation); } if (Passe(LACHE[i])) Lacher(i); }
             if (Passe(ARME + 2)) orc.sons.Embraser(); if (Passe(31)) orc.sons.Effort(); if (Passe(39.6f)) Arene.I.Ralentir(.30f, .34f); if (V >= FIN) Tient = false;
         }
         Poids = Mathf.MoveTowards(Poids, Tient ? 1 : 0, dt / (Tient ? .09f : .30f)); float chaud = Tient ? V < LACHE[2] ? Mathf.Max(.10f * Mathf.Min(V / 5, 1), Mathf.InverseLerp(ARME, 36, V)) : 1 - Mathf.InverseLerp(46, FIN, V) : 0; Chaud = Mathf.MoveTowards(Chaud, chaud, dt * (chaud > Chaud ? 5 : 1.6f));
@@ -65,7 +65,7 @@ public class Salve : MonoBehaviour
     }
     void Lacher(int i)
     {
-        var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
+        elan = null; var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
         orc.sons.Dechainer(); orc.sons.FrapperSol(); Arene.I.Percuter(c.p + c.av * 5 + Vector3.up * 1.5f, .055f);
     }
     /// It mows what its edge meets. One cut at most per picture, a cut takes 15 ms; the others are thrown ahead.
