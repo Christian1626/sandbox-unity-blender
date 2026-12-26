@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -167,14 +168,15 @@ using UnityEngine.Rendering;
     Material Fondre(Material m) { if (!m) return m; if (faits.TryGetValue(m, out var x)) return x; foreach (var k in new[] { "_P_FONDU", "_N_FONDU" }) if (m.shader.keywordSpace.FindKeyword(k).isValid) { x = new Material(m); x.EnableKeyword(k); break; } return faits[m] = x; }
     public void Compter(MeshRenderer r, bool gene) { var p = new Piece { r = r, plein = r.sharedMaterials, gene = gene }; p.fondu = System.Array.ConvertAll(p.plein, Fondre); if (System.Array.Exists(p.fondu, m => !m)) p.fondu = null; pieces.Add(p); }
     /// Draws one piece of every kind the act holds, whole and melting, in the tiny picture of Orc.Start: the graphics card builds its programs now, not when he walks into a place. A kind: a shader, its keywords, what its mesh holds. The start is on the lake, so the mirror is in it too.
-    public static void Preparer(Camera cam)
+    public static IEnumerable Preparer(Camera cam)
     {
-        if (!I) return; var vus = new HashSet<string>(); var tas = new GameObject("Un de chaque"); var devant = cam.transform.position + cam.transform.forward * 8; foreach (var x in new MonoBehaviour[] { I, Porte.I, FindAnyObjectByType<Nature>() }) foreach (var r in x.GetComponentsInChildren<MeshRenderer>(true))
+        if (!I) yield break; var vus = new HashSet<string>(); var tas = new GameObject("Un de chaque"); var devant = cam.transform.position + cam.transform.forward * 8; foreach (var x in new MonoBehaviour[] { I, Porte.I, FindAnyObjectByType<Nature>() }) foreach (var r in x.GetComponentsInChildren<MeshRenderer>(true))
         {
             var f = r.GetComponent<MeshFilter>().sharedMesh; var l = r.sharedMaterials; if (!f) continue; bool neuf = false; var quoi = string.Join(" ", f.GetVertexAttributes()); foreach (var m in l) if (m) neuf |= vus.Add(m.shader.name + string.Join(" ", m.shaderKeywords) + quoi); if (!neuf) continue;
             for (int i = 0; i < 2; i++) { var c = Tornade.Objet(r.name, f, null, 0); c.sharedMaterials = i == 0 ? l : System.Array.ConvertAll(l, m => { var y = I.Fondre(m); return y ? y : m; }); c.shadowCastingMode = ShadowCastingMode.On; c.enabled = true; c.transform.SetParent(tas.transform); c.transform.position = devant - f.bounds.center; }
+            cam.Render(); foreach (Transform t in tas.transform) t.gameObject.SetActive(false); yield return null;
         }
-        I.GetComponentInChildren<Acte1_Ramures>(true).Preparer(); cam.Render(); tas.SetActive(false); Destroy(tas);
+        I.GetComponentInChildren<Acte1_Ramures>(true).Preparer(); cam.Render(); tas.SetActive(false); Destroy(tas); yield return null;
     }
     /// Does it hide the orc o from the camera c, or is the lens in it? By its box, which turns with it.
     static bool Gene(MeshRenderer r, Vector3 c, Vector3 o)

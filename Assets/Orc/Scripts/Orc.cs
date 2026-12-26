@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -35,13 +36,21 @@ public class Orc : MonoBehaviour
         var L = new[] { repos, marche, course, combo, combo, donnees.surf, combo, donnees.salve, donnees.acier }; for (int i = 0; i < 9; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
         foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (r.sharedMaterial && r.sharedMaterial.shader.name == "Orc/Solide") r.renderingLayerMask |= ProfondeurHorde.Plein;      // not the hair: it is cut out
+        Chargement.Geler();
     }
-    void Start()
+    /// One step of Etapes for each picture of the loading screen.
+    IEnumerator Start()
     {
-        sons.Preparer(gameObject);
-        var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.RGB111110Float, RenderTextureReadWrite.Linear, 4); cam.targetTexture = rt; FindAnyObjectByType<Nature>().Preparer(transform.position);      // URP draws in the format of the texture it is given: this one is that of the screen, or the card would build everything a second time in the middle of the fight
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); Voile.Preparer(transform, cam); Veuve.Preparer(this, cam); Acte1.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
-        cam.gameObject.AddComponent<Musique>();                                                 // after the ones that the two Preparer kill
+        var cam = Arene.I.cam; var ecran = Chargement.Ouvrir(cam); var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.RGB111110Float, RenderTextureReadWrite.Linear, 4); yield return null;      // URP draws in the format of the texture it is given: this one is that of the screen, or the card would build everything a second time in the middle of the fight
+        var e = Etapes(cam).GetEnumerator(); while (true) { var but = cam.targetTexture; cam.targetTexture = rt; bool suite = e.MoveNext(); cam.targetTexture = but; if (!suite) break; ecran.Avancer(); yield return null; }
+        RenderTexture.ReleaseTemporary(rt); cam.gameObject.AddComponent<Musique>(); ecran.Fermer();                                                 // after the ones that the two Preparer kill
+    }
+    /// All that has to be ready before the first fight, cut where the loading bar can move.
+    IEnumerable Etapes(Camera cam)
+    {
+        sons.Preparer(gameObject); yield return null; float loin = cam.farClipPlane; foreach (float f in new[] { 2, 8, 20, 60, loin }) { cam.farClipPlane = f; cam.Render(); yield return null; } FindAnyObjectByType<Nature>().Preparer(transform.position); cam.Render(); yield return null;
+        foreach (var e in elans) { Effet.Preparer(e, 2, cam); yield return null; } foreach (var e in contacts) { Effet.Preparer(e, 3, cam); yield return null; } for (int i = 0; i < donnees.demesure.Length; i++) { Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); yield return null; }
+        Ecorce.Preparer(cam); yield return null; foreach (var x in sorts.Preparer(this, cam)) yield return x; Voile.Preparer(transform, cam); yield return null; Veuve.Preparer(this, cam); yield return null; foreach (var x in Acte1.Preparer(cam)) yield return x;
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); if (Allege) Allege = false; }      // the render asset outlives the game in the editor
 
@@ -155,7 +164,7 @@ public class Orc : MonoBehaviour
     bool SurAide(Vector2 p) => Aide.Contains(new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height);
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
+        if (Event.current.type != EventType.Repaint || Chargement.EnCours) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
         GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
         Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2)

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,16 +14,16 @@ using UnityEngine.InputSystem;
     /// Input of a test: 1 to 8, 5 is the tornado, 6 the salvo, 7 the link, 8 the giant steel, held as long as tenir.
     [System.NonSerialized] public bool tenir; [System.NonSerialized] public int touche; [System.NonSerialized] public Vector2? souris;
 
-    public void Preparer(Orc o, Camera cam)
+    public IEnumerable Preparer(Orc o, Camera cam)
     {
         orc = o; d = o.donnees; traine = FindAnyObjectByType<Traine>(); var T = o.animator.GetComponentsInChildren<Transform>(); os = System.Array.ConvertAll(OS, n => System.Array.Find(T, t => t.name == n));
         flammes = Feu("Flammes", d.flamme, 700); froides = Feu("Flammes froides", d.flammeFroide, 400); escarbilles = Feu("Escarbilles", d.escarbille, 900); var bruit = escarbilles.noise; bruit.enabled = true; bruit.strength = .9f; bruit.frequency = .7f; bruit.quality = ParticleSystemNoiseQuality.Medium; var vue = escarbilles.GetComponent<ParticleSystemRenderer>(); vue.minParticleSize = .0009f; vue.renderMode = ParticleSystemRenderMode.Stretch; vue.lengthScale = 1.4f; vue.velocityScale = .030f;
         bloc = new(); sabre = System.Array.Find(o.animator.GetComponentsInChildren<SkinnedMeshRenderer>(), r => r.name.StartsWith("Orc_Sabre")); anneau = Rideau.Anneau("Anneau du cri", d.mur); sillage = Rideau.Trace(d.mur); lumiere = new GameObject("Lumiere du feu").AddComponent<Light>(); lumiere.type = LightType.Point; lumiere.color = new Color(1, .42f, .14f); lumiere.range = 9; lumiere.enabled = false;
         for (int i = 0; i < 2; i++) bandes.Add(global::Bande.Creer(d.bande)); for (int i = 0; i < 4; i++) orbes.Add(global::Orbe.Creer(d.carte, d.orbe));
         // everything is drawn once now: the graphics card builds its programs, not in the middle of a fight
-        for (int i = 0; i < d.sorts.Length; i++) Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam); acier = gameObject.AddComponent<Acier>(); acier.Preparer(o, this, cam); lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam);
+        for (int i = 0; i < d.sorts.Length; i++) { Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); yield return null; } tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); yield return null; salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); yield return null; colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam); yield return null; acier = gameObject.AddComponent<Acier>(); acier.Preparer(o, this, cam); yield return null; lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam); yield return null;
         Shader.SetGlobalFloat(BRAISE, 1); Shader.SetGlobalVector(FEU, new Vector4(0, 1, 0, 50)); foreach (var x in bandes) x.gameObject.SetActive(true); anneau.enabled = true; Escarbiller(orc.transform.position + Vector3.up, Vector3.up, 4); orbes[0].gameObject.SetActive(true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3, true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3); flammes.Simulate(.05f, true, false); froides.Simulate(.05f, true, false); escarbilles.Simulate(.05f, true, false); traine.gravier.Emit(1); cam.Render(); traine.gravier.Clear(); anneau.enabled = false; escarbilles.Clear(); escarbilles.Play();
-        Shader.SetGlobalFloat(BRAISE, 0); foreach (var x in bandes) x.gameObject.SetActive(false); orbes[0].gameObject.SetActive(false); flammes.Clear(); froides.Clear(); flammes.Play(); froides.Play();
+        Shader.SetGlobalFloat(BRAISE, 0); foreach (var x in bandes) x.gameObject.SetActive(false); orbes[0].gameObject.SetActive(false); flammes.Clear(); froides.Clear(); flammes.Play(); froides.Play(); yield return null;
     }
     void OnDisable() { Shader.SetGlobalFloat(BRAISE, 0); Shader.SetGlobalVector(ONDE, Vector4.zero); Shader.SetGlobalVector(FOYER, Vector4.zero); }
     public static ParticleSystem Feu(string nom, Material x, int max)
@@ -182,7 +183,7 @@ using UnityEngine.InputSystem;
     public int Sous(Vector2 p) { p = new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height; var (de, fin) = Barre; for (int i = de; i < fin; i++) if (Case(i).Contains(p)) return i; return -1; }
     GUIStyle gros, petit; void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !orc) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var (de, fin) = Barre; int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
+        if (Event.current.type != EventType.Repaint || Chargement.EnCours) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var (de, fin) = Barre; int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
         for (int i = de; i < fin; i++)
         {
             var r = Case(i); float att = i == Raccourcis.RAYON ? orc.veuve.rayon.Attente : i < Raccourcis.ORC ? Mathf.Clamp(pret[i] - Time.time, 0, 99) : 0, k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white;
