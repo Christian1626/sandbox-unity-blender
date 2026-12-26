@@ -27,8 +27,11 @@ using UnityEngine.Rendering;
     }
     /// One antler for the launch pictures of Acte1.Preparer. It stands in its place, too far to be seen.
     public void Preparer() { vus.SetData(liste, 0, 0, 1); Graphics.RenderMeshPrimitives(new RenderParams(m) { worldBounds = new Bounds(Arene.I.cam.transform.position, Vector3.one * 2 * LOIN), shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, layer = gameObject.layer }, formes[0], 0, 1); }
+    /// The one in sight, for the pause.
+    public static Acte1_Ramures I { get; private set; } void OnEnable() => I = this; void OnDisable() { if (I == this) I = null; }
     void OnDestroy() { brins?.Release(); vus?.Release(); if (m) Destroy(m); }
-    void LateUpdate()
+    void LateUpdate() => Dessiner();
+    public void Dessiner()
     {
         var cam = Arene.I.cam; Vector3 c = cam.transform.position; GeometryUtility.CalculateFrustumPlanes(cam, plans); Array.Clear(nb, 0, groupes); int k = formes.Length; Dessines = 0; Triangles = 0;
         for (int t = 0; t < boites.Length; t++)

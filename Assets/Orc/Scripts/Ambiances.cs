@@ -25,12 +25,13 @@ public class Ambiances : MonoBehaviour
     public AudioSource fond;
     AudioSource[] boucles; AudioSource signe; AudioClip[] clips; readonly float[] part = new float[TABLE.Length]; float prochain; bool pose;
 
+    public static Ambiances I { get; private set; }
     static float Puissance(float db) => Mathf.Pow(10, db / 10);
 
     void Start()
     {
         clips = Resources.LoadAll<AudioClip>("Ambiances"); var lieux = clips.Where(c => char.IsDigit(c.name[0])).OrderBy(c => c.name).ToArray();
-        if (!Acte1.I || lieux.Length != TABLE.Length) { Destroy(gameObject); return; }
+        if (!Acte1.I || lieux.Length != TABLE.Length) { Destroy(gameObject); return; } I = this;
         // Priority: the blade, the steps and the spells are at 128. If voices ever run out, the ambience gives its own.
         AudioSource Canal(GameObject g) { var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.priority = 200; s.dopplerLevel = 0; return s; }
         boucles = lieux.Select(c => { var s = Canal(gameObject); s.clip = c; s.loop = true; s.volume = 0; return s; }).ToArray();
@@ -40,13 +41,19 @@ public class Ambiances : MonoBehaviour
 
     void Update()
     {
-        float r = Acte1.I.Rang(Acte1.I.Long(Orc.I.transform.position), SUR), v = pose ? 1 - Mathf.Exp(-Time.deltaTime / LISSE) : 1, lit = 0; pose = true;
-        for (int i = 0; i < part.Length; i++)
+        float r = Acte1.I.Rang(Acte1.I.Long(Orc.I.transform.position), SUR), v = pose ? 1 - Mathf.Exp(-Time.deltaTime / LISSE) : 1; pose = true;
+        for (int i = 0; i < part.Length; i++) part[i] += (Mathf.Max(0, 1 - Mathf.Abs(r - i)) - part[i]) * v;
+        Doser(); if (Time.time > prochain) Signaler();
+    }
+    /// The volumes of this moment. Also during the pause, where the player sets them.
+    public void Doser()
+    {
+        float lit = 0; for (int i = 0; i < part.Length; i++)
         {
-            part[i] += (Mathf.Max(0, 1 - Mathf.Abs(r - i)) - part[i]) * v; lit += part[i] * Puissance(TABLE[i].lit); var b = boucles[i]; b.volume = Mathf.Sqrt(part[i] * Puissance(TABLE[i].lieu));
+            lit += part[i] * Puissance(TABLE[i].lit); var b = boucles[i]; b.volume = Mathf.Sqrt(part[i] * Puissance(TABLE[i].lieu)) * Options.Ambiance;
             if (part[i] > 1e-4f != b.isPlaying) if (b.isPlaying) b.Pause(); else b.Play();      // Play after Pause goes on from where it was
         }
-        fond.volume = Mathf.Sqrt(lit); if (Time.time > prochain) Signaler();
+        fond.volume = Mathf.Sqrt(lit) * Options.Ambiance;
     }
 
     /// One single sound: of a place that is heard now, more often of the one that is heard most; never the same recording twice running.
@@ -56,6 +63,6 @@ public class Ambiances : MonoBehaviour
         var l = Acte1.TABLE[i]; var (nom, ou) = TABLE[i].signes[Random.Range(0, TABLE[i].signes.Length)]; int k = 0; AudioClip pris = null; Vector3 o = Orc.I.transform.position, p = default; float pres = float.MaxValue;
         foreach (var c in clips) if (c != signe.clip && c.name.TrimEnd('1', '2', '3') == nom && Random.Range(0, ++k) == 0) pris = c;
         foreach (var x in ou) { var m = l.centre + l.sens * x; float e = Mathf.Max((m - o).magnitude, 34) + Random.value * 6; if (e < pres) { pres = e; p = m; } }      // any of those within reach of the ear, or else the nearest
-        if (!pris) return; signe.transform.position = p; signe.clip = pris; signe.pitch = Random.Range(.95f, 1.05f); signe.Play();
+        if (!pris) return; signe.transform.position = p; signe.clip = pris; signe.pitch = Random.Range(.95f, 1.05f); signe.volume = Options.Ambiance; signe.Play();
     }
 }

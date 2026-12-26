@@ -41,18 +41,18 @@ public class Orc : MonoBehaviour
     /// One step of Etapes for each picture of the loading screen.
     IEnumerator Start()
     {
-        var cam = Arene.I.cam; var ecran = Chargement.Ouvrir(cam); var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.RGB111110Float, RenderTextureReadWrite.Linear, 4); yield return null;      // URP draws in the format of the texture it is given: this one is that of the screen, or the card would build everything a second time in the middle of the fight
+        var cam = Arene.I.cam; var ecran = Chargement.Ouvrir(cam); var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.RGB111110Float, RenderTextureReadWrite.Linear, UniversalRenderPipeline.asset.msaaSampleCount); yield return null;      // URP draws in the format of the texture it is given: this one is that of the screen, or the card would build everything a second time in the middle of the fight
         var e = Etapes(cam).GetEnumerator(); while (true) { var but = cam.targetTexture; cam.targetTexture = rt; bool suite = e.MoveNext(); cam.targetTexture = but; if (!suite) break; ecran.Avancer(); yield return null; }
         RenderTexture.ReleaseTemporary(rt); cam.gameObject.AddComponent<Musique>(); ecran.Fermer();                                                 // after the ones that the two Preparer kill
     }
     /// All that has to be ready before the first fight, cut where the loading bar can move.
     IEnumerable Etapes(Camera cam)
     {
-        sons.Preparer(gameObject); yield return null; float loin = cam.farClipPlane; foreach (float f in new[] { 2, 8, 20, 60, loin }) { cam.farClipPlane = f; cam.Render(); yield return null; } FindAnyObjectByType<Nature>().Preparer(transform.position); cam.Render(); yield return null;
+        Options.Appliquer(); sons.Preparer(gameObject); yield return null; float loin = cam.farClipPlane; foreach (float f in new[] { 2, 8, 20, 60, loin }) { cam.farClipPlane = f; cam.Render(); yield return null; } FindAnyObjectByType<Nature>().Preparer(transform.position); cam.Render(); yield return null;
         foreach (var e in elans) { Effet.Preparer(e, 2, cam); yield return null; } foreach (var e in contacts) { Effet.Preparer(e, 3, cam); yield return null; } for (int i = 0; i < donnees.demesure.Length; i++) { Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); yield return null; }
         Ecorce.Preparer(cam); yield return null; foreach (var x in sorts.Preparer(this, cam)) yield return x; Voile.Preparer(transform, cam); yield return null; Veuve.Preparer(this, cam); yield return null; foreach (var x in Acte1.Preparer(cam)) yield return x;
     }
-    void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); if (Allege) Allege = false; }      // the render asset outlives the game in the editor
+    void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); Options.Rendre(); }
 
     void Update()
     {
@@ -77,10 +77,9 @@ public class Orc : MonoBehaviour
         var k = Keyboard.current; var s = Mouse.current; axe = Vector2.zero; courir = clic = tenu = false; bool tourne = s != null && s.rightButton.isPressed, regarde = !tourne && s != null && s.middleButton.isPressed, bouge = tourne; static float Axe(bool plus, bool moins) => (plus ? 1 : 0) - (moins ? 1 : 0);
         if (Raccourcis.Regle)                                                                    // he stands still, the keys go to the spells and the clicks to the menu
         {
-            if (Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s?.WarpCursorPosition(curseur); }
-            Vector2 p = s != null ? s.position.ReadValue() : default; if (s != null && s.leftButton.wasPressedThisFrame) surAide = SurAide(p); if (surAide && s.leftButton.wasPressedThisFrame) Cliquer(p); else Raccourcis.Regler(k, s != null ? sorts.Sous(p) : -1); return;
+            Lacher(); Vector2 p = s != null ? s.position.ReadValue() : default; if (s != null && s.leftButton.wasPressedThisFrame) surAide = SurAide(p); if (surAide && s.leftButton.wasPressedThisFrame) Cliquer(p); else Raccourcis.Regler(k, s != null ? sorts.Sous(p) : -1); return;
         }
-        if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();                    // no effect in the editor
+        if (k != null && k.escapeKey.wasPressedThisFrame) OptionsVue.Ouvrir();
         if (k != null && k.pageDownKey.wasPressedThisFrame) Acte1.Sauter(1); if (k != null && k.pageUpKey.wasPressedThisFrame) Acte1.Sauter(-1);
         if (k != null && k.nKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres + 10); if (k != null && k.bKey.wasPressedThisFrame) Arene.I.Peupler(Arene.I.monstres - 10);
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
@@ -94,12 +93,14 @@ public class Orc : MonoBehaviour
         }
         if (s != null)
         {
-            clic = s.leftButton.wasPressedThisFrame; if (clic) { surAide = !tourne && SurAide(s.position.ReadValue()); if (surAide) Cliquer(s.position.ReadValue()); } clic &= !surAide; tenu = s.leftButton.isPressed && !surAide; Arene.I.Zoomer(s.scroll.ReadValue().y); if (tourne) { var d = s.delta.ReadValue() * sensibilite; cap += d.x; Arene.I.Incliner(-d.y); } if (regarde) Arene.I.Orbiter(s.delta.ReadValue() * sensibilite);
+            clic = s.leftButton.wasPressedThisFrame; if (clic) { surAide = !tourne && SurAide(s.position.ReadValue()); if (surAide) Cliquer(s.position.ReadValue()); } clic &= !surAide; tenu = s.leftButton.isPressed && !surAide; Arene.I.Zoomer(s.scroll.ReadValue().y); var d = s.delta.ReadValue() * (sensibilite * Options.Souris); if (Options.Inverse) d.y = -d.y; if (tourne) { cap += d.x; Arene.I.Incliner(-d.y); } if (regarde) Arene.I.Orbiter(d);
             if ((tourne || regarde) && Cursor.lockState != CursorLockMode.Locked) { curseur = s.position.ReadValue(); Cursor.lockState = CursorLockMode.Locked; } else if (!tourne && !regarde && Cursor.lockState == CursorLockMode.Locked) { Cursor.lockState = CursorLockMode.None; s.WarpCursorPosition(curseur); }
         }
         tenu |= Raccourcis.Tenue(Raccourcis.RAYON); if (bouge && !regarde) Arene.I.Rentrer();
     }
     Vector2 curseur;
+    /// Gives the mouse pointer back, where it was taken.
+    public void Lacher() { if (Cursor.lockState != CursorLockMode.Locked) return; Cursor.lockState = CursorLockMode.None; Mouse.current?.WarpCursorPosition(curseur); }
 
     void Marcher(float dt, Vector2 axe, bool courir)
     {
@@ -142,39 +143,32 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Échap", "Quitter" };
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Échap", "Pause, options, quitter" };
     const int MENU = 5; bool aide = true;                                             // the first lines are clicked as well
-    static bool Apple => SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal;
-    /// The scene drawn at .77 of the screen, then enlarged by MetalFX on Apple cards, by FSR 1 on all the others; the menu keeps every pixel. Off at each launch.
-    static bool Allege
-    {
-        get => UniversalRenderPipeline.asset.renderScale < 1;
-        set { bool pris = RenderPipelineManager.currentPipeline is UniversalRenderPipeline u && u.SetUpscaler(!value ? "unity.auto" : Apple ? "apple.metalfx-spatial" : "amd.fsr1"); UniversalRenderPipeline.asset.renderScale = value && pris ? .77f : 1; }      // the asset alone is not enough: the upscaler is chosen once, when the pipeline is made
-    }
     /// What the menu does, by its key or by a click on its line.
     void Agir(string t)
     {
-        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") AudioListener.volume = AudioListener.volume > 0 ? 0 : 1; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Allege = !Allege;
+        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger();
     }
-    void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * 1080 / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
-    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => AudioListener.volume > 0 ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => !Allege ? "non" : Apple ? "MetalFX" : "FSR", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, _ => "" };
+    void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * Options.Haut / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, _ => "" };
     bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
-    /// In units of a screen 1080 high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
-    Rect Aide => new(1080f * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
-    bool SurAide(Vector2 p) => Aide.Contains(new Vector2(p.x, Screen.height - p.y) * 1080 / Screen.height);
+    /// In units of a screen Options.Haut high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
+    Rect Aide => new(Options.Haut * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
+    bool SurAide(Vector2 p) => Options.Rappel && Aide.Contains(new Vector2(p.x, Screen.height - p.y) * Options.Haut / Screen.height);
     void OnGUI()
     {
         if (Event.current.type != EventType.Repaint || Chargement.EnCours) return; texte ??= new GUIStyle { fontSize = 16, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
-        GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f)); var r = Aide; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
+        GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / Options.Haut)); var r = Aide; bool liste = Options.Rappel && !OptionsVue.Ouvert; if (liste) GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8);
         void Ecrire(float x, float y, string s, Color c) { GUI.color = c; GUI.Label(new Rect(r.x + x, r.y + y, r.width - x, 26), s, texte); }
-        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); if (aide) for (int i = 0; i < TOUCHES.Length; i += 2)
+        Color or = new(1, .78f, .42f, .95f), gris = new(1, 1, 1, .8f); if (liste) { Ecrire(14, 4, "Touches", gris); Ecrire(r.width - 26, 4, aide ? "–" : "+", gris); } if (liste && aide) for (int i = 0; i < TOUCHES.Length; i += 2)
             {
                 string t = TOUCHES[i]; bool vif = t == "K" && Raccourcis.Regle; if (i < 2 * MENU) { GUI.color = Color.white; GUI.DrawTexture(new Rect(r.x + 6, r.y + 37 + 13 * i, r.width - 12, 24), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, vif ? .4f : .14f), 0, 5); }
                 Ecrire(14, 36 + 13 * i, t[0] == '#' ? Raccourcis.Nom(t[1] - '0') : t, vif ? Color.white : or); Ecrire(112, 36 + 13 * i, TOUCHES[i + 1] + Etat(t), gris);
             }
         // frame rate, top left: average over half a second, so that it can be read
         float ecoule = Time.unscaledTime - debutFps; if (ecoule >= .5f) { fps = $"{(Time.frameCount - imageFps) / ecoule:0} FPS"; imageFps = Time.frameCount; debutFps = Time.unscaledTime; }
-        r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);
+        if (!Options.Fps) return; r = new(16, 16, 92, 34); GUI.color = Color.white; GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.02f, .03f, .06f, .5f), 0, 8); Ecrire(14, 4, fps, gris);
     }
 
     // ------------------------------------------------------------------ combo
@@ -186,7 +180,7 @@ public class Orc : MonoBehaviour
         elan = Effet.Lancer(elans[coup], V, ancre, ancreR); elan.transform.localScale = Vector3.one * Taille; calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
         // layers of the video that "demesure" replaces: from behind the orc they were cut short or stayed hanging in the sky. The floor itself opens now, so the flat cracks and their slabs go too
         elan.Taire(coup == 0 ? new[] { "Arc_" } : coup == 2 ? new[] { "Arc_", "Fil_", "Sillage", "Flammes", "Lame_Feu", "Filaments", "Froid_", "Choc", "Couronne", "Suie", "C3_Lave", "Fissures", "Dalle_", "Pic_" } : new string[0]);
-        Effet Outre(int i) { var e = Effet.Lancer(donnees.demesure[i], V, ancre, ancreR); e.transform.localScale = Vector3.one * Taille; outre.Add(e); return e; }
+        Effet Outre(int i) { var e = Effet.Lancer(donnees.demesure[i], V, ancre, ancreR); e.transform.localScale = Vector3.one * Taille; e.Taire(Options.Flashs ? new[] { "X4_Choc" } : new string[0]); outre.Add(e); return e; }      // its black rays are drawn for the white picture
         if (coup == 0) { vague = Outre(0); vVague = V; } else if (coup == 1) Outre(1); else { Outre(2); Outre(3); faille = Outre(4); vFaille = V; }
     }
     // ------------------------------------------------------------------ what the blows send ahead, with or without the orc

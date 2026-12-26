@@ -54,15 +54,21 @@ using UnityEngine.Rendering;
             if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool entier = vus[i] >= 1; if (peaux[i].shadowCastingMode != ShadowCastingMode.Off) peaux[i].shadowCastingMode = vus[i] <= 0 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; else peaux[i].forceRenderingOff = vus[i] <= 0; peaux[i].sharedMaterial = entier ? plein[i] : fondu[i]; bloc.SetFloat(FONDU, vus[i]); peaux[i].SetPropertyBlock(entier ? null : bloc);
         }
         corbeaux.Montrer(!choc); corbeaux.Vivre(o, foyer, vus); if (bouge) Cerner(); if (choc) return;
-        var av = ar.cam.transform.forward; av.y = 0; av.Normalize(); Dessiner(touffe, herbe, TOUFFES, o + av * 5, HERBE, 1.2f); Dessiner(caillou, gravier, GRAVIER, o + av * 3, 26, 1.2f); int nh = 0; foreach (var e in Ecorce.Tous) if (e.Vivant) nh++; if (nh > 0) Dessiner(carre, regard, Mathf.Min(nh, 40) * FUMEE, o, 60, 5); Dessiner(limbe, feuille, CHUTES, o + av * 3, FEUILLES, 7); Dessiner(carre, poussiere, GRAINS, c + av * 9, POUSSIERE, 6.5f);
         // embers go on rising over the place of the last slam
         foyer.w += Time.deltaTime; if (ar.slam && ar.slam.gameObject.activeSelf && ar.slam.V is >= 57 and < 62) { foyer = ar.slam.transform.TransformPoint(ar.donnees.impact); foyer.w = (ar.slam.V - 57) / 30; }
-        if (foyer.w < 9) { braise.SetVector(FOYER, foyer); Dessiner(carre, braise, BRAISES, foyer, 20, 14); }
+        if (foyer.w < 9) braise.SetVector(FOYER, foyer);
         herbe.SetVector(FOYER, foyer);                                                           // the grass burns around it
         // a husk that dies lets its soul go; one that comes out of the mist is put together by the same light (100 s added to its clock)
         derniere += Time.deltaTime; for (int i = 0; i < AMES; i++) { ref float w = ref ames[i].w; w += Time.deltaTime; if (w is > 6 and < NAIT or > NAIT + 3) w = JAMAIS; } void Lueur(Vector3 p, float t) { ames[suivante] = new(p.x, p.y, p.z, t); derniere = 0; suivante = (suivante + 1) % AMES; }
         foreach (var e in Ecorce.Tous) if (e.Vivant) { if (!debout.TryGetValue(e, out var avant) || (e.Buste - avant).sqrMagnitude > 25) Lueur(e.Buste, NAIT); debout[e] = e.Buste; } else if (debout.Remove(e, out var b)) Lueur(b, 0);
-        if (derniere < 6) { ame.SetVectorArray(AME, ames); Dessiner(carre, ame, AMES * GRAINS_AME, o, 60, 16); }
+        if (derniere < 6) ame.SetVectorArray(AME, ames); Etaler();
+    }
+    /// Everything that is drawn by its number, for one picture. The player sets how much grass, leaves and dust there is: each one finds its place from its number, so that fewer are as evenly spread.
+    public void Etaler()
+    {
+        Vector3 o = ar.cible.position, c = ar.cam.transform.position; var av = ar.cam.transform.forward; av.y = 0; av.Normalize(); int Part(int n) => Mathf.RoundToInt(n * Options.Vegetation);
+        Dessiner(touffe, herbe, Part(TOUFFES), o + av * 5, HERBE, 1.2f); Dessiner(caillou, gravier, Part(GRAVIER), o + av * 3, 26, 1.2f); int nh = 0; foreach (var e in Ecorce.Tous) if (e.Vivant) nh++; if (nh > 0) Dessiner(carre, regard, Mathf.Min(nh, 40) * FUMEE, o, 60, 5); Dessiner(limbe, feuille, Part(CHUTES), o + av * 3, FEUILLES, 7); Dessiner(carre, poussiere, Part(GRAINS), c + av * 9, POUSSIERE, 6.5f);
+        if (foyer.w < 9) Dessiner(carre, braise, BRAISES, foyer, 20, 14); if (derniere < 6) Dessiner(carre, ame, AMES * GRAINS_AME, o, 60, 16);
     }
     /// One of each for the launch pictures of Orc.Start: souls, embers and glowing eyes wait for the first fight otherwise. None of them shows yet.
     public void Preparer(Vector3 p) { braise.SetVector(FOYER, foyer); ame.SetVectorArray(AME, ames); foreach (var x in new[] { poussiere, regard, braise, ame }) Dessiner(carre, x, 1, p, 1, 1); Dessiner(limbe, feuille, 1, p, 1, 1); Dessiner(touffe, herbe, 1, p, 1, 1); Dessiner(caillou, gravier, 1, p, 1, 1); }

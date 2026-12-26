@@ -21,6 +21,7 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
 | La fenêtre du jeu se redimensionne, et le jeu peut se mettre en plein écran. | tout jeu livré | « je ne peux pas changer la taille de la fenêtre », 2026-12-26 |
 | La caméra ne bouge pas toute seule : ni zoom, ni hauteur, ni inclinaison selon le lieu, les murs, les arbres ou le temps. Référence : la caméra de `main`, effets des coups et des sorts compris. | caméra, tout nouveau lieu | « elle n'arrête pas de bouger tout seule », « on avait pas le problème sur main », 2026-12-26 |
+| Échap met le jeu en pause et ouvre les options ; il ne quitte jamais le jeu d'un coup. Menu discret et sobre : un bandeau sombre à droite, le jeu reste visible à côté. | tout menu, tout écran posé sur le jeu | choix du « voile » parmi cinq maquettes, 2026-12-26 |
 
 ## Règles posées par les agents, non contestées
 
@@ -29,6 +30,8 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Juger tout effet et tout modèle depuis la caméra du jeu : dans le dos de l'orc, 16° de plongée, 9 m. | Les premiers VFX étaient dessinés pour la caméra de la vidéo (32°, plus loin, de face) : en jeu, arcs vus par la tranche et cratère caché par l'orc. |
 | Cyan réservé aux monstres et aux follets, rouge orangé réservé à la lame. Pas de torches. | Sinon les coups perdent leur force. |
 | Un changement doit rester réversible tant qu'il n'est pas validé : sauvegarde de l'ancienne version, script de bascule ou interrupteur. | Les choix se font après essai en jeu. |
+| Tout réglage du joueur entre dans la table de `Options.cs`, avec sa valeur d'origine : il s'affiche, se garde et se remet à zéro sans autre code. Très élevé = l'image de référence. | Un réglage ajouté ailleurs échapperait au menu, à la sauvegarde et aux bancs, qui partent des valeurs d'origine (`Options.Essai`). |
+| Ce qui se dessine à chaque image par `Graphics.Render…` s'ajoute à `Arene.Redessiner`. | La pause arrête tous les `Update` : l'objet disparaîtrait de l'image arrêtée. |
 | Textures et sons : CC0 ou domaine public seulement, source et licence notées dans la recette. | Le dépôt GitHub est public. |
 
 ## Skills Unity installés (2026-12-24)

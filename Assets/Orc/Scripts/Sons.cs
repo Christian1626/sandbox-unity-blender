@@ -30,6 +30,7 @@ public class Sons
         var fond = Canal();
         fond.clip = ambiance;
         fond.loop = true;
+        fond.volume = Options.Ambiance;
         fond.Play();
         new GameObject("Ambiances").AddComponent<Ambiances>().fond = fond;
     }
@@ -38,14 +39,14 @@ public class Sons
     {
         source.clip = clip;
         source.pitch = Random.Range(.95f, 1.05f);
-        source.volume = gain * Random.Range(.9f, 1f);
+        source.volume = gain * Random.Range(.9f, 1f) * Options.Effets;
         source.Play();
     }
 
     /// Deep layer under the recorded sounds: the same clips, slowed down.
     void Grave(AudioClip clip, float hauteur, float gain, float retard = 0)
     {
-        var s = graves[tour++ % graves.Length]; s.clip = clip; s.pitch = hauteur * Random.Range(.95f, 1.05f); s.volume = gain; s.PlayDelayed(retard);
+        var s = graves[tour++ % graves.Length]; s.clip = clip; s.pitch = hauteur * Random.Range(.95f, 1.05f); s.volume = gain * Options.Effets; s.PlayDelayed(retard);
     }
     /// One geyser of the rift, each a little lower and further.
     public void Jaillir(int i) => Grave(dalles, .85f - .05f * i, .55f - .04f * i);
@@ -60,7 +61,7 @@ public class Sons
 
     public void Frotter(float force)
     {
-        traine.volume = Mathf.MoveTowards(traine.volume, force, Time.deltaTime * 9);
+        traine.volume = Mathf.MoveTowards(traine.volume, force * Options.Effets, Time.deltaTime * 9);
         if (force < .25f || Time.time < prochainFrottement) return;
         Jouer(traine, frottement, force);
         prochainFrottement = Time.time + Random.Range(1.3f, 2.6f);
@@ -98,7 +99,7 @@ public class Sons
     /// The whip of beads has its own recordings, and twelve channels: a chain of deaths would cut itself short on fewer.
     void Perle(string nom, float gain = 1, float hauteur = 1, float retard = 0)
     {
-        var s = billes[bille++ % billes.Length]; s.clip = perles[nom]; s.pitch = hauteur; s.volume = gain; s.PlayDelayed(retard);
+        var s = billes[bille++ % billes.Length]; s.clip = perles[nom]; s.pitch = hauteur; s.volume = gain * Options.Effets; s.PlayDelayed(retard);
     }
     /// It flies, cracks, ties one after the other, pulls; they land; the cut runs along the thread; the beads come home.
     public void Balancer() => Perle("lance");

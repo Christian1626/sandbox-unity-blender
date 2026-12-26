@@ -28,8 +28,12 @@ using UnityEngine.Rendering.Universal;
         monstres = Mathf.Clamp(n, 10, Ecorce.MAX); float Loin(Ecorce e) => e.Debout ? Vector3.Distance(e.transform.position, cible.position) : 99;
         while (Ecorce.Tous.Count > monstres) { var x = Ecorce.Tous[0]; foreach (var e in Ecorce.Tous) if (Loin(e) >= Loin(x)) x = e; x.gameObject.SetActive(false); }
         foreach (var e in horde) if (Ecorce.Tous.Count < monstres) e.gameObject.SetActive(true); Ecorce.Etaler();
-        foreach (var e in Ecorce.Tous) e.peau.meshLodSelectionBias = Mathf.Log(monstres / 10f, 4);                              // the more they are, the sooner the far ones lose triangles; at ten nothing changes
+        Affiner();
     }
+    /// The more they are, the sooner the far ones lose triangles; at ten nothing changes, unless the player asks for less.
+    public void Affiner() { foreach (var e in Ecorce.Tous) e.peau.meshLodSelectionBias = Mathf.Log(monstres / 10f, 4) + Options.Monstres; }
+    /// While the game stands still: what is drawn by its number, and would be gone from the next picture.
+    public void Redessiner() { nature.Etaler(); if (Acte1_Ramures.I) Acte1_Ramures.I.Dessiner(); }
 
     // ------------------------------------------------------------------ endless ground
     const float MAILLE = 64; Transform[] sol; int rocs; Nature nature; public Vector3[] Rochers { get; private set; }   // the ground repeats every 64 m, much further than the mist lets see; rocks, then trunks: x, z, radius
@@ -102,14 +106,14 @@ using UnityEngine.Rendering.Universal;
     // ------------------------------------------------------------------ weight of the blows
     float rT = 1e9f, rFin = 1, rBas = 1, ampleur, ampVit, large, largeVit, ample, ampleVit, coupForce, tourne, tourneVit; Vector3 coupPoint, cadre, cadreVit;
     /// Slows time down at once, then lets it go back to normal. Never a freeze: it looked like a stutter. Seconds of real time.
-    public void Ralentir(float bas, float duree) { if (rT < rFin && bas >= rBas) return; rT = 0; rFin = duree; rBas = bas; }
+    public void Ralentir(float bas, float duree) { if (!Options.Ralentis || rT < rFin && bas >= rBas) return; rT = 0; rFin = duree; rBas = bas; }
     /// Short pull of the picture towards a hit.
-    public void Percuter(Vector3 p, float force) { coupPoint = p; coupForce = force; }
+    public void Percuter(Vector3 p, float force) { coupPoint = p; coupForce = force * Options.Secousses; }
 
     void LateUpdate()
     {
         float reel = Time.timeScale > 0 ? Time.deltaTime / Time.timeScale : 0; if (rT < rFin && Time.timeScale > 0) { rT += reel; Time.timeScale = Mathf.Lerp(rBas, 1, Mathf.SmoothStep(0, 1, rT / rFin)); } coupForce = Mathf.MoveTowards(coupForce, 0, reel * .25f);
-        float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57;
+        float V = slam && slam.gameObject.activeSelf ? slam.V : -1; if (V > 95) V = -1; bool choc = V >= 56 && V < 57 && !Options.Flashs;
         bool video = viseeFixe.HasValue; Suivre(cible.position);
         Eclairer(Mathf.Max(V, 0), video);
         if (video || choc) sillage.Effacer(); else sillage.Avancer(cible.position, Time.deltaTime, Orc.I.vCourse);
@@ -132,7 +136,7 @@ using UnityEngine.Rendering.Universal;
         point = Vector3.SmoothDamp(point, cible.position, ref vit, .07f); zoomVu = Mathf.SmoothDamp(zoomVu, distance, ref zoomVit, .1f); float dist = video ? distanceVideo : zoomVu * cad.y * (1 + .42f * ampleur + .52f * large + .34f * ample + .50f * cadre.x), sx = 0, sy = 0;
         var q = video ? Quaternion.LookRotation(-recul) : Quaternion.Euler(Mathf.Min(Mathf.Lerp(inclinaison + Orbite.y + cad.x, 7, .75f * large) + 11 * ampleur + 11 * ample + 12 * cadre.x, 80), lacet, 0); var vise = viseeFixe ?? point + Vector3.up * (1.75f + cad.z * zoomVu / 9 + 2.3f * large + .15f * ample - .5f * cadre.x) + Quaternion.Euler(0, lacet, 0) * new Vector3(1.7f * epaule, 0, 1.6f * ampleur + 2.2f * ample) + Quaternion.Euler(0, Orc.I.cap, 0) * new Vector3(cadre.y, 0, cadre.z); if (!video) Porte.Cadrer(vise, Mathf.DeltaAngle(0, q.eulerAngles.x), lacet, ref q, ref dist); Vector3 arriere = q * Vector3.back; if (arriere.y < 0) dist = Mathf.Min(dist, (.3f - vise.y) / arriere.y);   // slides along the floor instead of going under it
         Vector4 orc = cible.position + Vector3.up * 1.2f; orc.w = video ? 0 : 1; Shader.SetGlobalVector(ORC, orc);
-        if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f; sy = donnees.secy.Lire(secV) * 1.7f; secV += Time.deltaTime * 30; }
+        if (secV < secFin) { sx = donnees.secx.Lire(secV) * 1.7f * Options.Secousses; sy = donnees.secy.Lire(secV) * 1.7f * Options.Secousses; secV += Time.deltaTime * 30; }
         float f = V < 0 ? 40 : donnees.focale.Lire(V); cam.fieldOfView = 2 * Mathf.Atan(Mathf.Tan((video ? champ : champJeu) * Mathf.Deg2Rad / 2) * 40 / f) * Mathf.Rad2Deg;
         cam.transform.SetPositionAndRotation(vise + arriere * dist, q * Quaternion.Euler(-Mathf.Atan(sy * 36 / f) * Mathf.Rad2Deg, Mathf.Atan(sx * 36 / f) * Mathf.Rad2Deg, 0));
 

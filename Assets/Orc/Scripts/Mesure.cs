@@ -3,19 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using static System.FormattableString;
 
-/// Speed test played by the game itself, so that two versions can be compared on a real build: unity-blademaster.exe -mesure result.txt [-foules 10,50,100,100c]. See savoir-faire/performances.md.
+/// Speed test played by the game itself, so that two versions can be compared on a real build: unity-blademaster.exe -mesure result.txt [-foules 10,50,100,100c] [-qualite 0 to 3]. See savoir-faire/performances.md.
 /// For each crowd the husks close in on an orc who does nothing, always from the same places; with a "c" he fights without a pause and casts all his spells: look at the worst pictures there. Drawn in 2560 x 1440 whatever the window. Times of the graphics card need "Frame Timing Stats" in the player settings.
 [DefaultExecutionOrder(-1000)]
 public class Mesure : MonoBehaviour
 {
     const float ATTENTE = 5, DUREE = 4, COMBAT = 24; string fichier; string[] foules; bool Combat => foules[k].EndsWith("c"); float sort; int k = -1; float t; bool compte; RenderTexture image; int gc0, tour; readonly FrameTiming[] ft = new FrameTiming[1]; readonly List<double> images = new(), carte = new(), fil = new(), dessin = new(); readonly List<string> notes = new();
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Demander() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-mesure"), j = Array.IndexOf(a, "-foules"); if (!Application.isEditor && i >= 0 && i + 1 < a.Length) Lancer(a[i + 1], j >= 0 ? a[j + 1] : "10,50,100,100c"); }
-    public static void Lancer(string fichier, string foules = "10,50,100,100c")
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Demander() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-mesure"), j = Array.IndexOf(a, "-foules"), q = Array.IndexOf(a, "-qualite"); if (!Application.isEditor && i >= 0 && i + 1 < a.Length) Lancer(a[i + 1], j >= 0 ? a[j + 1] : "10,50,100,100c", q >= 0 ? int.Parse(a[q + 1]) : 3); }
+    public static void Lancer(string fichier, string foules = "10,50,100,100c", int qualite = 3)
     {
-        var m = new GameObject("Mesure").AddComponent<Mesure>(); m.fichier = fichier; m.foules = foules.Split(','); m.image = new RenderTexture(2560, 1440, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        Options.Essai(qualite); var m = new GameObject("Mesure").AddComponent<Mesure>(); m.fichier = fichier; m.foules = foules.Split(','); m.image = new RenderTexture(2560, 1440, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = UniversalRenderPipeline.asset.msaaSampleCount };
         Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; AudioListener.volume = 0; Orc.I.pilote = true; Arene.I.cam.targetTexture = m.image; m.Suivante();
     }
     void Suivante()
@@ -33,7 +34,7 @@ public class Mesure : MonoBehaviour
     }
     void Finir()
     {
-        notes.Insert(0, $"{(Application.isEditor ? "editeur" : Debug.isDebugBuild ? "build de developpement" : "build")}, {(IL2CPP ? "IL2CPP" : "Mono")}, {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {SystemInfo.processorType}, 2560 x 1440"); File.WriteAllLines(fichier, notes);
+        notes.Insert(0, $"{(Application.isEditor ? "editeur" : Debug.isDebugBuild ? "build de developpement" : "build")}, {(IL2CPP ? "IL2CPP" : "Mono")}, {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {SystemInfo.processorType}, 2560 x 1440, qualite {Options.Niveau}"); File.WriteAllLines(fichier, notes);
         Arene.I.cam.targetTexture = null; Orc.I.pilote = false; Destroy(gameObject); if (!Application.isEditor) Application.Quit();
     }
 #if ENABLE_IL2CPP

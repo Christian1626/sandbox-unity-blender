@@ -104,6 +104,16 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **À vérifier** : la barre entière sur un écran très large (`CALE` dit de quel côté couper), et dans une vraie application : l'éditeur sans fenêtre n'appelle jamais `OnGUI`.
 - **Limite** : en 4:3, les lunes des deux bouts sont coupées. Pas essayé sous Windows.
 
+### Menu Options et pause (validés le 2026-12-26)
+
+- **Choix** : « le voile », un bandeau sombre à droite, parmi cinq maquettes cliquables. Pas retenus : la lame qui chauffe, les lunes, la porte (les objets de l'écran de chargement, utilisés comme jauge de qualité), le chapelet.
+- **Code** : `Options.cs` (table des réglages, sauvegarde, application), `OptionsVue.cs` (pause, souris, clavier, dessin). Une seule fonction, `Passer`, décrit le bandeau pour le dessiner et pour cliquer dedans.
+- **Pause** : la boucle de jeu est retirée, comme derrière l'écran de chargement. Avec le temps à zéro seulement, l'essai échoue en cinq points : le code de la caméra et des corbeaux divise par ce temps.
+- **Lettres** : police du système (Candara, Optima sur Mac), aucun fichier ajouté. Demandées à leur vraie taille, sans `GUI.matrix`, sinon floues. Leur couleur passe par `.gamma` : 211 sortait à 167.
+- **Essais refusés** : « Faible » sans miroir, le lac se couvrait de points de braise ; « Flashs réduits » avec les rayons noirs de `X4_Choc`, dessinés pour l'éclair blanc.
+- **Contrôle** : `EssaiOptions.cs`, voir [performances.md](performances.md). Pas essayés : le plein écran exclusif, le Mac, les volumes à l'oreille.
+- **Sources** : réglages comparés à Diablo IV, Black Myth: Wukong, Cyberpunk 2077 et Baldur's Gate 3 (guides en ligne, consultés) ; recommandations d'accessibilité Xbox 117 et 118 (consultées). Skill `superpowers:brainstorming`.
+
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.
 - **À faire avant de modéliser** : attendre le choix de l'utilisateur.

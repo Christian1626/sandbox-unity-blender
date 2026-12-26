@@ -17,6 +17,19 @@ Vrai build Windows, RX 6950 XT et Ryzen 7 5800X, 2560x1440, le 2026-12-25. « Co
 
 **Avant de livrer** un changement qui touche au rendu ou aux monstres : menu Orc > Livrer Windows > Livrer pour mesurer, puis `Builds/Mesure/unity-blademaster.exe -mesure resultat.txt` (`Mesure.cs`, une minute). Comparer à ce tableau, le mettre à jour s'il s'améliore. Relancer une fois si un pic isolé apparaît : le premier lancement d'un build neuf en a eu un de 122 ms, jamais revu ensuite.
 
+### Au lac noir, avec l'acte 1, et par niveau de qualité
+
+Même machine, le 2026-12-26, orc au départ du jeu : le miroir du lac est en vue. Une à trois passes par ligne, écart d'une passe à l'autre jusqu'à 15 % en combat. `-qualite 0` à `3` choisit le niveau.
+
+| Monstres | Avant les options | Très élevé | Élevé | Moyen | Faible |
+|---|---|---|---|---|---|
+| 10 | 237 à 241 fps | 236 à 245 | 287 à 299 | 329 | 403 |
+| 100, foule serrée | 97 à 98 | 95 à 101 | 109 à 112 | 129 | 140 |
+| 100, combat | 81 à 92 | 90 à 93 | 98 à 104 | 119 | 121 |
+
+- Avec 100 monstres, sous « Moyen », la carte n'est plus la limite (4 à 5 ms) : c'est le processeur (7 ms). Baisser encore l'image n'y gagne rien.
+- « Élevé » avec l'anticrénelage 4× ne gagnait que 5 % : il est en 2×.
+
 ## Les cinq erreurs qui coûtaient le plus
 
 Elles étaient invisibles avec 10 monstres. Les reconnaître dans tout nouvel élément.
@@ -109,6 +122,7 @@ Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité n
 
 - **Windows reste en Direct3D 11** : Direct3D 12 a fait perdre la carte à l'entrée en jeu sur une RX 6950 XT (commit `575e119`).
 - **Agrandissement temporel** (FSR 2 et plus, DLSS, STP) : URP 17.7 ne l'active que MSAA coupé, et ne donne la vitesse des pixels que pour les objets opaques. Nos effets sont transparents : risque de traînées fantômes. Pas essayé.
+- **Une passe qui change `_ScreenParams` la rend à la taille de l'écran** (`camera.pixelWidth`), pas à celle de l'image réduite : FSR la lit. `Reflet.cs` se trompait, et la touche F ne montrait qu'un coin de l'image au lac. Corrigé le 2026-12-26.
 - **Changer d'agrandisseur en jeu** : `SetUpscaler(id)` sur le pipeline en cours. Changer seulement l'asset laisse le bilinéaire, sans message.
 - Le « Depth Priming » d'URP est refusé tant que le MSAA est actif : c'est pourquoi `ProfondeurHorde` existe.
 
@@ -122,5 +136,6 @@ Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité n
 - Prouver qu'un changement de code ne change rien au jeu : `Time.captureDeltaTime = 1/60`, `Random.InitState`, puis comparer positions et os sur 10 s. À pas fixe, deux parties sont identiques au bit près.
 - `Essai.Lancer` remplit la console de « JobTempAlloc » : ses centaines d'images d'un coup en sont la cause. Instants à photographier : numéros d'image pour les sorts, valeur de V pour les coups.
 - Geler un coup : `Ecorce.fige = true` d'abord, sinon un monstre qui touche l'orc casse le combo.
+- Pause et options : menu Orc > Livrer Windows > Livrer pour essayer, puis `Builds/Essai/unity-blademaster.exe -options dossier` (`EssaiOptions.cs`, une minute). Souris et clavier virtuels, 65 vérifications, chaque niveau photographié sur la même image arrêtée. `-pauses 180` ne fait que des pauses.
 - Un build ou un `SaveAssets` retouche `ProjectSettings`, `GraphicsSettings`, `PC_RPAsset` et des matières : relire `git status` et remettre ce qui n'est pas voulu.
 - Skills utilisés : `analyze-profiler-captures` (consulté), `systematic-debugging`.

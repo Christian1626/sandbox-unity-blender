@@ -18,7 +18,7 @@ public class Chargement : MonoBehaviour
 
     /// Before the first picture: takes the Update of every script out of the loop of Unity. Coroutines still run.
     public static void Geler() { boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Sans(boucle)); EnCours = true; }
-    static PlayerLoopSystem Sans(PlayerLoopSystem s)
+    public static PlayerLoopSystem Sans(PlayerLoopSystem s)
     {
         if (s.subSystemList != null) s.subSystemList = Array.ConvertAll(Array.FindAll(s.subSystemList, x => x.type != typeof(Update.ScriptRunBehaviourUpdate) && x.type != typeof(PreLateUpdate.ScriptRunBehaviourLateUpdate) && x.type != typeof(FixedUpdate.ScriptRunBehaviourFixedUpdate)), Sans); return s;
     }
