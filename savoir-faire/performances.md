@@ -105,6 +105,7 @@ Sur RX 6950 XT :
 - Bruit de la brûlure à 2 octaves dans l'ombre des morceaux : 0,1 ms avec le bruit 16 bits, rien avec le bruit 8 bits. Retiré.
 - Brume : profondeur recopiée en petit pour le lissage et la pose (0,04 ms, contours changés) ; lumière sautée au-delà de 42 m (0,01) ; ombre propre sans les monstres (0,04).
 - Filtrage anisotrope coupé (0,15 ms, sol flou de loin), menu replié, yeux cachés (0,05 ou moins).
+- Eau simulée (`Ondes.cs`, 768 × 768, 60 pas par seconde) au lieu d'anneaux calculés par pixel et par monstre, sur M4 Pro en 3024 × 1890 : sol du lac −0,25 ms à 10 monstres et −0,58 à 100, simulation +0,07 à 0,16 ms par image, processeur +0,08 à 0,3 ms (dans l'éditeur).
 - Rendu allégé (touche F) : pas de gain net en foule, 1,3 ms de moins au pic du coup 3.
 
 Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne. `Cull Back` sur l'Écorcé : des lamelles disparaissent.
