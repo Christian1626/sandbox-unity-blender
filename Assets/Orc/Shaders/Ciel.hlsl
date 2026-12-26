@@ -6,6 +6,7 @@
 #define HAUT_NUIT float3(.0016, .0024, .0062)
 #define BAS_NUIT float3(.0065, .0105, .0230)
 #define BRUME_NUIT float3(.0215, .0305, .0500)
+#define RAYON_LUNE (_ActeCarteV.w > .5 ? .0868 : .062)      // the disc of Ciel.shader, in radians
 /// Colour of the mist bank seen in this direction: brighter under the moon.
 float3 Horizon(float3 d)
 {
