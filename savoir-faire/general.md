@@ -19,6 +19,8 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Les touches des sorts appartiennent au joueur : un nouveau sort entre dans `Raccourcis.cs` avec sa touche d'origine, jamais de touche lue en dur. | tout nouveau sort | demande de raccourcis à changer en jeu, 2026-12-24 |
 | Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. Liste à vérifier : [performances.md](performances.md). | tout shader, matière, effet, monstre, réglage de rendu | 2026-12-22 |
 | Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
+| La fenêtre du jeu se redimensionne, et le jeu peut se mettre en plein écran. | tout jeu livré | « je ne peux pas changer la taille de la fenêtre », 2026-12-26 |
+| La caméra ne bouge pas toute seule : ni zoom, ni hauteur, ni inclinaison selon le lieu, les murs, les arbres ou le temps. Référence : la caméra de `main`, effets des coups et des sorts compris. | caméra, tout nouveau lieu | « elle n'arrête pas de bouger tout seule », « on avait pas le problème sur main », 2026-12-26 |
 
 ## Règles posées par les agents, non contestées
 

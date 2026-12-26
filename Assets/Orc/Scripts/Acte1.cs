@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// Act 1: one road, from the black lake to the gate of antlers. TABLE says where everything is; the walkable ground, the painted floor, the places, the framing of the camera and the way of the husks all come from it. Added by Arene.
+/// Act 1: one road, from the black lake to the gate of antlers. TABLE says where everything is; the walkable ground, the painted floor, the places and the way of the husks all come from it. Added by Arene.
 /// Frame of the act: x to the right, z towards the gate, in metres. The moon stands Porte.LUNE degrees to the left of z. The game starts at the origin of the world, in the lake.
 [DefaultExecutionOrder(110)] public class Acte1 : MonoBehaviour
 {
@@ -12,24 +12,24 @@ using UnityEngine.Rendering;
     /// False: the endless arena of before, nothing else to change.
     public static bool Voulu = true;
 
-    /// One line of the table. x, z, cap: its centre and its heading in the frame of the act. forme: its walkable ground in its own frame, a chain of discs (x, z, radius) and the straight sides between two of them; the last disc of a place is joined to the first one of the next. sol: water, ash, bare earth, paving, as in _ActeCarte. cadre: what the place adds to the view of the player: degrees of pitch, distance (times), height of what it looks at. foret: how thick the forest is around it, and how many metres its own scenery keeps for itself beyond the edge.
+    /// One line of the table. x, z, cap: its centre and its heading in the frame of the act. forme: its walkable ground in its own frame, a chain of discs (x, z, radius) and the straight sides between two of them; the last disc of a place is joined to the first one of the next. sol: water, ash, bare earth, paving, as in _ActeCarte. foret: how thick the forest is around it, and how many metres its own scenery keeps for itself beyond the edge.
     public class Place
     {
-        public readonly string nom, titre; public readonly float x, z, cap; public readonly Vector4 sol; public readonly Vector3 cadre; public readonly Vector2 foret; public readonly Vector3[] forme;
+        public readonly string nom, titre; public readonly float x, z, cap; public readonly Vector4 sol; public readonly Vector2 foret; public readonly Vector3[] forme;
         public Lieu lieu; public Vector3 centre; public Quaternion sens; public float s0, s1; public Bounds boite;                                       // put on the road at launch; s0, s1: where it starts and ends along the road
-        public Place(string nom, string titre, float x, float z, float cap, Vector4 sol, Vector3 cadre, Vector2 foret, params Vector3[] forme) { this.nom = nom; this.titre = titre; this.x = x; this.z = z; this.cap = cap; this.sol = sol; this.cadre = cadre; this.foret = foret; this.forme = forme; }
+        public Place(string nom, string titre, float x, float z, float cap, Vector4 sol, Vector2 foret, params Vector3[] forme) { this.nom = nom; this.titre = titre; this.x = x; this.z = z; this.cap = cap; this.sol = sol; this.foret = foret; this.forme = forme; }
     }
     static Vector3 P(float x, float z, float r) => new(x, z, r);
     public static readonly Place[] TABLE =
     {
-        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(-17.5f, 1.18f, 1.5f), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
-        new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(-3, .95f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
-        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(-17.5f, 1.12f, 1.5f), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
-        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(-19, 1.08f, 1.3f), new(1, 5), Riviere()),
-        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(-19, 1.08f, 1.3f), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
-        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(-19, 1.08f, 1.3f), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
-        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(-19, 1.08f, 1.3f), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
-        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(-16, 1.12f, 1.4f), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
+        new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
+        new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
+        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
+        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(1, 5), Riviere()),
+        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
+        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
+        new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
+        new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
     };
     /// The dry bed winds, and is straight again at both ends.
     static Vector3[] Riviere() { var l = new Vector3[15]; for (int i = 0; i < 15; i++) { float z = 4 * i - 28, c = Mathf.Cos(Mathf.PI * z / 56); l[i] = P(6 * Mathf.Sin(2 * Mathf.PI * z / 56) * c * c, z, 4.5f); } return l; }
@@ -137,23 +137,20 @@ using UnityEngine.Rendering;
 
     // ------------------------------------------------------------------ the start, and the view
     /// The horde waits: he has just woken up. Until he has walked ten metres, or struck.
-    public static bool Calme => I && I.calme; bool calme; Vector3 reveil; float vue, vueVit, attente;
-    public void Reveiller() { calme = false; vue = attente = 0; }
-    static readonly Vector3 OUVERTURE = new(-18, 1.9f, .2f), PIED = new(-20, 1.1f, 2.4f);                 // framing of the first picture: far behind him and down on the water, castle and moon above him; and of the foot of the gate, which is as high as eight orcs
-    /// What the place where the orc stands adds to the view. It slides with his steps along the road: nothing to cross, nothing that moves when he does not. The look goes up early and comes down late, so that the moon stays whole from one end of the ribs to the other.
+    public static bool Calme => I && I.calme; bool calme, premier; Vector3 reveil; float vue, vueVit;
+    public void Reveiller() { calme = premier = false; vue = 0; }
+    static readonly Vector3 OUVERTURE = new(-18, 1.9f, .2f);                                             // framing of the first picture: far behind him and down on the water, castle and moon above him
+    /// What the first picture adds to the view: degrees of pitch, distance (times), height of what it looks at. It lasts until he moves or strikes; after it the camera is that of the player and nothing but the player moves it: neither the place, nor its walls and trees, nor time.
     public Vector3 Cadrer(Vector3 o, float dt)
     {
-        if (calme && ((o - reveil).magnitude > 10 || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; attente -= dt; if ((o - reveil).magnitude > .3f || !calme) attente = 0; vue = Mathf.SmoothDamp(vue, attente > 0 ? 1 : 0, ref vueVit, .9f, 9, dt);      // the first picture lasts as long as he looks at it, seven seconds at most
-        float s = Long(o), r = Rang(s, 32); int i = Mathf.Min((int)r, TABLE.Length - 2); r -= i; r = TABLE[i + 1].cadre.x < TABLE[i].cadre.x ? r * (2 - r) : r * r; var c = Vector3.Lerp(TABLE[i].cadre, TABLE[i + 1].cadre, r); c = Vector3.Lerp(c, PIED, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(TABLE[^1].s0 - 8, Bout - 8, s))); return Vector3.Lerp(c, OUVERTURE, vue);
+        if (calme && ((o - reveil).magnitude > 10 || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; if ((o - reveil).magnitude > .3f || !calme) premier = false; vue = Mathf.SmoothDamp(vue, premier ? 1 : 0, ref vueVit, .9f, 9, dt);
+        return Vector3.Lerp(Vector3.up, OUVERTURE, vue);
     }
-    /// Room behind what the camera looks at, before it goes deep into the trees or the walls: they melt around it, up to a point.
-    public static float Recul(Vector3 vise, Vector3 dos) { if (!I) return 99; float a = 9; for (float t = 0; t < 20; t += .5f) { float b = I.Bord(vise + dos * t) + DEHORS; if (b < 0) return Mathf.Max(t - .5f * b / (b - a), .3f); a = b; } return 99; }
-    const float DEHORS = 2.5f;
     /// Puts him at the start of a place, to look at them one after the other. The first one is the start of the game.
     void Aller(int i)
     {
         var l = TABLE[i]; Vector3 p = i == 0 ? Vector3.zero : Point(l.s0 + 1, out _), v = Chateau(p, out _); if (i > 0) { Point(l.s0 + 6, out v); } var o = Orc.I; var cc = o.GetComponent<CharacterController>(); cc.enabled = false; o.cap = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, o.cap, 0)); cc.enabled = true;
-        calme = i == 0; reveil = p; vue = i == 0 ? 1 : 0; attente = 7; vueVit = 0; Arene.I.Rejoindre(); Ecorce.Disperser();
+        calme = i == 0; reveil = p; premier = i == 0; vue = premier ? 1 : 0; vueVit = 0; Arene.I.Rejoindre(); Ecorce.Disperser();
     }
     /// The next place, or the one before.
     public static void Sauter(int pas) { if (I) I.Aller(Mathf.Clamp(I.Courant + pas, 0, TABLE.Length - 1)); }

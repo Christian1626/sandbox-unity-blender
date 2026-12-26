@@ -18,7 +18,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Passer d'un lieu à l'autre est progressif et naturel, comme dans WoW : les signes du lieu suivant arrivent avant lui, sol, objets, brume et teinte glissent ensemble, rien n'apparaît à vue. | tout parcours, toute transition de décor | acte 1, 2026-12-25 |
 | Maquettes de référence de l'acte 1, jugées « parfaites » : porte aux ramures, lac noir, ossuaire, champ des vaincus, forêt de cendre, gorge de racines, allée des gardes, rivière de bois. Les mélanger ou les enrichir est permis, dans le thème. | décor de l'acte 1 | 2026-12-25 |
 | La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. Mais les pieds de l'orc restent visibles, au repos comme en combat : là où il marche, les objets sont nombreux mais couchés (23 cm au milieu, 36 cm au bord du passage) ; la hauteur est pour les rives. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, puis « dégage les ramures », 2026-12-26 |
-| La lune et le haut du château restent dans le cadre pendant la marche, partout où un décor ne les cache pas. | caméra de l'acte 1 | revue de l'acte 1, 2026-12-26 |
+| La lune et le haut du château se voient au premier plan du jeu. En marche, la caméra ne se recadre pas pour les garder : le joueur lève lui-même la vue (clic droit). | caméra de l'acte 1 | revue de l'acte 1, corrigée par « la caméra n'arrête pas de bouger toute seule », 2026-12-26 |
 | La lune a l'air d'être au fond du ciel, derrière l'air et les nuages, comme sur une vraie photo. On ne doit pas deviner un modèle 3D : pas de boule éclairée de côté, pas d'ombre plus sombre que le ciel, pas de blanc brûlé. | lune, tout astre | lune « posée sur le décor », acte 1, 2026-12-26 |
 
 ## Pièges constatés
@@ -85,7 +85,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Skills** : aucun skill de décor retrouvé.
 - **Références** : 27 maquettes dessinées par GPT Sol via Copilot, à partir d'une capture du jeu ; huit choisies par l'utilisateur.
 - **Méthode** : un contrat commun d'abord (repère, cap, zone libre, sens de la lumière, budget, qui touche à quel fichier), `docs/superpowers/specs/2026-12-25-acte1-decors.md`, puis un modeleur par famille de lieux. Se juger avec la caméra du jeu, à côté de la maquette.
-- **Route** : `Acte1.cs`, une seule table (centre, cap, sol, cadrage, zone libre). Sol, caméra, monstres et ambiances en sortent. `Lieu.cs` : obstacles et morceaux hauts qui fondent. `Acte1.Voulu = false` rend l'ancienne arène.
+- **Route** : `Acte1.cs`, une seule table (centre, cap, sol, zone libre). Sol, monstres et ambiances en sortent ; la caméra n'en dépend pas. `Lieu.cs` : obstacles et morceaux hauts qui fondent. `Acte1.Voulu = false` rend l'ancienne arène.
 - **Lieux** : scripts Blender dans `blender/acte1_*/scripts` et `blender/porte_ramures/scripts` ; menus Orc > « 12 Porte », « 13 … » et « Acte 1 » ; prefabs dans `Resources/Acte1`. Les pièces `Semis_*` sont semées dans les lieux voisins : c'est ce qui rend les passages progressifs.
 - **Lumière** : la lune est derrière le décor. Part de lune, creux et appoint sont cuits dans le maillage, avec les mêmes directions pour tous. Ce qui porte une vraie ombre ne cuit pas la lune.
 - **Mur ou tas de pierres** : fond noir dans un petit maillage à part, sinon les niveaux de détail le suppriment et la brume passe entre les pierres.
