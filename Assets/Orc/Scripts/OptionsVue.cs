@@ -27,8 +27,8 @@ using UnityEngine.LowLevel;
         yield return null;
         while (!ferme)
         {
-            vu = Mathf.Min(1, vu + Time.unscaledDeltaTime / FONDU); Arene.I.Redessiner(); if (Musique.I) Musique.I.Doser(true, page == 2); if (Ambiances.I) Ambiances.I.Doser();
-            var s = Mouse.current; Vector2 p = s != null ? s.position.ReadValue() : new(-1, -1); if (Raccourcis.Regle) Raccourcis.Regler(Keyboard.current, Orc.I.sorts.Sous(p)); else Ecouter(p, s, Keyboard.current);
+            vu = Mathf.Min(1, vu + Time.unscaledDeltaTime / FONDU); Arene.I.Redessiner(); if (Musique.I) Musique.I.Doser(true, page == 2); if (Ambiances.I) Ambiances.I.Doser(); Orc.I.fil.Suivre();
+            var s = Mouse.current; Vector2 p = s != null ? s.position.ReadValue() : new(-1, -1); if (Raccourcis.Regle) Raccourcis.Regler(Keyboard.current, Orc.I.fil.Sous(p)); else Ecouter(p, s, Keyboard.current);
             yield return null;
         }
         while (Mouse.current != null && Mouse.current.leftButton.isPressed) { Arene.I.Redessiner(); yield return null; }      // or the click that closes would be a blow

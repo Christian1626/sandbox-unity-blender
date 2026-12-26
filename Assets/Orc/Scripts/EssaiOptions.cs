@@ -49,7 +49,7 @@ public class EssaiOptions : MonoBehaviour
     }
     IEnumerator Garder(bool premier)
     {
-        yield return Pret(); if (premier) { Options.Regler("msaa", 1); Options.Regler("fps", 0); Options.Son = true; Verifier(Options.Ecrire() == "msaa:1,fps:0", "deux reglages gardes, pas le son : " + Options.Ecrire()); } else { Verifier(Options.Lire("msaa") == 1 && !Options.Fps && UniversalRenderPipeline.asset.msaaSampleCount == 2, "retrouves au lancement suivant"); Verifier(!Options.Son && AudioListener.volume == 0, "muet au lancement"); PlayerPrefs.DeleteKey("options"); PlayerPrefs.Save(); }
+        yield return Pret(); if (premier) { Options.Regler("msaa", 1); Options.Regler("fps", 1); Options.Son = true; Verifier(Options.Ecrire() == "msaa:1,fps:1", "deux reglages gardes, pas le son : " + Options.Ecrire()); } else { Verifier(Options.Lire("msaa") == 1 && Options.Fps && UniversalRenderPipeline.asset.msaaSampleCount == 2, "retrouves au lancement suivant"); Verifier(!Options.Son && AudioListener.volume == 0, "muet au lancement"); PlayerPrefs.DeleteKey("options"); PlayerPrefs.Save(); }
         AudioListener.volume = 0; Finir();
     }
     /// Pauses at any moment of the fight. One asked for on the white picture comes a little later: that is told.

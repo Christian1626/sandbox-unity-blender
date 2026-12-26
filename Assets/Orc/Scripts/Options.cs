@@ -40,7 +40,7 @@ public static class Options
             Coche("vsync", "Synchro verticale", false, "Supprime les images déchirées, au prix d'un léger retard."),
             R(Genre.Curseur, "limite", "Limite d'images", 2, "Au-delà de la fréquence de l'écran, la carte travaille pour des images qu'on ne voit pas.", "60", "120", "Écran", "Sans"),
             R(Genre.Curseur, "lum", "Luminosité", 2, "Pour un écran trop sombre ou une pièce trop claire.", "80 %", "90 %", "100 %", "110 %", "120 %"),
-            Coche("fps", "Afficher les FPS", true, "Le nombre d'images par seconde, en haut à gauche.") }),
+            Coche("fps", "Afficher les FPS", false, "En haut à gauche pendant le jeu. Dans ce menu, ils se voient toujours.") }),
         ("Son", new[] {
             Coche("son", "Son du jeu (L)", false, "Coupé à chaque lancement : c'est toi qui le remets."),
             Force("general", "Général", "Tout le son du jeu."), Force("musique", "Musique de combat", "Les tambours, qui montent avec les morts."),
@@ -49,8 +49,8 @@ public static class Options
             R(Genre.Curseur, "secousses", "Secousses de caméra", 2, "Force du tremblement sur les gros coups.", "Non", "Faibles", "Normales"),
             Coche("flashs", "Flashs réduits", false, "Retire l'éclair blanc qui remplit l'écran au troisième coup."),
             Coche("ralentis", "Ralentis des coups", true, "Le temps qui se retient un instant à l'impact."),
-            R(Genre.Curseur, "texte", "Taille des textes", 1, "Menu, touches et barre des sorts.", "Petite", "Normale", "Grande"),
-            Coche("rappel", "Rappel des touches", true, "La liste des touches, en haut à droite.") }),
+            R(Genre.Curseur, "texte", "Taille des textes", 1, "Menu, touches, vie et sorts.", "Petite", "Normale", "Grande"),
+            Coche("rappel", "Rappel des touches", false, "La liste des touches, en haut à droite.") }),
         ("Touches", new[] {
             R(Genre.Curseur, "souris", "Vitesse de la souris", 1, "Pour tourner la vue.", "Lente", "Normale", "Rapide"),
             Coche("inverse", "Axe vertical inversé", false, "Pousser la souris fait descendre la vue."),
@@ -60,7 +60,7 @@ public static class Options
 
     // ------------------------------------------------------------------ what the game reads
     /// Flashs: true when they are held back.
-    public static bool Fps { get; private set; } = true; public static bool Rappel { get; private set; } = true; public static bool Flashs { get; private set; } public static bool Ralentis { get; private set; } = true; public static bool Inverse { get; private set; }
+    public static bool Fps { get; private set; } public static bool Rappel { get; private set; } public static bool Flashs { get; private set; } public static bool Ralentis { get; private set; } = true; public static bool Inverse { get; private set; }
     public static float Secousses { get; private set; } = 1; public static float Souris { get; private set; } = 1; public static float Texte { get; private set; } = 1; public static float Musique { get; private set; } = 1; public static float Effets { get; private set; } = 1; public static float Ambiance { get; private set; } = 1;
     /// Share of the grass, leaves and dust; how much sooner the husks lose triangles; how many copies of the same effect may shed light at once.
     public static float Vegetation { get; private set; } = 1; public static float Monstres { get; private set; } public static int Lumieres { get; private set; } = 999;

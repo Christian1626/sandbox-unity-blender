@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 /// The gestures are laid over any pose, so he can shout while running. The orc calls this script at the right moments of his own frame; LateUpdate only places what is seen.
 [DefaultExecutionOrder(60)] public class Sorts : MonoBehaviour
 {
-    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } public static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier", "Lune", "Soin" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16, global::Rayon.TOTAL, 1 }; static readonly int[] RANG = { 0, 1, 2, 7, 3, 4, 6, 5, 0, 1 };
+    enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } public static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier", "Lune", "Soin" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16, global::Rayon.TOTAL, 1 };
     public const float DUREE_SURF = .50f; const float DUREE_RAGE = 7, DUREE_MUET = 5, PORTEE_BANDE = 16, TENIR = .10f;
     Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
     static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
@@ -70,7 +70,7 @@ using UnityEngine.InputSystem;
             case S.Lien: if (!cible || Glisse || !orc.Tourner()) return; lien.Commencer(cible); break;
             case S.Surf: if (!orc.Surfer(axe)) return; tornade.Lacher(.25f); tSurf = 0; attend = false; pas = 0; carre = 0; sillage.Commencer(); Lacher(); capVu = orc.transform.eulerAngles.y; orc.sons.Surfer(); Effet.Lancer(d.sorts[2], 0, orc.transform.position, orc.transform.rotation); Arene.I.Secouer(26, 33); break;
         }
-        pret[k] = Time.time + RECHARGE[k];
+        pret[k] = Time.time + RECHARGE[k]; orc.Echauffer();
     }
 
     // ------------------------------------------------------------------ 1. the shout: a ring runs along the floor, the ones it reaches turn red and rush
@@ -175,22 +175,8 @@ using UnityEngine.InputSystem;
         foreach (var e in Ecorce.Tous) if (e.Mage && Random.value < dt * 26) Souffler(e.Bois(Random.Range(-1f, 1f)), e.Vitesse * .85f, 1, !e.Provoque, .26f, .03f, .28f, .6f);   // cold fire in the antlers: this one casts
     }
 
-    // ------------------------------------------------------------------ on screen
-    /// In units of a screen Options.Haut high. The Widow has her own two.
-    Rect Case(int i) => new(Options.Haut / 2 * Screen.width / Screen.height - 41 * (orc.veuve ? Raccourcis.TOUS - Raccourcis.ORC : Raccourcis.ORC) + 82 * RANG[i], Options.Haut - 92, 72, 72);
-    (int de, int fin) Barre => orc.veuve ? (Raccourcis.ORC, Raccourcis.TOUS) : (0, Raccourcis.ORC);
-    /// The spell under the mouse, -1 for none.
-    public int Sous(Vector2 p) { p = new Vector2(p.x, Screen.height - p.y) * Options.Haut / Screen.height; var (de, fin) = Barre; for (int i = de; i < fin; i++) if (Case(i).Contains(p)) return i; return -1; }
-    GUIStyle gros, petit; void OnGUI()
-    {
-        if (Event.current.type != EventType.Repaint || Chargement.EnCours) return; gros ??= new GUIStyle { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; petit ??= new GUIStyle { fontSize = 14, alignment = TextAnchor.MiddleCenter }; GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / Options.Haut)); var (de, fin) = Barre; int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; void Plein(Rect q, Color c) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 8);
-        for (int i = de; i < fin; i++)
-        {
-            var r = Case(i); float att = i == Raccourcis.RAYON ? orc.veuve.rayon.Attente : i < Raccourcis.ORC ? Mathf.Clamp(pret[i] - Time.time, 0, 99) : 0, k = att / RECHARGE[i]; bool actif = i == 1 && colosse.Tient || i == 4 && tornade.Tourne || i == 5 && salve.Tient || i == 6 && lien.Actif || i == 7 && acier.Tient; GUI.color = Color.white;
-            Plein(r, i == sous ? new Color(.45f, .22f, .05f, .9f) : actif ? new Color(.62f, .16f, .02f, .85f) : new Color(.02f, .03f, .06f, .62f)); if (k > 0) Plein(new Rect(r.x, r.y + r.height * (1 - k), r.width, r.height * k), new Color(0, 0, 0, .45f)); else GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, .55f, .18f, .9f), 2, 8);
-            gros.normal.textColor = i == sous ? Color.white : k > 0 ? new Color(1, 1, 1, .45f) : new Color(1, .78f, .42f); string cle = k > 0 && att > .95f && !Raccourcis.Regle ? $"{att:0}" : Raccourcis.Nom(i); gros.fontSize = cle.Length > 4 ? 13 : 22; GUI.Label(new Rect(r.x, r.y + 8, r.width, 34), cle, gros); petit.normal.textColor = new Color(1, 1, 1, k > 0 ? .45f : .85f); GUI.Label(new Rect(r.x, r.y + 44, r.width, 20), NOMS[i], petit);
-        }
-        if (!Raccourcis.Regle) return; var b = new Rect(Options.Haut / 2 * Screen.width / Screen.height - 300, Options.Haut - 176, 600, 68); GUI.color = Color.white; Plein(b, new Color(.02f, .03f, .06f, .82f)); petit.normal.textColor = new Color(1, .78f, .42f); GUI.Label(new Rect(b.x, b.y + 10, b.width, 22), Raccourcis.Avis ?? "Souris sur un sort, puis appuie sur sa nouvelle touche", petit);
-        petit.normal.textColor = new Color(1, 1, 1, .85f); GUI.Label(new Rect(b.x, b.y + 36, b.width, 22), "Échap : terminer      Retour arrière : touches d'origine", petit);
-    }
+    // ------------------------------------------------------------------ what Fil.cs shows
+    /// Seconds before a spell of the hero on stage is ready again.
+    public float Attente(int i) => i < Raccourcis.ORC ? Mathf.Max(0, pret[i] - Time.time) : i == Raccourcis.RAYON && orc.veuve ? orc.veuve.rayon.Attente : 0;
+    public static float Recharge(int i) => RECHARGE[i];
 }
