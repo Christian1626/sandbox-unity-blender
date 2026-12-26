@@ -64,6 +64,8 @@ using UnityEngine.Rendering;
         foreach (var e in Ecorce.Tous) if (e.Vivant) { if (!debout.TryGetValue(e, out var avant) || (e.Buste - avant).sqrMagnitude > 25) Lueur(e.Buste, NAIT); debout[e] = e.Buste; } else if (debout.Remove(e, out var b)) Lueur(b, 0);
         if (derniere < 6) { ame.SetVectorArray(AME, ames); Dessiner(carre, ame, AMES * GRAINS_AME, o, 60, 16); }
     }
+    /// One of each for the launch pictures of Orc.Start: souls, embers and glowing eyes wait for the first fight otherwise. None of them shows yet.
+    public void Preparer(Vector3 p) { braise.SetVector(FOYER, foyer); ame.SetVectorArray(AME, ames); foreach (var x in new[] { poussiere, regard, braise, ame }) Dessiner(carre, x, 1, p, 1, 1); Dessiner(limbe, feuille, 1, p, 1, 1); Dessiner(touffe, herbe, 1, p, 1, 1); Dessiner(caillou, gravier, 1, p, 1, 1); }
     static void Dessiner(Mesh m, Material x, int nb, Vector3 centre, float cote, float haut)
     {
         x.SetVector(CENTRE, new(centre.x, centre.z, cote, haut)); var p = new RenderParams(x) { worldBounds = new Bounds(new(centre.x, haut / 2, centre.z), new(cote + 2, haut + 2, cote + 2)), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; Graphics.RenderMeshPrimitives(p, m, 0, nb);
