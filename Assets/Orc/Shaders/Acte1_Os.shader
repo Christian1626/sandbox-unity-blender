@@ -1,4 +1,4 @@
-// Bones of the ossuary and shed antlers of the river of wood, act 1. Default: bone with its place on the texture; _O_BLOC: carved bone, wrapped from three sides; _O_TERRE: the earth and the rocks that hold them; _O_PEAU: dry torn skin.
+// Bones of the ossuary and shed antlers of the river of wood, act 1. Default: bone with its place on the texture; _O_RAMURE: the same, thousands of times, see Acte1_Ramures.cs; _O_BLOC: carved bone, wrapped from three sides; _O_TERRE: the earth and the rocks that hold them; _O_PEAU: dry torn skin.
 // Vertex colour, baked by blender/acte1_os/scripts/outils.py: wear (.5 none, above: worn edge, below: hollow), sky seen, which piece, share of the fill light that gets there. uv2: share of the moon, used where the real shadows stop; age: 0 clean, 1 earth and moss (ground: 1 on rock).
 // Same light as Orc/Porte: moon behind, soft cool fill _Appoint from Porte.cs. _P_FONDU, _Fondu01: a rib between the camera and the orc.
 Shader "Orc/Acte1 Os"
@@ -15,16 +15,32 @@ Shader "Orc/Acte1 Os"
         #pragma target 4.5
         #pragma multi_compile_local_fragment _ _O_BLOC _O_TERRE _O_PEAU
         #pragma multi_compile_local_fragment _ _P_FONDU
+        #pragma shader_feature_local _O_RAMURE
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
         #include "Sillon.hlsl"
+        #include "Vent.hlsl"
         TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01, _Mousse, _Fin; float4 _Appoint;
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 c : COLOR; float2 uv : TEXCOORD0; float2 u2 : TEXCOORD1; };
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float3 obj : TEXCOORD3; float3 no : TEXCOORD4; float4 uv : TEXCOORD5; };
+    #if defined(_O_RAMURE)
+        struct Brin { float4 p, q; float ton, haut, forme, vide; }; StructuredBuffer<Brin> _Brins; StructuredBuffer<uint> _Vus; int _Debut;      // place, size; turn; tone, top of the heap above the floor there
+        float3 Tourner(float4 q, float3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+        V Sommet(A i, uint id : SV_InstanceID)
+        {
+            Brin b = _Brins[_Vus[_Debut + id]]; float3 l = Tourner(b.q, float3(0, 0, b.p.w)), p = b.p.xyz + Tourner(b.q, i.pos.xyz) * b.p.w * (1. - Lis(distance(b.p.xyz, _WorldSpaceCameraPos), 50., 61.)); V o; o.obj = i.pos.xyz; o.no = i.n; o.n = Tourner(b.q, i.n);
+            // under the others it is dark: neither sky, nor fill, nor moon
+            float jour = 1. - Lis(b.haut - p.y, -.04, .30); o.c = float4(i.c.r, lerp(.10, 1., jour), saturate(b.ton + (i.c.b - .5) * .2), lerp(.05, 1., jour)); o.uv = float4(i.uv, lerp(.08, 1., jour), i.u2.y * .5);
+            // whole antlers go down under his feet, are pushed by the blast, sink where the floor is open
+            float2 e = _OrcVue.xz - b.p.xz, m = b.p.xz + l.xz * .5; float foule = _OrcVue.w * (1. - Lis(length(e - l.xz * saturate(dot(e, l.xz) / max(dot(l.xz, l.xz), 1e-3))), .28, .95)); p.y *= 1. - .62 * foule; float2 so = Souffle(m); p.xz += so * .30; p.y += min(length(so), 1.) * .22 - 1.2 * (1. - Intact(m));
+            o.ws = p; o.cs = TransformWorldToHClip(p); return o;
+        }
+    #else
         V Sommet(A i) { V o; o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.obj = i.pos.xyz; o.no = i.n; o.uv = float4(i.uv, i.u2); o.cs = TransformWorldToHClip(o.ws); return o; }
+    #endif
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
@@ -50,7 +66,12 @@ Shader "Orc/Acte1 Os"
             }
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
-                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b = Bruit(i.ws, .85, 3, .6);
+                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b, gros;
+            #if defined(_O_RAMURE)
+                b = frac(id * 13.7); gros = frac(id * 5.3);                               // one antler, one stain: the noise is dear, and nobody sees it on something this thin
+            #else
+                b = Bruit(i.ws, .85, 3, .6);
+            #endif
             #if defined(_O_TERRE)
                 // earth that has crept up the bones; where age is 1, dark rock with worn edges; where it is .25, blades of dead grass
                 float roc = Lis(age, .4, .6), r_; float3 plat = normalize(cross(ddy(i.ws), ddx(i.ws))); plat *= sign(dot(plat, v)); no = normalize(lerp(no, TransformWorldToObjectNormal(plat), roc * .75)); float4 r1 = Enrobe(p * lerp(.55, .38, roc) + id * 3., no, r_), r2 = Enrobe(p * 2.1 + id * 5., no, r_); float k1 = r1.w * .65 + r2.w * .55; no = normalize(no + r1.xyz * lerp(.75, 1.0, roc) + r2.xyz * .6); n = normalize(TransformObjectToWorldNormal(no));
@@ -69,9 +90,18 @@ Shader "Orc/Acte1 Os"
                 // the way the texture runs, from how it moves across the screen
                 float3 dx = ddx(i.ws), dy = ddy(i.ws), m = normalize(i.n); float2 tx = ddx(u), ty = ddy(u); float3 ry = cross(dy, m), rx = cross(m, dx), T = ry * tx.x + rx * ty.x, B = ry * tx.y + rx * ty.y; float e = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); n = normalize(m - (T * q.x + B * q.y) * e * .85); g1.w = g1.b * 2. - 1.; g2.w = g2.b * 2. - 1.;
               #endif
-                creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float gros = Bruit(i.ws, .24, 3, .55); float ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
+                creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float ton;
+              #if defined(_O_RAMURE)
+                ton = saturate(.30 + use * 1.9 + g1.w * .40 + (id - .5) * .45);       // brown at the root, ivory at the points
+              #else
+                gros = Bruit(i.ws, .24, 3, .55); ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
+              #endif
                 s.albedo = lerp(_C1.rgb, _C2.rgb, ton) * lerp(.22, 1., creux); s.albedo *= lerp(float3(1.07, 1., .90), float3(.94, 1., 1.05), saturate(id * 1.2 - .1)) * lerp(.45, 1., i.c.g);
-                float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age); s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
+                float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age);
+              #if defined(_O_RAMURE)
+                pied = .35 * (1. - Lis(i.ws.y, .0, .09)); age *= .5;
+              #endif
+                s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
                 float mousse = Lis(n.y * .50 + age * .40 + (gros - .5) * 2.6 + (b - .5) * .9 + g2.w * .25 - use * .3, .52, .80) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .009), float3(.082, .098, .040), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);
                 s.smoothness = lerp(.18, .42, creux * saturate(.5 + use)) * (1. - .75 * mousse) * (1. - .5 * pied) * lerp(.4, 1., _Fin); lis = .46 * (1. - .6 * mousse) * lerp(.2, 1., _Fin);
             #endif
@@ -95,7 +125,13 @@ Shader "Orc/Acte1 Os"
             #pragma fragment fs
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            V vs(A i) { V o = Sommet(i); o.cs = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.ws, o.n, _LightDirection))); return o; }
+            
+          #if defined(_O_RAMURE)
+            V vs(A i, uint id : SV_InstanceID) { V o = Sommet(i, id);
+          #else
+            V vs(A i) { V o = Sommet(i);
+          #endif
+            o.cs = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.ws, o.n, _LightDirection))); return o; }
             float4 fs(V i) : SV_Target { return 0; }
             ENDHLSL
         }

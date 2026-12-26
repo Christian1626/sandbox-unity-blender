@@ -24,9 +24,9 @@ using UnityEngine.Rendering;
         new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(-16, 1.18f, 1.5f), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
         new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(-3, .95f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
         new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(-16, 1.12f, 1.5f), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
-        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(-3, .95f, 0), new(1, 5), Riviere()),
-        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(-5, 1.08f, .4f), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
-        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(-5, 1.08f, .4f), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
+        new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(-19, 1.08f, 1.3f), new(1, 5), Riviere()),
+        new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(-19, 1.08f, 1.3f), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
+        new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(-19, 1.08f, 1.3f), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
         new("Allee",    "allée des gardes",    0, 322,   0, new(0, 0, 0, 1), new(-16.5f, 1.05f, 1.4f), new(.6f, 7),  P(0, -28, 5), P(0, 28, 5)),
         new("Porte",    "porte aux ramures",   0, 400,   0, new(0, 0, 0, 1), new(-16, 1.12f, 1.4f), new(.6f, 0),  P(0, -44, 6), P(0, -34, 13), P(0, -10, 13)),
     };

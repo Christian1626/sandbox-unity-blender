@@ -19,6 +19,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Maquettes de référence de l'acte 1, jugées « parfaites » : porte aux ramures, lac noir, ossuaire, champ des vaincus, forêt de cendre, gorge de racines, allée des gardes, rivière de bois. Les mélanger ou les enrichir est permis, dans le thème. | décor de l'acte 1 | 2026-12-25 |
 | La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, 2026-12-26 |
 | La lune et le haut du château restent dans le cadre pendant la marche, partout où un décor ne les cache pas. | caméra de l'acte 1 | revue de l'acte 1, 2026-12-26 |
+| La lune a l'air d'être au fond du ciel, derrière l'air et les nuages, comme sur une vraie photo. On ne doit pas deviner un modèle 3D : pas de boule éclairée de côté, pas d'ombre plus sombre que le ciel, pas de blanc brûlé. | lune, tout astre | lune « posée sur le décor », acte 1, 2026-12-26 |
 
 ## Pièges constatés
 
