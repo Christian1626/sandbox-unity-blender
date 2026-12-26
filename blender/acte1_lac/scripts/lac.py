@@ -1,12 +1,13 @@
 """Act 1: the drowned forest of the lake (Lac) and the ash forest with its shard of the Moon (Cendre). Blender 5.2, windowless:
   Blender -b --python lac.py -- modele cuire json fbx texture     (then voir.py for a look; ORC_DEPOT: folder of the game when this file is not in its blender/)
-Noise, heaps of triangles, worn blocks and antler tubes come from the gate: porte_ramures/scripts/porte.py.
+The shard of the Moon and its stones come from eclat.py, to run first. Noise, heaps of triangles, worn blocks and antler tubes come from the gate: porte_ramures/scripts/porte.py.
 Space of a place: x right, y towards the way out, z up, metres; the export turns it into Unity's x right, z towards the way out. Trunks are modelled standing even when they lie: the shader needs their fibre along the height.
-Vertex colour: R wear (.5 none, above: ridge, below: hollow), G sky seen, B number of the piece, A share of the fill light. uv: x what the skin is (bark; crust of the Moon; root of a blade), y glow of the shard."""
+Vertex colour: R wear (.5 none, above: ridge, below: hollow), G sky seen, B number of the piece, A share of the fill light. uv: x what the skin is (bark; root of a blade); for the shard its place in its two textures."""
 import bpy, os, sys, json, numpy as np
 from mathutils import Matrix, Vector, Euler
-ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI+'/../../porte_ramures/scripts')
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, ICI+'/../../porte_ramures/scripts']
 from porte import Tas, bruit, fbm, rot, tube, bloc, objet
+from eclat import lunes
 TR = ICI+'/../travail'; DEPOT = os.path.abspath(os.environ.get('ORC_DEPOT', ICI+'/../../..')); TAU = 2*np.pi
 MATS = {'Lac': ('Noye', 'Dalle', 'Os', 'Herbe'), 'Cendre': ('Brule', 'Pierre', 'Eclat')}
 lis = lambda x, a, b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
@@ -138,37 +139,11 @@ def alleger(P, F, attrs, ratio):
 def facettes(P, pas, amp, pente, h):
     """Broken rock: each spot belongs to a small plane of its own, so that the breaks between them stay sharp."""
     from mathutils.kdtree import KDTree; S = P[h.choice(len(P), max(4, int(np.ptp(P, 0).prod()**(2/3)*3/pas**2)))]+h.normal(size=3)*.01; k = KDTree(len(S)); [k.insert(s, i) for i, s in enumerate(S)]; k.balance(); i = np.array([k.find(p)[1] for p in P]); a, t = h.normal(size=len(S))*amp, h.normal(size=(len(S), 3))*pente; return a[i]+((P-S[i])*t[i]).sum(1)
-def eclat(T, g=5, m=2):
-    """The piece of the Moon, 7.6 m out of the ground. Old crust with its craters on two sides, sharp breaks where it came off, light deep in the cracks."""
-    h = np.random.default_rng(g); u = lambda *v: np.array(v, float)/np.linalg.norm(v)
-    A = [(u(.62, -.76, .20), 2.30, 1), (u(-.42, -.90, .16), 2.15, 0), (u(1, .12, .30), 2.75, 1), (u(.80, -.10, .62), 4.75, 1), (u(-1, .10, .12), 2.35, 1), (u(-.86, -.45, .30), 2.75, 1), (u(-.35, .9, .25), 2.2, 1), (u(.5, .85, .30), 2.3, 1), (u(.42, -.25, .88), 6.35, 1), (u(-.52, .05, .85), 7.30, 1), (u(.02, -.80, .60), 5.05, 0), (u(.98, -.35, -.05), 2.75, 1), (u(0, 0, -1), .9, 1)]
-    A += [(lambda n: (n, max(n@q for q in [np.array([x, y, z]) for x in (-1.9, 1.9) for y in (-1.6, 1.6) for z in (0, 4.6)]+[np.array([-.9, -.1, 7.4])])*h.uniform(.93, 1.0), int(_ % 4 > 0)))(u(*(h.normal(size=3)+[0, -.3, .3]))) for _ in range(16)]
-    corps = [(A, np.zeros(3))]
-    for i, (a, d, H, r, dev) in enumerate(((-.55, 2.75, 2.5, .95, .26), (2.75, 2.6, 2.9, 1.0, .22), (-2.25, 2.35, 1.5, .8, .30))):
-        o = np.array([np.cos(a)*d, np.sin(a)*d, 0]); B = [(u(np.cos(b+a), np.sin(b+a), h.uniform(.02, .40)), r*h.uniform(.7, 1.1), int(k != 1)) for k, b in enumerate(np.linspace(0, TAU, 7)[:-1]+h.normal(size=6)*.25)]+[(u(h.normal()*.5, h.normal()*.5, .8), H*.80, 0), (u(-np.cos(a)*.6, -np.sin(a)*.6, .9), H*.9, 0), (u(0, 0, -1), .9, 0)]; corps.append(([(n, k+n@o, t) for n, k, t in B], o))
-    P, F = mailler([polyedre([(n, k) for n, k, _ in b]) for b, _ in corps], .055); s, ty = np.full(len(P), 9.), np.zeros(len(P))
-    for b, _ in corps: d = np.stack([P@n-k for n, k, _ in b], 1); i = d.argmax(1); v = np.abs(d.max(1)); q = v < s; s[q] = v[q]; ty[q] = np.array([t for *_, t in b])[i][q]
-    N = normales(P, F); croute = ty*lis(fbm(P, .6, 77)+.15, -.12, -.06); f = (F0 := np.array(F))
-    for _ in range(3): a = np.zeros(len(P)); n = np.zeros(len(P)); [(np.add.at(a, f[:, i], croute[f].mean(1)), np.add.at(n, f[:, i], 1)) for i in range(4)]; croute = a/np.maximum(n, 1)
-    # craters: a few, wide, shallow, with soft edges, only where the skin is old
-    D = np.zeros(len(P)); ou = np.where((croute > .8) & (P[:, 2] > .3))[0]; plein = []
-    for r in (1.15, .95, .80, .70, .60, .50, .45, .40):
-        c = P[h.choice(ou)]; 
-        if any(np.linalg.norm(c-q) < 1.15*(r+k) for q, k in plein): continue
-        plein.append((c, r)); x = np.linalg.norm(P-c, axis=1)/r; D += croute*np.where(x < 2.2, r*(-.17*np.clip(1-x*x, 0, 1)**1.5+.035*np.exp(-((x-1.1)/.38)**2)), 0)
-    ch = P+.10*np.stack([fbm(P, 1.3, k) for k in (1, 2, 3)], 1); ca = facettes(ch, 2.2, .022, .045, h); D += (1-croute)*ca+croute*(.05*fbm(P, .7, 5)+.022*fbm(P, 5, 6, 2)+.02)
-    S = np.array([[h.uniform(-3, 3), h.uniform(-2.8, 2.8), h.uniform(-.5, 7.6)] for _ in range(9)]); q = np.sort(np.linalg.norm((ch[:, None]-S)*[1, 1, .62], axis=2), 1); fis = q[:, 1]-q[:, 0]; ouverte = lis(fbm(P, .5, 31), -.04, .20); creux = np.exp(-(fis/.05)**2)*ouverte; D -= .13*creux
-    P = P+N*D[:, None]; lueur = np.clip(np.exp(-fis/.05)*ouverte*(.6+.4*(1-croute))+.40*(1-croute)*lis(-ca, .0, .22)+.35*np.exp(-np.clip(P[:, 2], 0, None)/.5)*(1-.6*croute), 0, 1); us = np.clip(.5+croute*(D-.03)*.5+1.4*(1-croute)*ca-.3*creux, 0, 1)
-    P[:, :2] *= 1.50-.012*np.clip(P[:, 2:], 0, None); P[:, 2] *= 1.10; V, G, A = alleger(P, F, {'c': croute, 'l': lueur, 'u': us}, .20); T.plus(V, G, np.stack([A['u'], np.ones(len(V)), np.full(len(V), .5), np.ones(len(V))], 1), m, np.stack([A['c'], A['l']], 1))
 def caillou(g, n=9, pas=.15, ratio=.5):
-    """A broken stone of radius 1. Moon or burnt ground."""
+    """A broken stone of radius 1."""
     h = np.random.default_rng(g); D = h.normal(size=(n, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); P, F = mailler([polyedre([(d, h.uniform(.55, .95)) for d in D]+[(np.array(x, float), 1.1) for x in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))], 6)], pas); N = normales(P, F); b = fbm(P, 2.2, g); P = P+N*(.03*b+facettes(P, .75, .045, .20, h)+.10*np.minimum(np.linalg.norm(P-P[h.integers(len(P))], axis=1)/.45-1, 0))[:, None]; V, G, A = alleger(P, F, {'b': b}, ratio); return V, G, A['b']
-def pierres(T, C, g=3, m=2):
-    """Small stones held in the air around the shard: they turn in the shader, each on itself and all around its axis. C receives, for each point, the centre of its stone and its number."""
-    h = np.random.default_rng(g); formes = [caillou(60+i, ratio=.30) for i in range(4)]
-    for i in range(12): V, G, b = formes[i % 4]; a = h.uniform(0, TAU); d, z = h.uniform(6.2, 8.4), h.uniform(1.2, 7.8); e = .10+.36*h.random()**2.2; c = np.array([np.cos(a)*d, np.sin(a)*d, z]); T.plus(V*e@rot(i % 3, i*1.3).T+c, G, np.stack([np.clip(.5+b, 0, 1), np.ones(len(V)), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile([.4, .22], (len(V), 1))); C.append(np.tile(np.r_[c, (i+.5)/12], (len(V), 1)))
-def roc(T, r, g, m=1, plat=.7, o=(0, 0, 0), uv=(0., 0.), ratio=.4):
-    V, G, b = caillou(g, ratio=ratio); V = V*[r, r, r*plat]; h = np.random.default_rng(g); T.plus(V+np.array(o), G, np.stack([np.clip(.5+b*.9, 0, 1), np.clip(.55+V[:, 2]/r*.6, .2, 1), np.full(len(V), h.random()), np.ones(len(V))], 1), m, np.tile(uv, (len(V), 1)))
+def roc(T, r, g, m=1, plat=.7, ratio=.4):
+    V, G, b = caillou(g, ratio=ratio); V = V*[r, r, r*plat]; h = np.random.default_rng(g); T.plus(V, G, np.stack([np.clip(.5+b*.9, 0, 1), np.clip(.55+V[:, 2]/r*.6, .2, 1), np.full(len(V), h.random()), np.ones(len(V))], 1), m)
 
 # ------------------------------------------------------------------ bone, grass
 def ramure(T, g, L=9., m=2):
@@ -203,13 +178,11 @@ def formes(lieu):
         F_('Pieu_G', pieu, 9.0, .80, 7, 4, 7, 11, 1, 2); F_('Pieu_H', tronc, 9.6, .62, 112, 12, 16, .42, .5, .24, 3, 1, 0, 2, .4)                                    # far away
         F_('Couche_A', couche, 9.5, .46, 11, 14, 22); F_('Couche_B', couche, 7.4, .38, 12, 12, 18, 6); F_('Couche_C', couche, 5.6, .27, 13, 10, 14, 5)
         F_('Levee_A', levee, 1.5, .42, 21, m=1); F_('Levee_B', levee, 1.1, .34, 22, m=1); F_('Levee_C', levee, .8, .30, 23, m=1); F_('Roc_A', roc, .55, 41); F_('Roc_B', roc, .34, 42)
-        F_('Eclat', eclat); C = []; F_('Pierres', pierres, C); F['Pierres'] = (F['Pierres'][0], np.concatenate(C)); F_('Lune_A', roc, .8, 51, 2, .8, uv=(.6, .30), ratio=.8); F_('Lune_B', roc, .42, 52, 2, .75, uv=(.3, .22), ratio=.5)
         def socle(T): bloc(T, (0, 0, .28), (1.7, 1.7, .62), r=.08, n=(6, 6, 3), casse=2.6, dos=True, m=1); bloc(T, (.05, -.04, .82), (1.35, 1.35, .52), r=.07, n=(5, 5, 3), casse=3.0, dos=True, tour=.02, m=1); [bloc(T, p, t, r=.07, n=(4, 4, 3), casse=3, dos=True, R=rot(2, a)@rot(0, .2*a)@rot(1, .12), m=1) for p, t, a in (((-.16, .10, 1.35), (.62, .50, .75), .2), ((.33, .05, 1.22), (.42, .46, .50), -.3), ((1.5, -.7, .20), (.8, .55, .5), .9), ((-1.3, .9, .12), (.55, .5, .4), 2.1))]
         F_('Socle', socle)
         F_('Semis_Pieu_A', pieu, 2.4, .32, 81, 3, 10, 13, 0, 0); F_('Semis_Pieu_B', pieu, 1.4, .22, 82, 3, 10, 10, 0, 0); F_('Semis_Branche', couche, 2.8, .13, 83, 9, 14, 4); T = F['Semis_Branche'][0]; T.P = [P[:, [2, 1, 0]]*[1, 1, -1]+[-1.3, 0, .07] for P in T.P]      # it lies
         F_('Semis_Dalle', levee, .7, .24, 84, m=1)
-        def lunes(T, g, L): h = np.random.default_rng(g); [roc(T, r, g+i, 2, .75, (h.normal()*.5, h.normal()*.5, r*.25), (.4, .20), .22) for i, r in enumerate(L)]
-        F_('Semis_Lune_A', lunes, 90, (.26, .13, .09, .06)); F_('Semis_Lune_B', lunes, 95, (.15, .10, .07, .05, .05)); F_('Semis_Roc', roc, .38, 97, ratio=.4)
+        F_('Semis_Roc', roc, .38, 97, ratio=.4)
     return F
 
 # ------------------------------------------------------------------ where everything stands: shape, x, y, height, turn (degrees), lean (degrees, towards), scale
@@ -275,7 +248,9 @@ def places(lieu):
                 dedans = c < 24 or np.hypot(*bout) < 23
                 if dedans and r > 14 and h.random() < .45: continue
                 n = 'Couche_C' if dedans else ('Couche_A', 'Couche_B', 'Couche_A')[k % 3]; k += 1; L.append((n, x, y, .0 if dedans else .16, h.uniform(0, 360), 90-h.uniform(0, 2), a+h.normal()*1.5, h.uniform(.85, 1.1)))
-        for i, a in enumerate(np.linspace(0, 360, 14)[:-1]+h.normal(size=13)*8): r = h.uniform(3.9, 5.0); x, y = E+r*np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); p(f'Levee_{"ABC"[(i*2) % 3]}', x, y, h.uniform(.05, .30), a+90, h.uniform(22, 48), a+180, h.uniform(.85, 1.2))
+        for i, a in enumerate(np.linspace(0, 360, 14)[:-1]+h.normal(size=13)*8):          # the ground it pushed up: slabs on their edge behind and beside it, none in front of the cleft
+            r = h.uniform(3.9, 5.0); x, y = E+(r+.35)*np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); z, tour, incl, e = h.uniform(.05, .30), a+90, h.uniform(22, 48), h.uniform(.85, 1.2)
+            if abs((a+60+180) % 360-180) > 52: p(f'Levee_{"ABC"[(i*2) % 3]}', x, y, z-.12, tour+35*np.sin(i*2.4), incl*.55, a+180, e*(.72+.22*np.sin(i*4.1)))
         for i in range(20): a = np.radians(h.uniform(0, 360)); r = h.uniform(3.4, 7.8); p(('Roc_A', 'Roc_B', 'Lune_B', 'Roc_B', 'Lune_A')[i % 5], *(E+r*np.array([np.cos(a), np.sin(a)])), .05, e=h.uniform(.6, 1.15)*(1 if r < 6 else .6))
         for a, d in ((20, 16), (27, 17.5), (75, 21), (140, 22), (147, 20.5), (205, 17), (212, 18), (250, 12), (285, 15.5), (292, 17), (330, 11), (338, 21), (350, 8.5), (110, 8)): a = np.radians(a+h.normal()*2); p(('Roc_B', 'Levee_C')[int(d*2) % 2], np.cos(a)*d, np.sin(a)*d, .03, e=h.uniform(.55, .95), incl=8, vers=h.uniform(0, 360))
         for n, x, y, t, e in (('Socle', 2.4, 33.0, 8, .9), ('Socle', -13.4, 38.0, 200, 1.0)): p(n, x, y, 0, t, e=e)
@@ -300,14 +275,14 @@ def modele(lieux):
         for i, (n, (T, r)) in enumerate(F.items()):
             for k, u in enumerate(T.U): T.U[k] = np.asarray(u, float)
             used = sorted({int(m) for M in T.M for m in M}); T.M = [np.array([used.index(int(m)) for m in M]) for M in T.M]; o = objet(n, T, [MATS[lieu][m] for m in used]); tri[n] = len(o.data.loop_triangles); o['rayon'] = 0.
-            if n.startswith(('Eclat', 'Lune', 'Roc')): vif(o.data)
-            if 2 in used and lieu == 'Cendre':                                    # the shader reads both on the shard too: without them it gets rubbish
-                r = r if n == 'Pierres' else np.zeros((len(o.data.vertices), 4)); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', li)
-                for nom, c in (('C1', (0, 1)), ('C2', (2, 3))): o.data.uv_layers.new(name=nom).data.foreach_set('uv', r[li][:, c].ravel())      # x, y of the stone; its height, its number
+            if n.startswith('Roc'): vif(o.data)
             P = np.concatenate(T.P); b = P[(P[:, 2] > -.05) & (P[:, 2] < 1.2)]
-            if n.startswith(('Tronc', 'Pieu', 'Semis_S', 'Semis_P', 'Eclat', 'Socle')) and len(b): o['rayon'] = float(np.percentile(np.hypot(b[:, 0], b[:, 1]), 80))
-            elif n.startswith(('Levee', 'Roc', 'Lune', 'Semis_D', 'Semis_R', 'Semis_L', 'Couche', 'Semis_B')): o['rayon'] = float(np.percentile(np.hypot(P[:, 0], P[:, 1]), 70))
+            if n.startswith(('Tronc', 'Pieu', 'Semis_S', 'Semis_P', 'Socle')) and len(b): o['rayon'] = float(np.percentile(np.hypot(b[:, 0], b[:, 1]), 80))
+            elif n.startswith(('Levee', 'Roc', 'Semis_D', 'Semis_R', 'Couche', 'Semis_B')): o['rayon'] = float(np.percentile(np.hypot(P[:, 0], P[:, 1]), 70))
             o.location = (60+7*(i % 8), 8*(i//8), 0)
+        if lieu == 'Cendre':
+            def noter(o, r): o['rayon'] = r; o.location = (60+7*len(tri), -9, 0); o.data.calc_loop_triangles(); tri[o.name] = len(o.data.loop_triangles)
+            lunes(noter)
         L = places(lieu); tot = 0
         for i, l in enumerate(L): s = bpy.data.objects[l[0]]; o = bpy.data.objects.new(f'P{i:03d}_{l[0]}', s.data); o.matrix_world = matrice(l); bpy.context.collection.objects.link(o); tot += tri[l[0]]
         print(lieu, len(L), 'pieces,', tot, 'triangles'); os.makedirs(TR, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=f'{TR}/{lieu.lower()}.blend')
@@ -341,6 +316,7 @@ def ecrire(lieux):
             elif n.startswith('Racine'): obst += [(round(x+np.cos(np.radians(tour))*k*e, 2), round(y+np.sin(np.radians(tour))*k*e, 2), .55) for k in np.linspace(-.42, .42, 6)*(8.5 if n[-1] == 'A' else 6.2)]
             elif n.startswith('Ramure'): obst += [(round(x+np.cos(np.radians(tour))*k*e, 2), round(y+np.sin(np.radians(tour))*k*e, 2), .8) for k in np.linspace(-.35, .4, 5)*(10.5 if n[-1] == 'A' else 8.6)]
             elif n.startswith(('Tronc', 'Pieu', 'Eclat', 'Levee_A', 'Levee_B', 'Roc_A', 'Lune_A', 'Socle')) and r > .3: obst.append((round(x, 2), round(y, 2), r*(.8 if n.startswith(('Levee', 'Roc', 'Lune')) else 1)))
+        obst = [o for o in obst if o[:2] not in [(-28.94, 2.55), (-28.44, 3.91), (-13.54, 41.08), (-8.92, 36.65), (-6.8, 29.11), (12.08, 40.87)]]      # ends of roots and antlers that finish under the ground: nothing to see there, so nothing to stop at
         f = f'{DEPOT}/Assets/Orc/Modele/Acte1_{lieu}.json'; json.dump(dict(pieces=pieces, obstacles=[dict(x=a, y=b, z=round(c, 2)) for a, b, c in obst], rayons=[dict(forme=n, r=0 if n in ('Semis_Dalle_A', 'Semis_Dalle_B', 'Semis_Lune_B', 'Semis_Branche') else round(r, 2)) for n, r in R.items() if n.startswith('Semis')]), open(f, 'w'), indent=0); print(lieu, len(pieces), 'pieces', len(obst), 'obstacles')
 def fbx(lieux):
     """One file per place, each shape at the origin. Blender writes the folder of the source in it: wiped, the repository is public."""
