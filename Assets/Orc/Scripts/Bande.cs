@@ -11,7 +11,7 @@ public class Bande : MonoBehaviour
     public static Bande Creer(Material x)
     {
         var g = new GameObject("Bande"); var b = g.AddComponent<Bande>(); g.AddComponent<MeshFilter>().sharedMesh = b.m = new Mesh { name = "Bande" }; b.m.MarkDynamic(); b.r = g.AddComponent<MeshRenderer>(); b.r.sharedMaterial = x; b.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; b.r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; b.b = new();
-        var t = new int[6 * (N - 1) * (C - 1)]; for (int i = 0, k = 0; i < N - 1; i++) for (int j = 0; j < C - 1; j++, k += 6) { int a = C * i + j; t[k] = a; t[k + 1] = t[k + 4] = a + C; t[k + 2] = t[k + 3] = a + 1; t[k + 5] = a + C + 1; } b.m.vertices = b.v; b.m.triangles = t; g.SetActive(false); return b;
+        var t = new int[6 * (N - 1) * (C - 1)]; for (int i = 0, k = 0; i < N - 1; i++) for (int j = 0; j < C - 1; j++, k += 6) { int a = C * i + j; t[k] = a; t[k + 1] = t[k + 4] = a + C; t[k + 2] = t[k + 3] = a + 1; t[k + 5] = a + C + 1; } b.m.vertices = b.v; b.m.normals = b.n; b.m.SetUVs(0, b.u); b.m.triangles = t; g.SetActive(false); return b;
     }
     public bool Libre => !gameObject.activeSelf;
     /// duree: how long the gag holds. prise: called when the strip closes on its target.

@@ -22,7 +22,7 @@ public class Effet : MonoBehaviour
     public static void Preparer(Effet modele, int n, Camera cam)
     {
         var l = new List<Effet>(); for (int i = 0; i < n; i++) l.Add(Lancer(modele, -1, Vector3.zero, Quaternion.identity));
-        for (float v = 6; v < 96; v += 3) { l[0].V = v; l[0].Echantillonner(); cam.Render(); } foreach (var e in l) e.Ranger();
+        var vus = new HashSet<Piste>(); for (float v = 0; v < 96; v++) { l[0].V = v; l[0].Echantillonner(); foreach (var p in l[0].pistes) if (p.rendu && p.rendu.enabled) vus.Add(p); } foreach (var p in vus) p.rendu.enabled = true; cam.Render(); foreach (var e in l) e.Ranger();      // all its layers in one picture: thirty pictures of each effect kept the card busy for five seconds after the launch
     }
     /// Hides the layers whose name holds one of these words, until the next call.
     public void Taire(params string[] mots) { foreach (var p in pistes) p.tu = p.rendu && Array.Exists(mots, m => p.rendu.name.Contains(m)); }

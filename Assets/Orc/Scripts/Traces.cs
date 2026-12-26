@@ -7,12 +7,16 @@ using UnityEngine;
     const int N = 1024, MAX = 16; const float COTE = 24; static readonly int IMAGE = Shader.PropertyToID("_Traces"), OU = Shader.PropertyToID("_TracesV"), AIR = Shader.PropertyToID("_ActeAir");
     RenderTexture a, b; Material m; Transform[] pieds; Traine lame; Vector3 avant; Vector2 centre; float vieux; int n; readonly Vector4[] ou = new Vector4[MAX], force = new Vector4[MAX]; readonly Vector3[] poses = new Vector3[2]; readonly Dictionary<Ecorce, Vector4> pas = new();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Naitre() { if (Orc.I) new GameObject("Traces").AddComponent<Traces>(); }
+    /// Made at launch and drawn once: the first step into the ash is no place to build them.
+    void Start()
+    {
+        if (!Acte1.I) { enabled = false; return; } RenderTexture T() => new(N, N, 0, RenderTextureFormat.R8) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; a = T(); b = T(); Graphics.Blit(Texture2D.blackTexture, a); m = new Material(Resources.Load<Shader>("Traces")); lame = FindAnyObjectByType<Traine>(); pieds = System.Array.FindAll(Orc.I.animator.GetComponentsInChildren<Transform>(), t => t.name is "L_foot" or "R_foot"); avant = lame.transform.position; Graphics.Blit(a, b, m);
+    }
     void OnDestroy() { Shader.SetGlobalVector(OU, Vector4.zero); if (a) { a.Release(); b.Release(); } }
     void Marquer(Vector3 p, Vector3 q, float large, float creux) { if (n < MAX) { ou[n] = new(p.x, p.z, q.x, q.z); force[n++] = new(large, creux, 0, 0); } }
     void LateUpdate()
     {
         float cendre = Shader.GetGlobalVector(AIR).y; if (cendre < .01f || Time.deltaTime <= 0) { if (cendre < .01f) Shader.SetGlobalVector(OU, Vector4.zero); return; }
-        if (!a) { RenderTexture T() => new(N, N, 0, RenderTextureFormat.R8) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; a = T(); b = T(); Graphics.Blit(Texture2D.blackTexture, a); m = new Material(Resources.Load<Shader>("Traces")); lame = FindAnyObjectByType<Traine>(); pieds = System.Array.FindAll(Orc.I.animator.GetComponentsInChildren<Transform>(), t => t.name is "L_foot" or "R_foot"); avant = lame.transform.position; }
         n = 0; var o = Orc.I.transform; for (int i = 0; i < pieds.Length; i++) { var p = pieds[i].position; if (p.y > .19f || (p - poses[i]).sqrMagnitude < .0004f) continue; poses[i] = p; Vector3 v = pieds[i].up; v.y = 0; v = v.sqrMagnitude > .1f ? v.normalized : o.forward; Marquer(p - o.forward * .04f, p + o.forward * .20f, .105f, .46f); }
         var l = lame.transform.position; if (lame.Bas < .28f && (l - avant).sqrMagnitude < 9) { if ((l - avant).sqrMagnitude > .0009f) { Marquer(avant, l, .15f, Mathf.Lerp(1, .35f, lame.Bas / .28f)); avant = l; } } else avant = l;      // it scrapes when dragged, and digs a long arc at the bottom of a blow
         foreach (var e in Ecorce.Tous) if (e.Vivant)

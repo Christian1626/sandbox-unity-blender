@@ -35,7 +35,7 @@ public class Colosse : MonoBehaviour
         peau = g.AddComponent<SkinnedMeshRenderer>(); peau.sharedMesh = d.colosse; peau.bones = blocs; peau.sharedMaterial = d.basalte; peau.quality = SkinQuality.Bone1; peau.localBounds = new Bounds(Vector3.zero, Vector3.one * 24); peau.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         dalles = new Transform[DALLES]; dalleP = new Vector3[DALLES]; dalleR = new Quaternion[DALLES]; dalleT = new float[DALLES]; dalleD = new float[DALLES]; dalleE = new float[DALLES]; for (int i = 0; i < DALLES; i++) { var r = Tornade.Objet("Dalle cassee", d.dalles[i % d.dalles.Length], d.roche, 0); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.enabled = true; dalles[i] = r.transform; r.gameObject.SetActive(false); dalleT[i] = 99; }
         // drawn once now: the graphics card builds its programs
-        for (int i = 0; i < n; i++) blocs[i].position = orc.transform.position; dalles[0].gameObject.SetActive(true); Envoyer(); cam.Render(); peau.enabled = false; dalles[0].gameObject.SetActive(false);
+        for (int i = 0; i < n; i++) blocs[i].position = orc.transform.position; dalles[0].gameObject.SetActive(true); Envoyer(); peau.forceMatrixRecalculationPerRender = true; cam.Render(); peau.forceMatrixRecalculationPerRender = peau.enabled = false; dalles[0].gameObject.SetActive(false);
     }
     /// The baked relief is written in the axes of each block: the shader turns it with the block.
     void Envoyer() { for (int i = 0; i < blocs.Length; i++) { var q = blocs[i].rotation; tours[i] = new(q.x, q.y, q.z, q.w); } Shader.SetGlobalFloatArray(CHAUD, chaud); Shader.SetGlobalVectorArray(TOUR, tours); }

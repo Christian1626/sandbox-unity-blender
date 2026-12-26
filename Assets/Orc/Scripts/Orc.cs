@@ -39,8 +39,8 @@ public class Orc : MonoBehaviour
     void Start()
     {
         sons.Preparer(gameObject);
-        var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); cam.targetTexture = rt;
-        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); Voile.Preparer(transform, cam); Veuve.Preparer(this, cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
+        var cam = Arene.I.cam; var but = cam.targetTexture; var rt = RenderTexture.GetTemporary(64, 36, 24, RenderTextureFormat.RGB111110Float, RenderTextureReadWrite.Linear, 4); cam.targetTexture = rt;      // URP draws in the format of the texture it is given: this one is that of the screen, or the card would build everything a second time in the middle of the fight
+        foreach (var e in elans) Effet.Preparer(e, 2, cam); foreach (var e in contacts) Effet.Preparer(e, 3, cam); for (int i = 0; i < donnees.demesure.Length; i++) Effet.Preparer(donnees.demesure[i], i == 5 ? 8 : 2, cam); Ecorce.Preparer(cam); sorts.Preparer(this, cam); Voile.Preparer(transform, cam); Veuve.Preparer(this, cam); Acte1.Preparer(cam); cam.targetTexture = but; RenderTexture.ReleaseTemporary(rt);
         cam.gameObject.AddComponent<Musique>();                                                 // after the ones that the two Preparer kill
     }
     void OnDestroy() { if (graphe.IsValid()) graphe.Destroy(); if (Allege) Allege = false; }      // the render asset outlives the game in the editor
