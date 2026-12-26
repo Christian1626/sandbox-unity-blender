@@ -85,7 +85,7 @@ public class Colosse : MonoBehaviour
             if (!dalles[k].gameObject.activeSelf) continue; float a = dalleT[k] += dt; if (a > dalleD[k]) { dalles[k].gameObject.SetActive(false); continue; }
             float y = 1 - Mathf.SmoothStep(0, 1, a / .07f) + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(dalleD[k] - .55f, dalleD[k], a)); dalles[k].SetPositionAndRotation(dalleP[k] + Vector3.down * (.62f * dalleE[k] * y), Quaternion.Slerp(dalleR[k], Quaternion.Euler(0, dalleR[k].eulerAngles.y, 0), y)); dalles[k].localScale = Vector3.one * dalleE[k];
         }
-        if (!peau.enabled) return; if (t >= DUREE && fin > 9) Eclater(); if (fin is > RESTE and < 9) { fin = 99; peau.enabled = false; Shader.SetGlobalVector(TETE, Vector4.zero); return; }
+        if (!peau.enabled) return; peau.localBounds = new(orc.transform.position, Vector3.one * 24); if (t >= DUREE && fin > 9) Eclater(); if (fin is > RESTE and < 9) { fin = 99; peau.enabled = false; Shader.SetGlobalVector(TETE, Vector4.zero); return; }
         var tt = tete.position + tete.up * (.10f * Taille); Shader.SetGlobalVector(TETE, new Vector4(tt.x, tt.y, tt.z, .27f * Taille)); if (fin < 9) { Voler(dt); return; }
         float g = Mathf.InverseLerp(DUREE - GONFLE, DUREE, t); int avant = pose; pose = 0; for (int i = 0; i < blocs.Length; i++)
         {

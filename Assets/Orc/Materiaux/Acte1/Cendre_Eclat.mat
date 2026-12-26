@@ -24,12 +24,24 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Braise:
+        m_Texture: {fileID: 2800000, guid: 24fb100d8e7b24198a55cc27eeb978f1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Bruit:
         m_Texture: {fileID: 11700000, guid: c4bb69edbffbf402aa7c4d2992d35fc7, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Grain:
         m_Texture: {fileID: 2800000, guid: 1e24bd63b38814f9894e1eb9053acbbe, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Lueur:
+        m_Texture: {fileID: 2800000, guid: 24fb100d8e7b24198a55cc27eeb978f1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Relief:
+        m_Texture: {fileID: 2800000, guid: 8c67a9ae0dfce4d9e9d87926d152cc4c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

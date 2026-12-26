@@ -92,11 +92,14 @@ public static partial class Construire
             } });
         }
         for (int i = 0; i < px.Length; i++) px[i] = new Color(canaux[0][i], canaux[1][i], canaux[2][i], canaux[3][i]);
-        var t3 = new Texture3D(N, N, N, TextureFormat.RGBAHalf, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, name = "Bruit" }; t3.SetPixels(px); t3.Apply(true, false); return t3;
+        var fin = new Texture3D(N, N, N, TextureFormat.RGBAHalf, true); fin.SetPixels(px); fin.Apply(true, false);
+        // 8 bits per channel: AMD cards read 16 bits far slower, and almost every shader reads this noise. 1.2 ms in a big fight, 0.2 ms in a calm one, no difference to the eye
+        var t3 = new Texture3D(N, N, N, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SNorm, UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, name = "Bruit" };
+        for (int l = 0; l < fin.mipmapCount; l++) { var c = fin.GetPixels(l); var o = new sbyte[c.Length * 4]; for (int i = 0; i < o.Length; i++) o[i] = (sbyte)Mathf.RoundToInt(Mathf.Clamp(c[i / 4][i % 4], -1, 1) * 127); t3.SetPixelData(o, l); }
+        UnityEngine.Object.DestroyImmediate(fin); t3.Apply(false, false); return t3;
     }
     static Vector4 Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c.linear; }
-    /// Never burns: no cut in the shader, drawn with the solid things. See Ronger in Solide.shader.
-    static void Entier(Material m) { m.DisableKeyword("_DEVANT"); m.EnableKeyword("_ENTIER"); m.SetFloat("_ZTest", (float)CompareFunction.LessEqual); m.SetFloat("_ZWrite", 1); m.renderQueue = (int)RenderQueue.Geometry; }
+    static void Entier(Material m) => Ecorce.Entier(m);
     /// Burns, and its depth is drawn first: only for renderers that carry ProfondeurHorde.COUCHE, any other would not show. See Ronger too.
     static void Devant(Material m) { m.EnableKeyword("_DEVANT"); m.SetFloat("_ZTest", (float)CompareFunction.Equal); m.SetFloat("_ZWrite", 0); }
     [MenuItem("Orc/2 Matieres")] public static void Matieres()

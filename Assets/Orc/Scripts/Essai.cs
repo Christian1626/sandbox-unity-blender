@@ -79,6 +79,12 @@ public class Essai : MonoBehaviour
             if (n < 1500) o.clicPilote = n > 300 && n % 10 == 0; else { if (!o.veuve || n == 1500) o.tenuPilote = n > 1530; o.clicPilote = false; if (n >= 1500 && o.veuve) Veuve.Basculer(o); }
             if (n % 60 == 0) notes.Add($"  {t:0}s vivants {Ecorce.Tous.Count(x => x.Vivant)} attaquent {Ecorce.Tous.Count(x => x.Attaque)} tir {o.veuve && o.veuve.Incante} veuve {(bool)o.veuve} choc {o.Sonne}");
         }
+        else if (sequence == "loin")                                             // the eight spells in turn, 290 m from where the game starts: the box that tells Unity whether to draw a layer has to be around him, not left where the game began. Ask for a picture at 1000 to see them all
+        {
+            if (n == 0) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.transform.position = Acte1.TABLE[5].centre; c.enabled = true; Arene.I.Rejoindre(); for (int i = 0; i < Ecorce.Tous.Count; i++) Ecorce.Tous[i].Placer(o.transform.position + new Vector3(i * 2 - 9, 0, 9)); }
+            o.sorts.touche = n switch { 60 => 1, 140 => 3, 240 => 4, 300 => 6, 480 => 7, 920 => 8, 1160 => 5, 1600 => 2, _ => 0 }; o.sorts.tenir = n is >= 920 and < 1010;
+            foreach (var r in FindObjectsByType<Renderer>()) if (r.enabled && !r.transform.parent && r is not ParticleSystemRenderer) { suivies.TryGetValue(r, out int k); suivies[r] = k + (r.bounds.SqrDistance(o.transform.position) > 900 ? 1 : 0); }
+        }
         else if (sequence == "tenu") o.tenuPilote = n < 330;                     // held button: 1, 2, 3, then 1 again
         else if (sequence == "marche") { o.axePilote = t < 1 ? Vector2.up : t < 2 ? Vector2.down : t < 3 ? Vector2.right : t < 4 ? new Vector2(-1, 1) : Vector2.zero; o.courirPilote = t > 2; }   // forward, back, side step, diagonal
         else if (sequence == "cote")                                             // side steps: left, right without a stop, back and right, stop. The first two must keep z
@@ -196,8 +202,10 @@ public class Essai : MonoBehaviour
         var q = Quaternion.Inverse(Orc.I.transform.rotation) * traine.main.rotation; float best = 9; foreach (var b in traine.bords) { var p = traine.main.TransformPoint(b); for (int i = 0; i < os.Length; i += 2) { Vector3 a = os[i].position, ab = os[i + 1].position - a; best = Mathf.Min(best, Vector3.Distance(p, a + ab * Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude))); } }
         gestes.Add((n, gestes.Count > 0 && gestes[^1].n == n - 1 ? Quaternion.Angle(lameAvant, q) : 0, best)); lameAvant = q;
     }
+    readonly Dictionary<Renderer, int> suivies = new();                                              // layers of the spells that belong to nobody, and how many pictures each spent with its box more than 30 m from him
     void Finir()
     {
+        if (sequence == "loin") { string Noms(int k) => string.Join(", ", suivies.Where(x => x.Value >= k).Select(x => x.Key.name.Split(' ')[0]).Distinct().OrderBy(x => x)); notes.Add($"{(Noms(4) == "" ? "ok" : "RATE")} : boite loin de lui [{Noms(4)}] sur [{Noms(0)}]"); }      // up to three pictures: a slab is switched on one picture before it is put down
         Time.captureDeltaTime = 0; Time.fixedDeltaTime = fixe; InputSystem.settings.backgroundBehavior = fond; InputSystem.settings.editorInputBehaviorInPlayMode = vue; Orc.I.pilote = Ecorce.fige = false; Arene.I.viseeFixe = null; Arene.I.cam.targetTexture = null; courant = null; var d = durees.Select(x => x.ms).OrderBy(x => x).ToList();
         notes.Add("  pires images : " + string.Join(", ", pires.Skip(2).OrderByDescending(x => x.ms).Take(9).OrderBy(x => x.n).Select(x => $"{x.n} {x.ms:0} ms{(x.coupe > 0 ? $" dont coupe {x.coupe:0.0}" : "")}{(x.gc > 0 ? " +memoire" : "")}"))); notes.Add($"1080p, processeur + carte graphique : mediane {d[d.Count / 2]:0.0} ms, 95% sous {d[d.Count * 95 / 100]:0.0} ms, pire {d[^1]:0.0} ms sur {d.Count} images"); foreach (var g in durees.GroupBy(x => (int)(x.t * 2))) notes.Add($"  {g.Key / 2f:0.0}s V={g.First().V:0} : {g.Average(x => x.ms):0.0} ms, max {g.Max(x => x.ms):0.0}, pas {g.Max(x => x.dt) * 1000:0.0} ms");
         if (lame.Count > 0) { var lo = lame.OrderBy(x => x.bas).First(); var hi = lame.OrderBy(x => x.bas).Last(); notes.Add($"lame hors combo : point le plus bas de {lo.bas:0} mm (image {lo.n}) a {hi.bas:0} mm (image {hi.n}), {lame.Count(x => x.bas is < -30 or > 45) * 100f / lame.Count:0.0}% des images hors contact, force max {lame.Max(x => x.force):0.00}"); }

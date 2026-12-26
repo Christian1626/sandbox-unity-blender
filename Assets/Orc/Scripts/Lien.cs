@@ -177,7 +177,7 @@ public class Lien : MonoBehaviour
     // ------------------------------------------------------------------ picture
     public void Dessiner(float dt)
     {
-        if (!Actif) return; poing = Mathf.MoveTowards(poing, fin < 0 ? 1 : 0, dt * 14); for (int i = 0; i < 8; i++) doigts[i].localRotation = Quaternion.Slerp(doigts[i].localRotation, ferme[i], poing); vu = false; peau.enabled = ruban.enabled = true; np = 0; float tendu = tir < 0 ? 0 : tir, mou = tir < 0 ? 0 : Mathf.SmoothStep(0, 1, (tir - TIRE) / .35f), ageTir = tir < 0 ? 9 : tir, m0 = 0; Vector3 h = main.TransformPoint(prise); var lum = Vector3.zero; float eclat = 0;
+        if (!Actif) return; poing = Mathf.MoveTowards(poing, fin < 0 ? 1 : 0, dt * 14); for (int i = 0; i < 8; i++) doigts[i].localRotation = Quaternion.Slerp(doigts[i].localRotation, ferme[i], poing); vu = false; peau.enabled = ruban.enabled = true; np = 0; float tendu = tir < 0 ? 0 : tir, mou = tir < 0 ? 0 : Mathf.SmoothStep(0, 1, (tir - TIRE) / .35f), ageTir = tir < 0 ? 9 : tir, m0 = 0; Vector3 h = main.TransformPoint(prise); peau.localBounds = new(h, Vector3.one * 80); fil.bounds = new(h, Vector3.one * 200); var lum = Vector3.zero; float eclat = 0;
         if (fin < 0)
         {
             bool pris = chaine.Count > 0; float q = pris ? 1 : Mathf.Pow(Mathf.Clamp01((t - ARME) / vol), 1.7f), traine = Mathf.Min(3.2f, Vector3.Distance(h, but)) * Mathf.SmoothStep(0, 1, t / ARME) * (1 - q), L; System.Func<float, Vector3> F; bool mort0 = pris && chaine[0].mort >= 0; Vector3 b = pris ? chaine[0].p : but;
