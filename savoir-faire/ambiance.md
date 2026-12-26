@@ -17,7 +17,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | Le premier plan du jeu montre l'ampleur du monde : le héros apparaît dans le lac noir, château et lune reflétés. | début d'un acte | maquettes de l'acte 1, 2026-12-25 |
 | Passer d'un lieu à l'autre est progressif et naturel, comme dans WoW : les signes du lieu suivant arrivent avant lui, sol, objets, brume et teinte glissent ensemble, rien n'apparaît à vue. | tout parcours, toute transition de décor | acte 1, 2026-12-25 |
 | Maquettes de référence de l'acte 1, jugées « parfaites » : porte aux ramures, lac noir, ossuaire, champ des vaincus, forêt de cendre, gorge de racines, allée des gardes, rivière de bois. Les mélanger ou les enrichir est permis, dans le thème. | décor de l'acte 1 | 2026-12-25 |
-| La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, 2026-12-26 |
+| La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. Mais les pieds de l'orc restent visibles, au repos comme en combat : là où il marche, les objets sont nombreux et couchés, sous la cheville ; la hauteur est pour les rives. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, puis « dégage les ramures », 2026-12-26 |
 | La lune et le haut du château restent dans le cadre pendant la marche, partout où un décor ne les cache pas. | caméra de l'acte 1 | revue de l'acte 1, 2026-12-26 |
 | La lune a l'air d'être au fond du ciel, derrière l'air et les nuages, comme sur une vraie photo. On ne doit pas deviner un modèle 3D : pas de boule éclairée de côté, pas d'ombre plus sombre que le ciel, pas de blanc brûlé. | lune, tout astre | lune « posée sur le décor », acte 1, 2026-12-26 |
 
@@ -80,6 +80,16 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Poussière** : un grain clair devant le disque se lit comme une étoile plus proche que la lune. `Poussiere.shader` l'efface là.
 - **Refusé** : la boule éclairée de côté, avec son ombre plus sombre que le ciel et ses fentes dessinées ; A, la même photo sans nuages, plus nette ; C, une lune entamée, un morceau détaché et ses débris.
 - **Coût** : nul contre l'ancienne lune (Mac, éditeur, 2560 x 1440, même image figée) : +0,04 à +0,08 ms sur 14 ms, témoin à 0,02 ms près. Pas mesuré sous Windows.
+
+### Écran de chargement (validé le 2026-12-26, commit `5d99731`)
+- **Skills** : aucun chargé.
+- **Références** : cinq maquettes dessinées par GPT Sol via Copilot. Gardées : la lame, les lunes, la porte, une au hasard à chaque lancement. Écartées sans être refusées : le chemin de l'acte, les perles du collier.
+- **Idée qui a plu** : la barre est un objet du jeu, pas un trait posé sur une image. La lame chauffe, huit lunes s'allument, la lumière monte entre les battants.
+- **Fabrication** : pour chaque écran, deux vraies vues du jeu au même cadrage, rien de prêt et tout prêt, et une carte qui dit à quelle part du travail chaque point change (rouge : quand, vert : douceur, bleu : bord qui brille). `Chargement.cs`, `Chargement.shader`, images dans `Resources/Chargement`. Le lancement est découpé en étapes, voir [performances.md](performances.md).
+- **Scripts** : `fabrique.py`, `film.py` et `outils/`, dans `unity-blademaster-evolution/2026-12-26_63_ecran-chargement`.
+- **Peint par-dessus la vue** : seulement l'acier brûlant (croûte sombre, veines vives, d'après le relief de la lame). Les huit lunes sont dessinées dans le ciel du jeu, d'une copie, pour que leur reflet dans le lac soit vrai.
+- **À vérifier** : la barre entière sur un écran très large (`CALE` dit de quel côté couper), et dans une vraie application : l'éditeur sans fenêtre n'appelle jamais `OnGUI`.
+- **Limite** : en 4:3, les lunes des deux bouts sont coupées. Pas essayé sous Windows.
 
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.

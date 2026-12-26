@@ -37,6 +37,7 @@ Mesuré le 2026-12-26 sur M4 Pro, vrai build sans fenêtre, 2560x1440, 10 monstr
 | Premier lancement, jusqu'à la 6e image | 20,4 s | 26,9 s |
 | Lancements suivants | 4,0 s, dont une image de 1,2 s | 1,9 s |
 
+- L'écran de chargement couvre ce travail, découpé en 65 étapes (`Orc.Etapes`), une par image : au premier lancement, la plus longue dure 1,6 s, au lieu de 4,3 s avec 43 étapes. Le jeu est arrêté pendant ce temps (`Chargement.Geler`). Étape ajoutée ou retirée : mettre `PAS` à jour, l'éditeur le rappelle. Traversée refaite ensuite, cache vide : toujours 0 image de plus de 60 ms, pire 35 ms.
 - `Orc.Start` dessine une fois un exemplaire de tout. **Un nouvel élément s'y ajoute** : les objets posés de l'acte 1 y sont d'office (`Acte1.Preparer`) ; ce qui est dessiné par instances, par particules ou créé en jeu, non.
 - Cette petite image a le **format de l'écran** (`RGB111110Float`). Dans un autre format, tout est refabriqué en jeu.
 - **Aucune lumière principale à zéro** : sans elle, URP change le programme de tout ce qui est en vue (une image de 8,3 s, forcée, sur cache vide). D'où le plancher dans `Arene.Eclairer`.
