@@ -74,15 +74,8 @@ Shader "Orc/Sol"
             {
                 float2 x = pied.xz - p.xz, d = r.xz; float t = max(dot(x, d) / max(dot(d, d), 1e-4), 0.), y = p.y + r.y * t; return (1. - Lis(length(x - d * t), l * .55, l)) * (1. - Lis(y, haut * .75, haut)) * step(.01, t);
             }
-            float4 _Sillage[5];                                                          // x, z, speed of the orc, newest first: see Sillage.cs
-            /// Rings in the water: from every foot that moves, and from drops that fall off the branches. Slope of the surface.
-            float2 Ronds(float2 p)
-            {
-                float2 s = 0., d = p - _OrcVue.xz; float r = max(length(d), .02), t = _Time.y; s += d / r * sin(r * 23. - t * 12.) * exp(-r * 1.7) * Lis(r, .1, .4) * (.05 + .95 * saturate(_Sillage[0].z)) * .16;
-                [loop] for (int k = 0; k < _HordeN; k++) { d = p - _Horde[k].xy; r = dot(d, d); [branch] if (r > 5.) continue; r = max(sqrt(r), .02); s += d / r * sin(r * 26. - t * 11. + k) * exp(-r * 2.) * Lis(r, .1, .4) * (1. - Lis(r, 1.6, 2.2)) * saturate(length(_Horde[k].zw) * .6 + .06) * .13; }
-                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .9 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .31 + Hash(c).z) * 3.); float u = frac(t * .31 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .9; r = max(length(d), .01); s += d / r * sin((r - u * .75) * 60.) * Gauss(r - u * .75, .07) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .20; }
-                return s;
-            }
+            TEXTURE2D(_Ondes); float4 _OndesV;                                          // slope of the surface around the orc; corner of the picture (x, z), one over its side, 1 while the water is awake: see Ondes.cs
+            float2 Pente(float2 p) { float2 u = (p - _OndesV.xy) * _OndesV.z; return _OndesV.w > .5 && all(abs(u - .5) < .499) ? SAMPLE_TEXTURE2D_LOD(_Ondes, sampler_LinearClamp, u, 0).xy : 0.; }
             float3 Miroir(float3 p, float3 r)
             {
                 float3 L = _MainLightPosition.xyz, l = normalize(float3(L.x, length(L.xz) * .36, L.z)); float h = max(r.y, 0.), m = saturate(dot(r, l)), ombre = Corps(p, r, _OrcVue.xyz, .60, 2.2); int k;
@@ -93,14 +86,6 @@ Shader "Orc/Sol"
             }
             // ---- act 1: the black lake, two fingers deep. What it mirrors is drawn by Reflet.cs
             float Net(float px, float e) { return max(log2(px * e * 8.) - .5, 0.); }                     // level of the noise read at the scale e, for a pixel px metres wide
-            /// Rings of the lake: they run further than in a puddle. Slope of the surface.
-            float2 RondsLac(float2 p, float px)
-            {
-                float t = _Time.y; float2 d = p - _OrcVue.xz; float r = max(length(d), .02), n = saturate(1.6 - px * 11.); float2 s = d / r * sin(r * 19. - t * 7.) * exp(-r * .50) * Lis(r, .12, .6) * (.50 + .50 * saturate(_Sillage[0].z)) * .15 * n;
-                int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) { int k = (u & 127) - 1; d = p - _Horde[k].xy; r = max(length(d), .02); s += d / r * sin(r * 26. - t * 11. + k) * exp(-r * 1.3) * Lis(r, .1, .4) * (1. - Lis(r, 1.7, 2.5)) * saturate(length(_Horde[k].zw) * .6 + .12) * .11 * n; } }
-                [unroll] for (int j = 0; j < 2; j++) { float2 q = p * .30 + j * 7.3, c = floor(q); float3 h = Hash(c + floor(t * .21 + Hash(c).z) * 3.); if (h.z > .42) continue; float u = frac(t * .21 + Hash(c).z); d = (q - c - .3 - .4 * h.xy) / .30; r = max(length(d), .01); s += d / r * sin((r - u * 1.7) * 38.) * Gauss(r - u * 1.7, .16) * (1. - u) * (1. - u) * Lis(u, 0., .04) * .075 * n; }
-                return s;
-            }
             /// The mirror seen by a ripple of this slope: where the bent ray would land, as far as the undisturbed one goes, so that a foot stays joined to its reflection.
             float3 Plan(float3 ws, float3 v, float2 pente, float flou)
             {
@@ -115,8 +100,8 @@ Shader "Orc/Sol"
             float3 Lac(float3 ws, float3 v, float px)
             {
                 float2 p = ws.xz; float t = _Time.y, risee = .30 + 1.5 * Lis(LIRE(float3(p * .055 + t * .010, t * .012), 0).x, .02, .42), l1 = Net(px, .9), l2 = Net(px, 3.4);
-                float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); float2 onde = RondsLac(p, px); s += onde;
-                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .012, .085) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
+                float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); float2 onde = Pente(p) * saturate(1.6 - px * 11.); s += onde;
+                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .008, .135) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
             }
             // ---- act 1: what covers the slabs. Each layer fills the low places first, then spreads by patches, so that one ground creeps into the next
             /// How much of a layer lies here. w: what the map wants; h: height of what is under, 0 in the joints; n: slow noise.
@@ -263,7 +248,7 @@ Shader "Orc/Sol"
                     float br = Lis(LIRE(float3(p * 1.7, _Time.y * .22), 0).x * .55 + LIRE(float3(p * 6.3, _Time.y * .35), 0).y * .45 + LIRE(float3(p * 23., _Time.y * .5), 0).z * .60 + .30 * joint, .22, .85); z.y = saturate(z.y);
                     feu += (Incandescence(.92 * br * z.y) + d.alb * float3(1., .24, .045) * z.z * 5. * (.7 + .5 * br)) * (1. - .7 * eau) * loin; d.alb *= 1. - .72 * z.y * (1. - eau); }
                 }
-                float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Ronds(p), 1.).xzy);
+                float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Pente(p), 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * (LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.) + LueurEclat(t.p, k.normalWS) * 1.8); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
                 float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
