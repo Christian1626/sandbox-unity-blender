@@ -174,7 +174,7 @@ using UnityEngine.Rendering;
             var f = r.GetComponent<MeshFilter>().sharedMesh; var l = r.sharedMaterials; if (!f) continue; bool neuf = false; var quoi = string.Join(" ", f.GetVertexAttributes()); foreach (var m in l) if (m) neuf |= vus.Add(m.shader.name + string.Join(" ", m.shaderKeywords) + quoi); if (!neuf) continue;
             for (int i = 0; i < 2; i++) { var c = Tornade.Objet(r.name, f, null, 0); c.sharedMaterials = i == 0 ? l : System.Array.ConvertAll(l, m => { var y = I.Fondre(m); return y ? y : m; }); c.shadowCastingMode = ShadowCastingMode.On; c.enabled = true; c.transform.SetParent(tas.transform); c.transform.position = devant - f.bounds.center; }
         }
-        cam.Render(); tas.SetActive(false); Destroy(tas);
+        I.GetComponentInChildren<Acte1_Ramures>(true).Preparer(); cam.Render(); tas.SetActive(false); Destroy(tas);
     }
     /// Does it hide the orc o from the camera c, or is the lens in it? By its box, which turns with it.
     static bool Gene(MeshRenderer r, Vector3 c, Vector3 o)

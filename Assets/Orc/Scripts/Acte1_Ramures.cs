@@ -25,6 +25,8 @@ using UnityEngine.Rendering;
         bornes.Add(n); tranche = bornes.ToArray(); boites = bo.ToArray(); int k = formes.Length; groupes = k * 2; liste = new uint[2 * n]; cle = new int[n]; noir = new int[n]; nb = new int[groupes]; debut = new int[groupes]; blocs = new MaterialPropertyBlock[groupes]; for (int i = 0; i < groupes; i++) blocs[i] = new();      // to be seen, then to cast a shadow
         brins = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, MOTS * 4); brins.SetData(d); vus = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2 * n, 4); m = new Material(matiere); m.SetBuffer(BRINS, brins); m.SetBuffer(VUS, vus);
     }
+    /// One antler for the launch pictures of Acte1.Preparer. It stands in its place, too far to be seen.
+    public void Preparer() { vus.SetData(liste, 0, 0, 1); Graphics.RenderMeshPrimitives(new RenderParams(m) { worldBounds = new Bounds(Arene.I.cam.transform.position, Vector3.one * 2 * LOIN), shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, layer = gameObject.layer }, formes[0], 0, 1); }
     void OnDestroy() { brins?.Release(); vus?.Release(); if (m) Destroy(m); }
     void LateUpdate()
     {
