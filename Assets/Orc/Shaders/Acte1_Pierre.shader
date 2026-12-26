@@ -108,9 +108,9 @@ Shader "Orc/Acte1_Pierre"
                 float3 c = Eclairage(k, s, false, clair, ombre); c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * lerp(1., LOIN, saturate((loin - 14.) / 20.)) * s.occlusion);        // far away the rim of a pole is thinner than a pixel: it would only dot its edges
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * AIR));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
             #if defined(_P_FONDU)
-                c = Partir(c, i.ws);
+                [branch] if (i.ws.y >= -.5) c = Partir(c, i.ws);
             #endif
-                [branch] if (i.ws.y < -.5) c = Sombrer(c, i.ws);
+                [branch] if (i.ws.y < -.5) c = PartirBas(Sombrer(c, i.ws), i.ws);
                 return float4(c, 1.);
             }
             ENDHLSL

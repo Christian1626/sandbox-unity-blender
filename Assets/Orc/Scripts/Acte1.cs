@@ -102,7 +102,7 @@ using UnityEngine.Rendering;
     Color32 Peint(Vector3 p) => peint[Mathf.Clamp((int)((p.z - coin.y) / maille), 0, N - 1) * N + Mathf.Clamp((int)((p.x - coin.x) / maille), 0, N - 1)];
     /// Is it over the void? What falls there goes on falling.
     public static bool Vide(Vector3 p) { if (!I) return false; var c = I.Peint(p); return c.g + c.a > 380; }
-    Place pont; const float TABLIER = 10.3f, ENTREE = -30, SORTIE = 46;                                 // the avenue is a bridge: half width where one walks, and its two ends, past the cliffs
+    Place pont; const float TABLIER = 8.6f, ENTREE = -30, SORTIE = 46, FOND = 125;                     // the avenue is a bridge: half width where one walks, its two ends, past the cliffs, and how far the void goes on both sides of the castle
     Vector3 Local(Vector3 p) => Quaternion.Inverse(pont.sens) * (p - pont.centre);
     /// Metres to the edge of the void, positive above it.
     float Trou(float x, float z)
@@ -114,9 +114,9 @@ using UnityEngine.Rendering;
         return Mathf.Sqrt(d) * (dans ? 1 : -1);
     }
     /// Would something this wide hang over the void, or lie on the deck?
-    bool Suspendu(Vector3 p, float r) { if (pont == null) return false; p = Local(p); if (p.z < ENTREE - 25 || p.z > 85) return false; return Mathf.Abs(p.x) < TABLIER + 2 && p.z > ENTREE && p.z < SORTIE || Trou(p.x, p.z) > -r; }
+    bool Suspendu(Vector3 p, float r) { if (pont == null) return false; p = Local(p); if (p.z < ENTREE - 25 || p.z > FOND) return false; return Mathf.Abs(p.x) < TABLIER + 2 && p.z > ENTREE && p.z < SORTIE || Trou(p.x, p.z) > -r; }
     /// Keeps a light that wanders at p over the stone of the bridge.
-    public static Vector3 Rentrer(Vector3 p) { if (!I || I.pont == null) return p; var q = I.Local(p); float l = q.z < 0 ? 10.6f + Mathf.Max(0, ENTREE + 3 - q.z) * 3 : 10.6f + Mathf.Clamp((q.z - 31) * 2, 0, 3.4f); return I.pont.centre + I.pont.sens * new Vector3(Mathf.Clamp(q.x, -l, l), q.y, Mathf.Min(q.z, 73)); }
+    public static Vector3 Rentrer(Vector3 p) { if (!I || I.pont == null) return p; var q = I.Local(p); float l = q.z < 0 ? 7.8f + Mathf.Max(0, ENTREE + 3 - q.z) * 3 : 7.8f + Mathf.Clamp((q.z - 31) * 2, 0, 6.2f); return I.pont.centre + I.pont.sens * new Vector3(Mathf.Clamp(q.x, -l, l), q.y, Mathf.Min(q.z, 73)); }
     /// Where a husk at p has to walk to reach o: straight to it when the way stays on the ground, along the middle of the road when a bend lies between them.
     public static Vector3 Vers(Vector3 p, Vector3 o)
     {
@@ -270,7 +270,7 @@ using UnityEngine.Rendering;
             {
                 for (int i = 0; i < N; i++)
                 {
-                    float x = coin.x + (i + .5f) * maille, z = coin.y + (j + .5f) * maille; var q = Local(new(x, 0, z)); if (q.z < ENTREE - 25 || q.z > 85 || Mathf.Abs(q.x) > 110) continue; int k = j * N + i; float d = Trou(q.x, q.z), n = 1.1f * Bruit(x, z, .19f) + .7f * Bruit(x, z, .75f);
+                    float x = coin.x + (i + .5f) * maille, z = coin.y + (j + .5f) * maille; var q = Local(new(x, 0, z)); if (q.z < ENTREE - 25 || q.z > FOND || Mathf.Abs(q.x) > 160) continue; int k = j * N + i; float d = Trou(q.x, q.z), n = 1.1f * Bruit(x, z, .19f) + .7f * Bruit(x, z, .75f);
                     champ[k] = Mathf.Min(Mathf.Max(champ[k], Mathf.Min(TABLIER - Mathf.Abs(q.x), Mathf.Min(q.z - ENTREE, SORTIE - q.z))), -d - .7f); if (d > .4f) { peint[k].g = peint[k].a = 255; continue; }
                     float pave = Mathf.SmoothStep(0, 1, (Mathf.Min(13 - Mathf.Abs(q.x), Mathf.Min(q.z - ENTREE - 3, SORTIE - q.z)) + n) / 1.6f); var c = peint[k]; float g = 1 - pave * .75f; peint[k] = new(c.r, (byte)(c.g * g), (byte)(c.b * g), (byte)Mathf.Max(c.a, 255 * pave * (1 - c.g * g / 255)));
                 }

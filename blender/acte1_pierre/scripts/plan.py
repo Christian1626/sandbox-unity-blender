@@ -8,9 +8,9 @@ import math, os, random
 L = []; h = random.Random(8)
 def pose(lieu, m, x, z, ry=0, y=0, rx=0, rz=0, s=1., mir=False, f='oh'):
     L.append('pose %s %s %.3f %.3f %.3f %.2f %.2f %.2f %.3f %.3f %.3f %s' % (lieu, m, x, y, z, rx, ry, rz, -s if mir else s, s, s, f or '-'))
-# ------------------------------------------------------------------ the avenue. He walks along z, between two rows at 9.7 m, on the edge of a bridge; every guard faces him as he comes, turned a little towards the way; the hand that holds the halberd is on the side of the way
+# ------------------------------------------------------------------ the avenue. He walks along z on a bridge; the guards stand out of it, on bastions, so that between two of them the deck just stops and the void is seen. Every guard faces him as he comes, turned a little towards the way; the hand that holds the halberd is on the side of the way
 A = 'Allee'; E = 3.65; HAUT = 1.98; PIED = .19                                                       # top of a pedestal; the slab under the feet
-def garde(q, c, z, x=9.7, sans='', y=0., rx=0., rz=0., ry=None, socle='A', hampe=True, yaw_s=0, lean=38, droite=False):
+def garde(q, c, z, x=10.9, sans='', y=0., rx=0., rz=0., ry=None, socle='A', hampe=True, yaw_s=0, lean=38, droite=False):
     """c: 1 the row on his right, -1 on his left. sans: T head, B arm, H the upper half."""
     ry = 180+c*h.uniform(7, 15) if ry is None else ry; mir_ = (q == 'C' and hampe and not droite); k = dict(ry=ry, y=y+HAUT+PIED, rx=rx, rz=rz, mir=(c > 0) != mir_); X = c*(x+h.uniform(-.12, .12)); pose(A, 'Socle_'+socle, X, z, yaw_s+h.choice((0, 90, 180, 270))+h.uniform(-2, 2), y, rx, rz, f='oh')
     P = {'A': ('Corps', 'Tete', 'Bras'), 'B': ('Corps', 'Tete'), 'C': ('Bas', 'Haut', 'Tete')}[q]
@@ -24,40 +24,51 @@ def garde(q, c, z, x=9.7, sans='', y=0., rx=0., rz=0., ry=None, socle='A', hampe
     pose(A, 'Hallebarde_A', px-c*math.sin(L_)*b*math.cos(a), pz+c*math.sin(L_)*b*math.sin(a), ry, y+HAUT+(.02 if q == 'A' else 0)+haut-b*math.cos(L_), 0, -math.degrees(L_)*c, mir=c > 0, f='oh')
 def gravats(x, z, n, r):
     for _ in range(n): a = h.uniform(0, 6.28); d = r*math.sqrt(h.random()); X, Z = x+math.cos(a)*d, z+math.sin(a)*d; m = h.choice('ABCDDD'); s = h.uniform(.7, 1.25); pose(A, 'Gravat_'+m, X, Z, h.uniform(0, 360), h.uniform(-.10, .06), h.uniform(-14, 14), h.uniform(-14, 14), s, f='')
-# broken stumps first, half lost in the ash; whole ones later; the last pair a few steps from the pillars of the forecourt. One pair every 7.8 m
-garde('C', 1, -29.5, 10.1, 'H', y=-.95, rx=-4, rz=5); pose(A, 'Socle_C', -10., -29.6, 12, -.18, 3, -4)
-pose(A, 'Garde_C_Haut', -9.4, -25.4, 168, .15, 78, 12, f='o'); pose(A, 'Garde_C_Tete', -6.9, -23.6, 60, -4.95, 12, 25, f='o'); gravats(-8.4, -26.6, 9, 2.6); gravats(8.6, -28, 5, 2.4)
-garde('B', 1, -21.7, 9.7, 'T', y=-.45, rx=2, rz=-3.5, socle='B', hampe=False); garde('C', -1, -21.7, 9.7, 'H', y=-.35, socle='B'); pose(A, 'Hallebarde_B', -7.9, -19.6, 5, .02, 89, 0, f='o'); gravats(-8.6, -18.6, 8, 1.9); gravats(8.8, -19.4, 5, 1.8)
-garde('A', 1, -13.9, sans='T'); garde('A', -1, -13.9); gravats(-8.6, -11.4, 7, 1.9)
-garde('C', 1, -6.1); garde('B', -1, -6.1, socle='B'); gravats(8.9, -3.2, 4, 1.8)
-pose(A, 'Socle_A', 9.7, 1.7, 90, 0, f='oh'); pose(A, 'Trainee', 8., 3.4, -14, 0, f=''); garde('A', -1, 1.7); gravats(8.6, 4.2, 7, 1.4); gravats(4.2, 14.2, 4, .9)
-garde('A', 1, 9.5); garde('C', -1, 9.5, sans='T'); gravats(-8.9, 12.2, 5, 1.8)
-garde('B', 1, 17.3, socle='B'); garde('A', -1, 17.3, sans='B'); pose(A, 'Hallebarde_Fer', -6.0, 20.0, 25, .12, 86, 4, f='o')
-garde('C', 1, 25.1, droite=True); garde('B', -1, 25.1)
-garde('A', 1, 32.9, 10.1); garde('C', -1, 32.9, 10.1); gravats(8.8, 30.6, 4, 1.8)
+# broken stumps first, on the cliff, half lost in the ash; then one every 11.6 m, on his right, on his left, each on a bastion of its own: on either side 19 m of bare edge are left between two of them. In pairs they hid the void from the middle of the way; the last pair on the other cliff, a few steps from the pillars of the forecourt
+garde('C', 1, -31., 10.3, 'H', y=-.95, rx=-4, rz=5); pose(A, 'Socle_C', -10.4, -31.2, 12, -.18, 3, -4)
+pose(A, 'Garde_C_Haut', -12.8, -33.6, 168, .15, 78, 12, f='o'); pose(A, 'Garde_C_Tete', -6.7, -25.0, 60, -4.95, 12, 25, f='o'); gravats(-8.2, -29.6, 9, 2.4); gravats(8.4, -29.4, 5, 2.2)
+garde('A', -1, -15.7); gravats(-7.6, -12.6, 5, 1.2); gravats(7.4, -17.2, 4, 1.2)
+garde('C', 1, -4.1); gravats(7.4, -8., 5, 1.2)
+garde('B', -1, 7.5, socle='B'); gravats(-7.2, 11.6, 6, 1.3)
+garde('A', 1, 19.1); pose(A, 'Hallebarde_Fer', -5.6, 21.6, 25, .12, 86, 4, f='o'); gravats(3.2, 23.4, 4, .9)
+garde('A', 1, 33.8, 10.3); garde('C', -1, 33.8, 10.3); gravats(8.2, 31.8, 4, 1.4)
 # ------------------------------------------------------------------ the field. He comes in at z -23; the sword on his right, the ram on his left, the middle is his
 # ------------------------------------------------------------------ the void on both sides. The bridge goes from cliff to cliff, then the forecourt stands on its own spur, and the wall of the castle on the edge
-TABLIER, DEBUT, BOUT, EPERON, MUR = 11.6, -27.3, 30.7, 15.4, 74.4                                    # half width of the deck; where it leaves one cliff and reaches the other; half width of the spur; where the ledge at the foot of the wall ends
-ENTAILLES = {-1: ((-18.2, 1.5, .8), (5.6, 2.3, 3.1), (13.6, 1.0, .5), (21.9, 1.6, .9)), 1: ((-9.6, 2.0, 1.1), (-2.2, 2.3, 3.0), (6.2, 1.5, .8), (13.4, 2.3, 2.8), (28.0, 1.2, .7))}      # bites in the edge of the deck, between two statues: z, half length, depth. The three deep ones took the masonry with them: the void is seen from the middle of the road, see Pont_Arc_Casse
+TABLIER, DEBUT, BOUT, EPERON, MUR = 8.6, -27.3, 30.7, 15.4, 74.4                                     # half width of the deck; where it leaves one cliff and reaches the other; half width of the spur; where the ledge at the foot of the wall ends
+PILES, BASTIONS, AILE, COIN, NEZ = (-15.7, -4.1, 7.5, 19.1), {-1: (-15.7, 7.5), 1: (-4.1, 19.1)}, 2.25, 12.3, 13.3                               # the piers; those that carry a guard, on his left and on his right: half their length along the bridge, where their corners are cut, how far out they go
+ENTAILLES = {-1: ((-21.6, 1.4, .7), (-9.9, 3.3, 3.8), (.4, 1.6, 1.), (14.6, 1.7, 1.2), (24.4, 1.5, .9)), 1: ((-20.8, 1.7, 1.1), (-9.2, 1.3, .7), (2.6, 1.6, 1.1), (13.3, 3.3, 3.8), (25.4, 1.6, 1.2))}      # bites in the edge of the deck, between two bastions: z, half length, depth. The two deep ones took the vault with them: see Pont_Arc_Casse
 def vide(c):
     k = random.Random(31+c); ligne = lambda a, b, pas: [a+(b-a)*i/max(1, round(abs(b-a)/pas)) for i in range(max(1, round(abs(b-a)/pas)))]; B = [k.uniform(-1, 1) for _ in range(64)]
     def br(x, e): x = x/e+20; i = math.floor(x); f = x-i; f = f*f*(3-2*f); return B[i % 64]*(1-f)+B[(i+1) % 64]*f
     P = [(300, DEBUT-6), (120, DEBUT-5)]+[(x, DEBUT-min(1, (x-TABLIER)/9)*2.2+(1.5*br(x, 7)+.8*br(x+99, 2.6)+.35*br(x, .9))*min(1, (x-TABLIER)/3)) for x in ligne(70, TABLIER+.4, .9)]
-    for z in ligne(DEBUT, BOUT, .45): P.append((TABLIER-max([0]+[d*max(0, 1-abs((z-m)/l)**2.2)*(1+.35*br(z, .8)) for m, l, d in ENTAILLES[c]]), z))
-    P += [(x, BOUT+(x-TABLIER)*.55) for x in ligne(TABLIER, EPERON, .9)]+[(EPERON+.9*br(z, 6)+.5*br(z+50, 2.1)+.25*br(z, .8), z) for z in ligne(BOUT+2.2, MUR-1.6, .9)]+[(x, MUR-1.6*max(0, 1-(x-EPERON)/3)+.8*br(x, 5)+.4*br(x+33, 1.7)) for x in ligne(EPERON+.4, 70, .9)]+[(120, MUR), (300, MUR)]
+    a = DEBUT
+    for s in BASTIONS[c]+(None,):
+        P += [(TABLIER-max([0]+[d*max(0, 1-abs((z-m)/l)**2.2)*(1+.35*br(z, .8)) for m, l, d in ENTAILLES[c]]), z) for z in ligne(a, BOUT if s is None else s-AILE, .45)]
+        if s is not None: P += [(COIN, s-AILE), (NEZ, s-AILE/2), (NEZ, s+AILE/2), (COIN, s+AILE)]; a = s+AILE
+    P += [(x, BOUT+(x-TABLIER)*.25) for x in ligne(TABLIER+.4, EPERON, .9)]+[(EPERON+.9*br(z, 6)+.5*br(z+50, 2.1)+.25*br(z, .8), z) for z in ligne(BOUT+2.2, MUR-1.6, .9)]+[(x, MUR-1.6*max(0, 1-(x-EPERON)/3)+.8*br(x, 5)+.4*br(x+33, 1.7)) for x in ligne(EPERON+.4, 62, .9)]+[(63, 125), (300, 125)]
     return [(c*x, z) for x, z in P]
 VIDE = {c: vide(c) for c in (-1, 1)}
-L = [l for l in L if not (l.startswith(f'pose {A} Gravat') and any(z0-l0 < float(l.split()[5]) < z0+l0 and float(l.split()[3])*c > TABLIER-d-1 for c in (-1, 1) for z0, l0, d in ENTAILLES[c] if d > 2))]      # what lay there fell too
+def dehors(x, z, m=.7):
+    for Q in VIDE.values():
+        d = False
+        for (a, b), (e, f) in zip(Q, Q[1:]+Q[:1]):
+            t = max(0, min(1, ((x-a)*(e-a)+(z-b)*(f-b))/((e-a)**2+(f-b)**2 or 1)))
+            if math.hypot(x-a-t*(e-a), z-b-t*(f-b)) < m: return True
+            if (b > z) != (f > z) and x < (e-a)*(z-b)/(f-b)+a: d = not d
+        if d: return True
+L = [l for l in L if not (l.startswith(f'pose {A} Gravat') and dehors(float(l.split()[3]), float(l.split()[5])))]      # what lay there fell too
 for c in (-1, 1): L += ['vide %s %.3f %.3f' % (A, *q) for q in VIDE[c]]
 for m in ['Pont_Coeur']+[f'Pont_Roche_{q}{i}' for q in 'GD' for i in range(6)]: pose(A, m, 0, 0, f='')
 for q in 'GD':
-    c = 1 if q == 'D' else -1; [pose(A, f'Pont_Rive_{q}{i}', 0, 0, f='o') for i in (0, 1)]; [pose(A, 'Pont_Pile', c*11.4, z, 90*c, f='') for z in (-13.9, 1.7, 17.3)]; [pose(A, 'Pont_Arc'+('_Casse' if any(d > 2 and abs(z-c*3.9*-1-z0) < 1 for z0, _, d in ENTAILLES[c]) else ''), c*11.4, z, 90*c, f='') for z in (-21.7, -6.1, 9.5, 25.1)]
+    c = 1 if q == 'D' else -1; [pose(A, f'Pont_Rive_{q}{i}', 0, 0, f='o') for i in (0, 1)]; [pose(A, 'Pont_Pile' if z in BASTIONS[c] else 'Pont_Bec', c*TABLIER, z, 90*c, f='') for z in PILES]; [pose(A, 'Pont_Arc'+('_Casse' if any(d > 2 and abs(z-z0) < 1 for z0, _, d in ENTAILLES[c]) else ''), c*TABLIER, z, 90*c, f='') for z in (-21.5, -9.9, 1.7, 13.3, 24.9)]
 h = random.Random(40)
 for c in (-1, 1):                                                                                    # broken rock along the rim of the cliffs
     for (x, z), (x1, z1) in zip(VIDE[c], VIDE[c][1:]):
         if abs(x) > 45 or (DEBUT-.5 < z < BOUT+.5 and abs(x) < TABLIER+.3) or h.random() > .34: continue
         d = math.hypot(x1-x, z1-z) or 1; t = h.uniform(.35, 1.3); n = (-(z1-z)/d*t*c, (x1-x)/d*t*c); m = h.choice('EEAAB'); s = h.uniform(.6, 1.5); pose(A, 'Gravat_'+m, x+n[0], z+n[1], h.uniform(0, 360), h.uniform(-.12, .05), h.uniform(-20, 20), h.uniform(-20, 20), s, f='o')
-for m, x, z, ry, s in (('C', -39, 6, 20, 1.), ('A', -47, 13, 160, 1.15), ('B', -30, 31, 75, .9), ('A', -60, 44, 250, 1.4), ('B', 33, -6, 300, 1.), ('C', 56, 20, 130, 1.25), ('A', 41, 27, 40, .95), ('B', 63, 47, 200, 1.5)): pose(A, 'Pont_Aiguille_'+m, x, z, ry, s=s, f='')
+# out in the void, lower than the deck and 30 to 60 m away: from the camera of the game the edge hides everything steeper than 17 degrees
+for m, x, z, ry, s, y in (('B', -33, 3, 75, .8, -2.5), ('A', -47, -9, 160, 1.1, -7), ('C', -31, 42, 20, .8, -13), ('A', -58, 32, 250, 1.3, -5), ('B', 47, 26, 300, .8, -7), ('C', 45, -7, 130, 1., -8), ('A', 31, 44, 40, .8, -14), ('B', 60, 33, 200, 1.4, -2)): pose(A, 'Pont_Aiguille_'+m, x, z, ry, y, s=s, f='')
+for x, z, ry, y, s in ((-50, 14, 8, -6, 1.15), (43, 60, 80, -7.5, 1.05), (51, 12, -10, -7, 1.15), (-44, 62, 102, -7.5, 1.05)): pose(A, 'Pont_Vieux', x, z, ry, y, s=s, f='')      # what is left of older bridges
 V = 'Vaincus'; h = random.Random(8); [h.getrandbits(32) for _ in range(1023)]                        # the field keeps the dice it had after the first avenue
 def roc(m, x, z, s=1., y=0.): pose(V, 'Roc_'+m, x, z, h.uniform(0, 360), y, h.uniform(-9, 9), h.uniform(-9, 9), s, f='o')
 def bouclier(m, x, z, ry, rx=-60., rz=0., y=.4): pose(V, 'Bouclier_'+m, x, z, ry, y, rx, rz, f='o')
