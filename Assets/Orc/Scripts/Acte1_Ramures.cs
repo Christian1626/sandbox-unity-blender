@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(120)] public class Acte1_Ramures : MonoBehaviour
 {
     const int NIVEAUX = 4, MOTS = 12; const float TRANCHE = 2, LOIN = 62, OMBRE = 25;                       // floats of an antler in the file; metres of the bed that are shown or hidden at once; where the mist has taken all of it; where the real shadows stop
-    static readonly float[] PORTEE = { 5.5f, 11.5f, 23 };                                             // for an antler one metre long, twice as far if it is twice as big: the nearest level up to there, the next one, the third; beyond, the last
+    static readonly float[] PORTEE = { 6, 13, 26 };                                                   // for an antler one metre long, twice as far if it is twice as big: the nearest level up to there, the next one, the third; beyond, the last
     [Tooltip("Huit formes, quatre niveaux de détail chacune, la plus fine d'abord.")] public Mesh[] formes; public Material matiere; public TextAsset places;
     static readonly int BRINS = Shader.PropertyToID("_Brins"), VUS = Shader.PropertyToID("_Vus"), DEBUT = Shader.PropertyToID("_Debut");
     /// What was drawn last, for the bench.

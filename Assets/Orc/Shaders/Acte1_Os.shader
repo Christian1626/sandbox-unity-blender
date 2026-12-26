@@ -92,14 +92,14 @@ Shader "Orc/Acte1 Os"
               #endif
                 creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float ton;
               #if defined(_O_RAMURE)
-                ton = saturate(.30 + use * 1.7 + g1.w * .60 + (id - .5) * .75);       // brown at the root, ivory at the points
+                ton = saturate(.34 + use * (.5 + 1.5 * id) + g1.w * .60 + (id - .5) * .55);       // brown at the root, ivory at the points
               #else
                 gros = Bruit(i.ws, .24, 3, .55); ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
               #endif
                 s.albedo = lerp(_C1.rgb, _C2.rgb, ton) * lerp(.22, 1., creux); s.albedo *= lerp(float3(1.07, 1., .90), float3(.94, 1., 1.05), saturate(id * 1.2 - .1)) * lerp(.45, 1., i.c.g);
                 float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age);
               #if defined(_O_RAMURE)
-                pied = .35 * (1. - Lis(i.ws.y, .0, .09)); age *= .5;
+                pied = .35 * (1. - Lis(i.ws.y, .0, .09)); age *= .5; s.albedo *= lerp(.38, 1.06, Lis(id, .1, .62));      // those that fill the bed stay in the dark, points and all
               #endif
                 s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
                 float mousse = Lis(n.y * .50 + age * .40 + (gros - .5) * 2.6 + (b - .5) * .9 + g2.w * .25 - use * .3, .52, .80) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .009), float3(.082, .098, .040), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);

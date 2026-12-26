@@ -42,10 +42,10 @@ def semer(F):
             trop, R, P, I, y = mieux
             if trop > trop_: perdus += 1; continue
             y -= max(trop, 0); np.maximum.at(L.H, I, P[:, 2]+y); np.add.at(L.n, tuple(np.unique(np.stack(I), axis=1)), 1); C[n] = x, z; n += 1; B.append((np.array([x, z, y])-R@np.array([0, .45*e, 0]), e, R, k, np.clip(h.normal(*ton), 0, 1)))
-    couche(3300, (.65, 1.05), (-.55, .75), .14, .82, (.22, .14), range(8), passage=.15, trop_=.05)                    # filling, dark
-    couche(620, (.35, .75), (.15, .75), .05, .75, (.40, .20), (4, 5, 6, 7), (0, .20), passage=1., trop_=.07)          # broken on the trail, flat
-    couche(1150, (1.0, 1.6), (-.55, .45), .12, .84, (.74, .15), trop_=.07)                               # the ones that are seen, one by one
-    couche(44, (1.75, 2.0), (-.95, -.35), .16, .84, (.80, .12), borne=(.78, .96), sur=.55, trop_=.15)            # a few huge ones by the banks
+    couche(2700, (.75, 1.15), (.20, .85), .08, .78, (.14, .10), range(8), passage=.12, trop_=.05)        # filling: dark, flat, its horns along the ground
+    couche(560, (.40, .80), (.25, .85), .05, .75, (.34, .18), (4, 5, 6, 7), (0, .20), passage=1., trop_=.07)          # broken on the trail
+    couche(1500, (1.1, 1.65), (-.45, .50), .12, .80, (.76, .14), sur=.35, trop_=.09)                     # the ones that are seen, one by one
+    couche(64, (1.75, 2.05), (-.95, -.30), .18, .82, (.82, .10), borne=(.76, .97), sur=.75, trop_=.2)            # a few huge ones by the banks
     H = L.H-L.sol; G = H.copy()                                                          # skin of the heap, smoothed: what is under it is dark
     for _ in range(3): G = sum(np.roll(np.roll(G, a, 0), b, 1) for a in (-3, 0, 3) for b in (-3, 0, 3))/9
     S = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]]); D = np.zeros((len(B), 12), '<f4')
@@ -62,4 +62,4 @@ if __name__ == '__main__':
         for o, e, R, k, _ in B: a = bpy.data.objects.new('b', L[k][1]); bpy.context.collection.objects.link(a); a.matrix_world = Matrix(np.r_[np.c_[R*e, o], [[0, 0, 0, 1]]].tolist())
         bpy.ops.wm.save_as_mainfile(filepath=TR+'/ramures_vue.blend')
     if 'fbx' in quoi:
-        D.tofile(DEPOT+'/Assets/Orc/Modele/Acte1_Ramures.bytes'); purger(); fbx('Ramures', [objet(f'Ramure_{k}_{j}', t, ('Bois',)) for k, f in enumerate(F) for j, t in enumerate(f)])
+        D.tofile(DEPOT+'/Assets/Orc/Modele/Acte1_Ramures.bytes'); purger(); fbx('Ramures', [objet(f'Ramure_{k}_{j}', t, ('Bois',), usure=.35) for k, f in enumerate(F) for j, t in enumerate(f)])
