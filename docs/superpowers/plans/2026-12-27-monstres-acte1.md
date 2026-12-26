@@ -10,7 +10,9 @@ Date : 2026-12-27. Statut : en cours. Spec : `docs/superpowers/specs/2026-12-26-
 - **Un monstre à la fois, un agent par monstre**, pour ne pas surcharger la machine.
 - Partir de la branche de l'acte 1.
 
-Hors périmètre, à ne pas faire : intelligence des monstres, placement dans l'acte, points de vie, sons, choix du boss de l'acte.
+- **Blender seulement** : modèles et animations. « Tu n'as pas besoin de Unity » (2026-12-27).
+
+Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, captures), intelligence des monstres, placement dans l'acte, points de vie, sons, choix du boss de l'acte.
 
 ## Ordre et suivi
 
@@ -30,7 +32,7 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 
 - **Dépôt** : worktree `.claude/worktrees/acte1-monstres`, branche `acte1-monstres`. Ne toucher à aucun autre worktree. Commits locaux, jamais de `git push`, jamais de `git stash`.
 - **Sources Blender** : `<dépôts>/blender/monstres_acte1/<nom>/` (hors git), avec `scripts/`, `ref/` (textures et `SOURCES.md`), `travail/`, `rendus/`. Les outils communs vont dans `monstres_acte1/commun/`. Recopier `scripts/` et `commun/` dans `blender/monstres_acte1/` du worktree avant le commit, sans les `.blend` ni les textures sources.
-- **Unity** : `Assets/Orc/Modele/<Nom>.fbx`, `Assets/Orc/Textures/T_<Nom>_Couleur|Normale|Masque`, `Assets/Orc/Materiaux/MAT_<Nom>.mat`, préfabriqué `Assets/Orc/Resources/Monstres/<Nom>.prefab`. L'import passe par un script d'éditeur commun, `Assets/Orc/Scripts/Editor/Monstres.cs`, écrit par le premier agent et complété par les suivants.
+- **Unity** : rien pour l'instant. Aucun fichier dans `Assets/`.
 - **Images et vidéos** : `<dépôts>/unity-blademaster-evolution/2026-12-27_70_monstres-acte1/<nom>/`. Tout y va, essais ratés compris, sans jamais écraser un fichier.
 
 ## Déroulé pour un monstre
@@ -39,8 +41,8 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 2. **Fiche** : relever sur la maquette proportions, nombre de pièces, couleurs mesurées, et les contradictions entre les vues. Chercher des références de matières et de mouvement (animaux, vidéos, mocap). Textures en CC0 seulement (Poly Haven, ambientCG), source et licence notées.
 3. **Modèle** par script, dans la lignée de l'Écorcé : `blender/ecorce_concept/v2/scripts/` (`modele.py`, `rig.py`, `jeu.py`). Au moins **trois passes** de comparaison, rendu à côté de la maquette au même cadrage, écarts listés puis corrigés : silhouette d'abord, puis masses, puis détails et matières.
 4. **Squelette et clips** à 60 images/s : `Repos`, `Marche` et/ou `Course`, `Attaque` (et ce qu'ajoute la section du monstre). Quatre os par sommet au plus.
-5. **Export** : maille allégée, atlas, cuisson couleur, normale et masque, FBX sans chemin local dedans.
-6. **Unity** : import, matière `Orc/Solide` comme l'Écorcé, préfabriqué, captures à côté de l'orc dans l'acte 1, vues de la caméra du jeu (dans le dos de l'orc, 16° de plongée, 9 m), au repos, en marche et à l'attaque.
+5. **Maille de jeu** : allégée au budget, atlas, cuisson couleur, normale et masque, fichier `.blend` final prêt à exporter. Pas d'export FBX à livrer.
+6. **Rendus dans Blender** : à côté de l'orc (`blender/orc_blademaster_opus_unity`), lumière de lune et brume du jeu (`ecorce_concept/v2/scripts/decor.py`), dont une vue de la caméra du jeu (dans le dos de l'orc, 16° de plongée, 9 m), au repos, en marche et à l'attaque.
 7. **Contrôle** : regarder soi-même chaque animation en grandes images à intervalles réguliers ; mesurer glissement des pieds, écart de boucle, enfoncement dans le sol, faces retournées, pièces qui se traversent.
 8. **Livrer** : planche maquette contre rendu, vidéos des clips, commit, rapport.
 
@@ -54,17 +56,16 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 
 ## Machine et lancements
 
-- **Une seule tâche lourde à la fois**, Blender (rendu, cuisson) ou Unity. D'autres sessions utilisent la machine : avant chaque lancement, regarder si un autre Blender ou Unity tourne ; attendre qu'il ait fini, sans jamais l'arrêter.
-- Blender sans fenêtre (`/Applications/Blender.app/Contents/MacOS/Blender -b`). Jamais de fenêtre visible, jamais l'éditeur Unity ouvert de l'utilisateur. Unity en `-batchmode` sur ce worktree, qui a déjà sa `Library`.
-- Aucun son : `EditorUtility.audioMasterMute = true` dans tout lancement.
+- **Une seule tâche lourde à la fois** (rendu, cuisson). D'autres sessions utilisent la machine : avant chaque lancement, regarder si un autre Blender ou Unity tourne ; attendre qu'il ait fini, sans jamais l'arrêter.
+- Blender sans fenêtre (`/Applications/Blender.app/Contents/MacOS/Blender -b`), jamais de fenêtre visible. Ne pas lancer Unity.
 - **Des commandes courtes.** Un script de contrôle ou de mesure finit en une minute environ, sauf si une mesure plus longue est nécessaire pour être fiable. Aperçus en basse définition et peu d'échantillons, pleine qualité à la fin seulement. Les petits contrôles indépendants (mesures sur un fichier, recadrages, planches) se lancent ensemble dans un même appel. Garder tous les contrôles prévus, même les lents.
 - Avant de supprimer un fichier qu'on n'a pas créé, regarder ce qu'il contient, et ne pas le supprimer si c'est le travail de quelqu'un d'autre.
 - Pas de scan du disque entier, pas de `find /`.
-- Ne pas commiter les fichiers que Unity retouche tout seul (`PC_RPAsset`, `GraphicsSettings`, `MultiplayerManager`, `Arene.unity`). Le dépôt est public : aucun nom, aucun chemin personnel, aucune image tirée d'un jeu.
+- Le dépôt est public : aucun nom, aucun chemin personnel, aucune image tirée d'un jeu.
 
 ## Sorts des boss
 
-Règles : le sort s'annonce par le geste, l'effet touche ce qu'il montre, un effet au sol creuse le sol, plusieurs couches, jamais de feu. Matières : acier, racines, pierre, brume, lumière froide. Chaque sort a son clip et son effet, et se déclenche par une méthode `Lancer(n)` et par une séquence d'essai ; rien ne le choisit tout seul.
+Règles : le sort s'annonce par le geste, l'effet touche ce qu'il montre, un effet au sol creuse le sol, plusieurs couches, jamais de feu. Matières : acier, racines, pierre, brume, lumière froide. Chaque sort a son clip et son effet, animés et rendus dans Blender.
 
 **Roi des vaincus**
 1. *Pluie de lances* : il arrache les lances de son dos et les jette au ciel ; leurs ombres marquent le sol, elles retombent en cercle et restent plantées.
