@@ -101,6 +101,7 @@ Sur RX 6950 XT :
 - **Alléger la géométrie n'est pas la clé.** Déformer 100 monstres de 51 000 sommets : 0,4 ms. Niveaux de détail automatiques pour l'orc : 0,1 à 0,2 ms, et des trous dans le tissu. Niveaux plus agressifs pour les monstres : 0,7 à 1,2 ms, mais les crânes se percent.
 - Brume éclairée un pas sur deux, ombre de la brume sans les monstres, lumière sautée si elle paraît négligeable : 0,1 à 0,2 ms, et l'image change (jusqu'à 45 niveaux sur 255).
 - Sans gain net : ombres en 2048, bloom en qualité normale, texture opaque coupée, particules cachées, boucles des flaques de `Sol.shader`. Avec perte visible : MSAA coupé (0,9 ms), ombres coupées (0,6 ms).
+- Eau simulée (`Ondes.cs`, 768 × 768, 60 pas par seconde) au lieu d'anneaux calculés par pixel et par monstre, sur M4 Pro en 3024 × 1890 : sol du lac −0,25 ms à 10 monstres et −0,58 à 100, simulation +0,07 à 0,16 ms par image, processeur +0,08 à 0,3 ms (dans l'éditeur).
 - Rendu allégé (touche F) : pas de gain net en foule, 1,3 ms de moins au pic du coup 3.
 
 Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne. `Cull Back` sur l'Écorcé : des lamelles disparaissent.

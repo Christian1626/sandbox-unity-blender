@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
     static readonly int PENTE = Shader.PropertyToID("_Ondes"), OU = Shader.PropertyToID("_OndesV"), ETAT = Shader.PropertyToID("_OndesEtat"), COIN = Shader.PropertyToID("_OndesCoin"), GLISSE = Shader.PropertyToID("_OndesGlisse"), PART = Shader.PropertyToID("_OndesPart"), AIR = Shader.PropertyToID("_ActeAir"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle");
     /// A foot, where it was at the last step and how deep.
     class Pied { public Transform talon, pointe; public Vector3 ou; public float fond; public bool connu; }
-    RenderTexture a, b, pente; Material m; CommandBuffer ordres; Pied[] orc; Traine lame; Vector3 lameOu; readonly Dictionary<Ecorce, Pied[]> pieds = new(); readonly HashSet<Ecorce> debout = new(); readonly List<(float t, Vector3 p, float r, float h)> futurs = new();
+    RenderTexture a, b, pente; Material m; CommandBuffer ordres; Pied[] orc, veuve; Traine lame; Vector3 lameOu; readonly Dictionary<Ecorce, Pied[]> pieds = new(); readonly HashSet<Ecorce> debout = new(); readonly List<(float t, Vector3 p, float r, float h)> futurs = new();
     readonly Vector4[] ou = new Vector4[MAX], quoi = new Vector4[MAX], obstacles = new Vector4[MAX]; int n; Vector2Int coin; bool eveil; float reste, touche = -99, goutte, souffle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Naitre() { if (Orc.I) new GameObject("Ondes").AddComponent<Ondes>(); }
@@ -18,9 +18,10 @@ using UnityEngine.Rendering;
     void Start()
     {
         RenderTexture T(RenderTextureFormat f, FilterMode q) => new(N, N, 0, f, RenderTextureReadWrite.Linear) { name = "Ondes", filterMode = q, wrapMode = TextureWrapMode.Clamp }; a = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); b = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); pente = T(RenderTextureFormat.RGHalf, FilterMode.Bilinear);
-        m = new Material(Resources.Load<Shader>("Ondes")); m.SetTexture("_Bruit", Arene.I.decor[0].sharedMaterial.GetTexture("_Bruit")); ordres = new CommandBuffer { name = "Ondes" }; orc = Pieds(Orc.I.animator.GetComponentsInChildren<Transform>(true), "L_foot", "L_toe", "R_foot", "R_toe"); lame = FindAnyObjectByType<Traine>(); Ajouter(Vector3.zero, Vector3.zero, .1f, 0, 0, 0); Avancer(1);
+        m = new Material(Resources.Load<Shader>("Ondes")); m.SetTexture("_Bruit", Arene.I.decor[0].sharedMaterial.GetTexture("_Bruit")); ordres = new CommandBuffer { name = "Ondes" }; orc = Pieds(Orc.I.animator); lame = FindAnyObjectByType<Traine>(); Ajouter(Vector3.zero, Vector3.zero, .1f, 0, 0, 0); Avancer(1);
     }
     void OnDestroy() { Shader.SetGlobalVector(OU, Vector4.zero); if (!a) return; a.Release(); b.Release(); pente.Release(); ordres.Release(); }
+    static Pied[] Pieds(Animator a) => Pieds(a.GetComponentsInChildren<Transform>(true), "L_foot", "L_toe", "R_foot", "R_toe");
     static Pied[] Pieds(Transform[] os, params string[] noms) { Transform Os(string x) => System.Array.Find(os, t => t.name == x); return new[] { new Pied { talon = Os(noms[0]), pointe = Os(noms[1]) }, new Pied { talon = Os(noms[2]), pointe = Os(noms[3]) } }; }
 
     // ------------------------------------------------------------------ what touches the water
@@ -32,7 +33,7 @@ using UnityEngine.Rendering;
     }
     void Toucher(float dt, bool lac)
     {
-        var o = Orc.I.transform.position; float taille = Orc.I.sorts.colosse.Taille, foule = .036f * Mathf.Lerp(1, .5f, debout.Count / 60f); foreach (var p in orc) Fouler(p, .12f * taille, .06f * taille, taille);
+        var o = Orc.I.transform.position; float taille = Orc.I.sorts.colosse.Taille, foule = .036f * Mathf.Lerp(1, .5f, debout.Count / 60f); foreach (var p in Orc.I.veuve ? veuve ??= Pieds(Orc.I.veuve.animator) : orc) Fouler(p, .12f * taille, .06f * taille, taille);
         foreach (var e in Ecorce.Tous)              // a crowd treads more softly, or the lake turns into a sea
         {
             var p = e.transform.position; bool la = e.Vivant && (p - o).sqrMagnitude < 240; if (la && debout.Add(e)) { if (!pieds.ContainsKey(e)) pieds[e] = Pieds(e.peau.bones, "pied_L", "orteils_L", "pied_R", "orteils_R"); foreach (var x in pieds[e]) x.connu = false; }
@@ -59,11 +60,11 @@ using UnityEngine.Rendering;
             var o = Orc.I.transform.position; var ici = new Vector2Int(Mathf.RoundToInt(o.x / MAILLE) - N / 2, Mathf.RoundToInt(o.z / MAILLE) - N / 2); var d = ici - coin; coin = ici; int k = 0; if (Acte1.I && (!eveil || d != Vector2Int.zero)) { foreach (var x in Acte1.I.Obstacles) if (k < MAX && (x.x - o.x) * (x.x - o.x) + (x.y - o.z) * (x.y - o.z) < 600) obstacles[k++] = x; m.SetVectorArray("_Obstacles", obstacles); }
             m.SetVectorArray("_Ou", ou); m.SetVectorArray("_Quoi", quoi); ordres.SetGlobalVector(COIN, new(coin.x * MAILLE, coin.y * MAILLE, MAILLE)); for (int i = 0; i < pas; i++)
             {
-                ordres.SetGlobalVector(GLISSE, i == 0 ? new(d.x, d.y, eveil ? 0 : 1, k) : Vector4.zero); ordres.SetGlobalVector(PART, new((float)i / pas, (i + 1f) / pas)); ordres.SetGlobalTexture(ETAT, a); ordres.SetRenderTarget(b); ordres.DrawProcedural(Matrix4x4.identity, m, 0, MeshTopology.Triangles, 3); if (n > 0) ordres.DrawProcedural(Matrix4x4.identity, m, 1, MeshTopology.Triangles, 6 * n); (a, b) = (b, a);
+                ordres.SetGlobalVector(GLISSE, i == 0 ? new(d.x, d.y, eveil ? 0 : 1, k) : Vector4.zero); ordres.SetGlobalVector(PART, new((float)i / pas, (i + 1f) / pas)); ordres.SetGlobalTexture(ETAT, a); ordres.SetRenderTarget(b, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store); ordres.DrawProcedural(Matrix4x4.identity, m, 0, MeshTopology.Triangles, 3); if (n > 0) ordres.DrawProcedural(Matrix4x4.identity, m, 1, MeshTopology.Triangles, 6 * n); (a, b) = (b, a);
             }
             eveil = true;
         }
-        ordres.SetGlobalVector(PART, new(0, 1, 1 - reste / PAS)); ordres.SetGlobalTexture(ETAT, a); ordres.SetRenderTarget(pente); ordres.DrawProcedural(Matrix4x4.identity, m, 2, MeshTopology.Triangles, 3); Graphics.ExecuteCommandBuffer(ordres);
+        ordres.SetGlobalVector(PART, new(0, 1, 1 - reste / PAS)); ordres.SetGlobalTexture(ETAT, a); ordres.SetRenderTarget(pente, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store); ordres.DrawProcedural(Matrix4x4.identity, m, 2, MeshTopology.Triangles, 3); Graphics.ExecuteCommandBuffer(ordres);
         Shader.SetGlobalTexture(PENTE, pente); Shader.SetGlobalVector(OU, new(coin.x * MAILLE, coin.y * MAILLE, 1 / COTE, 1));
     }
 }

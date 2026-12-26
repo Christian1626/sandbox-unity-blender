@@ -101,7 +101,7 @@ Shader "Orc/Sol"
             {
                 float2 p = ws.xz; float t = _Time.y, risee = .30 + 1.5 * Lis(LIRE(float3(p * .055 + t * .010, t * .012), 0).x, .02, .42), l1 = Net(px, .9), l2 = Net(px, 3.4);
                 float2 s = (LIRE(float3(p * .9, t * .20), l1).xy * .012 + LIRE(float3(p * 3.4 + 9., t * .45), l2).xy * .008) * risee; float flou = risee * (.0022 + .0050 * Lis(l1, .3, 2.5) + .0040 * Lis(l2, .3, 2.5)); float2 onde = Pente(p) * saturate(1.6 - px * 11.); s += onde;
-                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .008, .135) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
+                float3 n = normalize(float3(-s.x, 1., -s.y)); float F = .34 + .66 * pow(1. - saturate(dot(n, v)), 2.4); float2 lune = normalize(_MainLightPosition.xz); return lerp(float3(.0014, .0023, .0046), Plan(ws, v, s, flou) * float3(.90, .96, 1.), F) + float3(.115, .145, .200) * Lis(dot(onde, lune), .008, .105) * (.35 + .65 * saturate(dot(-v.xz, lune)));      // the side of a ring turned to the moon catches it
             }
             // ---- act 1: what covers the slabs. Each layer fills the low places first, then spreads by patches, so that one ground creeps into the next
             /// How much of a layer lies here. w: what the map wants; h: height of what is under, 0 in the joints; n: slow noise.

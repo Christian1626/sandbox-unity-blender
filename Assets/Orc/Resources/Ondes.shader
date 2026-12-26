@@ -67,7 +67,7 @@ Shader "Hidden/Orc/Ondes"
             HLSLPROGRAM
             float4 vert(uint id : SV_VertexID) : SV_POSITION { return float4(id == 1 ? 3. : -1., id == 2 ? 3. : -1., 0., 1.); }
             float H(int x, int y) { float2 o = _OndesEtat.Load(int3(clamp(int2(x, y), 0, N - 1), 0)).xy; return o.x - o.y * _OndesPart.z; }                              // between two steps, for screens faster than the water
-            float4 frag(float4 pos : SV_POSITION) : SV_Target { int2 i = pos.xy; float2 s = float2(H(i.x + 1, i.y) - H(i.x - 1, i.y), H(i.x, i.y + 1) - H(i.x, i.y - 1)) / (2. * _OndesCoin.z); return float4(s / sqrt(1. + dot(s, s) * 50.), 0., 0.); }      // never steeper than .14, or the mirror breaks into shreds at his feet
+            float4 frag(float4 pos : SV_POSITION) : SV_Target { int2 i = pos.xy; float2 s = float2(H(i.x + 1, i.y) - H(i.x - 1, i.y), H(i.x, i.y + 1) - H(i.x, i.y - 1)) / (2. * _OndesCoin.z); return float4(s / sqrt(1. + dot(s, s) * 110.), 0., 0.); }      // never steeper than .095, or the mirror breaks into shreds at his feet
             ENDHLSL
         }
     }
