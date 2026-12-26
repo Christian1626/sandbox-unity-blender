@@ -9,7 +9,7 @@ Shader "Orc/Brume"
     #include "Tornade.hlsl"
     #include "Rayon.hlsl"
     #include "Sillon.hlsl"
-    #include "Acte1_Eclat.hlsl"
+    #include "Acte1_Aura.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
     #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
@@ -112,7 +112,7 @@ Shader "Orc/Brume"
             float4 frag(Varyings i) : SV_Target
             {
                 if (_BrumeForce < .01) return 0.;
-                float2 uv = i.texcoord; float z = SampleSceneDepth(uv); bool ciel = z == UNITY_RAW_FAR_CLIP_VALUE; float3 o = _WorldSpaceCameraPos, v = ComputeWorldSpacePosition(uv, z, UNITY_MATRIX_I_VP) - o; float fin = length(v); v /= fin; if (ciel) fin = 55.;
+                float2 uv = i.texcoord; float z = SampleSceneDepth(uv); bool ciel = z == UNITY_RAW_FAR_CLIP_VALUE; float3 o = _WorldSpaceCameraPos, v = ComputeWorldSpacePosition(uv, z, UNITY_MATRIX_I_VP) - o; float fin = length(v); v /= fin; if (ciel) fin = 55.; float bout = ciel ? 1e4 : fin;
                 float sol = v.y < -1e-4 ? -o.y / v.y : 1e5; bool auSol = sol < (ciel && _ActeCarteV.w > .5 ? 1e4 : fin + .08); if (_ActeCarteV.w > .5) fin = min(fin, 55.); fin = min(fin, sol);      // act 1 is seen from further: past the far plane the sky takes over from the floor, and the line must not show
                 float t0 = 0.; if (o.y > PLAFOND) t0 = v.y < 0. ? (PLAFOND - o.y) / v.y : 1e5; else if (v.y > 1e-4) fin = min(fin, (PLAFOND - o.y) / v.y);
                 float3 hz = Horizon(v), L = _MainLightPosition.xyz, c = 0.; float T = 1., g = dot(v, L), ph = .35 + 1.6 * pow(saturate(g * .5 + .5), 6.);
@@ -136,6 +136,7 @@ Shader "Orc/Brume"
                     }
                 }
                 if (auSol) { float3 p = o + v * sol; float n = Bruit(float3(p.xz * .17 + _Time.y * float2(.05, -.035), 0.), 1., 3, .55), a = Lis(length(Large(p)) + (n - .5) * 9., lerp(9., 44., max(_ActeAir.r, .5 * max(_ActeAir.a, _ActeAir.b))), lerp(15., 82., max(_ActeAir.r, .5 * max(_ActeAir.a, _ActeAir.b)))); c += T * a * hz; T *= 1. - a; }   // the floor ends under the mist
+                [branch] if (_EclatLune.w > 0.) { float4 a = AuraEclat(o, v, bout); c = c * (1. - a.a) + a.rgb * lerp(1., T, .12); T *= 1. - a.a; }      // act 1: the aura of the shard of the Moon
                 return float4(c, 1. - T);
             }
             ENDHLSL

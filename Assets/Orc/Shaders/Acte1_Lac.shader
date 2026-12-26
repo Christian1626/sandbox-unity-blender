@@ -1,11 +1,13 @@
 // The drowned forest and the ash forest of act 1. Default: dead wood that stands in black water; _L_BRULE: charred wood under ash; _L_PIERRE: stone under ash, or wet stone when _Opacite is 0; _L_ECLAT: the shard of the Moon and its stones in the air; _L_HERBE: dry grass.
-// Vertex colour, baked by blender/acte1_lac/scripts/lac.py: wear (.5 none, above: ridge, below: hollow), sky seen, which piece (shard: share of the moon), share of the fill light. uv.x: bark, crust, or height on the blade; uv.y: glow of the shard. The other two uv, stones in the air: their centre and their number.
+// Vertex colour, baked by blender/acte1_lac/scripts/lac.py: wear (.5 none, above: ridge, below: hollow; crystal: its number), sky seen, which piece (shard: share of the moon), share of the fill light. uv.x: bark, or height on the blade.
+// The shard: uv is the place in its two textures, written by eclat.py. _Relief: RG normal in the space of the object, B sky seen by the small forms, A wear; _Braise: R light out of the cracks, traced, G old crust, B pale clasts. uv.x below zero: a crystal, uv.y how high on it. The other two uv, stones in the air: their centre and their number.
 // The moon is ahead: what the player sees has the night sky, a soft cool fill, _Appoint, set by Porte.cs, and the light of the shard. _P_FONDU: between the camera and the orc, as in Porte.shader.
 Shader "Orc/Acte1_Lac"
 {
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Grain ("Grain : pente (RG), clarte (B), rugosite ou hauteur (A)", 2D) = "grey" {}
+        [NoScaleOffset] _Relief ("Eclat : relief cuit", 2D) = "grey" {}  [NoScaleOffset] _Braise ("Eclat : lumiere, croute, clastes", 2D) = "black" {}
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Opacite ("Cendre posee (sinon mousse et eau)", Range(0, 1)) = 1  [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces cachees", Float) = 2
     }
     SubShader
@@ -24,18 +26,24 @@ Shader "Orc/Acte1_Lac"
         #include "Sillon.hlsl"
         #include "Vent.hlsl"
         #include "Acte1_Eclat.hlsl"
-        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01; float4 _Appoint;
+        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); TEXTURE2D(_Relief); SAMPLER(sampler_Relief); TEXTURE2D(_Braise); float _Fondu01; float4 _Appoint;
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 c : COLOR; float2 uv : TEXCOORD0; float2 u1 : TEXCOORD1; float2 u2 : TEXCOORD2; };
-        struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float3 obj : TEXCOORD3; float3 no : TEXCOORD4; float2 uv : TEXCOORD5; };
+        struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float3 obj : TEXCOORD3; float3 no : TEXCOORD4; float2 uv : TEXCOORD5; nointerpolation float4 tour : TEXCOORD6; };
         float3 Autour(float3 p, float3 k, float a) { float s, c; sincos(a, s, c); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
         V Sommet(A i)
         {
-            V o; o.c = i.c; o.uv = i.uv; o.obj = i.pos.xyz; o.no = i.n;
+            V o; o.c = i.c; o.uv = i.uv; o.obj = i.pos.xyz; o.no = i.n; o.tour = 0.;
         #if defined(_L_ECLAT)
-            [branch] if (i.u2.y > 0.)                                            // each stone on itself, then all of them round the shard, some against the stream, a slow swell up and down
+            if (i.u2.y < 0.) o.tour.y = 1.;                                       // a stone that lies there
+            else if (i.u2.y > 1.)                                                 // a chip: it leaves the ash, winds up round the shard and goes out
             {
-                float3 k = float3(i.u1.x, i.u2.x, i.u1.y); float h = i.u2.y, t = _Time.y, a = t * .10 * (.55 + frac(h * 7.3)) * (frac(h * 3.1) < .3 ? -1. : 1.); float3 axe = normalize(frac(h * float3(5.1, 9.7, 13.3)) - .48);
-                float3 p = Autour(i.pos.xyz - k, axe, t * (.12 + .30 * frac(h * 11.7))); i.pos.xyz = Autour(k, float3(0, 1, 0), a) + p + float3(0., .22 * sin(t * .5 + h * 40.), 0.); i.n = Autour(i.n, axe, t * (.12 + .30 * frac(h * 11.7)));
+                float h = frac(i.u2.y), v = frac(_Time.y * (.035 + .035 * frac(h * 53.1)) + h * 71.3), a = v * (1.6 + 2.2 * frac(h * 17.9)); float3 k = float3(i.u1.x, i.u2.x, i.u1.y); o.tour = float4(normalize(frac(h * float3(51., 97., 133.)) - .48), v * 24. + h * 40. + .01);
+                i.pos.xyz = Autour(k, float3(0, 1, 0), a) * (1. - .28 * v) + Autour(i.pos.xyz - k, o.tour.xyz, o.tour.w) * Lis(v, 0., .10) * (1. - Lis(v, .72, 1.)) * 1.2 + float3(0., v * sqrt(v) * (3. + 5.5 * frac(h * 37.7)), 0.); i.n = Autour(i.n, o.tour.xyz, o.tour.w);
+            }
+            else if (i.u2.y > 0.)                                                 // each stone on itself, then all of them round the shard, some against the stream, a slow swell up and down
+            {
+                float3 k = float3(i.u1.x, i.u2.x, i.u1.y); float h = i.u2.y, t = _Time.y, a = t * .10 * (.55 + frac(h * 7.3)) * (frac(h * 3.1) < .3 ? -1. : 1.); o.tour = float4(normalize(frac(h * float3(5.1, 9.7, 13.3)) - .48), t * (.12 + .30 * frac(h * 11.7)) + h * 40.);
+                i.pos.xyz = Autour(k, float3(0, 1, 0), a) + Autour(i.pos.xyz - k, o.tour.xyz, o.tour.w) + float3(0., .22 * sin(t * .5 + h * 40.), 0.); i.n = Autour(i.n, o.tour.xyz, o.tour.w);
             }
         #endif
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n);
@@ -66,6 +74,7 @@ Shader "Orc/Acte1_Lac"
                 float3 w = pow(abs(n), 4.); w /= w.x + w.y + w.z; float4 a = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.zy) * 2. - 1., b = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xz) * 2. - 1., c = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xy) * 2. - 1.;
                 return float4(float3(0, a.g, a.r) * w.x + float3(b.r, 0, b.g) * w.y + float3(c.r, c.g, 0) * w.z, a.b * w.x + b.b * w.y + c.b * w.z);
             }
+            float3 Azimut(float2 e) { e = e * 4. - 2.; float f = min(dot(e, e), 3.999); return float3(e.x * sqrt(1. - f * .25), 1. - f * .5, e.y * sqrt(1. - f * .25)); }      // same as in Acte1_Pierre.shader
             float4 Ecorce(float3 p, float3 n, float2 e)                           // scanned bark on two faces, its slanted fibre set upright, longer than it is wide. e: metres per tile
             {
                 float2 w = pow(abs(n.xz) + 1e-3, 4.); w /= w.x + w.y; float y = p.y / e.y; float4 a = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, float2(p.z / e.x - .55 * y, y)) * 2. - 1., c = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, float2(p.x / e.x + .37 - .55 * y, y)) * 2. - 1.;
@@ -73,7 +82,7 @@ Shader "Orc/Acte1_Lac"
             }
             float4 frag(V i) : SV_Target
             {
-                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no), nw = normalize(i.n), p = i.obj + frac(UNITY_MATRIX_M._m03_m13_m23 * .137) * 9.; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, propre = 0., use = i.c.r - .5, id = i.c.b, traverse = 0., cuite = -1.; s.occlusion = i.c.g;
+                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no), nw = normalize(i.n), p = i.obj + frac(UNITY_MATRIX_M._m03_m13_m23 * .137) * 9.; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, propre = 0., use = i.c.r - .5, id = i.c.b, traverse = 0., cuite = -1., autour = 1.; s.occlusion = i.c.g;
             #if defined(_L_BRULE)
                 // charcoal: black blocks parted by cracks that run along the wood, then across; a dull sheen on what stands out; ash on all that looks up, and blown against the foot
                 float4 g = Ecorce(p, no, float2(.9, 1.9)); float3 q = float3(p.x * 6., p.y * 1.5, p.z * 6.); float l = Niveau(q); q.x += LIRE(q * .4, l).y * 1.5; float e1 = abs(LIRE(q, l).x), e2 = abs(LIRE(q * float3(.55, 3.1, .55) + 7., l + 1.).y), fente = (1. - Lis(min(e1, e2 + .02), .01, .10)) * (1. - Lis(l, .5, 2.6)), b = Bruit(p, .9, 2, .6);
@@ -85,12 +94,22 @@ Shader "Orc/Acte1_Lac"
                 float ash = Lis(haut + (b - .5) * .9 + k1 * .35 - .25 * Lis(use, .1, .4), .50, .92) * _Opacite; s.albedo = lerp(s.albedo, float3(.150, .156, .168) * (.7 + .6 * b), ash * .9); s.smoothness = lerp(.28, .10, ash); lis = .45;
                 [branch] if (_Opacite < .5) { float eau = 1. - Lis(i.ws.y + k1 * .03 + (b - .5) * .07, .0, .055), mousse = Lis(haut + (b - .5) * 1.8 - Lis(use, .1, .4) * .3, .72, 1.0) * (1. - eau); s.albedo = lerp(s.albedo, lerp(float3(.018, .022, .015), float3(.066, .074, .044), saturate(.5 + r2.w)), mousse * .65) * lerp(1., .34, eau); s.smoothness = lerp(s.smoothness, .74, eau) * (1. - .5 * mousse); s.occlusion *= saturate(1. + k1 * .5); }
             #elif defined(_L_ECLAT)
-                // old crust: pale dust; breaks: darker, crystalline, and the light that comes from inside, brighter as one looks deeper
-                float4 r1 = Roche(p * .42, no), r2 = Roche(p * 1.9, no); float k1 = r1.w * .6 + r2.w * .5, croute = i.uv.x, b = Bruit(p, 1.1, 3, .6);
-                no = normalize(no + r1.xyz * lerp(.75, .55, croute) + r2.xyz * .55); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(lerp(.18, .72, croute) + use * .9 + k1 * .45 + (b - .5) * .6)); s.smoothness = lerp(.42, .14, croute); lis = .55; cuite = id;
-                float3 z = p * float3(1.5, .8, 1.5); float lz = Niveau(z), fil = (1. - Lis(abs(LIRE(z, lz).y + .30 * LIRE(z * 3.3, lz + 1.7).x), .0, .030)) * Lis(LIRE(z * .5 + 3., 0).z + (i.uv.y - .3) * .8, .05, .35), souffle = .85 + .15 * LIRE(float3(p.xz * .4, _Time.y * .22), 0).x * 2.;
-                float3 d = normalize(TransformObjectToWorldNormal(no)); propre = (1.05 * i.uv.y * i.uv.y * (.75 + .5 * saturate(.5 - k1)) + fil * .30 * (1. - .6 * croute)) * souffle
-                    + dot(s.albedo, .33) * i.c.g * (.05 + .17 * saturate(dot(d, normalize(_Appoint.xyz + float3(0, .1, 0)))) + .42 * exp(-max(i.obj.y, 0.) * .55) * (.45 + .55 * saturate(k1 + b)));      // it is a piece of the Moon: the whole rock shines a little, more by its foot
+                // old crust: grey dust, darker in its craters; breaks: paler, crystalline. In the breaks and in the crystals the eye goes on below the skin: the same noise, read three times further and further along the bent ray, draws veins that slide behind the surface
+                bool verre = i.uv.x < -.5; float3 vo = normalize(TransformWorldToObjectDir(v)), plat; float fin = 1., croute = 0., pale = 0., feu;
+                if (verre) { plat = no; use = .25 * i.uv.y; feu = lerp(2.2, .5, i.uv.y); id = 0.; } else { float4 r = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.uv), l = SAMPLE_TEXTURE2D(_Braise, sampler_Relief, i.uv); no = plat = Azimut(r.xy); fin = r.z; use = r.w - .5; croute = l.g; pale = l.b; feu = l.r * l.r; feu = feu / (1.08 - .48 * feu); }
+                float4 r1 = Roche(p * .42, no), r2 = Roche(p * 1.9, no); float k1 = r1.w * .6 + r2.w * .5, b = Bruit(p, 1.1, 3, .6), net = 1. - Lis(loin, 6., 18.), trou = 0., mica = 0.;
+                float4 r3 = Roche(p * 5.7 + .4, no) * net; r2.xyz += r3.xyz * 1.2; k1 += r3.w * .6; float3 creux = 0.;
+                [branch] if (net > 0.)      // near: pinholes, hollow for good (the slope of their depth), grains of glass in the breaks
+                {
+                    float3 q = p * 6.1; float l = Niveau(q), l2 = Niveau(p * 15.); float4 q2 = LIRE(p * 15., l2); trou = Lis(LIRE(q, l).x, .20, .46); creux = (float3(Lis(LIRE(q + float3(.09, 0, 0), l).x, .20, .46), Lis(LIRE(q + float3(0, .09, 0), l).x, .20, .46), Lis(LIRE(q + float3(0, 0, .09), l).x, .20, .46)) - trou) * (1. - verre) * net;
+                    trou = max(trou, .6 * Lis(q2.y, .24, .46)) * net * (1. - verre); mica = Lis(q2.z * .6 + r3.w * .8, .34, .46) * net * (1. - croute);
+                }
+                no = normalize(no + creux * 2.6 + (r1.xyz * .45 + r2.xyz * .75) * (verre ? .08 : lerp(.85, 1., croute))); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(lerp(.72 + pale * .26 + min(use, .10) * 1.1, .42 + min(use, .16) * 1.4, croute) + k1 * .55 + (b - .5) * .55)) * lerp(float3(.94, .99, 1.06), float3(1., .985, .955), croute) * lerp(.35, 1., fin) * (1. - .35 * trou);
+                s.smoothness = verre ? .86 : lerp(.40 + pale * .2 + .35 * mica, .08, croute) * (1. - trou); s.occlusion *= lerp(.4, 1., fin); lis = .55; cuite = id; if (any(i.tour)) s.albedo *= .42; float souffle = .82 + .36 * LIRE(float3(p.xz * .22, _Time.y * .10 - p.y * .10), 0).x + .18 * _EclatLune.w;
+                float dedans = 0.; [branch] if (croute < .9 && loin < 40.) { float3 d = -normalize(vo + plat * .8); [unroll] for (int j = 0; j < 3; j++) { float f = .10 + .26 * j; float3 z = (p + d * f) * (1.15 + .35 * j) + j * 3.7; float lz = Niveau(z); dedans += (1. - Lis(abs(LIRE(z, lz).y + .32 * LIRE(z * 3.1, lz + 1.6).x), .004, .05 + .02 * j)) * exp(-f * 2.2) * Lis(LIRE(z * .5 + 3., 0).z, -.25, .30); } dedans *= (1. - croute) * (verre ? .8 : .10 + .9 * saturate(feu * 1.5)); }
+                no = i.tour.w == 0. ? no : Autour(no, i.tour.xyz, i.tour.w); float3 d = normalize(TransformObjectToWorldNormal(no)); autour = .32;
+                propre = feu * souffle * (verre ? .16 + .30 * saturate(d.y * .6 + dot(d, v) * .5) + .5 * pow(1. - saturate(dot(d, v)), 3.) : dot(s.albedo, .33) * 1.5) + dedans * souffle * .55
+                    + dot(s.albedo, .33) * s.occlusion * (.08 + .85 * pow(saturate(dot(d, normalize(_Appoint.xyz)) * .6 + .4), 2.));      // it is a piece of the Moon: the whole rock shines a little, from the side of the player
             #elif defined(_L_HERBE)
                 if (dot(nw, v) < 0.) nw = -nw; s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(i.uv.x * .75 + (id - .5) * .5)); s.smoothness = .25; lis = 0.; traverse = i.uv.x; no = nw;
             #else
@@ -105,8 +124,9 @@ Shader "Orc/Acte1_Lac"
             #endif
                 { float3 nx = ddx(n), ny = ddy(n); float va = dot(nx, nx) + dot(ny, ny), ru = 1. - s.smoothness; ru *= ru; s.smoothness = 1. - sqrt(sqrt(saturate(ru * ru + min(va, .35)))); lis /= 1. + 12. * va; }      // relief smaller than a pixel: duller, or it twinkles
                 InputData k = (InputData)0; k.positionWS = i.ws; k.positionCS = i.cs; k.normalWS = n; k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(n); k.shadowMask = 1.; k.preExposureMultiplier = 1.; float ombre, clair = Clair(Trouee(i.ws)); if (cuite >= 0.) clair *= cuite;
-                float3 f0 = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + LueurEclat(i.ws, n) * step(propre, 0.) + f0 * saturate(dot(n, _Appoint.xyz))) + f0 * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
-                float3 c = Eclairage(k, s, false, clair, ombre); c += s.albedo * traverse * _MainLightColor.rgb * ombre * clair * (.25 + 1.6 * pow(saturate(dot(-v, _MainLightPosition.xyz)), 3.)) * .5;
+                float3 f0 = float3(.62, .80, 1.) * (_Appoint.w * i.c.a); s.emission = s.albedo * (LueurLave(i.ws, n) + LueurEclat(i.ws, n) * autour + f0 * saturate(dot(n, _Appoint.xyz))) + f0 * s.occlusion * s.smoothness * s.smoothness * .55 * pow(saturate(dot(n, normalize(_Appoint.xyz + v))), exp2(2. + 6. * s.smoothness));
+                float3 c = Eclairage(k, s, false, clair, ombre); if (cuite >= 0.) c = dot(c, float3(.30, .42, .28)) * float3(.88, .98, 1.18);      // whatever lights it, a soul or a blade, the Moon gives back white
+                c += s.albedo * traverse * _MainLightColor.rgb * ombre * clair * (.25 + 1.6 * pow(saturate(dot(-v, _MainLightPosition.xyz)), 3.)) * .5;
                 c = Doux(c + Lisere(n, v, ombre) * (cuite >= 0. ? cuite : 1.) * lis * s.occlusion + float3(.74, .86, 1.) * propre);
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * .014));       // the air between, as in Porte.shader
             #if defined(_P_FONDU)
