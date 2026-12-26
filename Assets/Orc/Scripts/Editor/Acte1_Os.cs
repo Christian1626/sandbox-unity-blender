@@ -19,12 +19,12 @@ public static partial class Construire
         Material N(string nom, string c1, string c2, string grain, float mousse, params string[] cles) { string f = R + $"Materiaux/Acte1/MAT_{nom}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(f); if (!m) { m = new Material(Shader.Find("Orc/Acte1 Os")); AssetDatabase.CreateAsset(m, f); } m.shaderKeywords = cles; m.SetTexture("_Bruit", bruit); m.SetTexture("_Grain", T(grain)); m.SetVector("_C1", Hex(c1)); m.SetVector("_C2", Hex(c2)); m.SetFloat("_Mousse", mousse); m.SetFloat("_Cull", cles.Contains("_O_PEAU") ? 0 : 2); EditorUtility.SetDirty(m); return m; }
         // one tone darker than the bone of the gate (4C4344, DDD0C8), found too white
         var M = new Dictionary<string, Material> { ["Os"] = N("Os", "3A3130", "BDB1A6", "T_Acte1_Os", 1), ["Bloc"] = N("Os_Bloc", "3A3130", "BDB1A6", "T_Acte1_Os", 1, "_O_BLOC"), ["Bois"] = N("Os_Bois", "40352F", "C6B9AB", "T_Acte1_Os", .35f), ["Peau"] = N("Os_Peau", "17100D", "4A372C", "T_Acte1_Os", 0, "_O_PEAU"), ["Lit"] = N("Os_Lit", "1C1816", "4A443E", "T_Acte1_Lit", 0), ["Terre"] = N("Os_Terre", "17191D", "4B5057", "T_Colosse_Grain", 1, "_O_TERRE") };
-        M["Lit"].SetFloat("_Fin", 0); OsLieu("Ossuaire", M); OsLieu("Riviere", M); OsSemis("Ossuaire", M); OsSemis("Riviere", M); AssetDatabase.SaveAssets();
+        M["Lit"].SetFloat("_Fin", 0); OsLieu("Ossuaire", M); OsLieu("Riviere", new(M) { ["Terre"] = N("Os_Rive", "0E1013", "2B3036", "T_Colosse_Grain", 1, "_O_TERRE") }, N("Os_Ramures", "4A3E35", "D6CABB", "T_Acte1_Os", .12f, "_O_RAMURE")); OsSemis("Ossuaire", M); OsSemis("Riviere", M); AssetDatabase.SaveAssets();
     }
-    static (GameObject, OsDonnees) OsModele(string nom)
+    static (GameObject, OsDonnees) OsModele(string nom, bool lods = true)
     {
-        string f = R + $"Modele/Acte1_{nom}.fbx"; var im = (ModelImporter)AssetImporter.GetAtPath(f); im.importNormals = ModelImporterNormals.Import; im.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; im.materialLocation = ModelImporterMaterialLocation.InPrefab; im.animationType = ModelImporterAnimationType.None; im.importTangents = ModelImporterTangents.None; im.meshCompression = ModelImporterMeshCompression.Off; im.indexFormat = ModelImporterIndexFormat.Auto; im.importCameras = im.importLights = im.importBlendShapes = im.bakeAxisConversion = false; im.isReadable = im.generateMeshLods = true; im.SaveAndReimport();
-        return (AssetDatabase.LoadAssetAtPath<GameObject>(f), JsonUtility.FromJson<OsDonnees>(System.IO.File.ReadAllText(R + $"Modele/Acte1_{nom}.json")));
+        string f = R + $"Modele/Acte1_{nom}.fbx"; var im = (ModelImporter)AssetImporter.GetAtPath(f); im.importNormals = ModelImporterNormals.Import; im.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; im.materialLocation = ModelImporterMaterialLocation.InPrefab; im.animationType = ModelImporterAnimationType.None; im.importTangents = ModelImporterTangents.None; im.meshCompression = ModelImporterMeshCompression.Off; im.indexFormat = ModelImporterIndexFormat.Auto; im.importCameras = im.importLights = im.importBlendShapes = im.bakeAxisConversion = false; im.isReadable = im.generateMeshLods = lods; im.SaveAndReimport();
+        return (AssetDatabase.LoadAssetAtPath<GameObject>(f), lods ? JsonUtility.FromJson<OsDonnees>(System.IO.File.ReadAllText(R + $"Modele/Acte1_{nom}.json")) : null);
     }
     /// The model's own places and meshes, our materials by their name.
     static MeshRenderer OsPoser(MeshFilter f, Transform sous, Dictionary<string, Material> M, bool ombre)
@@ -32,11 +32,16 @@ public static partial class Construire
         var o = new GameObject(f.name); o.transform.SetParent(sous, false); var (p, q) = (f.transform.position, f.transform.rotation); o.transform.SetLocalPositionAndRotation(p, q); o.transform.localScale = f.transform.lossyScale; o.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh; var r = o.AddComponent<MeshRenderer>();
         r.sharedMaterials = f.GetComponent<MeshRenderer>().sharedMaterials.Select(m => M[m.name]).ToArray(); r.shadowCastingMode = ombre ? ShadowCastingMode.On : ShadowCastingMode.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; r.lightProbeUsage = LightProbeUsage.Off; return r;
     }
-    static void OsLieu(string nom, Dictionary<string, Material> M)
+    static void OsLieu(string nom, Dictionary<string, Material> M, Material ramures = null)
     {
         var (modele, d) = OsModele(nom); var g = new GameObject(nom); var l = g.AddComponent<Lieu>(); var tous = modele.GetComponentsInChildren<MeshFilter>().Select(f => OsPoser(f, g.transform, M, !f.name.StartsWith("Sol_"))).ToArray();
         l.hauts = tous.Where(r => d.hauts.Contains(r.name)).ToArray(); l.obstacles = Enumerable.Range(0, d.obstacles.Length / 3).Select(i => new Vector3(d.obstacles[3 * i], d.obstacles[3 * i + 1], d.obstacles[3 * i + 2])).ToArray();
         Debug.Log($"{nom} : {tous.Length} objets, {tous.Sum(r => r.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3)} triangles, {l.obstacles.Length} obstacles, {l.hauts.Length} hauts, " + string.Join(", ", tous.Take(3).Select(r => $"{r.name} {r.bounds.min:0.0} {r.bounds.max:0.0} lod {r.GetComponent<MeshFilter>().sharedMesh.lodCount}")));
+        if (ramures)                                                                             // the antlers of the bed: shapes here, places in the .bytes file
+        {
+            var x = g.AddComponent<Acte1_Ramures>(); x.matiere = ramures; x.places = AssetDatabase.LoadAssetAtPath<TextAsset>(R + "Modele/Acte1_Ramures.bytes"); var fs = OsModele("Ramures", false).Item1.GetComponentsInChildren<MeshFilter>(); x.formes = Enumerable.Range(0, fs.Length).Select(i => fs.First(f => f.name == $"Ramure_{i / 4}_{i % 4}").sharedMesh).ToArray();
+            if (fs.Any(f => Quaternion.Angle(f.transform.rotation, Quaternion.identity) > .1f || (f.transform.lossyScale - Vector3.one).magnitude > .001f)) Debug.LogError("Ramures : une forme est tournee ou agrandie dans le fichier"); Debug.Log($"Ramures : {x.places.bytes.Length / 48} bois, {fs.Length} maillages");
+        }
         PrefabUtility.SaveAsPrefabAsset(g, R + $"Resources/Acte1/{nom}.prefab"); Object.DestroyImmediate(g);
     }
     static void OsSemis(string nom, Dictionary<string, Material> M)
