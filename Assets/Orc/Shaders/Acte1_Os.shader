@@ -66,7 +66,12 @@ Shader "Orc/Acte1 Os"
             }
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
-                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b = Bruit(i.ws, .85, 3, .6);
+                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no + float3(0, 1e-3, 0)), p = i.obj, n; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, use = i.c.r - .5, id = i.c.b, age = i.uv.w, creux, b, gros;
+            #if defined(_O_RAMURE)
+                b = frac(id * 13.7); gros = frac(id * 5.3);                               // one antler, one stain: the noise is dear, and nobody sees it on something this thin
+            #else
+                b = Bruit(i.ws, .85, 3, .6);
+            #endif
             #if defined(_O_TERRE)
                 // earth that has crept up the bones; where age is 1, dark rock with worn edges; where it is .25, blades of dead grass
                 float roc = Lis(age, .4, .6), r_; float3 plat = normalize(cross(ddy(i.ws), ddx(i.ws))); plat *= sign(dot(plat, v)); no = normalize(lerp(no, TransformWorldToObjectNormal(plat), roc * .75)); float4 r1 = Enrobe(p * lerp(.55, .38, roc) + id * 3., no, r_), r2 = Enrobe(p * 2.1 + id * 5., no, r_); float k1 = r1.w * .65 + r2.w * .55; no = normalize(no + r1.xyz * lerp(.75, 1.0, roc) + r2.xyz * .6); n = normalize(TransformObjectToWorldNormal(no));
@@ -85,14 +90,16 @@ Shader "Orc/Acte1 Os"
                 // the way the texture runs, from how it moves across the screen
                 float3 dx = ddx(i.ws), dy = ddy(i.ws), m = normalize(i.n); float2 tx = ddx(u), ty = ddy(u); float3 ry = cross(dy, m), rx = cross(m, dx), T = ry * tx.x + rx * ty.x, B = ry * tx.y + rx * ty.y; float e = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); n = normalize(m - (T * q.x + B * q.y) * e * .85); g1.w = g1.b * 2. - 1.; g2.w = g2.b * 2. - 1.;
               #endif
-                creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float gros = Bruit(i.ws, .24, 3, .55); float ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
+                creux = lerp(1., c1, .85) * lerp(1., c2, .5 * _Fin); float ton;
               #if defined(_O_RAMURE)
                 ton = saturate(.30 + use * 1.9 + g1.w * .40 + (id - .5) * .45);       // brown at the root, ivory at the points
+              #else
+                gros = Bruit(i.ws, .24, 3, .55); ton = saturate(.52 + use * 1.0 + g1.w * .55 + g2.w * .20 * _Fin + (id - .5) * .50 + (gros - .5) * .40);
               #endif
                 s.albedo = lerp(_C1.rgb, _C2.rgb, ton) * lerp(.22, 1., creux); s.albedo *= lerp(float3(1.07, 1., .90), float3(.94, 1., 1.05), saturate(id * 1.2 - .1)) * lerp(.45, 1., i.c.g);
                 float sale = Lis(age * .55 + (b - .5) * 1.3 + (.5 - creux) * .3 - use * .5, .30, .75), pied = 1. - Lis(i.ws.y + (b - .5) * 1.1, .0, .55 + .9 * age);
               #if defined(_O_RAMURE)
-                pied = .35 * (1. - Lis(i.ws.y, .0, .09));
+                pied = .35 * (1. - Lis(i.ws.y, .0, .09)); age *= .5;
               #endif
                 s.albedo = lerp(s.albedo, s.albedo * float3(.52, .42, .31), sale * .75); s.albedo = lerp(s.albedo, float3(.020, .018, .015), pied * .70);
                 float mousse = Lis(n.y * .50 + age * .40 + (gros - .5) * 2.6 + (b - .5) * .9 + g2.w * .25 - use * .3, .52, .80) * _Mousse; s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .009), float3(.082, .098, .040), saturate(.5 + g2.w * 1.2 + (b - .5))), mousse * .88);
