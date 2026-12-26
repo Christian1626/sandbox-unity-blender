@@ -84,7 +84,7 @@ using UnityEngine.Rendering.Universal;
         for (int i = 0; i < studio.Length; i++)
         {
             float gain = video ? 1 : studio[i] == lune ? 1.85f : .10f;
-            studio[i].intensity = donnees.studio[i].Lire(v) * gain / Mathf.PI;
+            studio[i].intensity = Mathf.Max(donnees.studio[i].Lire(v), .01f) * gain / Mathf.PI;      // never quite out: without its moon URP changes the program of everything in sight, and the picture that fell on V 56 took seconds
         }
     }
     public void Zoomer(float crans) => distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN);
