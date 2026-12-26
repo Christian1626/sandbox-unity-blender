@@ -40,6 +40,7 @@ Shader "Orc/Poussiere"
             #endif
             float4 _Foyer;                                                                // foot of the slam, seconds since
             float4 _Ames[32];                                                             // where a husk died, seconds since
+            float _LuneVue;                                                               // see Ciel.shader
             struct V { float4 cs : SV_POSITION; float3 c : TEXCOORD0; float3 u : TEXCOORD1; };
             V vert(float3 q : POSITION, uint id : SV_InstanceID)
             {
@@ -74,6 +75,7 @@ Shader "Orc/Poussiere"
                 bord *= abs(part * 2. - 1.) * (flocon ? Lis(d, 2.5, 5.) : lerp(1., Lis(d, 4., 7.5) * (1. - Lis(g.y * .55 + .45 * h.y + .30 * _ActeAir.a + .16 * _ActeAir.r + .10 * _ActeAir.b, .58, .68)), acte)); if (bord < .01) return o;      // less dust, and none in the way of the lens
                 // light
                 float3 v = (p - _WorldSpaceCameraPos) / d, L = _MainLightPosition.xyz, c = float3(.60, .76, 1.) * (.12 + 3.0 * Trouee(p) * lerp(1., MainLightRealtimeShadow(TransformWorldToShadowCoord(p)), Lis(24. - d, 0., 5.))) * (.35 + 1.5 * pow(saturate(dot(v, L) * .5 + .5), 5.)); int k; if (flocon) c = float3(.170, .178, .200) + c * .16;
+                if (_LuneVue > .5 && !flocon) { float R = _ActeCarteV.w > .5 ? .0868 : .062; bord *= smoothstep(R * 1.05, R * 1.5, length(cross(v, normalize(float3(L.x, length(L.xz) * .36, L.z))))); }      // a bright grain in front of the moon looks like a star nearer than it
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; c += _FolletCoul.rgb * _Follets[k].w * 4.5 / (.12 + dot(w, w) * 1.4); }
                 [loop] for (k = 0; k < min(_HordeN, 24); k++) { float3 w = _HordeLueur[k].xyz - p; float f = _HordeLueur[k].w; c += (f < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(f) * 4. / (.05 + dot(w, w) * 5.); }
                 float3 w = _BrumeTraine.xyz - p; c += Pal(.50) * _BrumeTraine.w * 5. / (.10 + dot(w, w) * 1.6) + Pal(.52) * _BrumeFeu.w * 7. * exp(-distance(p, _BrumeFeu.xyz) * .38) + (LueurTornade(p, float3(0, 1, 0)) + LueurSalve(p, float3(0, 1, 0))) * .30; if (_RayonA.w > .001) { w = VersRayon(p); c += float3(.50, .49, 1.) * _RayonA.w * .55 / (.12 + dot(w, w) * .9); }

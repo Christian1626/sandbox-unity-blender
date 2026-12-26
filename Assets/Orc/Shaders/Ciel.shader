@@ -27,7 +27,7 @@ Shader "Orc/Ciel"
                 float s = step(seuil, h2.x) * exp(-e * e / (r * r)) * (.05 * .05) / (r * r) * (.35 + h2.y * h2.y * 2.5) * (.75 + .25 * sin(_Time.y * (1.5 + h2.z * 4.) + h.x * 50.)); return s * force * lerp(float3(.62, .78, 1.), float3(1., .86, .68), h2.z * h2.z);
             }
             /// The moon as a ball lit from the side: seas, craters that catch the light near the shadow. rgb, and a: inside the disc.
-            #define FORCE_LUNE .80                                  // highlands well below white once graded: a photograph keeps the detail of the disc
+            #define FORCE_LUNE 1.0                                  // highlands well below white once graded: a photograph keeps the detail of the disc
             #define AIR_LUNE float3(.020, .026, .036)               // light spread by the damp air right in front of the disc and around it
             #define RAYON_LUNE (_ActeCarteV.w > .5 ? .0868 : .062)
             float4 Lune(float3 d, float3 l, float pxd)
