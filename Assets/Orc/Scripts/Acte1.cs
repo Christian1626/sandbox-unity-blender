@@ -104,6 +104,23 @@ using UnityEngine.Rendering;
     {
         if (!I) return o; for (int i = 1; i < 5; i++) if (I.Bord(Vector3.Lerp(p, o, i / 5f)) < 0) { float a = I.Long(p); return I.Point(a + Mathf.Clamp(I.Long(o) - a, -5, 5), out _); } return o;
     }
+    /// The next steps of the shortest way round from p to the orc, among everything that stops the feet. False if there is none. Counted from him over half metres, twice a second at most, and only when a husk asks.
+    public static bool Contourner(Vector3 p, out Vector3 vers)
+    {
+        I.Compter(); int x = Mathf.Clamp((int)((p.x - I.coinTour.x) * 2), 3, TOUR - 4), z = Mathf.Clamp((int)((p.z - I.coinTour.y) * 2), 3, TOUR - 4), k = z * TOUR + x; for (int n = 0; n < 3; n++) { int m = k; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) if (I.loin[k + j * TOUR + i] < I.loin[m] && (I.loin[k + i] < MUR || I.loin[k + j * TOUR] < MUR)) m = k + j * TOUR + i; if (m == k) break; k = m; if (k % TOUR is 0 or TOUR - 1 || k < TOUR || k >= TOUR * (TOUR - 1)) break; }
+        vers = new(I.coinTour.x + (k % TOUR + .5f) * .5f, 0, I.coinTour.y + (k / TOUR + .5f) * .5f); return I.loin[k] < LIBRE;
+    }
+    const int TOUR = 96, LIBRE = 1 << 20, MUR = LIBRE + 1; readonly int[] loin = new int[TOUR * TOUR], file = new int[TOUR * TOUR]; Vector2 coinTour; float compte = -9;      // half metres around him, further than husks are kept; steps to him
+    /// Is he out in the open, and not himself in a corner too narrow for them?
+    public bool Ouvert { get; private set; }
+    void Compter()
+    {
+        if (Time.time - compte < .5f && Time.time >= compte) return; compte = Time.time; var o = Orc.I.transform.position; coinTour = new(o.x - TOUR * .25f, o.z - TOUR * .25f); int n = 0;
+        for (int z = 0; z < TOUR; z++) for (int x = 0; x < TOUR; x++) loin[z * TOUR + x] = Bord(new(coinTour.x + (x + .5f) * .5f, 0, coinTour.y + (z + .5f) * .5f)) < .5f ? MUR : LIBRE;
+        foreach (var r in obstacles) { float a = (r.x - coinTour.x) * 2 - .5f, b = (r.y - coinTour.y) * 2 - .5f, c = r.z * 2 + 1; for (int z = Mathf.Max((int)(b - c), 0); z <= Mathf.Min(b + c, TOUR - 1); z++) for (int x = Mathf.Max((int)(a - c), 0); x <= Mathf.Min(a + c, TOUR - 1); x++) if ((x - a) * (x - a) + (z - b) * (z - b) < c * c) loin[z * TOUR + x] = MUR; }
+        for (int z = -1; z < 1; z++) for (int x = -1; x < 1; x++) { int k = (TOUR / 2 + z) * TOUR + TOUR / 2 + x; loin[k] = 0; file[n++] = k; }
+        for (int q = 0; q < n; q++) { int k = file[q], d = loin[k] + 1, x = k % TOUR; void Pas(int m) { if (loin[m] == LIBRE) { loin[m] = d; file[n++] = m; } } if (x > 0) Pas(k - 1); if (x < TOUR - 1) Pas(k + 1); if (k >= TOUR) Pas(k - TOUR); if (k < TOUR * (TOUR - 1)) Pas(k + TOUR); } Ouvert = n > 400;
+    }
     /// A place to be born: p if one can stand there and be seen from the orc o, else on the road, in front of him or not, across its whole width.
     public static Vector3 Naissance(Vector3 p, Vector3 o, bool devant)
     {
