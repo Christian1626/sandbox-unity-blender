@@ -27,6 +27,25 @@ Elles étaient invisibles avec 10 monstres. Les reconnaître dans tout nouvel é
 4. **Un travail lourd par mort, fait d'un bloc** (six découpes de 6 ms dans la même image). `Ecorce.Retarder` et `Achever` : le monstre se fige, la découpe se calcule sur un autre cœur, et chaque image ne dépense que 3 ms. Toute action qui peut toucher dix monstres d'un coup passe par là.
 5. **Refaire pour chaque monstre un calcul qui est le même pour tous** (trajet de la lame : 12 ms au début d'un coup). Le calculer une fois, puis le lire (`Orc.Prevoir`).
 
+## À-coups : tout ce qui se dessine passe par les images de lancement
+
+Mesuré le 2026-12-26 sur M4 Pro, vrai build sans fenêtre, 2560x1440, 10 monstres, machine calme. La première fois qu'une matière apparaît, la carte fabrique son programme : 160 à 830 ms d'image figée. Le système garde le résultat, donc seule la **première** traversée après un build neuf saccade. Rien de tel n'a été mesuré sur Windows.
+
+| Cache vide, une traversée de l'acte 1 | Avant | Après |
+|---|---|---|
+| Images du jeu de plus de 60 ms | 35 (9,4 s perdues, pire 830 ms) | 0 sur deux traversées (pire 36 ms) |
+| Premier lancement, jusqu'à la 6e image | 20,4 s | 26,9 s |
+| Lancements suivants | 4,0 s, dont une image de 1,2 s | 1,9 s |
+
+- `Orc.Start` dessine une fois un exemplaire de tout. **Un nouvel élément s'y ajoute** : les objets posés de l'acte 1 y sont d'office (`Acte1.Preparer`) ; ce qui est dessiné par instances, par particules ou créé en jeu, non.
+- Cette petite image a le **format de l'écran** (`RGB111110Float`). Dans un autre format, tout est refabriqué en jeu.
+- **Aucune lumière principale à zéro** : sans elle, URP change le programme de tout ce qui est en vue (une image de 8,3 s, forcée, sur cache vide). D'où le plancher dans `Arene.Eclairer`.
+- Mis hors de cause au deuxième passage : ramasse-miettes, réveil des lieux, naissance et découpe des monstres.
+- Fabriquer les programmes en parallèle (`GraphicsStateCollection.WarmUp`) : pas de gain vu sur Mac, un seul service du système compile.
+- Trouver ce qui manque : build de développement, cache vide, `GraphicsStateCollection.BeginTrace`, puis lire ce qui s'ajoute après le lancement.
+
+Acte 1, 10 monstres : médiane 12,2 à 12,6 ms, 99 % sous 27 ms (ancienne arène : 10,9 et 26). Lieux : 11,8 (Porte) à 13,5 (Gorge, Allée). Avec 100 monstres : 17,8 et 37 ms (arène : 21,0 et 42). Rivière de ramures : 0,13 ms.
+
 ## À vérifier avant de livrer
 
 1. **Un effet transparent sort du shader avant ses calculs chers** là où le résultat est nul de toute façon : `[branch] if (…) return 0.;` avant le bruit. La borne se calcule avec le pire du bruit, et se vérifie avec une borne volontairement fausse, qui doit se voir.
