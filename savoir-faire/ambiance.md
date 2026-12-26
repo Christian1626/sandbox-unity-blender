@@ -20,6 +20,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | La rivière de bois est un vrai fleuve de ramures, dense, comme sur sa maquette : pas des tas posés sur les bords. Mais les pieds de l'orc restent visibles, au repos comme en combat : là où il marche, les objets sont nombreux mais couchés (23 cm au milieu, 36 cm au bord du passage) ; la hauteur est pour les rives. | rivière de bois, tout sol fait d'objets | revue de l'acte 1, puis « dégage les ramures », 2026-12-26 |
 | La lune et le haut du château se voient au premier plan du jeu. En marche, la caméra ne se recadre pas pour les garder : le joueur lève lui-même la vue (clic droit). | caméra de l'acte 1 | revue de l'acte 1, corrigée par « la caméra n'arrête pas de bouger toute seule », 2026-12-26 |
 | La lune a l'air d'être au fond du ciel, derrière l'air et les nuages, comme sur une vraie photo. On ne doit pas deviner un modèle 3D : pas de boule éclairée de côté, pas d'ombre plus sombre que le ciel, pas de blanc brûlé. | lune, tout astre | lune « posée sur le décor », acte 1, 2026-12-26 |
+| Un objet unique et important a une matière riche, qui tient à 3 m : vraie roche, usure, cassures, profondeur. S'il est magique, une aura le dit de loin : lumière froide, lente et irrégulière autour de lui, jamais une bulle. Le joueur doit avoir envie de s'approcher. | éclat de Lune, tout objet qui servira à une interaction | « la texture fait beaucoup trop simple », « une sorte d'aura autour du caillou », 2026-12-26 |
 
 ## Pièges constatés
 
@@ -38,6 +39,8 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Texture sur un objet aplati** : avec une seule échelle pour les trois axes, le grain s'étire et la pierre a l'air poilue. Prendre l'échelle de chaque axe.
 - **Objet noir sous la lune** : le liseré lunaire le blanchit, un corbeau devient une colombe. Baisser `lis` presque à zéro.
 - **Arbre entre la caméra et l'orc** : l'effacer tout à fait en gardant son ombre. À moitié effacé, il laisse une trame de points.
+- **Aura en cylindre autour d'un objet** : le bord du cylindre, vu par la tranche, dessine une bulle. Éteindre la lumière là où le rayon ne fait que frôler la surface, et déformer le rayon par un bruit lent.
+- **Roche sculptée puis dépliée** : un dépliage direct donne des milliers d'îlots et des raccords déchirés. Déplier une copie lissée, puis cuire le relief depuis la vraie forme.
 
 ## Recettes
 
