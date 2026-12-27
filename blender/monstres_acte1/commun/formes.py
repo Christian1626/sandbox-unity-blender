@@ -10,8 +10,8 @@ def R(a, b): return alea.uniform(a, b)
 def signe(): return alea.choice((-1, 1))
 
 # material -> metres covered by one tile of its texture
-TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30)
-MATS = list(TUILE)
+TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30, TREMPE=.95, POURRI=.95, VASE=.45, ALGUE=.25, OSM=.30, EAU=.10, TROU=.5)      # from TREMPE on: soaked matter, for what comes out of the lake
+MATS = list(TUILE); PLI = dict(BOIS=50, CHARBON=50, OEIL=50, TREMPE=50, POURRI=50, VASE=75, ALGUE=75, EAU=180, TROU=60)      # degrees under which an edge is smooth, else 24
 
 class Boite:
     def __init__(s): s.v, s.f, s.m, s.uv, s.c, s.w, s.piece, s.dessous = [], [], [], [], [], [], [], []
@@ -136,21 +136,41 @@ def ronce(p, d, l, r, os_, mat='CHARBON', courbe=(0, 0, 0), rameaux=2, seg=4):
     p, d, c = V(p), V(d).normalized(), V(courbe); P = [p + d * l * t + c * l * t * t + V((R(-1, 1), R(-1, 1), R(-1, 1))) * l * .05 * (0 < t < 1) for t in (0, .35, .7, 1)]; tube(P, [r, r * .8, r * .5, r * .1], os_, mat, seg=seg, sub=1, bosses=.2)
     for i in range(rameaux): t = R(.25, .8); q = le_long(P, t); u = (d + c * t * 2 + V((R(-1, 1), R(-1, 1), R(-1, 1))) * .9).normalized(); k = l * R(.16, .34); tube([q, q + u * k * .5 + c * k * .1, q + u * k + c * k * .4], [r * .5, r * .35, r * .06], os_, mat, seg=3, sub=1)
 
-def faisceau(p0, p1, r0, r1, os_, haut, n=9, longs=(.55, .95), vrille=.35, noir=.42, gonfle=1.18, larg=(.75, 1.15), eclats=0, coeur=None, t0=(-.06, .42), plis=2):
+def faisceau(p0, p1, r0, r1, os_, haut, n=9, longs=(.55, .95), vrille=.35, noir=.42, gonfle=1.18, larg=(.75, 1.15), eclats=0, coeur=None, t0=(-.06, .42), plis=2, mats=('CHARBON', 'BOIS')):
     """Limb of twisted wood: dark core, splinters lying on it like muscles, the tips towards p1. eclats: how many short splinters lie on top of them, spread along the limb, each one more slanted."""
-    p0, p1 = V(p0), V(p1); d = p1 - p0; L = d.length; h, x = base(d, haut); ray = lambda t: (r0 + (r1 - r0) * t) * (1 + (gonfle - 1) * math.sin(min(max(t, 0), 1) * math.pi)); tube([p0, p0.lerp(p1, .5), p1], [ray(0) * .74, ray(.5) * .74, ray(1) * .74], coeur or os_, 'CHARBON', seg=8, sub=1, bouts=('rond', 'rond'), cretes=.13, tors=vrille * .4)
+    p0, p1 = V(p0), V(p1); d = p1 - p0; L = d.length; h, x = base(d, haut); ray = lambda t: (r0 + (r1 - r0) * t) * (1 + (gonfle - 1) * math.sin(min(max(t, 0), 1) * math.pi)); tube([p0, p0.lerp(p1, .5), p1], [ray(0) * .74, ray(.5) * .74, ray(1) * .74], coeur or os_, mats[0], seg=8, sub=1, bouts=('rond', 'rond'), cretes=.13, tors=vrille * .4)
     for c, m in enumerate((n, eclats)):
         for i in range(m):
             a = (i + R(-.18, .18)) * tau / m; f = R(*longs); s = R(*t0) if i % 2 else R(t0[0], t0[0] + .12)
             if c: f = R(.30, .46); s = .04 + .58 * ((i * .618 + .25) % 1)
             s1 = min(s + f, 1.06); v = vrille * R(.6, 1.4) * (1 + c); P, N = [], []; leve = R(0, 1.6) if i % 4 == 0 else 0
             for k in range(4): t = s + (s1 - s) * k / 3; b = a + v * (t - s); u = h * math.cos(b) + x * math.sin(b); P.append(p0 + d * t + u * ray(t) * (((.70, .88, .92, .90), (.80, .99, 1.01, .97))[c][k] + .05 * R(-1, 1)) + u * L * .02 * (k / 3) ** 3 * leve); N.append(u)
-            w = ray((s + s1) / 2) * tau / n * (1.65, 1.15)[c] * R(*larg); lame(P, N, w, os_, 'CHARBON' if R(0, 1) < noir else 'BOIS', e=w * R(.30, .42), plis=plis, talon=.6)
+            w = ray((s + s1) / 2) * tau / n * (1.65, 1.15)[c] * R(*larg); lame(P, N, w, os_, mats[0] if R(0, 1) < noir else mats[1], e=w * R(.30, .42), plis=plis, talon=.6)
+
+def coulure(p, l, r, os_, mat='VASE', d=(0, 0, -1), n=6, seg=5, goutte=0., aplati=.6, ecart=.05):
+    """Strand of sludge or weed that hangs from p: beaded, never the same width twice, thinner and thinner. os_(t): t 0 at the top, 1 at the end. goutte: size of the drop of water under it."""
+    p, d = V(p), V(d).normalized(); h, x = base(d, (R(-1, 1), R(-1, 1), .01)); P = [p + d * l * k / n + (h * R(-1, 1) + x * R(-1, 1)) * l * ecart * min(k, 1.5) / n * 2 for k in range(n + 1)]; tube(P, [r * (1 - .80 * (k / n) ** 1.2) * (R(.90, 1.45) if k % 2 else R(.50, .80)) if 0 < k < n else r * (1.1 if k == 0 else .12) for k in range(n + 1)], os_, mat, seg=seg, sub=1, bouts=('rond', 'pointe'), aplati=aplati, haut=tuple(h), bosses=.16, sale=(.5, .2))
+    if goutte: b = P[-1]; g = goutte; tube([b + V((0, 0, g * .8)), b - V((0, 0, g * 1.4)), b - V((0, 0, g * 2.2))], [g * .10, g * .60, g * .36], poids_t(os_, 1.), 'EAU', seg=4, sub=1, bouts=('plat', 'rond'), bosses=0)
+
+def elaguer(seuil=.02, garde=('OEIL', 'COEUR')):
+    """Takes off the pieces that nobody can see: from every face, 26 rays towards the outside; a piece is kept when more than `seuil` of them reach the open air. Every piece keeps its own shade: nothing else changes."""
+    from mathutils.bvhtree import BVHTree
+    T = BVHTree.FromPolygons(B.v, B.f); D = [V((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]; vus, tous = {}, {}
+    for f, m in zip(B.f, B.m):
+        k = B.piece[f[0]]; p = [V(B.v[i]) for i in f]; n = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); c = sum(p, V()) / len(p) + n * 4e-4
+        for d in D:
+            if d.dot(n) > .15: tous[k] = tous.get(k, 0) + 1; vus[k] = vus.get(k, 0) + (T.ray_cast(c, d)[0] is None)
+        if MATS[m] in garde: vus[k] = 9e9
+    mort = {k for k in tous if vus[k] <= seuil * tous[k]}; ou = {}
+    for i, k in enumerate(B.piece):
+        if k not in mort: ou[i] = len(ou)
+    g = [i for i, f in enumerate(B.f) if f[0] in ou]; avant = sum(len(f) - 2 for f in B.f); B.f, B.m, B.uv, B.dessous = [tuple(ou[j] for j in B.f[i]) for i in g], [B.m[i] for i in g], [B.uv[i] for i in g], [B.dessous[i] for i in g]
+    B.v, B.c, B.w, B.piece = ([x[i] for i in ou] for x in (B.v, B.c, B.w, B.piece)); print('ELAGUE', len(mort), 'pieces cachees', avant - sum(len(f) - 2 for f in B.f), 'triangles')
 
 def maillage(nom, matieres):
     me = bpy.data.meshes.new(nom); me.from_pydata(B.v, [], B.f); me.polygons.foreach_set('material_index', B.m); u = me.uv_layers.new(name='UV'); u.data.foreach_set('uv', [k for f in B.uv for p in f for k in p]); a = me.color_attributes.new('C', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', [k for c in B.c for k in c]); q = me.attributes.new('piece', 'INT', 'POINT'); q.data.foreach_set('value', B.piece)
     me.shade_smooth(); q = me.attributes.new('dessous', 'BOOLEAN', 'FACE'); q.data.foreach_set('value', B.dessous); bm = bmesh.new(); bm.from_mesh(me)      # wood has rounded backs, bone keeps its chiselled facets
-    for x in bm.edges: x.smooth = x.calc_face_angle(math.pi) < math.radians(50 if MATS[x.link_faces[0].material_index] in ('BOIS', 'CHARBON', 'OEIL') else 24)
+    for x in bm.edges: x.smooth = x.calc_face_angle(math.pi) < math.radians(PLI.get(MATS[x.link_faces[0].material_index], 24))
     bm.to_mesh(me); bm.free(); me.update(); o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(o); [me.materials.append(matieres[n]) for n in MATS]; G = {}
     for i, w in enumerate(B.w):
         s = sum(w.values())

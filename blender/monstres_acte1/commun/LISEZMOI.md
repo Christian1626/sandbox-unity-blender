@@ -1,12 +1,12 @@
 # Outils communs des monstres de l'acte 1
 
-Un monstre = un dossier `<nom>/` à côté de `commun/`, avec `scripts/`, `ref/` (et `SOURCES.md`), `travail/`, `rendus/`. Partir de `rodeur/scripts/` : le copier et changer ce qu'il contient.
+Un monstre = un dossier `<nom>/` à côté de `commun/`, avec `scripts/`, `ref/` (et `SOURCES.md`), `travail/`, `rendus/`. Partir de `rodeur/scripts/` (quatre pattes, matières sèches) ou de `noye/scripts/` (debout, bras et mains, matières mouillées, rideaux, sortie du sol) : le copier et changer ce qu'il contient.
 
 | Fichier | Rôle |
 |---|---|
-| `formes.py` | volumes : `lame` (éclat de bois ou d'os), `plaque` (os taillé), `tube`, `coque`, `os_long`, `faisceau` (membre en écorce : longs brins serrés, `eclats` courts posés dessus), `racine` (mousse, radicelles), `ronce`. Chaque pièce est fermée et porte ses poids d'os. |
-| `matieres.py` | bois, charbon, os, griffe, mousse, œil, cœur ; `materiaux(noms, yeux=, coeur=)` reçoit la place des pupilles et du centre du cœur ; `cuire` écrit Couleur, Normale, Masque |
-| `squelette.py` | `membre` (bras ou jambe de deux os, plié vers un pôle), `Pistes` (clés), `foulee` (un pied sur un cycle, sans glissement), `Chaines` (queue, touffes, lambeaux sur ressorts), `clip` (écrit une action, ferme la boucle) |
+| `formes.py` | volumes : `lame` (éclat de bois ou d'os), `plaque` (os taillé), `tube`, `coque`, `os_long`, `faisceau` (membre en écorce : longs brins serrés, `eclats` courts posés dessus), `racine` (mousse, radicelles), `ronce`, `coulure` (vase ou algue qui pend, en perles, avec une goutte au bout). `elaguer(seuil)`, juste avant `maillage`, enlève les pièces que personne ne peut voir : près de 9 000 triangles sur le Noyé. `PLI` : angle d'arête douce par matière. Chaque pièce est fermée et porte ses poids d'os. |
+| `matieres.py` | sèches : bois, charbon, os, griffe, mousse, œil, cœur. Mouillées : `TREMPE` (bois presque noir), `POURRI` (bois brun détrempé), `OSM` (os mouillé), `VASE`, `ALGUE`, `EAU` (gouttes), `TROU` (fond noir d'une orbite, d'une narine). `trempe` pose un film d'eau par plaques sur n'importe quelle matière. `materiaux(noms, yeux=, coeur=)` reçoit la place des pupilles et du centre du cœur ; `oeil='fente'` ou `'rond'`, `foyer_` et `large` règlent la taille et la forme du blanc du cœur ; `cuire` écrit Couleur, Normale, Masque |
+| `squelette.py` | `membre` (bras ou jambe de deux os, plié vers un pôle), `Pistes` (clés), `foulee` (un pied sur un cycle, sans glissement), `Chaines` (queue, touffes, lambeaux sur ressorts), `clip` (écrit une action, ferme la boucle ; `part=False, sol=-9.` pour un clip d'apparition qui ne part pas de `Repos` et traverse le sol) |
 | `apercu.py` | fond, lumières, caméra, rendu rapide (EEVEE) ou soigné (Cycles) |
 | `planche.py` | maquette contre rendu au même cadrage ; planche d'images d'un clip |
 | `jeu.py` | maille à 4 os par sommet, atlas, clips, cuisson, puis `<Nom>.blend` final ; essai d'export FBX sans chemin local |
@@ -17,7 +17,7 @@ Un monstre = un dossier `<nom>/` à côté de `commun/`, avec `scripts/`, `ref/`
 
 - `scripts/modele.py` : `NOM`, `DETAIL` (place dans l'atlas par début de nom d'os), `construire()`.
 - `scripts/rig.py` : `OS` {os: (parent, tête, queue)}, `squelette()`, `chaines()`, `GROUPES` et `VOISINS` pour les mesures (les pieds s'appellent `patte...`). Il faut les os `coeur`, `oeil_L` et `oeil_R` : la lumière et les yeux du jeu s'y accrochent, les os des yeux pointent vers l'extérieur. L'échelle de `coeur` est animée : le cœur brille quand il gonfle.
-- `scripts/clips.py` : `CLIPS` {nom: (pose, durée, boucle, vitesse, cœur, queue)}, `ecrire_clips(armature)`. Durées en nombre entier d'images à 60 par seconde. `PLACE` {nom: (x, y, angle)} dit où le poser devant l'orc pour `scene.py`.
+- `scripts/clips.py` : `CLIPS` {nom: (pose, durée, boucle, vitesse, cœur, queue)}, `ecrire_clips(armature)`. Durées en nombre entier d'images à 60 par seconde. `PLACE` {nom: (x, y, angle)} dit où le poser devant l'orc pour `scene.py`. `LUEUR` dans `modele.py` (1 par défaut) baisse la lumière et les reflets du cœur dans `scene.py` : une peau mouillée en renvoie trop.
 
 Repère : la créature regarde vers -Y, Z en haut, en mètres.
 
@@ -59,3 +59,13 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Un membre se plie avec `membre`, jamais avec `ik` et un pôle vu de chaque os : l'os se retournerait de 180° en une image dès qu'il croise la direction du pôle. `membre` fait rouler les deux os avec la charnière du membre entier, qui ne dépend que de la pose. Les articulations et les pieds ne bougent pas pendant un retournement : seule la mesure de rotation le voit.
 - Un lambeau (raideur 0 dans `chaines`) part dans toutes les directions : aucune orientation continue ne se calcule à partir de sa seule pose. `Chaines` le tourne depuis l'image d'avant et le ramène peu à peu vers son parent ; le fondu de `clip` ferme la boucle. `FOUET` borne sa vitesse : sans cela, 7 cm d'écorce claquent de 140° en une image.
 - Après chaque changement de clip, lancer `mesures.py` : il finit par `ROTATIONS bonnes`, ou par `ROTATIONS ECHEC` et un code d'erreur, avec les os et les images en cause, si un os tourne de plus de 60° entre deux images ou si une boucle ne se ferme pas. Les vrais gestes les plus rapides du Rôdeur font 38° (avant-bras pendant la frappe) et 45° (lambeau).
+- Mouillé, ce n'est pas « rugosité basse partout » : tout devient plastique ou blanc sous la lune. Garder le bois à 0,55-0,75 et poser l'eau par plaques et par gouttes (`trempe`), avec un creux plus noir que le reste. Une grande pièce lisse (boule d'épaule, disque de vase) fait une tache blanche : la casser ou changer sa matière.
+- Un éclat planté sur le dos se fait en `tube` à arêtes (`cretes=.16, bosses=.22`) avec une ou deux fibres qui se décollent, pas en `lame` : de profil une lame reste un triangle plat.
+- `film.py` calcule 8 échantillons par image : les matières mouillées s'y couvrent de points blancs. C'est le rendu rapide, pas la matière. Juger avec `voir.py ... final` à 48 échantillons ou plus.
+- Bras : `main_` porté par la poitrine (`suit_=1`) pour marcher et respirer, fixe dans l'espace de la créature (`suit_=0`) pour frapper ou s'appuyer au sol ; `plat_` pose la main à plat quoi que fasse l'avant-bras. La main a besoin de 4 à 6 cm de plus que ce qu'on croit pour ne pas entrer dans le sol au coup.
+- Un coup avec les deux mains : décaler l'une de 1/80 s et la garder plus près. Au-delà, elle est encore à un mètre du sol quand l'autre touche.
+- Bras levés au-dessus de la tête : c'est l'annonce la plus lisible de la caméra du joueur, l'orc cache tout ce qui est sous son épaule.
+- Une base qui se penche s'enfonce par son bord : `bord()` dans `noye/scripts/clips.py` la relève d'autant. `noye/scripts/appui.py` sépare, pour un pied traîné exprès, ce qui glisse en portant (0) de ce qui traîne (voulu) ; `mesures.py` mélange les deux.
+- Des racines qui suivent le sol se calculent, sans ressort : `couche()` dans `noye/scripts/rig.py` tourne chaque segment pour que son bout reste à sa hauteur, en tenant compte de l'inclinaison de la base.
+- `fondre` dans `clip` garde le sens de rotation d'un lambeau pendant le retour à `Repos` ; le plus court chemin change de côté quand il passe le demi-tour (84° en une image sur le Noyé).
+- Un changement dans `commun/` : reconstruire le Rôdeur dans une copie (`commun/` et `rodeur/scripts/` dans un dossier neuf, `maille,clips` puis `mesures.py`) avec l'ancien et le nouveau `commun/`, et comparer les deux textes. Ne pas le relancer sur place : ses points de lambeaux et son `.blend` sont livrés.

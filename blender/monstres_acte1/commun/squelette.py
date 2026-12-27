@@ -86,20 +86,29 @@ class Chaines:
                 s.q[n] = q; pose[n] = (a, q)
         return pose
 
-def clip(r, OS, chaines, nom, f, duree, boucle, vitesse=0., avance=lambda t: 0., coeur=lambda t: 1., formes=lambda t: {}, amorce=4, fondu=.4, repos=None):
+def clip(r, OS, chaines, nom, f, duree, boucle, vitesse=0., avance=lambda t: 0., coeur=lambda t: 1., formes=lambda t: {}, amorce=4, fondu=.4, repos=None, part=True, sol=.012):
     """One action at 60 images per second. f(t) gives the pose, vitesse is how fast the creature walks in the game, avance(t) how far a leap has carried it (root stays in place, the code of the game moves it).
-    A loop is simulated `amorce` times before being written, then the end of the chains melts into what came before the start: no jump. repos: the pose that a clip played once leaves from and comes back to. Returns the poses."""
+    A loop is simulated `amorce` times before being written, then the end of the chains melts into what came before the start: no jump. repos: the pose that a clip played once leaves from and comes back to; part=False: it only comes back to it (a creature that appears). sol: height that the strips do not go through, far below for a creature that comes out of the ground. Returns the poses."""
     ac = bpy.data.actions.new(nom); r.animation_data_create(); r.animation_data.action = ac; n = round(duree * IPS); assert abs(n / IPS - duree) < 1e-6, nom; d = 1 / IPS; C = Chaines(chaines, OS); libres = [x for c in chaines for x in c[0]]; avant, out = {}, []
+    sens = {}
+    def fondre(p, k, c, w):
+        """Strip k, share w of the way from p[k] to c. The turn between the two keeps its side from one image to the next: the shortest one jumps when a strip swings through half a turn."""
+        if not w: sens.pop(k, None); return
+        q = p[k][1].to_quaternion(); e = q.inverted() @ c[1].to_quaternion()
+        if e.dot(sens.get(k, Quaternion())) < 0: e.negate()
+        sens[k] = e.copy(); a = math.acos(max(-1, min(1, e.w))); e = Quaternion((math.cos(a * w), *(V(e[1:]) * (math.sin(a * w) / math.sin(a))))) if math.sin(a) > 1e-6 else Quaternion()
+        p[k] = (p[k][0].lerp(c[0], w), (q @ e).to_matrix())
     for pb in r.pose.bones: pb.pop('q', None)
     for i in range(-amorce * n if boucle else -60, n + 1):
-        t = (i % n) * d if boucle else max(i, 0) * d; p = C.pas(f(t), V((0, -vitesse * i * d - (0 if boucle else avance(t)), 0)), d, formes(t))
+        t = (i % n) * d if boucle else max(i, 0) * d; p = C.pas(f(t), V((0, -vitesse * i * d - (0 if boucle else avance(t)), 0)), d, formes(t), sol)
         if boucle:
             avant[i] = {k: p[k] for k in libres}; w = max(0, (i - n * (1 - fondu)) / (n * fondu)); w = w * w * (3 - 2 * w)
             if i > 0 and w: p.update({k: (p[k][0].lerp(avant[i - n][k][0], w), p[k][1].to_quaternion().slerp(avant[i - n][k][1].to_quaternion(), w).to_matrix()) for k in libres})
         if repos and i >= 0:
             for k in p:      # the chains take their time, the body does not: its feet are on the ground
-                w = max(1 - lisse(t, 0, .2), lisse(t, duree - (.7 if k in libres else .2), duree))
-                if w: p[k] = (p[k][0].lerp(repos[k][0], w), p[k][1].to_quaternion().slerp(repos[k][1].to_quaternion(), w).to_matrix())
+                w = max(1 - lisse(t, 0, .2) if part else 0, lisse(t, duree - (.7 if k in libres else .2), duree))
+                if k in libres: fondre(p, k, repos[k], w)
+                elif w: p[k] = (p[k][0].lerp(repos[k][0], w), p[k][1].to_quaternion().slerp(repos[k][1].to_quaternion(), w).to_matrix())
         if i >= 0: ecrire(r, OS, p, i, {'coeur': coeur(t)} if 'coeur' in OS else {}); out.append(p)
     ac.use_fake_user = True; ac.use_frame_range = True; ac.frame_start, ac.frame_end = 0, n
     print('CLIP', nom, n, 'images, ecart entre la premiere et la derniere %.2f mm' % (1000 * max((out[0][k][0] - out[-1][k][0]).length for k in OS))); return out

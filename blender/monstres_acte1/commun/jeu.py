@@ -15,7 +15,7 @@ def maille():
     P = me.attributes['piece'].data; u = me.uv_layers['ATLAS'].data; G = {g.index: g.name for g in o.vertex_groups}; taille = {}; noms = [x.name for x in me.materials]; bas = me.attributes['dessous'].data
     for p in me.polygons:
         k = P[p.vertices[0]].value
-        if k not in taille: g = max(me.vertices[p.vertices[0]].groups, key=lambda g: g.weight); taille[k] = {'SOMBRE': .30, 'OEIL': 3.}.get(noms[p.material_index]) or next((v for n, v in M.DETAIL.items() if G[g.group].startswith(n)), 1.)
+        if k not in taille: g = max(me.vertices[p.vertices[0]].groups, key=lambda g: g.weight); taille[k] = {'SOMBRE': .30, 'OEIL': 3., 'EAU': .3, 'TROU': .1}.get(noms[p.material_index]) or next((v for n, v in M.DETAIL.items() if G[g.group].startswith(n)), 1.)
         for l in p.loop_indices: u[l].uv = u[l].uv * taille[k] * (.45 if bas[p.index].value else 1)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0005, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
     u = me.uv_layers['ATLAS'].data; aire = sum(abs((u[p.loop_start + 1].uv - u[p.loop_start].uv).cross(u[p.loop_start + 2].uv - u[p.loop_start].uv)) / 2 for p in me.polygons); s = sum(p.area for p in me.polygons)

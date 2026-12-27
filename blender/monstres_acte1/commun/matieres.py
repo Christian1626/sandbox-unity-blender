@@ -39,32 +39,41 @@ def commun(a, arete=.0045):
     b = a.N.new('ShaderNodeBevel'); b.samples = 6; b.inputs[0].default_value = arete; g = a.N.new('ShaderNodeNewGeometry'); d = a.n('VectorMath', 1, operation='DOT_PRODUCT', _0=b.outputs[0], _1=g.outputs['Normal']); use = a.mul(a.passe(a.ma('SUBTRACT', 1., d), .03, .20), a.passe(ao.outputs[1], .35, .75)); uv = a.N.new('ShaderNodeTexCoord').outputs['UV']
     return s.outputs[0], s.outputs[1], s.outputs[2], c.outputs[1], creux, use, uv, b.outputs[0]
 
-def bois(nom, fonce, moyen, clair, bord, force, rug=.62, mousse=.55):
-    """Fibrous bark: strands of fibre side by side, each with its own tone and height, a groove between them, long black splits, darker towards the frayed end, a little moss where it faces the sky. force: depth of the fibre."""
+def bois(nom, fonce, moyen, clair, bord, force, rug=.62, mousse=.55, eau=0., strie=1.):
+    """Fibrous bark: strands of fibre side by side, each with its own tone and height, a groove between them, long black splits, darker towards the frayed end, a little moss where it faces the sky. force: depth of the fibre. eau: how much of it is soaked, darker and shining, with sludge in the hollows; strie: contrast from one strand of fibre to the next."""
     a = Arbre(nom); sale, lon, lu, ton, creux, use, uv, arr = commun(a); d = a.image('rough_wood_diff.jpg', uv); h = a.image('rough_wood_disp.jpg', uv); g = a.bruit(uv, 2.6, 3)
-    q = a.mel(.75, a.etire(uv, (86, 4.4, 1)), a.bruit(uv, 7, 3, 1), 'ADD'); brin = a.n('SeparateColor', 0, _0=a.n('TexVoronoi', 1, _Vector=q, _Scale=1.)); sillon = a.passe(a.n('TexVoronoi', 0, feature='DISTANCE_TO_EDGE', _Vector=q, _Scale=1.), .01, .20)       # strands 6 mm wide, 12 cm long
-    fente = a.passe(a.bruit(a.etire(uv, (44, 1.7, 1)), 1., 4, _Distortion=.6), .365, .405); fin = a.bruit(a.etire(uv, (170, 7, 1)), 1., 3)
+    q = a.mel(.75, a.etire(uv, (86, 4.4, 1) if strie == 1. else (46, 3.0, 1)), a.bruit(uv, 7, 3, 1), 'ADD'); brin = a.n('SeparateColor', 0, _0=a.n('TexVoronoi', 1, _Vector=q, _Scale=1.)); sillon = a.passe(a.n('TexVoronoi', 0, feature='DISTANCE_TO_EDGE', _Vector=q, _Scale=1.), .01, .20)       # strands 6 mm wide, 12 cm long
+    fente = a.passe(a.bruit(a.etire(uv, (44, 1.7, 1) if strie == 1. else (24, 1.6, 1)), 1., 4, _Distortion=.6), .365, .405); fin = a.bruit(a.etire(uv, (170, 7, 1)), 1., 3)
     c = lambda x, k, m=.5: a.mul(a.ma('SUBTRACT', x, m), k)
-    v = a.add(a.add(c(d, 1.1, .22), c(brin, 1.05)), a.add(a.add(c(ton, .85), c(g, .8)), c(fin, 1.2))); col = a.rampe(a.add(v, .5), (.10, fonce), (.50, moyen), (.98, clair)); col = a.mel(1., col, a.rampe(sillon, (0, (.38, .34, .33)), (1, (1, 1, 1))), 'MULTIPLY'); col = a.mel(1., col, a.rampe(fente, (0, (.05, .04, .04)), (1, (1, 1, 1))), 'MULTIPLY')
+    v = a.add(a.add(c(d, 1.1, .22), c(brin, 1.05 * strie)), a.add(a.add(c(ton, .85), c(g, .8)), c(fin, 1.2))); col = a.rampe(a.add(v, .5), (.10, fonce), (.50, moyen), (.98, clair)); col = a.mel(1., col, a.rampe(sillon, (0, (.38, .34, .33) if strie == 1. else (.62, .59, .58)), (1, (1, 1, 1))), 'MULTIPLY'); col = a.mel(1., col, a.rampe(fente, (0, (.05, .04, .04)), (1, (1, 1, 1))), 'MULTIPLY')
     col = a.mel(a.mul(a.mul(use, .8), sillon), col, bord); col = a.mel(a.mul(a.passe(lon, .55, 1.), .62), col, (.16, .14, .14), 'MULTIPLY'); col = a.mel(a.mul(sale, .55), col, (.25, .22, .21), 'MULTIPLY')
     z = a.n('SeparateXYZ', 2, _0=a.N.new('ShaderNodeNewGeometry').outputs['Normal']); mo = a.mul(a.passe(a.add(a.mul(z, .30), a.bruit(a.N.new('ShaderNodeTexCoord').outputs['Object'], 9, 5)), .66, .84), mousse); col = a.mel(mo, col, (.070, .072, .020)); col = a.mel(.96, col, creux, 'MULTIPLY')
     n = a.n('Bump', _0=1., _1=.0105 * force, _Height=a.add(a.add(a.mul(sillon, .42), a.mul(brin, .30)), a.add(a.mul(fente, .85), a.add(a.mul(fin, .22), a.mul(h, .35)))), _Normal=arr)
+    if eau: col, rug, n = trempe(a, col, rug, n, creux, uv, eau)
     return a.fin(col, rug, n, force=a.mul(a.mul(lu, a.ma('SUBTRACT', 1., fente)), 1.6))
+def trempe(a, col, rug, n, creux, uv, eau, sec=1., boue=0.):
+    """Water and sludge over a matter: sludge fills the hollows and lies in patches where it faces the sky, a film of water shines around it and darkens what it covers. Returns colour, roughness, normal."""
+    p = a.N.new('ShaderNodeTexCoord').outputs['Object']; z = a.n('SeparateXYZ', 2, _0=a.N.new('ShaderNodeNewGeometry').outputs['Normal']); b = a.bruit(p, 6.5, 5, _Roughness=.62); film = a.passe(a.add(b, a.mul(z, .10)), .56 - .22 * eau, .66 - .22 * eau)
+    vase = a.passe(a.add(a.add(a.mul(a.ma('SUBTRACT', 1., creux), .34), a.bruit(p, 11, 6, _Distortion=.8)), a.mul(z, .08)), .74 - .14 * eau - boue, .80 - .14 * eau - boue); vert = a.passe(a.bruit(p, 5, 3), .50, .66)
+    col = a.mel(film, col, (.62 * sec, .58 * sec, .56 * sec), 'MULTIPLY'); col = a.mel(a.mul(vase, .92), col, a.mel(vert, (.0070, .0056, .0044), (.019, .0175, .0050))); g = a.bruit(uv, 60, 3); perle = a.passe(a.bruit(p, 95, 2), .52, .70)
+    rug = a.add(a.mul(a.ma('SUBTRACT', 1., film), rug), a.mul(film, a.add(.13, a.mul(g, .22)))); rug = a.n('Mix', 0, data_type='FLOAT', _0=vase, _2=rug, _3=.20); return col, rug, a.n('Bump', _0=.7, _1=.004, _Height=a.add(vase, a.mul(a.mul(film, perle), .45)), _Normal=n)
 def recue(a, sources, arr):
     """Light that a surface receives from small lamps [(point, reach, strength)], pixel by pixel: it fades with the distance and stops where the surface turns away. The rest pose is the pose of the baking."""
     g = a.N.new('ShaderNodeNewGeometry'); s = 0.
     for p, l, k in sources: v = a.n('VectorMath', 0, operation='SUBTRACT', _0=tuple(p), _1=g.outputs['Position']); d = a.n('VectorMath', 1, operation='LENGTH', _0=v); f = a.passe(a.n('VectorMath', 1, operation='DOT_PRODUCT', _0=a.n('VectorMath', 0, operation='NORMALIZE', _0=v), _1=arr), -.15, .75); s = a.add(a.mul(a.mul(f, k), a.ma('EXPONENT', a.mul(d, -1 / l))), s)
     return s
-def os(nom, clair, moyen, fonce, bord, rug=.48, trous=1., fissures=1., grain=1., sources=()):
+def os(nom, clair, moyen, fonce, bord, rug=.48, trous=1., fissures=1., grain=1., sources=(), eau=0.):
     """Bone and claw: long streaks, cracks that split it into tiles, small dark holes, brown in the hollows, ivory on the edges."""
     a = Arbre(nom); sale, lon, lu, ton, creux, use, uv, arr = commun(a); s = a.bruit(a.etire(uv, (30, 3.6, 1)), 1., 8, _Roughness=.70, _Distortion=.35); t = a.bruit(uv, 5.5, 5, _Roughness=.55); tc = a.bruit(uv, 6, 3, 1)
     v = a.add(a.add(a.mul(sale, .62), a.mul(a.ma('SUBTRACT', s, .47), 1.9 * grain)), a.add(a.mul(a.ma('SUBTRACT', t, .5), 1.0), a.mul(a.ma('SUBTRACT', ton, .5), .26))); col = a.rampe(a.add(v, .19), (.05, clair), (.42, moyen), (.95, fonce))
     q = a.mel(.10, a.etire(uv, (7.5, 5.0, 1)), tc, 'ADD'); vo = a.n('TexVoronoi', 0, feature='DISTANCE_TO_EDGE', _Vector=q, _Scale=1.); ou = a.passe(a.bruit(uv, 3.1, 2), .40, .54); fi = a.ma('MAXIMUM', a.passe(vo, .003, .015), a.ma('SUBTRACT', 1., a.mul(ou, fissures))); col = a.mel(1., col, a.rampe(fi, (0, (.055, .040, .032)), (1, (1, 1, 1))), 'MULTIPLY')
     pt = a.n('TexVoronoi', 0, _Vector=uv, _Scale=11.); pc = a.n('TexVoronoi', 1, _Vector=uv, _Scale=11.); tr = a.ma('MAXIMUM', a.passe(pt, .07, .13), a.ma('SUBTRACT', 1., a.mul(a.passe(a.n('SeparateColor', _0=pc), .64, .68), trous))); col = a.mel(1., col, a.rampe(tr, (0, (.05, .04, .035)), (1, (1, 1, 1))), 'MULTIPLY')
-    col = a.mel(a.mul(use, .8), col, bord); col = a.mel(.96, col, creux, 'MULTIPLY'); n = a.n('Bump', _0=.9, _1=.0075 if nom == 'OS' else .0025, _Height=a.add(a.add(a.mul(s, .70), a.mul(fi, .8)), a.add(a.mul(tr, .9), a.mul(t, .7))), _Normal=arr); return a.fin(col, rug, n, force=a.mul(a.add(lu, recue(a, sources, arr)), a.mul(a.add(a.mul(creux, .88), .12), a.add(a.mul(a.mul(fi, tr), .85), .15))) if sources else lu)
+    col = a.mel(a.mul(use, .8), col, bord); col = a.mel(.96, col, creux, 'MULTIPLY'); n = a.n('Bump', _0=.9, _1=.0075 if nom[:2] == 'OS' else .0025, _Height=a.add(a.add(a.mul(s, .70), a.mul(fi, .8)), a.add(a.mul(tr, .9), a.mul(t, .7))), _Normal=arr)
+    if eau: col, rug, n = trempe(a, col, rug, n, creux, uv, eau, 1.25, .055)
+    return a.fin(col, rug, n, force=a.mul(a.add(lu, recue(a, sources, arr)), a.mul(a.add(a.mul(creux, .88), .12), a.add(a.mul(a.mul(fi, tr), .85), .15))) if sources else lu)
 
-def materiaux(noms, yeux=(), coeur=(0, 0, 0)):
-    """The dictionary needed by formes.maillage. yeux: points just in front of the pupils, they light the bone around; coeur: the middle of the heart, white hot there. Colours are linear, measured on the mock-ups and tuned with voir.py; cuire takes off the 1.35 that Solide.shader adds."""
+def materiaux(noms, yeux=(), coeur=(0, 0, 0), foyer_=1., oeil='fente', large=.22):
+    """The dictionary needed by formes.maillage. yeux: points just in front of the pupils, they light the bone around; coeur: the middle of the heart, white hot there; foyer_: how far this heart shines, for a bigger creature; large: how little x counts in it, 1 for a round heart seen from the front; oeil: 'fente' for the slit of a beast, 'rond' for a drowned pupil. Colours are linear, measured on the mock-ups and tuned with voir.py; cuire takes off the 1.35 that Solide.shader adds."""
     o = {}
     o['BOIS'] = bois('BOIS', (.020, .0105, .0070), (.165, .080, .043), (.440, .255, .145), (.56, .39, .26), 1.)
     o['CHARBON'] = bois('CHARBON', (.0068, .0058, .0064), (.0360, .0295, .0305), (.128, .109, .108), (.27, .235, .225), 1., .52, .35)
@@ -74,9 +83,19 @@ def materiaux(noms, yeux=(), coeur=(0, 0, 0)):
     # dark ball; its uv are the plane of the eye, -1 to 1: a slit of white light, an iris of fibres that fades to a black rim
     a = Arbre('OEIL'); uv = a.N.new('ShaderNodeTexCoord').outputs['UV']; x = a.n('SeparateXYZ', 0, _0=uv); y = a.n('SeparateXYZ', 1, _0=uv); loin = a.ma('SQRT', a.add(a.mul(x, x), a.mul(y, y))); fente = a.add(a.ma('ABSOLUTE', a.mul(x, 4.6)), a.ma('POWER', a.ma('ABSOLUTE', a.mul(y, 1.55)), 1.5)); rayon = a.bruit(a.n('CombineXYZ', _0=a.mul(a.ma('ARCTAN2', y, x), 4.), _1=a.mul(loin, 1.4)), 1.6, 4)
     o['OEIL'] = a.fin((.003, .010, .013), .10, force=a.add(a.passe(fente, 1.0, .62, 0., 36.), a.mul(a.mul(a.ma('EXPONENT', a.mul(loin, -4.6)), 1.35), a.passe(rayon, .30, .68, .12, 1.))))
+    if oeil == 'rond': o['OEIL'] = a.fin((.003, .012, .014), .07, force=a.add(a.passe(loin, .30, .12, 0., 34.), a.mul(a.mul(a.ma('EXPONENT', a.mul(loin, -3.8)), 2.4), a.passe(a.bruit(uv, 1.7, 4, _Distortion=.8), .30, .66, .25, 1.))))      # a white pupil that melts into dull cloudy light, as if under water
     # torn membranes lit from the middle: white hot there, almost black at the rim; x counts little, so that the hot spot shows on the flanks and not only deep inside
     a = Arbre('COEUR'); c = a.N.new('ShaderNodeVertexColor'); c.layer_name = 'C'; lu = a.n('SeparateColor', 2, _0=c.outputs[0]); p = a.N.new('ShaderNodeTexCoord').outputs['Object']; vo = a.n('TexVoronoi', 0, feature='DISTANCE_TO_EDGE', _Vector=a.mel(.09, p, a.bruit(p, 16, 4, 1), 'ADD'), _Scale=13.); v = a.passe(vo, .02, .22); b = a.ma('POWER', a.passe(a.bruit(p, 15, 5, _Distortion=.8), .42, .57, .07, 1.), 1.5)
-    d = a.n('VectorMath', 1, operation='LENGTH', _0=a.n('VectorMath', 0, operation='MULTIPLY', _0=a.n('VectorMath', 0, operation='SUBTRACT', _0=p, _1=tuple(coeur)), _1=(.22, 1, 1))); foyer = a.add(a.mul(a.ma('EXPONENT', a.mul(a.ma('POWER', a.mul(d, 1 / .040), 2.), -1.)), 38.), a.mul(a.ma('EXPONENT', a.mul(d, -1 / .034)), 5.)); o['COEUR'] = a.fin(a.mel(v, (.001, .003, .003), (.008, .050, .045)), .5, force=a.mul(a.add(a.mul(v, .85), .15), a.mul(b, a.add(foyer, a.mul(lu, .35)))))
+    d = a.n('VectorMath', 1, operation='LENGTH', _0=a.n('VectorMath', 0, operation='MULTIPLY', _0=a.n('VectorMath', 0, operation='SUBTRACT', _0=p, _1=tuple(coeur)), _1=(large, 1, 1))); foyer = a.add(a.mul(a.ma('EXPONENT', a.mul(a.ma('POWER', a.mul(d, 1 / (.040 * foyer_)), 2.), -1.)), 38.), a.mul(a.ma('EXPONENT', a.mul(d, -1 / (.034 * foyer_))), 5.)); o['COEUR'] = a.fin(a.mel(v, (.001, .003, .003), (.008, .050, .045)), .5, force=a.mul(a.add(a.mul(v, .85), .15), a.mul(b, a.add(foyer, a.mul(lu, .35)))))
+    # what comes out of the lake: the same wood soaked, rotten wood almost black, sludge, weed, bone under a film of water, drops
+    o['TREMPE'] = bois('TREMPE', (.016, .0085, .0055), (.120, .060, .032), (.335, .200, .112), (.42, .29, .19), 1., .50, .30, eau=.50, strie=.5); o['POURRI'] = bois('POURRI', (.0050, .0040, .0036), (.0230, .0165, .0125), (.072, .054, .040), (.16, .125, .10), 1., .42, .55, eau=.85, strie=.5)
+    o['OSM'] = os('OSM', (.50, .400, .285), (.250, .180, .118), (.030, .020, .013), (.74, .64, .50), .46, fissures=.35, grain=1.25, sources=[(p, .026, 1.0) for p in yeux], eau=.80)
+    a = Arbre('VASE'); sale, lon, lu, ton, creux, use, uv, arr = commun(a); d = a.image('brown_mud_03_diff.jpg', uv); h = a.image('brown_mud_03_disp.jpg', uv); r = a.image('brown_mud_03_rough.jpg', uv); b = a.bruit(uv, 7, 5, _Distortion=.6); f = a.bruit(uv, 34, 4)
+    v = a.add(a.mul(d, 1.1), a.add(a.mul(b, .5), a.mul(a.ma('SUBTRACT', ton, .5), .35))); col = a.mel(.95, a.rampe(v, (.25, (.0040, .0033, .0028)), (.60, (.0115, .0090, .0065)), (1., (.036, .031, .015))), creux, 'MULTIPLY'); o['VASE'] = a.fin(col, a.add(a.mul(r, .18), a.mul(f, .20)), a.n('Bump', _0=.9, _1=.007, _Height=a.add(a.mul(h, .8), a.add(a.mul(b, .6), a.mul(f, .30))), _Normal=arr))
+    a = Arbre('ALGUE'); sale, lon, lu, ton, creux, use, uv, arr = commun(a); fi = a.bruit(a.etire(uv, (60, 5, 1)), 1., 4, _Distortion=.5); b = a.bruit(uv, 9, 4)
+    v = a.add(a.mul(fi, .75), a.add(a.mul(b, .45), a.mul(a.ma('SUBTRACT', ton, .5), .55))); col = a.mel(.92, a.rampe(v, (.30, (.0090, .0082, .0028)), (.60, (.0480, .0430, .0100)), (.95, (.145, .130, .032))), creux, 'MULTIPLY'); o['ALGUE'] = a.fin(col, a.add(.14, a.mul(b, .30)), a.n('Bump', _0=.9, _1=.004, _Height=a.add(a.mul(fi, .8), a.mul(b, .5)), _Normal=arr))
+    a = Arbre('TROU'); o['TROU'] = a.fin((.0008, .0009, .0010), 1.); a.p.inputs['Specular IOR Level'].default_value = 0.      # nostril, bottom of a socket
+    a = Arbre('EAU'); o['EAU'] = a.fin((.020, .026, .030), .05)
     for n, m in o.items(): m['couche'] = n
     return {n: o[n] for n in noms}
 
@@ -94,5 +113,7 @@ def cuire(o, prefixe, dossier, N, spp=16):
     def couleur(nt, b, s, e): suivre(nt, b.inputs['Base Color'], e.inputs[0]); nt.links.new(e.outputs[0], s.inputs[0]); e.inputs[1].default_value = 1 / 1.35      # Solide.shader brightens the colour by 1.35: taken off here, so that the game shows what was tuned
     def masque(nt, b, s, e):
         c = nt.nodes.new('ShaderNodeCombineColor'); d = nt.nodes.new('ShaderNodeMath'); d.operation = 'DIVIDE'; q = nt.nodes.new('ShaderNodeMath'); q.operation = 'SQRT'; suivre(nt, b.inputs['Emission Strength'], d.inputs[0]); d.inputs[1].default_value = 40; nt.links.new(d.outputs[0], q.inputs[0])
-        c.inputs[0].default_value = 1 - b.inputs['Roughness'].default_value; nt.links.new(q.outputs[0], c.inputs[1]); [nt.links.remove(l) for l in list(e.inputs[0].links)]; nt.links.new(c.outputs[0], e.inputs[0]); e.inputs[1].default_value = 1
+        c.inputs[0].default_value = 1 - b.inputs['Roughness'].default_value; nt.links.new(q.outputs[0], c.inputs[1])
+        if b.inputs['Roughness'].links: k = nt.nodes.new('ShaderNodeMath'); k.operation = 'SUBTRACT'; k.inputs[0].default_value = 1; k.use_clamp = True; suivre(nt, b.inputs['Roughness'], k.inputs[1]); nt.links.new(k.outputs[0], c.inputs[0])      # patches of water: the roughness is a picture too
+        [nt.links.remove(l) for l in list(e.inputs[0].links)]; nt.links.new(c.outputs[0], e.inputs[0]); e.inputs[1].default_value = 1
     passe(f'T_{prefixe}_Couleur', True, spp * 2, 'EMIT', couleur); passe(f'T_{prefixe}_Masque', False, 2, 'EMIT', masque)

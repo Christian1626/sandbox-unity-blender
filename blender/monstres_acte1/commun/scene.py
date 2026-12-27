@@ -11,7 +11,7 @@ def charger(f, noms, actions):
     with bpy.data.libraries.load(f) as (s, d): d.objects = [n for n in s.objects if n in noms]; d.actions = [n for n in s.actions if n in actions]
     [S.collection.objects.link(o) for o in d.objects]; return {o.name: o for o in d.objects}
 O = charger(os.path.join(D, M.NOM + '.blend'), (M.NOM + '_Corps', M.NOM + '_Os'), list(C.CLIPS)); r = O[M.NOM + '_Os']; o = O[M.NOM + '_Corps']; r.animation_data.action = bpy.data.actions[nom]; _, duree, boucle, v, *_ = C.CLIPS[nom]; fin = round(duree * 60); h = max(x[2] for x in o.bound_box)
-l = bpy.data.lights.new('coeur', 'POINT'); l.color = (.10, .95, .78); l.shadow_soft_size = .05; l.use_shadow = False;       # it sits inside the closed heart, which would swallow it
+l = bpy.data.lights.new('coeur', 'POINT'); l.color = (.10, .95, .78); l.shadow_soft_size = .05; l.use_shadow = False; l.specular_factor = getattr(M, 'LUEUR', 1)       # it sits inside the closed heart, which would swallow it
 coeur = bpy.data.objects.new('coeur', l); S.collection.objects.link(coeur)
 x, y, cap = C.PLACE[nom] if plan == 'jeu' else (0, 0, dict(suivi=75, profil=-60).get(plan, 0)); depart = V((x, y, 0)); sens = Matrix.Rotation(math.radians(cap + (180 if plan == 'jeu' else 0)), 3, 'Z')       # the orc looks towards -Y: the creature in front of him looks towards +Y
 if plan == 'jeu':
@@ -24,6 +24,6 @@ cam = camera(V((.45, 9 * math.cos(math.radians(16)), 1.25 + 9 * math.sin(math.ra
 for i in range(f0, f1 + 1, pas):
     f = i % fin if boucle else min(i, fin)
     if not boucle and i >= fin: r.animation_data.action = bpy.data.actions['Repos']; f = i - fin       # what the game plays next: no held picture
-    S.frame_set(f); av = v * i / 60 + (C.avance(i / 60) if nom == 'Attaque' else 0); r.rotation_euler = sens.to_euler(); r.location = depart + sens @ V((0, -av, 0)); bpy.context.view_layer.update(); b = r.pose.bones['coeur']; coeur.location = r.matrix_world @ b.head; g = 1 + 7 * (b.scale.y - 1); l.energy = 1.6 * h * h * g * g
+    S.frame_set(f); av = v * i / 60 + (C.avance(i / 60) if nom == 'Attaque' else 0); r.rotation_euler = sens.to_euler(); r.location = depart + sens @ V((0, -av, 0)); bpy.context.view_layer.update(); b = r.pose.bones['coeur']; coeur.location = r.matrix_world @ b.head; g = 1 + 7 * (b.scale.y - 1); l.energy = 1.6 * h * h * g * g * getattr(M, 'LUEUR', 1)
     if vue: c = r.location + V((0, .15, h * .52)); cam.location = c + sens @ vue * h * (1.2 if nom == 'Attaque' else .92); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
     S.render.filepath = f'{pre}_{i:04d}.png'; bpy.ops.render.render(write_still=True)
