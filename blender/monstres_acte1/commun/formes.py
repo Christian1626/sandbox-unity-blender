@@ -10,8 +10,8 @@ def R(a, b): return alea.uniform(a, b)
 def signe(): return alea.choice((-1, 1))
 
 # material -> metres covered by one tile of its texture
-TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30, TREMPE=.95, POURRI=.95, VASE=.45, ALGUE=.25, OSM=.30, EAU=.10, TROU=.5)      # from TREMPE on: soaked matter, for what comes out of the lake
-MATS = list(TUILE); PLI = dict(BOIS=50, CHARBON=50, OEIL=50, TREMPE=50, POURRI=50, VASE=75, ALGUE=75, EAU=180, TROU=60)      # degrees under which an edge is smooth, else 24
+TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30, TREMPE=.95, POURRI=.95, VASE=.45, ALGUE=.25, OSM=.30, EAU=.10, TROU=.5, VERDI=.95, OSC=.30)      # from TREMPE on: soaked matter, for what comes out of the lake
+MATS = list(TUILE); PLI = dict(BOIS=50, CHARBON=50, OEIL=50, TREMPE=62, POURRI=62, VERDI=62, VASE=75, ALGUE=75, EAU=180, TROU=60)      # degrees under which an edge is smooth, else 24
 
 class Boite:
     def __init__(s): s.v, s.f, s.m, s.uv, s.c, s.w, s.piece, s.dessous = [], [], [], [], [], [], [], []
