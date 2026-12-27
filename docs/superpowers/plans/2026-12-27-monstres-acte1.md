@@ -75,6 +75,9 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 - Blender sans fenêtre (`/Applications/Blender.app/Contents/MacOS/Blender -b`), jamais de fenêtre visible. Ne pas lancer Unity.
 - **Des commandes courtes.** Un script de contrôle ou de mesure finit en une minute environ, sauf si une mesure plus longue est nécessaire pour être fiable. Aperçus en basse définition et peu d'échantillons, pleine qualité à la fin seulement. Les petits contrôles indépendants (mesures sur un fichier, recadrages, planches) se lancent ensemble dans un même appel. Garder tous les contrôles prévus, même les lents.
 - Avant de supprimer un fichier qu'on n'a pas créé, regarder ce qu'il contient, et ne pas le supprimer si c'est le travail de quelqu'un d'autre.
+- Pas de `cd` avant un `rm`, pas de `*` dans un `rm` : toujours le chemin complet, écrit en toutes lettres. Sinon Claude Code affiche « Dangerous rm operation » et attend l'utilisateur. Pour des images temporaires, prendre un dossier neuf au lieu de vider l'ancien.
+- Tenir `travail/ETAT.md` à jour à chaque étape, et copier les essais dans le dossier d'images au fur et à mesure : un dossier temporaire peut disparaître avec un redémarrage.
+- Une commande qui ne répond pas, même courte : l'arrêter, le dire à la session principale, ne pas en empiler d'autres.
 - Pas de scan du disque entier, pas de `find /`.
 - Le dépôt est public : aucun nom, aucun chemin personnel, aucune image tirée d'un jeu.
 
