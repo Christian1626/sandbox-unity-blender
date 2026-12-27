@@ -18,7 +18,7 @@ Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, capt
 
 | N° | Nom de fichier | Maquette | Taille debout, à l'échelle de la maquette | Triangles au plus | Déplacement | Statut |
 |---|---|---|---|---|---|---|
-| 1 | `Rodeur` | `m1-rodeur.png` | 1,0 m au garrot | 36 000 | course de prédateur, et marche | à faire |
+| 1 | `Rodeur` | `m1-rodeur.png` | 1,0 m au garrot | 36 000 | course de prédateur, et marche | fait, à valider |
 | 2 | `Noye` | `m2-noye.png` | 2,6 m sans les bois | 36 000 | marche lourde, qui traîne | à faire |
 | 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | à faire |
 | 4 | `EcorceDure` | `m4-ecorce-dure.png` | 3,0 m | 45 000 | marche sur les poings | à faire |
