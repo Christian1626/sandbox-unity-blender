@@ -2,15 +2,19 @@
 A skeleton is {bone: (parent or None, head, tail)}, parents first."""
 import bpy, math
 from mathutils import Vector as V, Matrix, Quaternion
-I3 = Matrix.Identity(3); IPS = 60
+I3 = Matrix.Identity(3); IPS = 60; FOUET = 15      # radians per second, the fastest a strip swings
 def Rx(a): return Matrix.Rotation(math.radians(a), 3, 'X')                      # > 0: what is in front goes down
 def Ry(a): return Matrix.Rotation(math.radians(a), 3, 'Y')
 def Rz(a): return Matrix.Rotation(math.radians(a), 3, 'Z')                      # > 0: turns to its left
 def rot(p=0, r=0, l=0): return Rz(l) @ Rx(p) @ Ry(r)                            # pitch, roll, yaw
-def cadre(d, pole): d = d.normalized(); z = pole - d * pole.dot(d); z = z.normalized() if z.length > 1e-5 else d.orthogonal().normalized(); return Matrix((d.cross(z), d, z)).transposed()
+def cadre(d, axe): d = d.normalized(); x = (axe - d * axe.dot(d)).normalized(); return Matrix((x, d, x.cross(d))).transposed()
 def ik(S, C, a, b, pole):
     """Two bones a and b from S to C, bent towards pole. Returns the joint in the middle and the end really reached."""
     d = C - S; l = min(max(d.length, abs(a - b) + 1e-3), (a + b) * .9985); d.normalize(); x = (a * a + l * l - b * b) / (2 * l); p = (pole - d * pole.dot(d)).normalized(); return S + d * x + p * math.sqrt(max(a * a - x * x, 0)), S + d * l
+def membre(S, C, s0, e0, c0, pole, pole0):
+    """A limb of two bones from S to C, bent towards pole; s0, e0, c0, pole0: the same at rest. Returns the joint in the middle, the end really reached and the rotation of each bone.
+    Both bones roll with the hinge of the limb (whole limb x pole). Never with the pole seen from each bone: a bone that swings past the pole would then flip by 180 degrees in one image."""
+    E, W = ik(S, C, (e0 - s0).length, (c0 - e0).length, pole); n, n0 = (C - S).cross(pole), (c0 - s0).cross(pole0); return E, W, *(cadre(d, n) @ cadre(r, n0).transposed() for d, r in ((E - S, e0 - s0), (W - E, c0 - e0)))
 
 def pchip(T, Y, t, periode=None):
     """Monotone cubic through the keys: never overshoots."""
@@ -47,7 +51,7 @@ def ecrire(r, OS, pose, f, echelle={}):
 
 class Chaines:
     """Tail, tufts, hanging strips: points on springs that follow the bone they start from. L = [(bones, rest points, parent bone, stiffness 1/s2, damping 1/s, weight m/s2)]. A stiff chain comes back to its shape, a strip (stiffness 0) only hangs."""
-    def __init__(s, L, OS): s.L, s.OS, s.p, s.v = L, OS, None, None
+    def __init__(s, L, OS): s.L, s.OS, s.p, s.v, s.q = L, OS, None, None, {}
     def but(s, pose, monde, noms, P, par, forme):
         """Where the chain would be if it were rigid; forme: extra rotations of each bone (pitch, yaw)."""
         q, r = pose[par]; h = s.OS[par][1]; a = monde + q + r @ (P[0] - h); o = [a]; R = r
@@ -64,16 +68,22 @@ class Chaines:
             p, v = s.p[i], s.v[i]; lon = [(P[k + 1] - P[k]).length for k in range(len(P) - 1)]
             for j in range(4):
                 u = (j + 1) / 4; b = [x.lerp(y, u) for x, y in zip(s.B[i], B[i])]; vb = (B[i][0] - s.B[i][0]) / dt; av = [x.copy() for x in p]; p[0] = b[0]
-                for k in range(1, len(p)): v[k] += ((b[k] - p[k]) * raide * (1 - .55 * k / len(p)) + V((0, 0, -poids)) - (v[k] - vb) * amorti) * h; p[k] = p[k] + v[k] * h
+                for k in range(1, len(p)):
+                    v[k] += ((b[k] - p[k]) * raide * (1 - .55 * k / len(p)) + V((0, 0, -poids)) - (v[k] - vb) * amorti) * h
+                    if not raide: w = v[k] - vb; v[k] = vb + w * min(1, FOUET * sum(lon[:k]) / max(w.length, 1e-6))      # the air holds a strip back: without it, 7 cm of bark crack like a whip, 140 degrees in one image
+                    p[k] = p[k] + v[k] * h
                 for _ in range(8):
                     for k in range(len(lon)): d = p[k + 1] - p[k]; e = d * (1 - lon[k] / max(d.length, 1e-6)); (p.__setitem__(k + 1, p[k + 1] - e) if k == 0 else (p.__setitem__(k, p[k] + e * .3), p.__setitem__(k + 1, p[k + 1] - e * .7)))
                     p[0] = b[0]
                     for k in range(1, len(p)): p[k].z = max(p[k].z, sol)
                 for k in range(1, len(p)): v[k] = (p[k] - av[k]) / h
         s.B = B
-        for i, (noms, P, par, *_) in enumerate(s.L):
+        for i, (noms, P, par, raide, *_) in enumerate(s.L):
             q = pose[par][1]
-            for k, n in enumerate(noms): a, b = (x - monde for x in s.p[i][k:k + 2]); q = (q @ (P[k + 1] - P[k])).rotation_difference(b - a).to_matrix() @ q; pose[n] = (a, q)
+            for k, n in enumerate(noms):
+                a, b = (x - monde for x in s.p[i][k:k + 2]); d = P[k + 1] - P[k]; q = (q @ d).rotation_difference(b - a).to_matrix() @ q
+                if not raide and n in s.q: u = s.q[n]; q = ((u @ d).rotation_difference(b - a) @ u.to_quaternion()).slerp(q.to_quaternion(), .1).to_matrix()      # a strip swings everywhere, even opposite to its parent, where the shortest turn flips: it turns from where it was, and comes back to its parent little by little
+                s.q[n] = q; pose[n] = (a, q)
         return pose
 
 def clip(r, OS, chaines, nom, f, duree, boucle, vitesse=0., avance=lambda t: 0., coeur=lambda t: 1., formes=lambda t: {}, amorce=4, fondu=.4, repos=None):

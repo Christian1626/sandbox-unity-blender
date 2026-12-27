@@ -6,11 +6,11 @@ Un monstre = un dossier `<nom>/` à côté de `commun/`, avec `scripts/`, `ref/`
 |---|---|
 | `formes.py` | volumes : `lame` (éclat de bois ou d'os), `plaque` (os taillé), `tube`, `coque`, `os_long`, `faisceau` (membre en écorce : longs brins serrés, `eclats` courts posés dessus), `racine` (mousse, radicelles), `ronce`. Chaque pièce est fermée et porte ses poids d'os. |
 | `matieres.py` | bois, charbon, os, griffe, mousse, œil, cœur ; `materiaux(noms, yeux=, coeur=)` reçoit la place des pupilles et du centre du cœur ; `cuire` écrit Couleur, Normale, Masque |
-| `squelette.py` | `ik`, `Pistes` (clés), `foulee` (un pied sur un cycle, sans glissement), `Chaines` (queue, touffes, lambeaux sur ressorts), `clip` (écrit une action, ferme la boucle) |
+| `squelette.py` | `membre` (bras ou jambe de deux os, plié vers un pôle), `Pistes` (clés), `foulee` (un pied sur un cycle, sans glissement), `Chaines` (queue, touffes, lambeaux sur ressorts), `clip` (écrit une action, ferme la boucle) |
 | `apercu.py` | fond, lumières, caméra, rendu rapide (EEVEE) ou soigné (Cycles) |
 | `planche.py` | maquette contre rendu au même cadrage ; planche d'images d'un clip |
 | `jeu.py` | maille à 4 os par sommet, atlas, clips, cuisson, puis `<Nom>.blend` final ; essai d'export FBX sans chemin local |
-| `mesures.py` | glissement des pieds, sol, boucle, faces retournées, membres qui se croisent |
+| `mesures.py` | os qui se retournent, glissement des pieds, sol, boucle, faces retournées, membres qui se croisent |
 | `scene.py` | le `.blend` final à côté de l'orc, lune et brume du jeu (`decor.py` de l'Écorcé), caméra du joueur ou caméra qui suit |
 
 ## Ce que donne un monstre
@@ -56,4 +56,6 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - La lueur des yeux sur l'os et le blanc du cœur se calculent à la place de la pose de repos : ils ne sont justes qu'après la cuisson. Les juger avec `voir.py ... final` ; une cuisson d'essai en 2048 prend moins de 20 s.
 - `dessous` (faces d'une lame tournées vers le corps) reçoit moins de place dans l'atlas ; `jeu.py final` retire cet attribut.
 - Les lambeaux sont des os et leur balancement est chaotique : arrondir leurs points à 0,01 mm suffit à en faire partir quatre autrement. Pour changer un modèle sans toucher à ses clips, écrire leurs points en entier (`PENTE` du Rôdeur).
-- À corriger avant le prochain monstre : `cadre(d, pole)` retourne un os de 180° autour de sa longueur, en une image, quand le membre passe par la direction du pôle (bras, avant-bras, cuisse et jambe du Rôdeur, dans `Marche`, `Course` et `Attaque`). Les articulations et les pieds restent en place, donc `mesures.py` ne le voit pas.
+- Un membre se plie avec `membre`, jamais avec `ik` et un pôle vu de chaque os : l'os se retournerait de 180° en une image dès qu'il croise la direction du pôle. `membre` fait rouler les deux os avec la charnière du membre entier, qui ne dépend que de la pose. Les articulations et les pieds ne bougent pas pendant un retournement : seule la mesure de rotation le voit.
+- Un lambeau (raideur 0 dans `chaines`) part dans toutes les directions : aucune orientation continue ne se calcule à partir de sa seule pose. `Chaines` le tourne depuis l'image d'avant et le ramène peu à peu vers son parent ; le fondu de `clip` ferme la boucle. `FOUET` borne sa vitesse : sans cela, 7 cm d'écorce claquent de 140° en une image.
+- Après chaque changement de clip, lancer `mesures.py` : il finit par `ROTATIONS bonnes`, ou par `ROTATIONS ECHEC` et un code d'erreur, avec les os et les images en cause, si un os tourne de plus de 60° entre deux images ou si une boucle ne se ferme pas. Les vrais gestes les plus rapides du Rôdeur font 38° (avant-bras pendant la frappe) et 45° (lambeau).
