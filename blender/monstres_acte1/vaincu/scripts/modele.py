@@ -105,19 +105,19 @@ def heaume():
         for r0, r1, z0, z1 in ((.030, .027, .000, .012), (.016, .008, .010, .022)): tube([c + n * z0, c + n * z1], [r0, r1], t, 'ACIER', seg=9, sub=1, bouts=('plat', 'rond'), bosses=.03, haut=tuple(h), sale=(.8, .1))
         g = tole(T3(lambda u, v, s=s: V((s * (.147 + .004 * v), .010 + .075 * u + .012 * v, -.030 - .165 * v)) + V((0, .03 * v * u, 0))), 4, 5, .008, t, o3 @ V((s, 0, 0)), dents=(.04, .10, .12, .20), bosse=.003, sale=(.5, .9)); clous(g, [(.4, .18), (.45, .75)], t, .006)
     # roots: out of the nape, up the back of the skull, over the steel, and down to the collar
-    def racines_(L, r, mat='RACINE', os_=t, seg=6): L = [q(p) for p in L]; n = len(L) - 1; tube(L, [r * x for x in ([.55, .95, 1.08, .95, 1.05, .9, .7, .45] if n > 3 else [.8, 1., .8, .5])[:n]] + [r * .10], os_, mat, seg=seg, sub=2, bouts=('rond', 'pointe'), cretes=.10, bosses=.14, tors=.3, sale=(.4, .1))
+    def racines_(L, r, mat='RACINE', os_=t, seg=6): L = [q(p) for p in L]; n = len(L) - 1; tube(L, [r * x for x in ([.55, .95, 1.08, .95, 1.05, .9, .7, .45] if n > 3 else [.8, 1., .8, .5])[:n]] + [r * .10], os_, mat, seg=seg, sub=2, bouts=('rond', 'pointe'), cretes=.10, bosses=.23, tors=.3, sale=(.4, .1))
     for i in range(15):
         a = 104 + 152 * i / 14 + R(-4, 4); w = R(-14, 14); hz = R(38, 88) if i % 3 else R(18, 40); P = [V((dome(0, a).x * .70, dome(0, a).y * .55 + .03, -.27)), V((dome(0, a).x * .98, dome(0, a).y * 1.0, -.15))] + [dome(max(hz * f, 0), a + w * f, 1.08 + .05 * math.sin(3 * f + i)) for f in (.0, .35, .70, 1.)]; racines_(P, R(.017, .027))
     racines_([dome(12, -172, 1.12), dome(24, -140, 1.17), dome(30, -112, 1.18), dome(22, -84, 1.15), dome(8, -62, 1.12), dome(1, -50, 1.10)], .024); racines_([dome(48, -160, 1.10), dome(58, -120, 1.12), dome(44, -76, 1.10), dome(30, -58, 1.06)], .013, seg=5); racines_([dome(34, 175, 1.10), dome(40, 130, 1.13), dome(26, 98, 1.13), dome(6, 80, 1.10)], .018)
     for s, L in ((-1, ((-.150, .030, .02, .020), (-.140, .075, -.02, .017), (-.128, -.030, -.10, .015), (-.100, .11, -.05, .018))), (1, ((.150, .045, .00, .018), (.135, .095, -.03, .016), (.126, -.020, -.11, .013)))):
         for x, y, z, r in L:      # they hang under the helmet and enter the collar
-            w = R(-.02, .02); P = [q((x, y, z)), q((x * 1.10, y - .015 + w, z - .08)), q((x * 1.02, y - .045, z - .17)), q((x * .92 + w, y - .040, z - .25)), q((x * .98, y - .07 - w, z - .33))]; tube(P, [r * .8, r, r * .86, r * .92, r * .15], melange('tete', 'cou', .45, .95), 'RACINE', seg=6, sub=2, bouts=('rond', 'pointe'), cretes=.08, bosses=.15, sale=(.2, .3))
+            w = R(-.02, .02); P = [q((x, y, z)), q((x * 1.10, y - .015 + w, z - .08)), q((x * 1.02, y - .045, z - .17)), q((x * .92 + w, y - .040, z - .25)), q((x * .98, y - .07 - w, z - .33))]; tube(P, [r * .8, r, r * .86, r * .92, r * .15], melange('tete', 'cou', .45, .95), 'RACINE', seg=6, sub=2, bouts=('rond', 'pointe'), cretes=.08, bosses=.24, sale=(.2, .3))
     # branches: a great fork behind the right ear, a small one on the left, a thorn above the ear
     b0 = V((-.082, .100, .085)); b1 = V((-.105, .118, .200)); rameau([q(p) for p in ((-.050, .110, -.02), b0, b1, (-.165, .110, .290), (-.235, .085, .340), (-.300, .060, .385), (-.360, .050, .378))], .042, t); rameau([q(p) for p in (b1 + V((.004, 0, -.02)), (-.088, .125, .285), (-.098, .120, .360), (-.078, .112, .455))], .027, t)
     for p, d_, l, r in (((-.235, .085, .340), (-.35, 0, 1), .10, .011), ((-.094, .122, .335), (.85, -.1, .75), .085, .010), ((-.300, .060, .385), (-.25, -.2, 1), .065, .007), ((-.150, .112, .275), (.1, .8, .6), .07, .009), ((-.100, .115, .12), (-1, .1, .35), .085, .013)): p, d_ = V(p), V(d_).normalized(); rameau([q(p), q(p + d_ * l * .5 + V((.006, 0, 0))), q(p + d_ * l)], r, t, seg=5, sub=1)
     rameau([q(p) for p in ((.030, .075, .165), (.052, .085, .235), (.090, .085, .300), (.108, .080, .385))], .023, t); rameau([q(p) for p in ((.080, .086, .280), (.120, .080, .318), (.135, .075, .362))], .011, t, seg=5, sub=1); rameau([q(p) for p in ((.118, .055, .06), (.165, .060, .125), (.205, .055, .215))], .022, t); rameau([q(p) for p in ((.150, .058, .105), (.185, .040, .125))], .010, t, seg=4, sub=1)
-    for p, r in (((-.045, .030, .205), .036), ((.012, .045, .208), .040), ((.050, .015, .192), .026), ((-.085, .055, .165), .030), ((-.118, .085, -.03), .034)): p = V(p); motte(q(p), o3 @ (p + V((0, 0, .02))), r, t, 'RACINE', .30, 2); TOUFFES.append((q(p), r * 2.3))
-    TOUFFES.append((q((-.13, .08, .04)), .06))
+    for p, r in (((-.045, .030, .205), .036), ((.012, .045, .208), .040), ((.050, .015, .192), .026), ((-.085, .055, .165), .030), ((-.118, .085, -.03), .034), ((-.062, -.035, .198), .040), ((-.108, .000, .150), .032)): p = V(p); motte(q(p), o3 @ (p + V((0, 0, .02))), r, t, 'RACINE', .30, 2); TOUFFES.append((q(p), r * 2.3))
+    TOUFFES.append((q((-.13, .08, .04)), .06)); TOUFFES.append((q((-.01, -.03, .215)), .075)); TOUFFES.append((q((.06, .02, .20)), .06))
 def amande(c, n, haut, a, b, os_):
     """Eye: an almond of light behind the slit; its uv are its own plane, -1 to 1."""
     c, n = V(c), V(n).normalized(); h, x = base(n, haut); m = 14; f = lambda t: (math.cos(t), math.copysign(abs(math.sin(t)) ** 1.35, math.sin(t))); C = [f(k * tau / m) for k in range(m)]; vs = [c + x * a * u * q + h * b * v * q + n * z for q, z in ((1., 0.), (.6, .007)) for u, v in C] + [c + n * .010, c - n * .008]; pl = [(u * q, v * q) for q in (1., .6) for u, v in C] + [(0, 0), (2, 2)]
@@ -127,11 +127,11 @@ def amande(c, n, haut, a, b, os_):
 def torse():
     for ts in ((.0, .6, 1.2, 1.8, 2.3), (5.3, 5.8, 6.4, 7., 7.6, 8.)): coque([[surf(t, a, {2.3: .5, 5.3: .6}.get(t, .80)) for a in range(0, 360, 40)] for t in ts], lambda p: os_corps(min(range(81), key=lambda k: (corps(k / 10)[0] - V((0, p.y, p.z))).length) / 10), 'SOMBRE', sale=.6)
     coque([[surf(t, a, .84) for a in (-60, -40, -20, 0, 20, 45, 75, 105, 135)] + [surf(t, a, .62) for a in (125, 90, 50, 15, -20, -50)] for t in (1.9, 2.6, 3.3, 4., 4.7, 5.5)], lambda p: os_corps(min(range(18, 58), key=lambda k: (surf(k / 10, 0, .7) - V((0, p.y, p.z))).length) / 10), 'SOMBRE')      # back and left side, behind the heart
-    # heart: a lump of light and torn membranes between the ribs
-    c = J['coeur']; coque([[c + V((math.sin(i * tau / 8) * r * R(.7, 1.2), math.cos(i * tau / 8) * r * .8 * R(.7, 1.2), z)) for i in range(8)] for z, r in ((-.115, .012), (-.075, .050), (-.025, .074), (.030, .078), (.075, .050), (.115, .012))], 'coeur', 'COEUR', lueur=lambda p: R(.05, .25))
-    for i in range(16):
-        t = 2.6 + 2.4 * ((i * .618) % 1); a = -R(50, 175); d = R(-.35, .35); P = [surf(t + d * (f - .5), a + (f - .5) * 55, .60 + .12 * math.sin(f * 3)) for f in (0, .5, 1)]; lame(P, dehors(t, a), R(.040, .075), os_corps(t), 'COEUR', e=.008, n=1, dents=.55, talon=.06, lueur=R(.05, .35))
-    for i in range(9): z = -.11 + .028 * i; p = c + V((R(.07, .12) * signe(), R(-.02, .07), z)); tube([p, p.lerp(c, .5) + V((0, -.055, z * .3)), c + V((R(-.03, .03), -.078, z * .6))], [.013, .010, .004], 'coeur', 'RACINE', seg=4, sub=2, bosses=.25)
+    # heart: a lump of light behind dark roots, and veins that carry it to the ribs
+    c = J['coeur']; coque([[c + V((math.sin(i * tau / 8) * r * R(.84, 1.12), math.cos(i * tau / 8) * r * .8 * R(.84, 1.12), z)) for i in range(8)] for z, r in ((-.115, .012), (-.085, .044), (-.045, .066), (.000, .076), (.045, .070), (.085, .046), (.115, .012))], 'coeur', 'COEUR', lueur=lambda p: R(.05, .25))
+    for i in range(13):
+        t = 2.7 + 2.5 * ((i * .618) % 1); a = -R(35, 172); fin = surf(t, a, .86); d = V((R(-.6, .4), -R(.2, .9), R(-.8, .8))).normalized() * .055; m = (c + d).lerp(fin, .55) + V((R(-.03, .03), R(-.03, .03), R(-.045, .045))); tube([c + d * .7, (c + d).lerp(m, .6) + V((0, 0, R(-.02, .02))), m, fin], [R(.012, .017), .009, .0065, .002], os_corps(t), 'COEUR', seg=5, sub=2, bosses=.35, lueur=lambda u: .30 * (1 - u) + .02)
+    for i in range(9): z = -.11 + .028 * i; p = c + V((R(.07, .12) * signe(), R(-.02, .07), z)); tube([p, p.lerp(c, .5) + V((0, -.055, z * .3)), c + V((R(-.05, .02), -.074, z * .7))], [.013, .011, .005], 'coeur', 'RACINE', seg=4, sub=2, bosses=.25)
     # ribs: open on his right, sloping down to the front; the left ones only show between the rags
     for s in (-1, 1):
         for i, t in enumerate((5.15, 4.65, 4.15, 3.65, 3.15, 2.70)):
@@ -149,6 +149,7 @@ def torse():
         s = 1 if i % 2 else -1; a0 = s * (4 + 150 * ((i * .618) % 1)); t0 = R(6.7, 7.8); av = abs(a0); t1 = (R(1.4, 2.2) if i % 3 == 0 else R(2.8, 4.4)) if av < 48 else (R(5.0, 5.6) if s < 0 else R(4.2, 5.0)) if av < 125 else R(5.0, 5.6); derive = (s if i % 5 else -s) * (R(25, 75) if av < 48 else R(5, 22)); r = R(.025, .043) * (1 if av < 60 else .85); P, r_ = [], []; n = 7 if t1 < 2.5 else 5; vague = R(0, tau)
         for k in range(n): f = k / (n - 1); t = t0 + (t1 - t0) * f; P.append(surf(t, a0 + derive * f + 11 * math.sin(vague + 6 * f), 1.0 + (.20 if av < 60 else .10) * math.sin(f * math.pi) + .05 * R(-1, 1)) + (dehors(t, a0) * R(.02, .06) if k == n - 1 else V())); r_.append(r * (.7, 1., 1.15, .85, 1., .8, .3)[k] * R(.85, 1.15) if k < n - 1 else r * .1)
         tube(P, r_, lambda t, t0=t0, t1=t1: os_corps(t0 + (t1 - t0) * t), 'RACINE', seg=6 if i % 3 else 5, sub=2, bouts=('rond', 'pointe'), cretes=.10 if i % 3 else 0, bosses=.17, tors=.25, sale=(.3, .2))
+    for i in range(6): a = 112 + 9 * i; u = R(-10, 10); tube([surf(6.3, a - u, 1.0), surf(5.0, a, 1.05), surf(3.9, a + u, 1.09), surf(2.9, a + u * 1.6, 1.05), surf(2.0 + .4 * (i % 2), a + u * .5, 1.10)], [.024, .030, .027, .022, .003], lambda t: os_corps(6.3 - 4 * t), 'RACINE', seg=5, sub=2, bouts=('rond', 'pointe'), cretes=.10 if i % 2 else 0, bosses=.2, tors=.4)      # the left half of the breast is closed
     for i in range(13): a = -170 + 340 * i / 12; p = surf(6.9, a, 1.12); n = dehors(6.9, a); q = surf(6.2 - .5 * (i % 2), a + R(-20, 20), 1.12) + n * .012; tube([surf(7.6, a, .9), p, q, q + BAS * .05 + n * R(.0, .05)], [.020, .024, .019, .003], os_corps(6.8), 'RACINE', seg=6, sub=2, bouts=('rond', 'pointe'), cretes=.1, bosses=.18)      # collar of roots around the neck
     # what is left of the cuirass: torn pieces on the breast, the collar and the back
     for t0, t1, a0, a1, k, nu, nv in ((6.5, 5.25, -178, -120, 1.13, 6, 3), (6.9, 6.0, -128, -70, 1.18, 5, 3), (6.6, 4.4, 172, 118, 1.12, 6, 4), (6.9, 5.9, 128, 72, 1.18, 5, 3), (5.4, 4.2, 122, 78, 1.10, 5, 3), (5.9, 4.4, 34, -22, 1.17, 6, 4), (3.3, 2.2, 60, 6, 1.16, 6, 3)):
@@ -241,11 +242,11 @@ def jambe(s):
 
 # ------------------------------------------------------------ cloth: strips that share chains of bones, worked out by the springs
 TOILES = []
-def toile(nom, par, a, b, l, os_, n, nv=6, pointe=None, plis=2., creux=.018, e=.0045, avance=(0, 0, 0), dents=.16, dehors_=None, larg=1.0, mat='TISSU', dans=.12):
-    """Torn cloth hanging from a-b. l: length, os_: bones of its chain (0: it only follows par), n: points across, pointe(u): length of each strand, 0 to 1; plis: folds; avance: drift of its bottom. dans: share of the top that is stuck to par."""
+def toile(nom, par, a, b, l, os_, n, nv=6, pointe=None, plis=2., creux=.018, e=.0045, avance=(0, 0, 0), dents=.16, dehors_=None, larg=1.0, mat='TISSU', dans=.12, bombe=0.):
+    """Torn cloth hanging from a-b. l: length, os_: bones of its chain (0: it only follows par), n: points across, pointe(u): length of each strand, 0 to 1; plis: folds; avance: drift of its bottom. dans: share of the top that is stuck to par; bombe: how far its middle stands out, around a belly."""
     a, b = V(a), V(b); A = a.lerp(b, .5); d = (b - a); hors = V(dehors_) if dehors_ is not None else V((A.x, A.y, 0)); hors = hors.normalized(); av = V(avance); noms = [f'toile_{nom}{k}' for k in range(os_)]
     if os_: TOILES.append((noms, [A + BAS * l * k / os_ + av * k / os_ for k in range(os_ + 1)], par))
-    pointe = pointe or (lambda u: 1 - .5 * abs(2 * u - 1)); ph = R(0, tau); lon = [min(max(pointe(j / (n - 1)) - dents * (R(0, .3) + (R(.4, 1.) if j % 2 else 0)), .12), 1.) for j in range(n)]
+    pointe = pointe or (lambda u: 1 - .5 * abs(2 * u - 1)); ph = R(0, tau); lon = [min(max(pointe(j / (n - 1)) - dents * R(0, 1.5) * (1.2 if R(0, 1) < .3 else .7), .12), 1.) for j in range(n)]; mord = [[R(0, .55) * min(i, 2) / 2 for _ in 'gd'] for i in range(nv)]
     def w(t):
         if not os_ or t < dans * .4: return par if isinstance(par, dict) else {par: 1.}
         x = t * os_; k = round(x); p0 = par if isinstance(par, dict) else {par: 1.}
@@ -255,16 +256,16 @@ def toile(nom, par, a, b, l, os_, n, nv=6, pointe=None, plis=2., creux=.018, e=.
     P, T_ = [], []
     for i in range(nv):
         f = i / (nv - 1); P.append([]); T_.append([])
-        for j in range(n): u = j / (n - 1); t = f * lon[j]; k = math.sin(ph + u * plis * tau) * (.35 + .65 * min(t * 2.5, 1)); P[-1].append(a + d * (.5 + (u - .5) * (1 - (1 - larg) * t) + R(-.25, .25) / n * (i > 0) * .8) + BAS * l * t + av * t + hors * (creux * k + .006 * math.sin(9 * t + ph))); T_[-1].append(t)
+        for j in range(n): u = j / (n - 1); t = f * lon[j]; k = (.62 * math.sin(ph + (u + .10 * t) * plis * tau) + .38 * math.sin(2.3 * ph + (u - .22 * t) * plis * 2.17 * tau)) * (.45 + .85 * min(t * 1.8, 1)); P[-1].append(a + d * (.5 + (u - .5) * (1 - (1 - larg) * t) + (R(-.25, .25) * .8 + (mord[i][0] if j == 0 else -mord[i][1] if j == n - 1 else 0)) / n * (i > 0)) + BAS * l * t + av * t + hors * (bombe * (1 - (2 * u - 1) ** 2) + creux * k + .006 * math.sin(9 * t + ph))); T_[-1].append(t)
     nappe(P, e, lambda u, v: w(T_[round(v * (nv - 1))][round(u * (n - 1))]), mat, hors, sale=(.25, .6))
-    for j in range(1, n - 1, 2 if n > 8 else 3): racine(P[-1][j] - (P[-1][j] - P[-2][j]).normalized() * .012, BAS + V((R(-.25, .25), R(-.25, .25), 0)), l * R(.07, .17), R(.0035, .0060), w(T_[-1][j]), mat, n=2, seg=3)
+    for j in range(0, n, 2): racine(P[-1][j] - (P[-1][j] - P[-2][j]).normalized() * .012, BAS + V((R(-.25, .25), R(-.25, .25), 0)), l * R(.05, .20), R(.0040, .0085), w(T_[-1][j]), mat, n=2, seg=3)
 def tissus():
     d = lambda t, a, k=1.14: surf(t, a, k)
     # loincloth: a long pale tongue over two darker layers, one behind
     V_ = lambda c, p=.55: (lambda u: 1 - p * abs(2 * (u - c)) ** 1.1)
-    toile('avant', 'bassin', d(1.45, -112, 1.30) + V((0, -.045, 0)), d(1.45, 108, 1.30) + V((0, -.045, 0)), .82, 3, 13, 8, V_(.52, .34), 2.6, .034, dehors_=(0, -1, 0), larg=.98); toile('dessous', 'bassin', d(1.25, -104, 1.24) + V((0, -.03, 0)), d(1.25, 100, 1.24) + V((0, -.03, 0)), .92, 3, 13, 7, V_(.45, .22), 2.6, .032, dehors_=(0, -1, 0), dents=.30, larg=1.05)
-    toile('cote_R', 'bassin', d(1.3, -126, 1.22), d(1.3, -92, 1.22), .62, 2, 6, 6, None, 1.3, .016, dents=.3); toile('cote_L', 'bassin', d(1.3, 122, 1.22), d(1.3, 90, 1.22), .62, 2, 6, 6, None, 1.3, .016, dents=.3)
-    toile('dos', 'bassin', d(1.25, -42, 1.24), d(1.25, 42, 1.24), .78, 3, 10, 7, V_(.4, .5), 2.2, .036, dehors_=(0, 1, 0), dents=.3)
+    toile('avant', 'bassin', (-.165, -.060, 1.300), (.165, -.060, 1.300), .96, 3, 15, 8, V_(.56, .52), 2.3, .052, avance=(0, -.08, 0), dehors_=(0, -1, 0), larg=.92, dents=.30, bombe=.075)
+    for i, (a, l) in enumerate(((152, .74), (-150, .66), (128, .60), (-126, .72), (102, .66), (-98, .60))): c = d(1.35, a, 1.16); x = V((0, 0, 1)).cross(dehors(1.35, a)).normalized() * .068; toile(f'bande{i}', 'bassin', c - x, c + x, l, 2, 5, 6, lambda u, i=i: 1 - .45 * abs(u - .3 - .4 * (i % 2)), 1.2, .016, avance=tuple(dehors(1.35, a) * .08), dents=.22, dehors_=tuple(dehors(1.35, a)), larg=1.1)
+    toile('dos', 'bassin', d(1.25, -42, 1.24), d(1.25, 42, 1.24), .84, 3, 9, 6, V_(.4, .5), 2.0, .046, dehors_=(0, 1, 0), dents=.3)
     for s, c in ((1, 'L'), (-1, 'R')):      # rags under the blades of the hips
         H, G = J['cuisse_' + c], J['jambe_' + c]; k = {'bassin': .45, 'cuisse_' + c: .55}; m = H.lerp(G, .52)
         toile('hanche_' + c, k, m + V((s * .155, -.10, .02)), m + V((s * .170, .08, .03)), .50, 2, 7, 6, None, 1.6, .014, dents=.35, dehors_=(s, 0, 0)); toile('fesse_' + c, k, m + V((s * .14, .12, .05)), m + V((s * .02, .18, .05)), .46, 2, 6, 6, None, 1.4, .014, dents=.35, dehors_=(s * .5, 1, 0)); toile('cuisse_' + c, k, m + V((s * .02, -.175, .04)), m + V((s * .13, -.145, .03)), .40, 2, 6, 5, None, 1.4, .014, dents=.35, dehors_=(s * .3, -1, 0))
@@ -272,7 +273,7 @@ def tissus():
     for t, l, h in ((6.75, 1.0, .0), (6.25, 1.1, 2.1)):
         n = 17; P = [[surf(t - l * (i / 5 - .5) + .20 * math.sin(h + j * tau / 8), j * 360 / 16, 1.16 + .10 * math.sin(math.pi * i / 5) + (.055 if i % 2 else -.02) * (1 + .5 * math.sin(h + j * 2.3)) + (.02 * math.sin(3 * j + i))) - V((0, 0, .040 * (1 - math.cos(j * tau / 16)) * .5)) for j in range(16)] for i in range(6)]; P = [l_ + l_[:1] for l_ in P]; nappe(P, .006, os_corps(6.3), 'TISSU', lambda p: p - corps(6.3)[0], sale=(.4, .3))
     p = lambda t, a, k=1.20: surf(t, a, k)
-    toile('echarpe', 'thorax', p(6.0, 172), p(6.0, 128), .56, 3, 9, 7, V_(.35, .5), 2.0, .032, dehors_=(.3, -1, 0), avance=(.0, -.01, 0)); toile('echarpe2', 'thorax', p(5.9, -172, 1.16), p(5.9, 146, 1.16), .44, 2, 7, 6, V_(.5, .5), 1.6, .016, dehors_=(0, -1, 0), dents=.3); toile('echarpe3', 'thorax', p(5.8, 128, 1.22), p(5.8, 84, 1.24), .50, 2, 7, 6, None, 1.6, .018, dehors_=(.8, -.6, 0), dents=.3)
+    toile('echarpe', 'thorax', p(6.0, -176), p(6.0, 122), .60, 3, 11, 6, V_(.40, .55), 2.2, .040, dehors_=(.2, -1, 0), avance=(.0, -.01, 0), larg=.85); toile('echarpe2', 'thorax', p(5.9, -166, 1.26), p(5.9, 150, 1.26), .36, 2, 7, 5, V_(.4, .5), 1.8, .026, dehors_=(0, -1, 0), dents=.3); toile('echarpe3', 'thorax', p(5.8, 128, 1.22), p(5.8, 84, 1.24), .50, 2, 7, 6, None, 1.6, .018, dehors_=(.8, -.6, 0), dents=.3)
     toile('dos2', 'thorax', p(6.0, 30, 1.26), p(6.0, 75, 1.24), .40, 2, 6, 5, None, 1.4, .016, dents=.35); toile('dos3', 'thorax', p(6.0, -26, 1.26), p(6.0, -70, 1.24), .36, 2, 6, 5, None, 1.4, .016, dents=.35)
     for s, c in ((1, 'L'), (-1, 'R')):
         M = MEMBRES['bras_' + c]; a, b = M.peau(1.15, 60, 1.2), M.peau(1.75, 120, 1.2); toile('manche_' + c, 'bras_' + c, a, b, .22, 1, 5, 4, None, 1.2, .010, dents=.4, dehors_=(s, 0, 0))
@@ -316,7 +317,7 @@ def bouclier(T):
     d = o3 @ BARRE; p = T @ PRISE_B; tube([p - d * .17 + av * .045, p - d * .13, p, p + d * .13, p + d * .17 + av * .045], [.020, .019, .018, .019, .020], b, 'POUTRE', seg=7, sub=1, bouts=('rond', 'rond'))
     # arrows: this is what one remembers of him
     for (x, z), d, l in FLECHES: fleche(pose(x, z), (o3 @ V(d)).normalized(), l * R(.95, 1.05), b)
-    for (x, z), d, l in (((.42, .22), (.55, -.80, .20), .22), ((.36, -.30), (.6, -.75, -.35), .20), ((-.42, -.34), (-.3, -.9, -.2), .13)): p = pose(x, z); d = (o3 @ V(d)).normalized(); tube([p - d * .04, p + d * l * .5, p + d * l], [.0095, .0090, .0060], b, 'POUTRE', seg=5, sub=1, bouts=('plat', 'pointe')); [rameau([p + d * l * f, p + d * (l * f + .05) + V((R(-1, 1), R(-1, 1), R(-.3, 1))) * .035], .006, b, seg=3, sub=1) for f in (.55, .8, .97)]
+    for (x, z), d, l in (((.42, .22), (.55, -.80, .20), .22), ((.36, -.30), (.6, -.75, -.35), .20), ((-.42, -.34), (-.3, -.9, -.2), .13)): p = pose(x, z); d = (o3 @ V(d)).normalized(); tube([p - d * .04, p + d * l * .5, p + d * l], [.0095, .0090, .0060], b, 'POUTRE', seg=5, sub=1, bouts=('plat', 'pointe')); [rameau([p + d * l * f, p + d * (l * f + .05) + V((R(-1, 1), R(-1, 1), R(-.3, 1))) * .035], .006, b, seg=3, sub=2) for f in (.55, .8, .97)]
     # moss and roots that took hold of it
     for a, r in ((160, .055), (228, .045), (232, .035), (95, .040), (20, .035)): p = q(RB * .97 * math.cos(rad(a)), -.045, RB * .97 * math.sin(rad(a))); motte(p, av + (p - T.translation).normalized() * .5, r, b, 'RACINE', .3, 2); TOUFFES.append((p, r * 2.4))
     for a, l in ((108, .30), (84, .24), (62, .26), (150, .22), (238, .26), (300, .22)): r = rad(a); k = 1 if a < 180 else -1; e = lambda rr, y, da=0.: q(rr * math.cos(r + da), y, rr * math.sin(r + da)); tube([e(RB - .02, .055), e(RB + .034, .010, .03), e(RB + .010, -.055, .05), e(RB - l * .5, galbe(0, RB - l * .5) - .055, .02), e(RB - l, galbe(0, RB - l) - .045, .12)], [.012, .020, .021, .015, .003], b, 'RACINE', seg=6, sub=2, bouts=('rond', 'pointe'), cretes=.1, bosses=.18)
@@ -363,4 +364,4 @@ def construire():
     T, G, f, L, G2, A, g = repos_armes(); construire.armes = (T, L); bar = T.to_3x3() @ BARRE
     for i, (h, *a) in enumerate(((poignee, 1, G, bar, f, .018), (poignee, -1, G2, A, g, .0235), (torse,), (heaume,), (bras, 1), (bras, -1), (jambe, 1), (jambe, -1), (bouclier, T), (lance, L), (tissus,))): alea.seed(7 + i); h(*a)      # each part has its own chance: changing one leaves the others as they were
     F.B.v = [(x, y, max(z, .0015)) for x, y, z in F.B.v]      # soles flat on the ground
-    elaguer(.07, ecart=.006); y = [TETE @ V((s * OEIL.x, OEIL.y - .012, OEIL.z)) for s in (-1, 1)]; return maillage(NOM, matieres.materiaux(MATS, yeux=y, coeur=J['coeur'], foyer_=.50, large=.6, oeil='amande', mousse=[(p, l * 1.5) for p, l in TOUFFES]))
+    elaguer(.09, ('OEIL', 'COEUR', 'TISSU', 'SOMBRE', 'OSC'), .006); y = [TETE @ V((s * OEIL.x, OEIL.y - .012, OEIL.z)) for s in (-1, 1)]; return maillage(NOM, matieres.materiaux(MATS, yeux=y, coeur=J['coeur'] + V((-.028, -.048, .012)), foyer_=.72, large=.9, oeil='amande', mousse=[(p, l * 1.5) for p, l in TOUFFES]))
