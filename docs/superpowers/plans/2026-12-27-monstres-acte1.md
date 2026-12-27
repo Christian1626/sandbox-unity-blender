@@ -54,6 +54,15 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 - Une attaque s'annonce : le joueur voit venir le coup (environ 0,8 s pour un monstre), et le cœur s'emballe pendant qu'il arme.
 - Pas d'arrêt sur image, pas de pose tenue sans vie.
 
+## Refusé au contrôle du Rôdeur, à éviter dès la première passe
+
+- Grandes plaques d'os lisses et pâles, comme des feuilles de papier : des pièces petites, épaisses, à arêtes franches, fendues, à moitié prises sous l'écorce.
+- Éclats de bois en triangles plats et propres : des brins épais, serrés, effilochés au bout, avec la fibre dans la longueur.
+- Zone vide derrière la tête : nuque et gorge entourées de matière.
+- Œil à facettes dans une orbite d'un vert uni : contour rond, fond sombre, lueur qui part de la pupille et décroît sur l'os.
+- Cœur d'un vert égal partout : presque blanc au centre, sombre au bord.
+- Os de membre qui se retourne en une image : `mesures.py` le refuse maintenant (seuil 60°). Regarder aussi quelques suites d'images consécutives, pas seulement des planches espacées.
+
 ## Machine et lancements
 
 - **Une seule tâche lourde à la fois** (rendu, cuisson). D'autres sessions utilisent la machine : avant chaque lancement, regarder si un autre Blender ou Unity tourne ; attendre qu'il ait fini, sans jamais l'arrêter.
