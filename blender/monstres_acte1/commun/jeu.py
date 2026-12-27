@@ -12,11 +12,11 @@ def maille():
     m = o.modifiers.new('t', 'TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='t'); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
     me.uv_layers.new(name='ATLAS').active = True; me.uv_layers['UV'].active_render = True; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0.); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     # the head and the hands take more room, what is hidden inside almost none
-    P = me.attributes['piece'].data; u = me.uv_layers['ATLAS'].data; G = {g.index: g.name for g in o.vertex_groups}; taille = {}; sombre = [i for i, x in enumerate(me.materials) if x.name == 'SOMBRE']
+    P = me.attributes['piece'].data; u = me.uv_layers['ATLAS'].data; G = {g.index: g.name for g in o.vertex_groups}; taille = {}; noms = [x.name for x in me.materials]; bas = me.attributes['dessous'].data
     for p in me.polygons:
         k = P[p.vertices[0]].value
-        if k not in taille: g = max(me.vertices[p.vertices[0]].groups, key=lambda g: g.weight); taille[k] = .30 if p.material_index in sombre else next((v for n, v in M.DETAIL.items() if G[g.group].startswith(n)), 1.)
-        for l in p.loop_indices: u[l].uv = u[l].uv * taille[k]
+        if k not in taille: g = max(me.vertices[p.vertices[0]].groups, key=lambda g: g.weight); taille[k] = {'SOMBRE': .30, 'OEIL': 3.}.get(noms[p.material_index]) or next((v for n, v in M.DETAIL.items() if G[g.group].startswith(n)), 1.)
+        for l in p.loop_indices: u[l].uv = u[l].uv * taille[k] * (.45 if bas[p.index].value else 1)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0005, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
     u = me.uv_layers['ATLAS'].data; aire = sum(abs((u[p.loop_start + 1].uv - u[p.loop_start].uv).cross(u[p.loop_start + 2].uv - u[p.loop_start].uv)) / 2 for p in me.polygons); s = sum(p.area for p in me.polygons)
     dire('maille', len(me.polygons), 'triangles', len(me.vertices), 'sommets, atlas rempli a %.0f %%, %.1f m2, environ %.1f mm par pixel' % (aire * 100, s, 1000 * math.sqrt(s / aire) / N)); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=MAILLE)
@@ -32,7 +32,7 @@ def clips():
 def cuire():
     bpy.ops.wm.open_mainfile(filepath=MAILLE); matieres.cuire(bpy.data.objects[M.NOM], M.NOM, TR, N); dire('textures', N)
 def final():
-    bpy.ops.wm.open_mainfile(filepath=ANIME); o = bpy.data.objects[M.NOM]; r = o.parent; me = o.data; me.uv_layers.remove(me.uv_layers['UV']); [me.attributes.remove(x) for x in [me.color_attributes['C'], me.attributes['piece']]]; r.animation_data.action = bpy.data.actions['Repos']; bpy.context.scene.frame_set(0)
+    bpy.ops.wm.open_mainfile(filepath=ANIME); o = bpy.data.objects[M.NOM]; r = o.parent; me = o.data; me.uv_layers.remove(me.uv_layers['UV']); [me.attributes.remove(x) for x in [me.color_attributes['C'], me.attributes['piece'], me.attributes['dessous']]]; r.animation_data.action = bpy.data.actions['Repos']; bpy.context.scene.frame_set(0)
     A = matieres.Arbre('MAT_' + M.NOM); T = {}
     for x in ('Couleur', 'Normale', 'Masque'): t = A.N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TR, f'T_{M.NOM}_{x}.png')); t.image.colorspace_settings.name = 'sRGB' if x == 'Couleur' else 'Non-Color'; t.image.pack(); t.image.filepath = f'//T_{M.NOM}_{x}.png'; T[x] = t.outputs[0]
     R_, G_ = (A.n('SeparateColor', i, _0=T['Masque']) for i in (0, 1)); v = A.N.new('ShaderNodeValue'); v.name = 'Battement'; d = v.outputs[0].driver_add('default_value').driver; x = d.variables.new(); x.name = 's'; x.type = 'TRANSFORMS'; c = x.targets[0]; c.id = r; c.bone_target = 'coeur'; c.transform_type = 'SCALE_Y'; c.transform_space = 'LOCAL_SPACE'; d.expression = '1 + 7 * (s - 1)'       # the heart glows as it swells

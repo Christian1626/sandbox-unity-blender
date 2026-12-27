@@ -4,8 +4,8 @@ Un monstre = un dossier `<nom>/` à côté de `commun/`, avec `scripts/`, `ref/`
 
 | Fichier | Rôle |
 |---|---|
-| `formes.py` | volumes : `lame` (éclat de bois ou d'os), `plaque` (os taillé), `tube`, `coque`, `os_long`, `faisceau` (membre en bois tordu), `racine`, `ronce`. Chaque pièce est fermée et porte ses poids d'os. |
-| `matieres.py` | bois, charbon, os, griffe, mousse, œil, cœur ; `cuire` écrit Couleur, Normale, Masque |
+| `formes.py` | volumes : `lame` (éclat de bois ou d'os), `plaque` (os taillé), `tube`, `coque`, `os_long`, `faisceau` (membre en écorce : longs brins serrés, `eclats` courts posés dessus), `racine` (mousse, radicelles), `ronce`. Chaque pièce est fermée et porte ses poids d'os. |
+| `matieres.py` | bois, charbon, os, griffe, mousse, œil, cœur ; `materiaux(noms, yeux=, coeur=)` reçoit la place des pupilles et du centre du cœur ; `cuire` écrit Couleur, Normale, Masque |
 | `squelette.py` | `ik`, `Pistes` (clés), `foulee` (un pied sur un cycle, sans glissement), `Chaines` (queue, touffes, lambeaux sur ressorts), `clip` (écrit une action, ferme la boucle) |
 | `apercu.py` | fond, lumières, caméra, rendu rapide (EEVEE) ou soigné (Cycles) |
 | `planche.py` | maquette contre rendu au même cadrage ; planche d'images d'un clip |
@@ -51,3 +51,9 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Une pièce cache ce qu'elle ne devrait pas : lancer des rayons depuis la caméra et compter les pièces touchées, au lieu de deviner.
 - Attendre la fin des autres Blender : comparer le programme lui-même (`ps axo args`, premier mot), pas toute la ligne, sinon la commande qui attend se trouve elle-même.
 - `unity_plus_tard/` garde ce qui a été écrit pour l'import dans Unity (jamais lancé) : table des monstres, composant, banc de capture, modification de `Construire.cs`.
+- Une grande lame fine fait « papier » : garder de l'épaisseur (`e` de 0,30 à 0,45 fois la largeur), `plis=2` et `n=3` pour les grandes, le bout effiloché que `lame` fait toute seule, et mettre la fibre dans la matière plutôt que dans les triangles.
+- `faisceau` : des brins qui commencent tous au même endroit font un membre en bambou. Garder `longs` au-dessus de 0,5 et mettre les morceaux courts dans `eclats`, qui les répartit.
+- La lueur des yeux sur l'os et le blanc du cœur se calculent à la place de la pose de repos : ils ne sont justes qu'après la cuisson. Les juger avec `voir.py ... final` ; une cuisson d'essai en 2048 prend moins de 20 s.
+- `dessous` (faces d'une lame tournées vers le corps) reçoit moins de place dans l'atlas ; `jeu.py final` retire cet attribut.
+- Les lambeaux sont des os et leur balancement est chaotique : arrondir leurs points à 0,01 mm suffit à en faire partir quatre autrement. Pour changer un modèle sans toucher à ses clips, écrire leurs points en entier (`PENTE` du Rôdeur).
+- À corriger avant le prochain monstre : `cadre(d, pole)` retourne un os de 180° autour de sa longueur, en une image, quand le membre passe par la direction du pôle (bras, avant-bras, cuisse et jambe du Rôdeur, dans `Marche`, `Course` et `Attaque`). Les articulations et les pieds restent en place, donc `mesures.py` ne le voit pas.
