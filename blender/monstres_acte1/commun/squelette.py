@@ -51,7 +51,7 @@ def ecrire(r, OS, pose, f, echelle={}):
 
 class Chaines:
     """Tail, tufts, hanging strips: points on springs that follow the bone they start from. L = [(bones, rest points, parent bone, stiffness 1/s2, damping 1/s, weight m/s2)]. A stiff chain comes back to its shape, a strip (stiffness 0) only hangs."""
-    def __init__(s, L, OS): s.L, s.OS, s.p, s.v, s.q = L, OS, None, None, {}
+    def __init__(s, L, OS, heurte=None): s.L, s.OS, s.p, s.v, s.q, s.heurte = L, OS, None, None, {}, heurte      # heurte(pose): [(a, b, radius)], thighs and shins that a cloth does not go through
     def but(s, pose, monde, noms, P, par, forme):
         """Where the chain would be if it were rigid; forme: extra rotations of each bone (pitch, yaw)."""
         q, r = pose[par]; h = s.OS[par][1]; a = monde + q + r @ (P[0] - h); o = [a]; R = r
@@ -63,7 +63,7 @@ class Chaines:
         """Moves everything by dt and adds the bones of the chains to the pose. monde: where the creature is, for a cycle that runs on the spot."""
         B = [s.but(pose, monde, n, P, par, formes.get(n[0])) for n, P, par, *_ in s.L]
         if s.p is None: s.p = [[x.copy() for x in b] for b in B]; s.v = [[V() for _ in b] for b in B]; s.monde = monde.copy(); s.B = B
-        h = dt / 4
+        h = dt / 4; durs = [(a + monde, b + monde, r) for a, b, r in s.heurte(pose)] if s.heurte else ()
         for i, (noms, P, par, raide, amorti, poids) in enumerate(s.L):
             p, v = s.p[i], s.v[i]; lon = [(P[k + 1] - P[k]).length for k in range(len(P) - 1)]
             for j in range(4):
@@ -76,6 +76,11 @@ class Chaines:
                     for k in range(len(lon)): d = p[k + 1] - p[k]; e = d * (1 - lon[k] / max(d.length, 1e-6)); (p.__setitem__(k + 1, p[k + 1] - e) if k == 0 else (p.__setitem__(k, p[k] + e * .3), p.__setitem__(k + 1, p[k + 1] - e * .7)))
                     p[0] = b[0]
                     for k in range(1, len(p)): p[k].z = max(p[k].z, sol)
+                if durs and not raide:
+                    for k in range(1, len(p)):
+                        for a, c, r in durs:
+                            e = c - a; q = a + e * min(max((p[k] - a).dot(e) / e.length_squared, 0), 1); w = p[k] - q
+                            if 1e-6 < w.length < r: p[k] = q + w * (r / w.length)
                 for k in range(1, len(p)): v[k] = (p[k] - av[k]) / h
         s.B = B
         for i, (noms, P, par, raide, *_) in enumerate(s.L):
@@ -86,10 +91,10 @@ class Chaines:
                 s.q[n] = q; pose[n] = (a, q)
         return pose
 
-def clip(r, OS, chaines, nom, f, duree, boucle, vitesse=0., avance=lambda t: 0., coeur=lambda t: 1., formes=lambda t: {}, amorce=4, fondu=.4, repos=None, part=True, sol=.012):
+def clip(r, OS, chaines, nom, f, duree, boucle, vitesse=0., avance=lambda t: 0., coeur=lambda t: 1., formes=lambda t: {}, amorce=4, fondu=.4, repos=None, part=True, sol=.012, heurte=None):
     """One action at 60 images per second. f(t) gives the pose, vitesse is how fast the creature walks in the game, avance(t) how far a leap has carried it (root stays in place, the code of the game moves it).
     A loop is simulated `amorce` times before being written, then the end of the chains melts into what came before the start: no jump. repos: the pose that a clip played once leaves from and comes back to; part=False: it only comes back to it (a creature that appears). sol: height that the strips do not go through, far below for a creature that comes out of the ground. Returns the poses."""
-    ac = bpy.data.actions.new(nom); r.animation_data_create(); r.animation_data.action = ac; n = round(duree * IPS); assert abs(n / IPS - duree) < 1e-6, nom; d = 1 / IPS; C = Chaines(chaines, OS); libres = [x for c in chaines for x in c[0]]; avant, out = {}, []
+    ac = bpy.data.actions.new(nom); r.animation_data_create(); r.animation_data.action = ac; n = round(duree * IPS); assert abs(n / IPS - duree) < 1e-6, nom; d = 1 / IPS; C = Chaines(chaines, OS, heurte); libres = [x for c in chaines for x in c[0]]; avant, out = {}, []
     sens = {}
     def fondre(p, k, c, w):
         """Strip k, share w of the way from p[k] to c. The turn between the two keeps its side from one image to the next: the shortest one jumps when a strip swings through half a turn."""

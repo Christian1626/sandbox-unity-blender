@@ -10,8 +10,9 @@ def R(a, b): return alea.uniform(a, b)
 def signe(): return alea.choice((-1, 1))
 
 # material -> metres covered by one tile of its texture
-TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30, TREMPE=.95, POURRI=.95, VASE=.45, ALGUE=.25, OSM=.30, EAU=.10, TROU=.5, VERDI=.95, OSC=.30)      # from TREMPE on: soaked matter, for what comes out of the lake
-MATS = list(TUILE); PLI = dict(BOIS=50, CHARBON=50, OEIL=50, TREMPE=62, POURRI=62, VERDI=62, VASE=75, ALGUE=75, EAU=180, TROU=60)      # degrees under which an edge is smooth, else 24
+TUILE = dict(BOIS=.55, CHARBON=.55, OS=.30, GRIFFE=.20, MOUSSE=.15, SOMBRE=.55, OEIL=1, COEUR=.30, TREMPE=.95, POURRI=.95, VASE=.45, ALGUE=.25, OSM=.30, EAU=.10, TROU=.5, VERDI=.95, OSC=.30,
+             ACIER=.60, RACINE=.55, PLANCHE=.55, POUTRE=.55, TISSU=.30, PLUME=.20)      # from TREMPE on: soaked matter, for what comes out of the lake; from ACIER on: the dead of the battlefield
+MATS = list(TUILE); PLI = dict(BOIS=50, CHARBON=50, OEIL=50, TREMPE=62, POURRI=62, VERDI=62, VASE=75, ALGUE=75, EAU=180, TROU=60, ACIER=40, RACINE=62, PLANCHE=40, POUTRE=40, TISSU=80, PLUME=40)      # degrees under which an edge is smooth, else 24
 
 class Boite:
     def __init__(s): s.v, s.f, s.m, s.uv, s.c, s.w, s.piece, s.dessous = [], [], [], [], [], [], [], []
@@ -152,12 +153,64 @@ def coulure(p, l, r, os_, mat='VASE', d=(0, 0, -1), n=6, seg=5, goutte=0., aplat
     p, d = V(p), V(d).normalized(); h, x = base(d, (R(-1, 1), R(-1, 1), .01)); P = [p + d * l * k / n + (h * R(-1, 1) + x * R(-1, 1)) * l * ecart * min(k, 1.5) / n * 2 for k in range(n + 1)]; tube(P, [r * (1 - .80 * (k / n) ** 1.2) * (R(.90, 1.45) if k % 2 else R(.50, .80)) if 0 < k < n else r * (1.1 if k == 0 else .12) for k in range(n + 1)], os_, mat, seg=seg, sub=1, bouts=('rond', 'pointe'), aplati=aplati, haut=tuple(h), bosses=.16, sale=(.5, .2))
     if goutte: b = P[-1]; g = goutte; tube([b + V((0, 0, g * .8)), b - V((0, 0, g * 1.4)), b - V((0, 0, g * 2.2))], [g * .10, g * .60, g * .36], poids_t(os_, 1.), 'EAU', seg=4, sub=1, bouts=('plat', 'rond'), bosses=0)
 
-def elaguer(seuil=.02, garde=('OEIL', 'COEUR')):
-    """Takes off the pieces that nobody can see: from every face, 26 rays towards the outside; a piece is kept when more than `seuil` of them reach the open air. Every piece keeps its own shade: nothing else changes."""
+# ------------------------------------------------------------ plates, cloth, nails: what men made
+def nappe(P, e, os_, mat, dehors, sale=(.5, .2), lueur=0):
+    """Closed sheet of thickness e laid on a grid of points: P[i][j], i down, j across. dehors: a direction, or a function of the point, on the side that is seen. os_: bone, dict, or function of (u, v), 0 to 1 across and down."""
+    n, m = len(P), len(P[0]); mat_t = TUILE[mat]; u0, v0 = R(0, 9), R(0, 9); N = [[(P[min(i + 1, n - 1)][j] - P[max(i - 1, 0)][j]).cross(P[i][min(j + 1, m - 1)] - P[i][max(j - 1, 0)]) for j in range(m)] for i in range(n)]
+    N = [[q.normalized() if q.length > 1e-12 else V((0, 0, 1)) for q in l] for l in N]; k = sum(N[i][j].dot(dehors(P[i][j]) if callable(dehors) else V(dehors)) for i in range(n) for j in range(m)); k = 1 if k >= 0 else -1
+    X, Y = [0.], [0.]
+    for j in range(1, m): X.append(X[-1] + (P[n // 2][j] - P[n // 2][j - 1]).length / mat_t)
+    for i in range(1, n): Y.append(Y[-1] + (P[i][m // 2] - P[i - 1][m // 2]).length / mat_t)
+    vs = [P[i][j] + N[i][j] * k * e * c for c in (.5, -.5) for i in range(n) for j in range(m)]; T = n * m; a = lambda i, j, c=0: c * T + i * m + j; uv = lambda q, d=0.: (u0 + X[q % T % m] + .37 * (q >= T) + d, v0 + Y[q % T // m]); fs, uvs, de = [], [], []
+    def face(f, u, bas=False): fs.append(f); uvs.append(u); de.append(bas)
+    for i in range(n - 1):
+        for j in range(m - 1): f = (a(i, j), a(i + 1, j), a(i + 1, j + 1), a(i, j + 1)); face(f, [uv(q) for q in f]); g = tuple(q + T for q in f[::-1]); face(g, [uv(q) for q in g], True)
+    tour = [(0, j) for j in range(m)] + [(i, m - 1) for i in range(1, n)] + [(n - 1, j) for j in range(m - 2, -1, -1)] + [(i, 0) for i in range(n - 2, 0, -1)]
+    for q, r in zip(tour, tour[1:] + tour[:1]): f = (a(*q), a(*r), a(*r, 1), a(*q, 1)); x = uv(f[0]), uv(f[1]); d = e / mat_t; face(f, [x[0], x[1], (x[1][0] + d, x[1][1] + d), (x[0][0] + d, x[0][1] + d)])
+    if k < 0: fs = [f[::-1] for f in fs]; uvs = [u[::-1] for u in uvs]
+    t = [(j / (m - 1), i / (n - 1)) for i in range(n) for j in range(m)] * 2; ajoute(vs, fs, mat, uvs, [(sale[0] + (sale[1] - sale[0]) * v, v, lueur) for u, v in t], [os_(u, v) for u, v in t] if callable(os_) else os_, de)
+def surface(f, dehors):
+    """s(u, v, h): point of the surface f(u, v), h metres above it, and its normal."""
+    def s(u, v, h=0.):
+        d = .01; p = f(u, v); n = (f(u, v + d) - f(u, v - d)).cross(f(u + d, v) - f(u - d, v)); n = n.normalized() if n.length > 1e-12 else V((0, 0, 1)); n = -n if n.dot(dehors(p) if callable(dehors) else V(dehors)) < 0 else n; return p + n * h, n
+    return s
+def tole(f, nu, nv, e, os_, dehors, mat='ACIER', dents=(.03, .14, .04, .04), bosse=.005, **k):
+    """Battered plate: f(u, v) from 0 to 1 across and down, nu x nv points, dents: how deep the edges are torn (top, bottom, left, right; share of the plate), bosse: metres of bumps. Returns the surface really built, bumps and thickness included: s(u, v, h), to nail rivets and cracks on it."""
+    s = surface(f, dehors); P = []; ph = alea.randrange(2); g = V((R(0, 99), R(0, 99), R(0, 99))); d = lambda x, i: x * (R(0, .3) + (R(.25, 1.) if (i + ph) % 2 else 0) * (1.6 if R(0, 1) < .2 else 1))
+    for i in range(nv):
+        P.append([])
+        for j in range(nu):
+            u, v = j / (nu - 1), i / (nv - 1); du, dv = 1 / (nu - 1), 1 / (nv - 1)
+            if 0 < j < nu - 1: u += R(-.22, .22) * du
+            if 0 < i < nv - 1: v += R(-.18, .18) * dv
+            if i == 0: v += d(dents[0], j)
+            if i == nv - 1: v -= d(dents[1], j)
+            if j == 0: u += d(dents[2], i)
+            if j == nu - 1: u -= d(dents[3], i)
+            p, n = s(u, v); P[-1].append(p + n * noise.noise(p * 13 + g) * bosse * 2)
+    def bati(u, v, h=0.): p, n = s(u, v); return p + n * (noise.noise(p * 13 + g) * bosse * 2 + e * .5 + h), n
+    nappe(P, e, os_, mat, dehors, **k); return bati
+def rivet(p, n, r, os_, mat='ACIER', seg=5):
+    """Head of a nail."""
+    h, x = base(n, (.31, .22, .9)); vs = [p + n * z + (h * math.cos(i * tau / seg) + x * math.sin(i * tau / seg)) * q for z, q in ((-.003, r), (r * .60, r * .62)) for i in range(seg)]; fs = [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)] + [tuple(range(seg, 2 * seg)), tuple(range(seg - 1, -1, -1))]; u0 = R(0, 9)
+    ajoute(vs, fs, mat, [[(u0 + (vs[i] - p).dot(h) / TUILE[mat], (vs[i] - p).dot(x) / TUILE[mat]) for i in f] for f in fs], [(.7, 0, 0)] * seg + [(.0, 0, 0)] * seg, os_, [False] * (seg + 1) + [True])
+def fente(s, pts, w, os_, haut=.0006):
+    """Black crack along the points (u, v) of a surface s, w metres wide in the middle, pointed at both ends."""
+    q = [s(u, v, haut) for u, v in pts]; n = len(q) - 1; tube([a for a, _ in q], [.0004] + [w * R(.30, 1.2) * .5 for _ in range(n - 1)] + [.0004], os_, 'TROU', seg=3, sub=1, bouts=('plat', 'plat'), aplati=.35, haut=tuple(sum((b for _, b in q), V())), bosses=.0)
+def etoile(s, u, v, r, os_, n=6, haut=.0014):
+    """Hole punched through a plate: a black star with uneven rays."""
+    p, k = s(u, v, haut); h, x = base(k, (.2, .1, 1)); a0 = R(0, tau); c = [p + (h * math.cos(a) + x * math.sin(a)) * q for i in range(n) for a, q in ((a0 + i * tau / n + R(-.2, .2), r * R(.7, 1.5)), (a0 + (i + .5) * tau / n, r * R(.28, .5)))]; m = 2 * n; vs = c + [p, p - k * .006]; ajoute(vs, [(i, (i + 1) % m, m) for i in range(m)] + [((i + 1) % m, i, m + 1) for i in range(m)], 'TROU', [[(0, 0)] * 3] * (2 * m), [(0, 0, 0)] * (m + 2), os_)
+def motte(p, n, r, os_, mat='MOUSSE', plat=.45, brins=3):
+    """Tuft of moss: a low uneven lump and a few strands."""
+    p, n = V(p), V(n).normalized(); h, x = base(n, (.3, .1, 1)); m = 7; t = R(0, tau); an = lambda q, z, v: [p + (h * math.cos(t + i * tau / m) + x * math.sin(t + i * tau / m)) * r * q * R(1 - v, 1 + v) + n * r * z * R(.8, 1.2) for i in range(m)]; coque([an(1., -.12, .25), an(.86, plat * .55, .22), an(.42, plat, .3)], os_, mat, sale=.3)
+    for _ in range(brins): a = R(0, tau); u = h * math.cos(a) + x * math.sin(a); racine(p + u * r * .6, u + n * .5, r * R(.8, 1.6), r * R(.07, .13), os_, mat, n=2, seg=3)
+
+def elaguer(seuil=.02, garde=('OEIL', 'COEUR'), ecart=4e-4):
+    """Takes off the pieces that nobody can see: from every face, 26 rays towards the outside; a piece is kept when more than `seuil` of them reach the open air. Every piece keeps its own shade: nothing else changes. ecart: how far from the face the rays leave; the four corners of a face of a bumpy tube are not in one plane, 5 mm for the big roots, else they start under the skin and the whole root is thrown away."""
     from mathutils.bvhtree import BVHTree
     T = BVHTree.FromPolygons(B.v, B.f); D = [V((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]; vus, tous = {}, {}
     for f, m in zip(B.f, B.m):
-        k = B.piece[f[0]]; p = [V(B.v[i]) for i in f]; n = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); c = sum(p, V()) / len(p) + n * 4e-4
+        k = B.piece[f[0]]; p = [V(B.v[i]) for i in f]; n = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); c = sum(p, V()) / len(p) + n * ecart
         for d in D:
             if d.dot(n) > .15: tous[k] = tous.get(k, 0) + 1; vus[k] = vus.get(k, 0) + (T.ray_cast(c, d)[0] is None)
         if MATS[m] in garde: vus[k] = 9e9
