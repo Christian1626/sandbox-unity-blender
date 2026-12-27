@@ -63,6 +63,12 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 - Cœur d'un vert égal partout : presque blanc au centre, sombre au bord.
 - Os de membre qui se retourne en une image : `mesures.py` le refuse maintenant (seuil 60°). Regarder aussi quelques suites d'images consécutives, pas seulement des planches espacées.
 
+## Refusé au contrôle du Noyé
+
+- Membre en caisson : colonne droite à arêtes, coupée net à l'articulation. Un membre coule d'une pièce à l'autre, sa section est irrégulière, son contour est une courbe.
+- Corps trop noir et trop uniforme : mesurer les couleurs de la maquette zone par zone, et comparer en chiffres.
+- Orbite, narine ou trou bordés d'un anneau parfait, comme un hublot : bord irrégulier, taillé dans la matière.
+
 ## Machine et lancements
 
 - **Une seule tâche lourde à la fois** (rendu, cuisson). D'autres sessions utilisent la machine : avant chaque lancement, regarder si un autre Blender ou Unity tourne ; attendre qu'il ait fini, sans jamais l'arrêter.
