@@ -78,7 +78,7 @@ def sortie(t):
 def battement(t, T): u = t % T / T; return 1 + .10 * math.exp(-((u - .12) / .07) ** 2) + .06 * math.exp(-((u - .34) / .07) ** 2)
 def coeur_attaque(t): h = lisse(t, .05, .6) * (1 - lisse(t, 1.05, 1.7)); return 1 + .10 * h + (.06 + .10 * h) * S(tau * 5 * t) * lisse(t, 0, .15) * (1 - lisse(t, 2.2, 2.7))
 CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 2.5)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Sortie=(sortie, SORTIE, False, 0., lambda t: battement(t, .85) + .12 * lisse(t, 2.3, 2.8) * (1 - lisse(t, 2.9, 3.6))))
-PLACE = dict(Repos=(1.9, -2.2, 24), Marche=(2.6, -3.4, 60), Attaque=(1.0, -2.35, 10), Sortie=(1.6, -2.6, 20))          # in front of the orc, for commun/scene.py
+PLACE = dict(Repos=(1.9, -2.2, 24), Marche=(2.9, -5.0, 20), Attaque=(1.0, -2.35, 10), Sortie=(2.3, -2.6, 28))          # in front of the orc, for commun/scene.py
 def ecrire_clips(r, noms=None):
     poses = {}
     for n, (f, d, boucle, v, c, *_) in CLIPS.items():
