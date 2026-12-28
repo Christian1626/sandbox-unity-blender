@@ -16,6 +16,7 @@ Shader "Orc/SalveLame"
             #include "FxCommun.hlsl"
             #include "Salve.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #define CAMERA (_WorldSpaceCameraPos / _SortT)                       // like all the shape: see Salve.hlsl
             #define TRAIT (_C2.w < .5)
             #define SILLAGE (_C2.w < 1.5)
             float Hasard(float n, float k) { return frac(sin(n * 127.1 + k * 311.7 + _Graine * 13.) * 43758.5453); }
@@ -33,7 +34,7 @@ Shader "Orc/SalveLame"
                 V o; int i = (int)_C1.x; float4 F = _SalForme[i]; float n = g.z, q = g.y, h = g.x * 2. - 1., t = _Tete, fin = _SalCap[i].z, sens = _C2.y; float3 w; o.cs = 0.; o.ws = 0.; o.u = 0.; o.v = 0.; if (n < _C1.z || n >= _C1.y) return o;
                 if (n > .5 && n < 2.5)
                 {
-                    float s = sens * (frac(t * (1.15 + .3 * n) + n * .43) * 2.3 - 1.15), G = Galbe(clamp(s, -1., 1.)), T = (.7 + .42 * F.w) * sqrt(G) * (1. - fin) * (.8 + .3 * sin(t * 90. + n)); w = Point(i, clamp(s, -1., 1.), .02, 0.) + UNITY_MATRIX_V[0].xyz * (q * 2. - 1.) * T * 1.7 + UNITY_MATRIX_V[1].xyz * h * T * .8; w += normalize(_WorldSpaceCameraPos - w) * .3; o.u = float4(q * 2. - 1., h, 0., 1.);
+                    float s = sens * (frac(t * (1.15 + .3 * n) + n * .43) * 2.3 - 1.15), G = Galbe(clamp(s, -1., 1.)), T = (.7 + .42 * F.w) * sqrt(G) * (1. - fin) * (.8 + .3 * sin(t * 90. + n)); w = Point(i, clamp(s, -1., 1.), .02, 0.) + UNITY_MATRIX_V[0].xyz * (q * 2. - 1.) * T * 1.7 + UNITY_MATRIX_V[1].xyz * h * T * .8; w += normalize(CAMERA - w) * .3; o.u = float4(q * 2. - 1., h, 0., 1.);
                 }
                 else
                 {
@@ -42,11 +43,11 @@ Shader "Orc/SalveLame"
                     if (n < .5) s = q * 2. - 1.; s = clamp(s, -1., 1.); float ds = .012, G = Galbe(s), G1 = Galbe(s + ds), z = 1. - q, an = s * lerp(5., 11., e) + c * 6.28 - t * sens * 9., am = F.w * lerp(.015, .075, a);
                     float off = noir > .5 ? lerp(.25, .95, e) : e * e * .72, peau = z * z * lerp(0., .42, b) * F.w; d = G * (F.w * off + peau) + G * am * cos(an); y = G * am * sin(an) * .8 + z * z * a * .10 * F.w * G; float an1 = an + ds * lerp(5., 11., e);
                     if (n < .5) { d = .10 * F.w * G; y = 0.; } w = Point(i, s, d, y); float3 w1 = Point(i, s + ds, n < .5 ? .10 * F.w * G1 : d + G * am * (cos(an1) - cos(an)), n < .5 ? 0. : y + G * am * .8 * (sin(an1) - sin(an)));
-                    float3 vue = _WorldSpaceCameraPos - w; float loin = length(vue), px = 2. * loin / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y); float3 cote = normalize(cross(w1 - w, vue) + 1e-6);
+                    float3 vue = CAMERA - w; float loin = length(vue), px = 2. * loin / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y); float3 cote = normalize(cross(w1 - w, vue) + 1e-6);
                     l = n < .5 ? (.35 + .42 * F.w) * pow(G, .6) : F.w * (.006 + .026 * c * c * c + noir * .022) * pow(q, .7) * (1. - Lis(q, noir > .5 ? .45 : .86, 1.)) * saturate(G * 3.) * saturate(1.6 * (1. - fin) - .6 * a) * Ouvert(s); float mince = saturate(l / (px * .7)); l = max(l, px * .7 * step(1e-4, l));
                     w += cote * h * l; o.u = float4(q, h, noir, mince); o.v = float4(s, lerp(.62, 1.02, Hasard(n, 5.)) - .30 * off, c, G);
                 }
-                o.v.w = n < .5 ? o.v.w : n < 2.5 ? -1. : -2.; o.ws = w; o.cs = TransformWorldToHClip(w); return o;
+                o.v.w = n < .5 ? o.v.w : n < 2.5 ? -1. : -2.; o.ws = w; o.cs = TransformWorldToHClip(w * _SortT); return o;
             }
             float4 Fil(V i, int k, float t, float fin)
             {
@@ -69,7 +70,7 @@ Shader "Orc/SalveLame"
                     float a = u * 1.52, L = min(_C1.y * (1. - .5 * u * u), _SalPied[i].w + .9), d = L * pow(1. - h, 1.25), k = d / _C1.y; l = float2(sin(a) * F.x, (cos(a) - 1.) * F.y - d - .10 - .28 * F.w * Galbe(sin(a))); float2 q = Fixe(i, Monde(i, l));
                     float n = LIRE(float3(q.x * .85, q.y * .32 - _Time.y * 1.3, _Graine), 0).x + .5 * LIRE(float3(q.x * 2.1, q.y * .7 - _Time.y * 2., _Graine + 3.), 0).y; w.y = lerp(F.z - .16 - .07 * F.w, .14, Lis(k, -.1, .9)) - _C1.w * (1. - k) + _C1.z * saturate(.35 + n) * Lis(k, .06, .34) * (1. - .75 * k); w.y = max(lerp(w.y, .06, Lis(_C2.z, .30, .85)), .06); o.u = float4(u, h, k, d);                // once the blade is gone the rags fall
                 }
-                w.xz = Monde(i, l); o.ws = w; o.cs = TransformWorldToHClip(w); return o;
+                w.xz = Monde(i, l); o.ws = w; o.cs = TransformWorldToHClip(w * _SortT); return o;
             }
             float Ride(float3 p, float l) { return saturate(1. - abs(LIRE(p, l).x) * 7.); }              // thin bright lines where the noise changes sign
             float4 Trait(V i, float4 F, float t, float fin, float faible)
@@ -92,7 +93,7 @@ Shader "Orc/SalveLame"
             float4 frag(V i) : SV_Target
             {
                 int k = (int)_C1.x; float4 F = _SalForme[k], c; float fin = _SalCap[k].z, faible = 1. - _SalPied[k].z; if (TRAIT) c = Trait(i, F, _Time.y, fin, faible); else if (SILLAGE) c = Sillage(i, F, _Time.y, k); else c = Fil(i, k, _Tete, fin);
-                return c * Lis(i.cs.w, 1.4, 4.) * Fondre(i.cs, .30) * _Force;
+                return c * Lis(i.cs.w / _SortT, 1.4, 4.) * Fondre(i.cs, .30 * _SortT) * _Force;
             }
             ENDHLSL
         }

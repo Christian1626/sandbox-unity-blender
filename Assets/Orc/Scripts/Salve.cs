@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// The salvo of the orc (key 5). Three flat cuts while he walks into the horde: right to left, back again, then a long coil and a lunge. Each sends a crescent of fire ahead, three times the one of his plain attack at the end: 6 m wide, 11 m, then 19 m: thin blades, flat, at waist height, that cut the horde in two.
 /// The gesture is a clip of its own, Salve.fbx. Each is a stack of thin sheets, SalveLame.shader, on grids bent by the graphics card: glare, two of wake, four strokes of a brush of fire that sweep the arc again and again, strands and stars that run along the edge; sparks, dust and stones are the prefabs of Editor/Salves.cs, on the same flight law.
+/// Everything is counted in metres of an orc of full size, then scaled by Ech: what the shaders get, foot included, is divided by it.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken.
 public class Salve : MonoBehaviour
 {
@@ -19,7 +20,7 @@ public class Salve : MonoBehaviour
 
     class Croissant { public Vector3 p, av; public float t = 99, avant; public readonly HashSet<Ecorce> vus = new(); }
     readonly Croissant[] vagues = { new(), new(), new() }; readonly MeshRenderer[] couches = new MeshRenderer[NB * COUCHES]; readonly Vector4[] pied = new Vector4[NB], cap = new Vector4[NB], forme = new Vector4[NB];
-    Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu; Effet elan;
+    float Ech => sorts.Ech; Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu; Effet elan;
     static readonly int PIED = Shader.PropertyToID("_SalPied"), CAP = Shader.PropertyToID("_SalCap"), FORMES = Shader.PropertyToID("_SalForme"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete"), LONGUEUR = Shader.PropertyToID("_Longueur"), FORCE = Shader.PropertyToID("_Force");
 
     /// He strikes: the keys only turn him, nothing can claw him.
@@ -57,7 +58,7 @@ public class Salve : MonoBehaviour
         if (Tient)
         {
             Pas = d.salveAvance.Lire(V, 0, 1) - d.salveAvance.Lire(v0, 0, 1); bool Passe(float v) => v0 < v && V >= v;
-            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); elan = Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * (d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)), orc.transform.rotation); } if (Passe(LACHE[i])) Lacher(i); }
+            for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); elan = Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * ((d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)) * Ech), orc.transform.rotation, Ech); } if (Passe(LACHE[i])) Lacher(i); }
             if (Passe(ARME + 2)) orc.sons.Embraser(); if (Passe(31)) orc.sons.Effort(); if (Passe(39.6f)) Arene.I.Ralentir(.30f, .34f); if (V >= FIN) Tient = false;
         }
         Poids = Mathf.MoveTowards(Poids, Tient ? 1 : 0, dt / (Tient ? .09f : .30f)); float chaud = Tient ? V < LACHE[2] ? Mathf.Max(.10f * Mathf.Min(V / 5, 1), Mathf.InverseLerp(ARME, 36, V)) : 1 - Mathf.InverseLerp(46, FIN, V) : 0; Chaud = Mathf.MoveTowards(Chaud, chaud, dt * (chaud > Chaud ? 5 : 1.6f));
@@ -66,7 +67,7 @@ public class Salve : MonoBehaviour
     void Lacher(int i)
     {
         elan = null; var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
-        orc.sons.Dechainer(); orc.sons.FrapperSol(); Arene.I.Percuter(c.p + c.av * 5 + Vector3.up * 1.5f, .055f);
+        orc.sons.Dechainer(); orc.sons.FrapperSol(); Arene.I.Percuter(c.p + (c.av * 5 + Vector3.up * 1.5f) * Ech, .055f);
     }
     /// It mows what its edge meets. One cut at most per picture, a cut takes 15 ms; the others are thrown ahead.
     void Faucher(int i, Croissant c)
@@ -74,8 +75,8 @@ public class Salve : MonoBehaviour
         var F = FORME[i]; float g = Taille(i, c.t), z1 = Vol(i, c.t) + .35f, z0 = Vol(i, c.avant) - 1.3f; int n = 0; if (c.avant <= 0) z0 = -.6f; var q = Quaternion.LookRotation(c.av);
         for (int k = Ecorce.Tous.Count - 1; k >= 0; k--)
         {
-            var e = Ecorce.Tous[k]; if (!e.Debout || c.vus.Contains(e)) continue; var l = Quaternion.Inverse(q) * (e.transform.position - c.p); float u = l.x / (F.x * g); if (Mathf.Abs(u) > 1.05f) continue; float z = l.z + Bord(u) * F.y * g; if (z < z0 || z > z1) continue;
-            c.vus.Add(e); var b = e.Buste; orc.sons.Toucher(); Effet.Lancer(d.demesure[5], 3, b, q); Arene.I.Percuter(b, .018f); if (n++ == 0) e.Trancher(0, new(b.x, F.z + PENTE[i] * u, b.z), q * new Vector3(-PENTE[i] / F.x + Random.Range(-.15f, .15f), 1, Random.Range(-.1f, .25f)).normalized, q); else e.Souffler(b - c.av * 2.2f + Vector3.down * .8f);
+            var e = Ecorce.Tous[k]; if (!e.Debout || c.vus.Contains(e)) continue; var l = Quaternion.Inverse(q) * (e.transform.position - c.p) / Ech; float u = l.x / (F.x * g); if (Mathf.Abs(u) > 1.05f) continue; float z = l.z + Bord(u) * F.y * g; if (z < z0 || z > z1) continue;
+            c.vus.Add(e); var b = e.Buste; orc.sons.Toucher(); Effet.Lancer(d.demesure[5], 3, b, q); Arene.I.Percuter(b, .018f); if (n++ == 0) e.Trancher(0, new(b.x, (F.z + PENTE[i] * u) * Ech, b.z), q * new Vector3(-PENTE[i] / F.x + Random.Range(-.15f, .15f), 1, Random.Range(-.1f, .25f)).normalized, q); else e.Souffler(b - c.av * 2.2f + Vector3.down * .8f);
         }
     }
     /// How far behind the middle the edge is, as a part of the depth.
@@ -91,9 +92,9 @@ public class Salve : MonoBehaviour
         bool actif = Tient || Chaud > 0; foreach (var c in vagues) actif |= c.t < 5; if (!actif) { if (vu) Eteindre(); return; } vu = true; float fl = Mathf.PerlinNoise(Time.time * 9, 3); Feu = Vector4.zero;
         for (int i = 0; i < NB; i++)
         {
-            var c = vagues[i]; var F = FORME[i]; float t = c.t, g = Taille(i, t), fin = Mathf.Pow(Mathf.InverseLerp(VIE[i] * .50f, VIE[i], t), 1.6f), z = Vol(i, Mathf.Min(t, VIE[i])), f = t < VIE[i] ? Mathf.Clamp01(t / .05f + .25f) : 0; var p = c.p + c.av * z;
-            pied[i] = new(p.x, p.z, f, z - .6f); cap[i] = new(c.av.x, c.av.z, fin, t < 5 ? Mathf.Min(t * 12, 1) * new[] { .7f, 1, 1.5f }[i] * Mathf.Exp(-Mathf.Max(t - VIE[i], 0) * 1.1f) : 0); forme[i] = new(F.x * g, F.y * g, F.z, F.w * g);
-            float w = f * (1 - fin) * new[] { .05f, .09f, .20f }[i] * (.85f + .3f * fl); if (w > Feu.w) Feu = new(p.x, F.z, p.z, w);
+            var c = vagues[i]; var F = FORME[i]; float t = c.t, g = Taille(i, t), fin = Mathf.Pow(Mathf.InverseLerp(VIE[i] * .50f, VIE[i], t), 1.6f), z = Vol(i, Mathf.Min(t, VIE[i])), f = t < VIE[i] ? Mathf.Clamp01(t / .05f + .25f) : 0; var p = c.p + c.av * (z * Ech);
+            pied[i] = new(p.x / Ech, p.z / Ech, f, z - .6f); cap[i] = new(c.av.x, c.av.z, fin, t < 5 ? Mathf.Min(t * 12, 1) * new[] { .7f, 1, 1.5f }[i] * Mathf.Exp(-Mathf.Max(t - VIE[i], 0) * 1.1f) : 0); forme[i] = new(F.x * g, F.y * g, F.z, F.w * g);
+            float w = f * (1 - fin) * new[] { .05f, .09f, .20f }[i] * (.85f + .3f * fl); if (w > Feu.w) Feu = new(p.x, F.z * Ech, p.z, w);
             for (int k = 0; k < COUCHES; k++)                                       // wake, wake, four strokes, strands, and the glare, drawn before the others
             {
                 var r = couches[i * COUCHES + k]; bool trait = k is > 1 and < 6; int n = k - 2, passage = 0; float tr = 0, sens = i == 1 ? 1 : -1, gros = F.x / 9.5f, ouvert = Mathf.Clamp01(t / .09f); if (trait) { tr = t / COUP + DEPART[n]; passage = Mathf.FloorToInt(tr); tr = passage < 0 ? 0 : tr - passage; }
@@ -107,7 +108,7 @@ public class Salve : MonoBehaviour
         }
         Shader.SetGlobalVectorArray(PIED, pied); Shader.SetGlobalVectorArray(CAP, cap); Shader.SetGlobalVectorArray(FORMES, forme);
         // the coil: the blade heats up, sparks fall from it and the floor around him is sucked towards it
-        Vector3 a = main.TransformPoint(garde), b = main.TransformPoint(pointe); lampe.enabled = Chaud > .02f; lampe.transform.position = Vector3.Lerp(a, b, .6f) + Vector3.up * .35f; lampe.intensity = Chaud * (8 + 5 * fl) * (1 + Charge); if (Charge > 0) Feu = Feu.w > .06f * Charge ? Feu : new(b.x, .9f, b.z, .06f * Charge);
-        reste += dt * (60 * Chaud + 260 * Charge); for (; reste >= 1; reste--) { var x = Vector3.Lerp(a, b, Random.Range(.1f, 1)); if (Random.value < .6f * Charge) { var o = x + Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * Random.Range(1f, 2.8f); o.y = Random.Range(.05f, 1.4f); sorts.Escarbiller(o, (x - o) * 2.6f, 1, .05f); } else sorts.Escarbiller(x, Vector3.up * .5f, 1, .08f); if (Random.value < .22f * Chaud) sorts.Souffler(x, Vector3.zero, 1, false, .30f, .05f, .5f, .35f); }
+        Vector3 a = main.TransformPoint(garde), b = main.TransformPoint(pointe); lampe.enabled = Chaud > .02f; lampe.transform.position = Vector3.Lerp(a, b, .6f) + Vector3.up * (.35f * Ech); lampe.range = 9 * Ech; lampe.intensity = Chaud * (8 + 5 * fl) * (1 + Charge) * Ech * Ech; if (Charge > 0) Feu = Feu.w > .06f * Charge ? Feu : new(b.x, .9f * Ech, b.z, .06f * Charge);
+        reste += dt * (60 * Chaud + 260 * Charge); for (; reste >= 1; reste--) { var x = Vector3.Lerp(a, b, Random.Range(.1f, 1)); if (Random.value < .6f * Charge) { var o = x + Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * (Random.Range(1f, 2.8f) * Ech); o.y = Random.Range(.05f, 1.4f) * Ech; sorts.Escarbiller(o, (x - o) * 2.6f, 1, .05f); } else sorts.Escarbiller(x, Vector3.up * (.5f * Ech), 1, .08f); if (Random.value < .22f * Chaud) sorts.Souffler(x, Vector3.zero, 1, false, .30f * Ech, .05f * Ech, .5f * Ech, .35f); }
     }
 }
