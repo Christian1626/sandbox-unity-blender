@@ -39,6 +39,8 @@ public class Essai : MonoBehaviour
         else if (sequence == "un") o.clicPilote = n == 0;
         else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote") Sortileges(o);
         else if (sequence == "monstres") Monstres(o, t);
+        else if (sequence == "taille") Mesurer(o);
+        else if (sequence == "lieux") Visiter(o);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
         {
@@ -108,6 +110,23 @@ public class Essai : MonoBehaviour
             var k = new KeyboardState(); if (n < 60 || n is >= 100 and < 130 or >= 280 and < 330) k.Press(Key.W); if (n is >= 100 and < 130) k.Press(Key.LeftShift); if (n is >= 60 and < 90) k.Press(Key.D); if (n is >= 150 and < 180) k.Press(Key.S); InputSystem.QueueStateEvent(Keyboard.current, k);
             var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); if (n is >= 240 and < 270) { m = m.WithButton(MouseButton.Middle); m.delta = new Vector2(40, 3); } InputSystem.QueueStateEvent(Mouse.current, m);
         }
+    }
+    /// His sizes, in metres over his full height.
+    static readonly float[] TAILLES = { 1, .75f / Orc.HAUT, 1.1f / Orc.HAUT, 1.5f / Orc.HAUT }; Vector3[] appuis; Vector3 la; float glisse, chemin; readonly Vector3[] mesures = new Vector3[4]; Transform[] membres;
+    static void Aller(Orc o, Vector3 p, float cap) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.cap = cap; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, cap, 0)); c.enabled = true; Arene.I.Rejoindre(); }
+    /// "taille": at each size he stands, then runs. Height of his head, distance of the camera, slide of the foot on the floor for one metre run: all of them must follow his size, the slide must not change.
+    void Mesurer(Orc o)
+    {
+        const int PAS = 200; int k = n / PAS, i = n % PAS; membres ??= new[] { "head", "L_foot", "R_foot" }.Select(x => o.animator.GetComponentsInChildren<Transform>().First(y => y.name == x)).ToArray(); var pieds = new[] { membres[1].position, membres[2].position };
+        if (n > 0 && i == 0) { mesures[k - 1].z = glisse / Mathf.Max(chemin, .01f); glisse = chemin = 0; }
+        if (k == 4) { for (int j = 1; j < 4; j++) { float t = TAILLES[j], a = mesures[j].x / mesures[0].x / t, b = mesures[j].y / mesures[0].y / t, c = mesures[j].z / mesures[0].z; notes.Add($"{(Mathf.Abs(a - 1) < .05f && Mathf.Abs(b - 1) < .05f && c < 1.1f ? "ok" : "RATE")} : {t * Orc.HAUT:0.00} m, tete a {mesures[j].x:0.00} m (x{a:0.00}), camera a {mesures[j].y:0.00} m (x{b:0.00}), glissement {mesures[j].z * 100:0.0} cm par metre (x{c:0.00})"); } notes.Add($"taille 1 : tete a {mesures[0].x:0.00} m, camera a {mesures[0].y:0.00} m, glissement {mesures[0].z * 100:0.0} cm par metre"); prochaine = images.Length; return; }
+        if (i == 0) { Aller(o, Vector3.zero, 0); o.Grandeur = TAILLES[k]; } if (i == 80) mesures[k] = new(membres[0].position.y, Vector3.Distance(Arene.I.cam.transform.position, o.transform.position), 0); o.axePilote = i > 80 ? Vector2.up : Vector2.zero; o.courirPilote = true;
+        if (i > 120) { int b = pieds[0].y < pieds[1].y ? 0 : 1; var d = pieds[b] - appuis[b]; d.y = 0; if (Mathf.Max(appuis[b].y, pieds[b].y) < .155f * o.Taille) { glisse += d.magnitude; chemin += Vector3.Distance(la, o.transform.position); } } appuis = pieds; la = o.transform.position;
+    }
+    /// "lieux": the eight places, then ten metres from the gate, at the four sizes. One picture for each: 25, 55, 85... up to 1075.
+    void Visiter(Orc o)
+    {
+        if (n % 60 != 0) return; int k = n / 60; if (k % 4 == 0 && k < 32) Acte1.Sauter(k == 0 ? 0 : 1); if (k == 32) { var g = Acte1.TABLE[^1]; Aller(o, g.centre - g.sens * Vector3.forward * 10, g.sens.eulerAngles.y); } o.Grandeur = TAILLES[k % 4];
     }
     /// One spell at a time, then all of them. The monsters are put where they can be seen from behind the orc.
     void Sortileges(Orc o)

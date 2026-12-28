@@ -17,8 +17,8 @@ using UnityEngine;
     void LateUpdate()
     {
         float cendre = Shader.GetGlobalVector(AIR).y; if (cendre < .01f || Time.deltaTime <= 0) { if (cendre < .01f) Shader.SetGlobalVector(OU, Vector4.zero); return; }
-        n = 0; var o = Orc.I.transform; for (int i = 0; i < pieds.Length; i++) { var p = pieds[i].position; if (p.y > .19f || (p - poses[i]).sqrMagnitude < .0004f) continue; poses[i] = p; Vector3 v = pieds[i].up; v.y = 0; v = v.sqrMagnitude > .1f ? v.normalized : o.forward; Marquer(p - o.forward * .04f, p + o.forward * .20f, .105f, .46f); }
-        var l = lame.transform.position; if (lame.Bas < .28f && (l - avant).sqrMagnitude < 9) { if ((l - avant).sqrMagnitude > .0009f) { Marquer(avant, l, .15f, Mathf.Lerp(1, .35f, lame.Bas / .28f)); avant = l; } } else avant = l;      // it scrapes when dragged, and digs a long arc at the bottom of a blow
+        n = 0; var o = Orc.I.transform; float t = Orc.I.Taille; for (int i = 0; i < pieds.Length; i++) { var p = pieds[i].position; if (p.y > .19f * t || (p - poses[i]).sqrMagnitude < .0004f * t * t) continue; poses[i] = p; Vector3 v = pieds[i].up; v.y = 0; v = v.sqrMagnitude > .1f ? v.normalized : o.forward; Marquer(p - o.forward * (.04f * t), p + o.forward * (.20f * t), .105f * t, .46f); }
+        var l = lame.transform.position; if (lame.Bas < .28f * t && (l - avant).sqrMagnitude < 9) { if ((l - avant).sqrMagnitude > .0009f * t * t) { Marquer(avant, l, .15f * t, Mathf.Lerp(1, .35f, lame.Bas / (.28f * t))); avant = l; } } else avant = l;      // it scrapes when dragged, and digs a long arc at the bottom of a blow
         foreach (var e in Ecorce.Tous) if (e.Vivant)
         {
             var p = e.transform.position; if ((p - o.position).sqrMagnitude > 120) continue; if (!pas.TryGetValue(e, out var d)) d = new(p.x, p.z, 1, 0); Vector3 v = p - new Vector3(d.x, 0, d.y); v.y = 0; if (v.sqrMagnitude < .30f) { pas[e] = d; continue; }

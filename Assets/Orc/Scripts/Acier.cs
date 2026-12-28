@@ -114,7 +114,7 @@ public class Acier : MonoBehaviour
         poignet = b * w; if (!lache) poignet += .22f * g * Mathf.Sin(Time.time * 71) * Mathf.PerlinNoise(Time.time * 6, 1); main.rotation = Quaternion.AngleAxis(poignet, axe) * main.rotation;      // it shakes while he holds it
     }
     Vector3[] fil; void Lire() { Placer(); fil ??= new Vector3[d.acierFil.Length]; var m = lame.transform.localToWorldMatrix; bas = 9; for (int i = 0; i < fil.Length; i++) { fil[i] = m.MultiplyPoint3x4(new Vector3(0, d.acierFil[i].x, d.acierFil[i].y)); bas = Mathf.Min(bas, fil[i].y); } }
-    void Placer() { var e = d.acierEchelle; lame.transform.SetPositionAndRotation(main.TransformPoint(d.acierPos), main.rotation * d.acierRot); lame.transform.localScale = new Vector3(Mathf.Lerp(e.x, 1, g), Mathf.Lerp(e.y, 1, g), Mathf.Lerp(e.z, 1, g)) * sorts.colosse.Taille; }
+    void Placer() { var e = d.acierEchelle; lame.transform.SetPositionAndRotation(main.TransformPoint(d.acierPos), main.rotation * d.acierRot); lame.transform.localScale = new Vector3(Mathf.Lerp(e.x, 1, g), Mathf.Lerp(e.y, 1, g), Mathf.Lerp(e.z, 1, g)) * orc.Taille; }
     public void Dessiner(float dt)
     {
         Ranger(dt); bool vu = g > .004f; lame.enabled = vu; if (!vu && Poids <= 0) { Voiler(false); lampe.enabled = false; Feu = Vector4.zero; return; }

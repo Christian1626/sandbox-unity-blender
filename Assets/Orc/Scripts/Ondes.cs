@@ -33,7 +33,7 @@ using UnityEngine.Rendering;
     }
     void Toucher(float dt, bool lac)
     {
-        var o = Orc.I.transform.position; float taille = Orc.I.sorts.colosse.Taille, foule = .036f * Mathf.Lerp(1, .5f, debout.Count / 60f); foreach (var p in Orc.I.veuve ? veuve ??= Pieds(Orc.I.veuve.animator) : orc) Fouler(p, .12f * taille, .06f * taille, taille);
+        var o = Orc.I.transform.position; float taille = Orc.I.Taille, foule = .036f * Mathf.Lerp(1, .5f, debout.Count / 60f); foreach (var p in Orc.I.veuve ? veuve ??= Pieds(Orc.I.veuve.animator) : orc) Fouler(p, .12f * taille, .06f * taille, taille);
         foreach (var e in Ecorce.Tous)              // a crowd treads more softly, or the lake turns into a sea
         {
             var p = e.transform.position; bool la = e.Vivant && (p - o).sqrMagnitude < 240; if (la && debout.Add(e)) { if (!pieds.ContainsKey(e)) pieds[e] = Pieds(e.peau.bones, "pied_L", "orteils_L", "pied_R", "orteils_R"); foreach (var x in pieds[e]) x.connu = false; }

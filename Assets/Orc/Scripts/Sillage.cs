@@ -35,7 +35,8 @@ sealed class Sillage
         if (grains) grains.Clear();
     }
 
-    public void Avancer(Vector3 p, float dt, float course)
+    /// taille: size of the one who walks, 1 for the orc full grown.
+    public void Avancer(Vector3 p, float dt, float course, float taille)
     {
         if (dt <= 0) return;
         Vector3 pas = p - avant; pas.y = 0;
@@ -65,23 +66,23 @@ sealed class Sillage
             trace[i] = Vector3.Lerp(historique[k], historique[k - 1], reste / PAS);
         }
         Shader.SetGlobalVectorArray(TRACE, trace);
-        if (distance > 0) Soulever(p, pas, distance, force);
+        if (distance > 0) Soulever(p, pas, distance, force, taille);
     }
 
     float Alea() => (float)hasard.NextDouble();
-    void Soulever(Vector3 p, Vector3 pas, float distance, float force)
+    void Soulever(Vector3 p, Vector3 pas, float distance, float force, float t)
     {
         Vector3 sens = pas / distance, droite = Vector3.Cross(Vector3.up, sens);
-        debit += distance * (10 + 13 * force);
+        debit += distance / t * (10 + 13 * force);
         while (debit >= 1)
         {
             debit--;
             Vector3 cote = hasard.Next(2) == 0 ? -droite : droite;
             grains.Emit(new ParticleSystem.EmitParams
             {
-                position = p - pas * Alea() + cote * (.16f + .20f * Alea()) + Vector3.up * (.08f + .18f * Alea()),
-                velocity = cote * (.38f + .68f * Alea()) + Vector3.up * (.35f + .76f * Alea()) - sens * (.1f + .4f * Alea()),
-                startLifetime = .4f + .5f * Alea(), startSize = .022f + .038f * Alea(),
+                position = p - pas * Alea() + (cote * (.16f + .20f * Alea()) + Vector3.up * (.08f + .18f * Alea())) * t,
+                velocity = (cote * (.38f + .68f * Alea()) + Vector3.up * (.35f + .76f * Alea()) - sens * (.1f + .4f * Alea())) * t,
+                startLifetime = .4f + .5f * Alea(), startSize = (.022f + .038f * Alea()) * t,
                 startColor = new Color(.8f, .9f, 1, .45f + .45f * Alea())
             }, 1);
         }

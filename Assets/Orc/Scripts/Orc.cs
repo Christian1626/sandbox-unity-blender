@@ -26,6 +26,14 @@ public class Orc : MonoBehaviour
     /// Input can be replaced by a test.
     [System.NonSerialized] public bool pilote; [System.NonSerialized] public Vector2 axePilote; [System.NonSerialized] public bool courirPilote, clicPilote, tenuPilote; [System.NonSerialized] public float cap;   // heading in degrees: the orc faces it and the camera stays behind it
     [Tooltip("Rotation par pixel de souris, et rotation au clavier par seconde.")] public float sensibilite = .15f, rotationClavier = 180;
+    /// Metres from the floor to the top of his head at size 1, the size every clip, blow and spell was made for.
+    public const float HAUT = 2.18f;
+    /// How big he is to be, 1 for HAUT. He gets there smoothly. The Widow keeps her own size.
+    [System.NonSerialized] public float Grandeur = 1; float grand = 1;
+    /// His size of the moment, without the swelling of the colossus: what the camera, the speeds and the reach go by. Taille: all included, what is laid on his body.
+    public float Base => veuve ? 1 : grand; public float Taille => Base * sorts.colosse.Gonfle;
+    /// How fast he moves for his size. A small one takes quicker steps, or he would crawl: at a third of the size, half of the speed.
+    public float Allure => Mathf.Pow(Base, .7f);
     public float V { get; private set; } public bool Frappe => frappe; public float Poids => poids; public int CoupActuel => coup; public bool Sonne => Time.time < sonne; public Vector3 Vitesse { get; private set; }
 
     static readonly float[] CHOIX = { 14, 34 }, VISEE_FIN = { 6, 20, 44 }, SORTIE = { 11.5f, 28, LIBRE }; const float LIBRE = 64, FIN = 95;   // chain decision, end of aiming, when walking away cuts the end of a blow short: the blade has passed
@@ -56,12 +64,12 @@ public class Orc : MonoBehaviour
 
     void Update()
     {
-        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Lire(out axe, out courir, out clic); if (!veuve) sorts.Ecouter(axe); sorts.Avancer(dt);
+        float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Grandir(dt); Lire(out axe, out courir, out clic); if (!veuve) sorts.Ecouter(axe); sorts.Avancer(dt);
         if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
         if (frappe || veuve && veuve.Incante) Echauffer(); if (!EnCombat) Vie = Mathf.Min(1, Vie + REGAIN * dt);
         if (veuve) { if (clic || tenu) veuve.Lancer(); clic = tenu = false; if (veuve.Incante) axe = Vector2.zero; }
         if (sorts.salve.Tient && sorts.salve.V > Salve.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.salve.Rompre(); if (sorts.acier.Tient && sorts.acier.V > Acier.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.acier.Rompre(); if (sorts.tornade.Tourne || sorts.salve.Tient || sorts.acier.Tient) clic = tenu = false;
-        if (sorts.Sauter(clic && sorts.Glisse)) { recul = transform.forward * sorts.VitesseSurf * .55f; Commencer(4); }                    // off the blade straight into the first blow, which keeps the speed
+        if (sorts.Sauter(clic && sorts.Glisse)) { recul = transform.forward * (sorts.VitesseSurf * .55f * Allure); Commencer(4); }                    // off the blade straight into the first blow, which keeps the speed
         else if (!sorts.Glisse && (clic || tenu) && (!frappe || (coup == 2 && V > LIBRE))) Commencer(); else if (clic) suite = true;
         if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
         Ravager(); Vector3 depart = transform.position;
@@ -69,6 +77,14 @@ public class Orc : MonoBehaviour
         if (recul.sqrMagnitude > .01f) { var p = transform.position; Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); if (frappe) ancre += transform.position - p; }
         Vitesse = dt > 0 ? (transform.position - depart) / dt : Vector3.zero;
         poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); sorts.Poser(dt); sorts.tornade.Poser(dt); sorts.colosse.Poser(); Flechir(); Aura();
+    }
+    static readonly float[] ESSAIS = { .75f, 1.1f, 1.5f, HAUT };
+    /// Key T, to try his sizes in the whole act: the next one, in metres. Not while a spell holds him: it keeps the size it was cast with.
+    void Changer() { if (sorts.Occupe) return; int i = System.Array.FindIndex(ESSAIS, m => m > Grandeur * HAUT + .01f); Grandeur = ESSAIS[Mathf.Max(i, 0)] / HAUT; }
+    void Grandir(float dt)
+    {
+        if (grand == Grandeur) return; grand = Mathf.Abs(grand - Grandeur) < .002f ? Grandeur : Mathf.Lerp(grand, Grandeur, 1 - Mathf.Exp(-7 * dt));
+        corps.enabled = false; corps.stepOffset = .05f * grand; corps.radius = .38f * grand; corps.height = 2.1f * grand; corps.center = Vector3.up * (1.07f * grand); corps.enabled = true;
     }
     /// Every launch starts silent, before the first sound of the scene. Never remembered: L turns the sound on.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Muet() => AudioListener.volume = 0;
@@ -86,7 +102,7 @@ public class Orc : MonoBehaviour
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
         if (k != null && k.lKey.wasPressedThisFrame) Agir("L"); if (k != null && k.kKey.wasPressedThisFrame) { Agir("K"); return; }
         if (Raccourcis.Appuyee(Raccourcis.SOIN)) { Voile.Soigner(veuve ? veuve.transform : transform); Vie = Mathf.Min(1, Vie + SOIN); }      // to try the heal, until the second hero can cast it
-        if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
+        if (k != null && k.tKey.wasPressedThisFrame && !Raccourcis.Prend(Key.T)) Agir("T"); if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed && !Raccourcis.Prend(Key.E) || k.rightArrowKey.isPressed, k.qKey.isPressed && !Raccourcis.Prend(Key.Q) || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -110,7 +126,7 @@ public class Orc : MonoBehaviour
         vitesse = Mathf.MoveTowards(vitesse, but, dt * (Mathf.Abs(but) > Mathf.Abs(vitesse) ? 25 : 14));
         // the path follows the keys at once and the body catches up, always through the front: no curve when a side step starts or changes side. A stop first spends its speed in the same direction
         if (vitesse == 0 || vitesse * but > 0) cote = Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * (veuve && veuve.Incante ? 42 : 620)), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
+        transform.rotation = Quaternion.Euler(0, cap + Mathf.MoveTowards(Mathf.DeltaAngle(cap, transform.eulerAngles.y), cote, dt * (veuve && veuve.Incante ? 42 : 620)), 0); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * (vitesse * Allure * dt));
     }
     // ------------------------------------------------------------------ surf
     /// Starts the ride, towards the keys or straight ahead. Not from the top of the slam.
@@ -121,7 +137,7 @@ public class Orc : MonoBehaviour
     void Glisser(float dt, Vector2 axe)
     {
         if (axe.sqrMagnitude > .01f) cote = Mathf.MoveTowardsAngle(cote, Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg, 420 * dt); abri = Mathf.Max(abri, Time.time + .15f); vitesse = sorts.VitesseSurf;
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap + cote, 0), 1100 * dt); Deplacer(transform.forward * vitesse * dt);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap + cote, 0), 1100 * dt); Deplacer(transform.forward * (vitesse * Allure * dt));
     }
     /// Starts the whirlwind. Not from the top of the slam.
     public bool Tourner() { if (frappe && coup == 2 && V > 40 && V < LIBRE) return false; Rompre(); return true; }
@@ -129,10 +145,10 @@ public class Orc : MonoBehaviour
     void Tournoyer(float dt, Vector2 axe)
     {
         bool bouge = axe.sqrMagnitude > .01f; abri = Mathf.Max(abri, Time.time + .15f); vitesse = Mathf.MoveTowards(Mathf.Abs(vitesse), bouge ? sorts.tornade.Allure : 0, dt * 14); if (bouge) cote = Mathf.MoveTowardsAngle(cote, Mathf.Atan2(axe.x, axe.y) * Mathf.Rad2Deg, 420 * dt);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), 400 * dt); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * vitesse * dt);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), 400 * dt); Deplacer(Quaternion.Euler(0, cap + cote, 0) * Vector3.forward * (vitesse * Allure * dt));
     }
     /// The salvo and the giant steel walk him, as far as in their clips, towards the view.
-    void Saluer(float dt, float pas, float vire) { abri = Mathf.Max(abri, Time.time + .15f); vitesse = cote = 0; transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), vire * dt); Deplacer(transform.forward * pas); }
+    void Saluer(float dt, float pas, float vire) { abri = Mathf.Max(abri, Time.time + .15f); vitesse = cote = 0; transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, cap, 0), vire * dt); Deplacer(transform.forward * (pas * Base)); }
     /// Drops the blow in progress. What has already left the blade flies on.
     void Rompre()
     {
@@ -140,19 +156,19 @@ public class Orc : MonoBehaviour
     }
     void Deplacer(Vector3 d)
     {
-        corps.Move(d); var p = transform.position; p.y = 0; transform.position = Acte1.Retenir(p, .45f);
+        corps.Move(d); var p = transform.position; p.y = 0; transform.position = Acte1.Retenir(p, .45f * Base);
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "T", "Taille, à l'essai : ", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
     const int MENU = 5; bool aide = true;                                             // the first lines are clicked as well
     /// What the menu does, by its key or by a click on its line.
     void Agir(string t)
     {
-        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger();
+        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger(); else if (t == "T") Changer();
     }
     void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * Options.Haut / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
-    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, _ => "" };
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, "T" => $"{Grandeur * HAUT:0.0#} m", _ => "" };
     bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen Options.Haut high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(Options.Haut * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -174,8 +190,6 @@ public class Orc : MonoBehaviour
 
     // ------------------------------------------------------------------ combo
     void Commencer(float debut = 0) { vieux = V; reste = 1; frappe = true; suite = false; coup = 0; V = debut; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
-    /// The effects are drawn for his usual size: they grow with him.
-    float Taille => sorts.colosse.Taille;
     void Elan()
     {
         elan = Effet.Lancer(elans[coup], V, ancre, ancreR); elan.transform.localScale = Vector3.one * Taille; calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
@@ -237,7 +251,7 @@ public class Orc : MonoBehaviour
         foreach (var m in Ecorce.Tous)
         {
             if (!m.Debout) continue; Vector3 buste = m.Buste, vm = m.Vitesse / 30, pied = buste; float v0 = V, best = .6f, bv = -1, bs = 0; int i = 0;
-            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); var (a, b) = chemin[i++]; Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > .2f && p.y < 2.5f) { best = d; bv = v; bs = s; } }
+            for (float v = c.v0; v <= c.v1; v += .02f) { pied = buste + vm * (v - v0); var (a, b) = chemin[i++]; Vector3 ab = b - a; float h2 = ab.x * ab.x + ab.z * ab.z, s = h2 < 1e-5f ? 0 : Mathf.Clamp(((pied.x - a.x) * ab.x + (pied.z - a.z) * ab.z) / h2, 0, portee); var p = a + ab * s; float d = new Vector2(p.x - pied.x, p.z - pied.z).magnitude; if (d < best && p.y > .2f * Taille && p.y < 2.5f) { best = d; bv = v; bs = s; } }
             if (bv < 0) continue; pied = Vector3.Scale(buste + vm * (bv - v0), new(1, 0, 1)); Lame(bv, out var A, out var B); Lame(bv - .1f, out var A0, out var B0); Lame(bv + .1f, out var A1, out var B1); Vector3 P = A + (B - A) * bs, vit = (A1 + (B1 - A1) * bs - A0 - (B0 - A0) * bs).normalized, n = Vector3.Cross(B - A, vit).normalized;
             if (coup == 2) { n = Vector3.ProjectOnPlane(n, Vector3.up); n = n.sqrMagnitude < .05f ? ancreR * Vector3.right : n.normalized; P = pied + Vector3.up; } else if (n.y < 0) n = -n;
             prevus.Add((bv, m, P, n, vit));
@@ -262,7 +276,7 @@ public class Orc : MonoBehaviour
     public void Encaisser(Vector3 d, Ecorce qui)
     {
         if (Time.time < abri) return; Echauffer(); if (sorts.Riposter(d, qui)) return; Vie = Mathf.Max(RESTE, Vie - COUP); abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe || sorts.acier.Tient || veuve && veuve.Incante) return;
-        Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
+        Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * (6.4f * Allure);
     }
     /// The blow bends the back and throws the head, on top of any pose.
     void Flechir()
@@ -276,7 +290,7 @@ public class Orc : MonoBehaviour
     {
         if (veuve) { veuve.Poser(dt, vitesse); return; }
         float m = Mathf.Clamp01(Mathf.Abs(vitesse) / vMarche), c = Mathf.InverseLerp(vMarche, vCourse, vitesse); tRepos += dt;
-        float suivante = phase + dt / Taille * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
+        float suivante = phase + dt * Allure / Taille * Mathf.Sign(vitesse) * Mathf.Lerp(m / marche.length, 1 / course.length, c);
         if (deplace && !frappe && !sorts.Glisse && !sorts.tornade.Tourne && !sorts.salve.Tient && !sorts.acier.Tient && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
         phase = m < .01f ? 0 : Mathf.Repeat(suivante, 1);
         if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes

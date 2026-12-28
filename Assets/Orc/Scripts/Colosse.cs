@@ -18,7 +18,7 @@ public class Colosse : MonoBehaviour
     /// Heat of the lava, 0 to 1, and the glow left by the last claw.
     public float Force => t < TENIR ? 0 : Mathf.Clamp01(1 - (t - DUREE) / .6f); public float Retour { get; private set; }
     /// He stands this much taller, and everything he does with him: blade, steps, blows and their effects.
-    public float Taille { get; private set; } = 1;
+    public float Gonfle { get; private set; } = 1; float Taille => orc.Taille;
     /// For the test bench.
     public string Etat => $"taille {Taille:0.00}, {pose} blocs poses";
 
@@ -46,7 +46,7 @@ public class Colosse : MonoBehaviour
     public void Encaisser(Vector3 p) { Retour = 1; for (int i = 0; i < blocs.Length; i++) { float f = Mathf.Exp(-(blocs[i].position - p).sqrMagnitude * 7); choc[i] = Mathf.Max(choc[i], f); chaud[i] = Mathf.Max(chaud[i], f); } }
     public void Avancer(float dt)
     {
-        float t0 = t; t += dt; if (fin < 9) fin += dt; Retour = Mathf.MoveTowards(Retour, 0, dt * 2.5f); grandi = Mathf.MoveTowards(grandi, t is > TENIR + .12f and < DUREE ? 1 : 0, dt / (t < DUREE ? .34f : .20f)); Taille = 1 + GRANDEUR * Mathf.SmoothStep(0, 1, grandi); corps.localScale = Vector3.one * Taille;
+        float t0 = t; t += dt; if (fin < 9) fin += dt; Retour = Mathf.MoveTowards(Retour, 0, dt * 2.5f); grandi = Mathf.MoveTowards(grandi, t is > TENIR + .12f and < DUREE ? 1 : 0, dt / (t < DUREE ? .34f : .20f)); Gonfle = 1 + GRANDEUR * Mathf.SmoothStep(0, 1, grandi); corps.localScale = Vector3.one * Taille;
         if (t0 < TENIR && t >= TENIR) Arracher();
     }
     /// Over the pose: the back rounds, the arms stand away from the body, too thick to hang. His red plate grows to stay over the stone. The blows keep their own pose.
