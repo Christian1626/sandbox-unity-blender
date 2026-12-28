@@ -11,6 +11,8 @@ public class Colosse : MonoBehaviour
     Transform[] dalles; Vector3[] dalleP; Quaternion[] dalleR; float[] dalleT, dalleD, dalleE; int suivante;
     static readonly int CHAUD = Shader.PropertyToID("_ColChaud"), TOUR = Shader.PropertyToID("_ColTour"), TETE = Shader.PropertyToID("_OrcTete");
 
+    /// By level (Partie.Palier): I, claws break on him; II, those who claw him burn; III, the stone bursts at the end, instead of falling off.
+    int niv = 3; public bool Brule => niv > 1;
     /// Nothing pushes him back, and claws break on him.
     public bool Tient => t is > TENIR and < DUREE;
     /// Seconds since the floor broke.
@@ -41,7 +43,7 @@ public class Colosse : MonoBehaviour
     void Envoyer() { for (int i = 0; i < blocs.Length; i++) { var q = blocs[i].rotation; tours[i] = new(q.x, q.y, q.z, q.w); } Shader.SetGlobalFloatArray(CHAUD, chaud); Shader.SetGlobalVectorArray(TOUR, tours); }
     void OnDisable() => Shader.SetGlobalVector(TETE, Vector4.zero);
 
-    public void Commencer() { t = 0; fin = 99; pose = 0; System.Array.Clear(choc, 0, choc.Length); System.Array.Clear(chaud, 0, chaud.Length); leve[0] = leve[1] = false; }
+    public void Commencer() { t = 0; niv = Partie.Palier(1); fin = 99; pose = 0; System.Array.Clear(choc, 0, choc.Length); System.Array.Clear(chaud, 0, chaud.Length); leve[0] = leve[1] = false; }
     /// Clawed there: the blocks around give a little, glow, and spring back.
     public void Encaisser(Vector3 p) { Retour = 1; for (int i = 0; i < blocs.Length; i++) { float f = Mathf.Exp(-(blocs[i].position - p).sqrMagnitude * 7 / (Ech * Ech)); choc[i] = Mathf.Max(choc[i], f); chaud[i] = Mathf.Max(chaud[i], f); } }
     /// A monster dies near the stone: its life runs into him, and the lava shows it.
@@ -75,6 +77,7 @@ public class Colosse : MonoBehaviour
     int passe;
     void Eclater()
     {
+        if (niv < 3) { fin = pose = 0; passe = Partie.Passe(); orc.sons.Plaquer(1); Arene.I.Secouer(9, 20); for (int i = 0; i < blocs.Length; i++) { Vector3 x = blocs[i].position - orc.transform.position; x.y = 0; vit[i] = (x.normalized * Random.Range(.5f, 1.6f) + Vector3.up * Random.Range(0, .8f)) * Ech; axe[i] = Random.onUnitSphere; tour[i] = Random.Range(40f, 220f); } return; }
         fin = 0; pose = 0; Vector3 ici = orc.transform.position, c = ici + Vector3.up * (.5f * Ech); Effet.Lancer(d.sorts[10], 0, ici, orc.transform.rotation); orc.sons.FrapperSol(); Arene.I.Secouer(56, 71); Arene.I.Percuter(ici + Vector3.up * (1.3f * Ech), .035f); Arene.I.Ralentir(.35f, .24f); Casser(ici, 1.3f, 9, 1.1f, 1.8f); Casser(ici, 2.1f, 11, .8f, 1.6f);
         for (int i = 0; i < blocs.Length; i++) { Vector3 x = blocs[i].position - c; x.y = Mathf.Max(x.y, 0) * .55f; vit[i] = ((x.normalized + Random.insideUnitSphere * .25f) * Random.Range(8f, 15f) + Vector3.up * Random.Range(1f, 4.5f)) * Ech; axe[i] = Random.onUnitSphere; tour[i] = Random.Range(300f, 900f); chaud[i] = 1; }
         foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, ici) < SOUFFLE * Ech) e.Souffler(ici, 4); passe = Partie.Passe(); foreach (var x in Coeur.Tous) if (Vector3.Distance(x.transform.position, ici) < SOUFFLE * Ech + .5f) { x.Blesser(4, passe); break; }
@@ -90,7 +93,7 @@ public class Colosse : MonoBehaviour
         }
         if (!peau.enabled) return; peau.localBounds = new(orc.transform.position, Vector3.one * 24); if (t >= DUREE && fin > 9) Eclater(); if (fin is > RESTE and < 9) { fin = 99; peau.enabled = false; Shader.SetGlobalVector(TETE, Vector4.zero); return; }
         var tt = tete.position + tete.up * (.10f * Taille); Shader.SetGlobalVector(TETE, new Vector4(tt.x, tt.y, tt.z, .27f * Taille)); if (fin < 9) { Voler(dt); return; }
-        float g = Mathf.InverseLerp(DUREE - GONFLE, DUREE, t); int avant = pose; pose = 0; for (int i = 0; i < blocs.Length; i++)
+        float g = niv < 3 ? 0 : Mathf.InverseLerp(DUREE - GONFLE, DUREE, t); int avant = pose; pose = 0; for (int i = 0; i < blocs.Length; i++)
         {
             // waits in the broken floor, jumps out, and slams home ever faster
             float a = t - TENIR - .03f - rang[i] * MONTAGE - alea[i] * .07f, u = a / VOL; Vector3 but = os[i].TransformPoint(place[i]); var r = os[i].rotation * tourne[i]; Vector3 vers = r * dehors[i]; choc[i] = Mathf.MoveTowards(choc[i], 0, dt * 4.5f); chaud[i] = Mathf.MoveTowards(chaud[i], g * g * .8f, dt * (g > 0 ? 6 : 4.5f));
@@ -119,7 +122,7 @@ public class Colosse : MonoBehaviour
         {
             var p = blocs[i].position + vit[i] * dt; vit[i].y -= 15 * Ech * dt; float sol = .07f * Ech; if (p.y < sol && !Acte1.Vide(p)) { p.y = sol; if (i % 8 == 0 && vit[i].y < -5 * Ech) Effet.Lancer(d.sorts[9], 0, p, Quaternion.identity).Taire("Miettes"); vit[i] = new Vector3(vit[i].x * .5f, vit[i].y < -2 * Ech ? vit[i].y * -.28f : 0, vit[i].z * .5f); tour[i] *= .35f; }
             blocs[i].SetPositionAndRotation(p, Quaternion.AngleAxis(tour[i] * dt, axe[i]) * blocs[i].rotation); blocs[i].localScale = Vector3.one * (Ech * (1 + GRANDEUR)) * Mathf.SmoothStep(1, 0, (fin - .85f - alea[i] * .6f) / .4f); chaud[i] = Mathf.MoveTowards(chaud[i], 0, dt * .9f); if (fin < .8f && i % 2 == 0 && Random.value < dt * 36) sorts.Escarbiller(p, vit[i] * .2f, 1);
-            if (vit[i].sqrMagnitude > 20 * Ech * Ech && n < 3) foreach (var e in Ecorce.Tous) if (e.Debout && (e.Buste - p).sqrMagnitude < .6f * Ech && !e.Deja(passe)) { n++; e.Souffler(p - vit[i].normalized); break; }
+            if (niv > 2 && vit[i].sqrMagnitude > 20 * Ech * Ech && n < 3) foreach (var e in Ecorce.Tous) if (e.Debout && (e.Buste - p).sqrMagnitude < .6f * Ech && !e.Deja(passe)) { n++; e.Souffler(p - vit[i].normalized); break; }
         }
         Envoyer();
     }

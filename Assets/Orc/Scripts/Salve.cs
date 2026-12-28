@@ -3,12 +3,13 @@ using UnityEngine;
 
 /// The salvo of the orc (key 5). Three flat cuts while he walks into the horde: right to left, back again, then a long coil and a lunge. Each sends a crescent of fire ahead, three times the one of his plain attack at the end: 6 m wide, 11 m, then 19 m: thin blades, flat, at waist height, that cut the horde in two.
 /// The gesture is a clip of its own, Salve.fbx. Each is a stack of thin sheets, SalveLame.shader, on grids bent by the graphics card: glare, two of wake, four strokes of a brush of fire that sweep the arc again and again, strands and stars that run along the edge; sparks, dust and stones are the prefabs of Editor/Salves.cs, on the same flight law.
+/// By level (Partie.Palier): one crescent, two, three.
 /// Everything is counted in metres of an orc of full size, then scaled by Ech: what the shaders get, foot included, is divided by it.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken.
 public class Salve : MonoBehaviour
 {
     /// Video frames of the clip: the blade passes in front of him, then he may walk away, then the end.
-    public static readonly float[] LACHE = { 7.6f, 20.6f, 41 }; public const float SORTIE = 53, FIN = 68, ARME = 22; const int NB = 3, COUCHES = 8;
+    public static readonly float[] LACHE = { 7.6f, 20.6f, 41 }; const float FIN = 68, ARME = 22; static readonly float[] FINS = { 12, 24, FIN }, SORTIES = { 11, 23, 53 }; int niv = 3; public float Sortie => SORTIES[niv - 1]; const int NB = 3, COUCHES = 8;
     /// Half width, depth, height above the floor, breadth of the blade; seconds in the air.
     public static readonly Vector4[] FORME = { new(3, 2.7f, 1.0f, 1.25f), new(5.4f, 4.8f, 1.1f, 2.1f), new(9.5f, 8.4f, 1.25f, 3.7f) }; public static readonly float[] VIE = { .85f, 1.0f, 1.5f }; static readonly float[] PENTE = { .35f, -.35f, 0 }, LONG = { 3.4f, 6, 10.5f }, LANGUE = { .30f, .45f, .70f }; const float RESTE = .6f; const int BRINS = 21;      // PENTE: metres one tip is higher; wake: its length, the height of its tongues, seconds it outlives the blade
     /// Strokes: seconds one takes to cross the arc, and how far each is when the crescent leaves: two are drawn at once, or its edge would be bare.
@@ -32,7 +33,7 @@ public class Salve : MonoBehaviour
     /// The camera steps back and climbs, most for the last one: from low behind him an arc is only a line.
     public float Recul => Tient && V > ARME + 3 || vagues[2].t < 1.05f ? 1 : Tient ? .4f : 0;
     /// Heat between the slabs around him, radius and strength.
-    public Vector2 Foyer => new(Mathf.Lerp(1.5f, 4.2f, Charge), Charge); float Charge => Tient ? Mathf.InverseLerp(ARME, 38, V) * (1 - Mathf.InverseLerp(41, 47, V)) : 0;
+    public Vector2 Foyer => new(Mathf.Lerp(1.5f, 4.2f, Charge), Charge); float Charge => Tient && niv > 2 ? Mathf.InverseLerp(ARME, 38, V) * (1 - Mathf.InverseLerp(41, 47, V)) : 0;
     /// Place and strength of the fire in the mist.
     public Vector4 Feu { get; private set; }
 
@@ -49,7 +50,7 @@ public class Salve : MonoBehaviour
         var u = new List<Vector3>(); var q = new List<int>(); for (int b = 0; b < n; b++) for (int i = 0; i <= K; i++) for (int j = 0; j <= L; j++) { int o = u.Count; u.Add(new((float)j / L, (float)i / K, b)); if (i < K && j < L) q.AddRange(new[] { o, o + 1, o + L + 1, o + 1, o + L + 2, o + L + 1 }); }
         var m = new Mesh { name = "Bandes" }; m.SetVertices(new Vector3[u.Count]); m.SetUVs(0, u); m.SetTriangles(q, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 40); return m;
     }
-    public void Commencer() { V = 0; Tient = true; }
+    public void Commencer() { V = 0; niv = Partie.Palier(5); Tient = true; }
     /// Cut short: what has left the blade flies on, and the sparks and the light sent ahead of the next crescent go out with it.
     public void Rompre() { Tient = false; if (elan) elan.V = 1e6f; elan = null; }
     public void Avancer(float dt)
@@ -59,7 +60,7 @@ public class Salve : MonoBehaviour
         {
             Pas = d.salveAvance.Lire(V, 0, 1) - d.salveAvance.Lire(v0, 0, 1); bool Passe(float v) => v0 < v && V >= v;
             for (int i = 0; i < NB; i++) { if (Passe(LACHE[i] - 3.4f)) { orc.sons.Balayer(i == 1 ? 1 : 0); elan = Effet.Lancer(d.salves[i], V - LACHE[i], orc.transform.position + orc.transform.forward * ((d.salveAvance.Lire(LACHE[i], 0, 1) - d.salveAvance.Lire(V, 0, 1)) * Ech), orc.transform.rotation, Ech); } if (Passe(LACHE[i])) Lacher(i); }
-            if (Passe(ARME + 2)) orc.sons.Embraser(); if (Passe(31)) orc.sons.Effort(); if (Passe(39.6f)) Arene.I.Ralentir(.30f, .34f); if (V >= FIN) Tient = false;
+            if (niv > 2 && Passe(ARME + 2)) orc.sons.Embraser(); if (Passe(31)) orc.sons.Effort(); if (Passe(39.6f)) Arene.I.Ralentir(.30f, .34f); if (V >= FINS[niv - 1]) Tient = false;
         }
         Poids = Mathf.MoveTowards(Poids, Tient ? 1 : 0, dt / (Tient ? .09f : .30f)); float chaud = Tient ? V < LACHE[2] ? Mathf.Max(.10f * Mathf.Min(V / 5, 1), Mathf.InverseLerp(ARME, 36, V)) : 1 - Mathf.InverseLerp(46, FIN, V) : 0; Chaud = Mathf.MoveTowards(Chaud, chaud, dt * (chaud > Chaud ? 5 : 1.6f));
         for (int i = 0; i < NB; i++) { var c = vagues[i]; if (c.t > 6) continue; c.avant = c.t; c.t += dt; if (c.t < VIE[i] * .9f) Faucher(i, c); }

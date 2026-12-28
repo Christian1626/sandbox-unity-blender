@@ -120,6 +120,7 @@ public class Essai : MonoBehaviour
     /// The three hearts cut and the bar full.
     static void Pleine() { while (Coeur.Tous.Count > 0) Coeur.Tous[0].Blesser(99, Partie.Passe()); Partie.I.Gagner(1); }
     float vieCoeur = 1; int resteCoeurs = 3, attendre; int coupsLac, mortsLac; float vieLac = 1; readonly HashSet<Ecorce> vivantsLac = new();
+    static readonly System.Reflection.FieldInfo VIE = typeof(Ecorce).GetField("vie", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
     void Lac(Orc o, float t)
     {
         if (sequence == "lac_vies")                                             // blows of the sword it takes, by size: 1 then 8, 3, 1 for the big one, twice as long for the strong one
@@ -148,8 +149,12 @@ public class Essai : MonoBehaviour
         }
         if (sequence == "lac_sorts")                                            // each spell, then the bare blade, against a heart from close by: what it takes of its life
         {
-            int k = n / 300, m = n % 300; var c = Coeur.Tous.FirstOrDefault(); o.Reprendre(1); Cartes.Choisir = 0; Ecorce.fige = true; o.sorts.touche = 0; o.tenuPilote = false; if (m == 0) { if (n > 0) notes.Add($"  {(k < 9 ? global::Sorts.NOMS[k - 1] : "lame")} : {(Coeur.Tous.Count < 3 ? "tranche" : $"reste {c.Vie:0.00}")}"); foreach (var x in Ecorce.Tous.ToArray()) x.gameObject.SetActive(false); if (k > 8) { prochaine = images.Length; return; } o.sorts.Cesser(); Coeur.Planter(); for (int i = 0; i < 8; i++) Partie.I.Apprendre((i, 1)); c = Coeur.Tous[0]; Aller(o, c.transform.position + Vector3.back * 1.7f, 0); }
+            int k = n / 300, m = n % 300; var c = Coeur.Tous.FirstOrDefault(); o.Reprendre(1); Cartes.Choisir = 0; Ecorce.fige = true; o.sorts.touche = 0; o.tenuPilote = false; if (m == 0) { if (n > 0) notes.Add($"  {(k < 9 ? global::Sorts.NOMS[k - 1] : "lame")} : {(Coeur.Tous.Count < 3 ? "tranche" : $"reste {c.Vie:0.00}")}"); foreach (var x in Ecorce.Tous.ToArray()) x.gameObject.SetActive(false); if (k > 8) { prochaine = images.Length; return; } o.sorts.Cesser(); Coeur.Planter(); for (int i = 0; i < 8; i++) Partie.I.Apprendre((i, 3)); c = Coeur.Tous[0]; Aller(o, c.transform.position + Vector3.back * 1.7f, 0); }
             if (k == 8 && c.Vie != vieCoeur) notes.Add($"    lame, image {m} : reste {vieCoeur = c.Vie:0.00}, a {Vector3.Distance(o.transform.position, c.transform.position):0.00} m"); if (k < 8) { if (m == 21) o.sorts.touche = k + 1; } else o.tenuPilote = m is > 20 and < 200;
+        }
+        if (sequence.StartsWith("lac_niv_"))                                        // lac_niv_4_1: spell 4 at level 1, in the middle of what is there; level 4: the third one, with big ones around; 5: with nobody else
+        {
+            int k = sequence[8] - '0', l = sequence[10] - '0'; o.Reprendre(1); Cartes.Choisir = 0; if (n == 0) { Acte1.I.Reveiller(); Coeur.Oter(); Partie.I.Apprendre((k, Mathf.Min(l, 3))); if (l > 3) Partie.I.Gagner(.5f); } if (l > 4 && n < 420) foreach (var x in Ecorce.Tous.ToArray()) if (x.Ech < .6f) x.gameObject.SetActive(false); if (l > 4 && n == 199) { int i = 0; foreach (var x in Ecorce.Tous) if (!x.Elite) x.transform.position = o.transform.position + new Vector3(1.7f * (i++ - 1.5f), 0, 3); } o.sorts.touche = n == 200 ? k + 1 : 0; o.sorts.tenir = n is >= 200 and < 290; o.tenuPilote = k == 6 && n is > 275 and < 420; if (k == 6 && n > 200 && n % 20 == 0) notes.Add($"    {n} {o.sorts.lien.Etat} petits {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f)} barre {Partie.I.Barre:0.000} vies des gros {string.Join(" ", Ecorce.Tous.Where(x => x.Vivant && x.Ech > .6f && !x.Elite).Select(x => (x.lie ? "lie " : "") + $"{(float)VIE.GetValue(x):0.00}"))}"); if (n % 60 == 0) notes.Add($"  {n} petits {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f)} grands {Ecorce.Tous.Count(x => x.Vivant && x.Ech > .6f)} barre {Partie.I.Barre:0.000} attente {o.sorts.Attente(k):0.0} sur {(global::Sorts.Recharge(k)):0.0}");
         }
         if (sequence == "lac_coeur")                                            // one heart, its look: from the front at two distances, from its side, its back, then cut
         {

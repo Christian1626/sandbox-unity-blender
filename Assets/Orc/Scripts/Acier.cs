@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The giant steel of the orc (key 6, held). His sword goes behind him and grows in three jolts, from 2 to 9 m: it falls to the floor and crushes the slabs under its weight. Let go, it passes over his head and comes down in front, edge first, sinks into the stone and leaves a gash of its own shape.
+/// By level (Partie.Palier): one jolt, two, three; only the last one splits the floor in front. The blow is worth as much as the blade is long.
 /// The gesture is a clip, Acier.fbx. The big blade is a mesh of its own, cut on the outline of the real one: at its smallest it covers it exactly. The wrist sets the slope, so that a blade of any length touches the floor. No flame anywhere: ember only on the edge and in the cracks.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken.
 public class Acier : MonoBehaviour
@@ -10,7 +11,7 @@ public class Acier : MonoBehaviour
     public const float SORTIE = 84, FIN = 100; const float ARME = 8, FOND = 50, LEVE = 54, HAUT = 61, CHOC = 68, TIRE = 80;
     /// Seconds: full size, then he strikes on his own; the shortest hold still gets the first jolt.
     const float PLEIN = 1.45f, TROP = .7f, COURT = .34f; static readonly float[] SECOUSSE = { .10f, .66f, 1.25f }, PART = { .30f, .32f, .38f }; const int DALLES = 104, COLONNES = 72, RANGS = 7;
-    Orc orc; Donnees d; Sorts sorts; Transform main; MeshRenderer lame, voile; Mesh toile; MaterialPropertyBlock bloc; Light lampe; float tc, g, onde = 9, reste; bool lache, plante; int pousses;
+    Orc orc; Donnees d; Sorts sorts; Transform main; MeshRenderer lame, voile; Mesh toile; MaterialPropertyBlock bloc; Light lampe; float tc, g, onde = 9, reste; bool lache, plante; int pousses, niv = 3; float Bute => SECOUSSE[niv - 1] + .22f;
     static readonly int CHALEUR = Shader.PropertyToID("_Chaleur"), TETE = Shader.PropertyToID("_Tete");
 
     /// He holds or strikes: a claw shakes him but does not stop him (Orc.Encaisser).
@@ -42,7 +43,7 @@ public class Acier : MonoBehaviour
         // drawn once now: the graphics card builds its programs
         lame.enabled = voile.enabled = true; lame.transform.position = o.transform.position; dalles[0].gameObject.SetActive(true); cam.Render(); lame.enabled = voile.enabled = false; dalles[0].gameObject.SetActive(false);
     }
-    int passe; public void Commencer() { passe = Partie.Passe(); V = tc = 0; pousses = 0; onde = 9; lache = plante = false; Tient = Tenu = true; }
+    int passe; public void Commencer() { passe = Partie.Passe(); niv = Partie.Palier(7); V = tc = 0; pousses = 0; onde = 9; lache = plante = false; Tient = Tenu = true; }
     /// Cut short: the blade shrinks back at once, the floor stays broken.
     public void Rompre() { if (!Tient) return; Tient = false; Liberer(); }
 
@@ -57,10 +58,10 @@ public class Acier : MonoBehaviour
             if (V < ARME) V = Mathf.Min(V + dt * 30, ARME);
             else if (!lache)
             {
-                tc += dt; V = Mathf.Lerp(ARME, FOND, Mathf.SmoothStep(0, 1, tc / PLEIN)); if (pousses < 3 && tc >= SECOUSSE[pousses]) Pousser(pousses++); lache = tc > COURT && !Tenu || tc > PLEIN + TROP; if (lache) orc.sons.Effort();
+                tc += dt; V = Mathf.Lerp(ARME, FOND, Mathf.SmoothStep(0, 1, tc / PLEIN)); if (pousses < niv && tc >= SECOUSSE[pousses]) Pousser(pousses++); lache = tc > COURT && !Tenu || tc > (niv > 2 ? PLEIN : Bute) + TROP; if (lache) orc.sons.Effort();
             }
             else { tc = Mathf.Min(tc + dt, SECOUSSE[pousses - 1] + .22f); V = Mathf.Min(V + dt * 30 * (V < FOND ? 6 : 1), FIN); }
-            Pas = d.acierAvance.Lire(V, 0, 1) - d.acierAvance.Lire(v0, 0, 1); g = Taille(tc) * (1 - Mathf.SmoothStep(0, 1, (V - TIRE) / 8));
+            Pas = d.acierAvance.Lire(V, 0, 1) - d.acierAvance.Lire(v0, 0, 1); g = Taille(Mathf.Min(tc, Bute)) * (1 - Mathf.SmoothStep(0, 1, (V - TIRE) / 8));
             if (Passe(FOND + 1)) Arracher(); if (Passe(59)) orc.sons.Balayer(2); if (Passe(HAUT)) Arene.I.Ralentir(.40f, .20f); if (Passe(CHOC)) Abattre(); if (Passe(TIRE)) orc.sons.Serrer(false); if (V >= FIN) Tient = false;
         }
         Poids = Mathf.MoveTowards(Poids, Tient ? 1 : 0, dt / (Tient ? .10f : .30f)); Faucher(dt);
@@ -90,11 +91,11 @@ public class Acier : MonoBehaviour
     /// The edge meets the stone.
     void Abattre()
     {
-        Reperer(); sens = orc.transform.forward; float L = Long, k = L / d.acierLong; var e = Effet.Lancer(d.aciers[2], 0, origine, Quaternion.LookRotation(sens), k * Ech); e.GetComponent<Crevasse>().avance = 1e9f; e.GetComponent<Crevasse>().profond = Mathf.Lerp(.75f, 1, g);
+        Reperer(); sens = orc.transform.forward; float L = Long, k = L / d.acierLong; var e = Effet.Lancer(d.aciers[2], 0, origine, Quaternion.LookRotation(sens), k * Ech); e.GetComponent<Crevasse>().avance = 1e9f; e.GetComponent<Crevasse>().profond = niv > 2 ? Mathf.Lerp(.75f, 1, g) : 0;
         orc.sons.FrapperSol(); orc.sons.Embraser(); Arene.I.Secouer(56, 74); Arene.I.Ralentir(.30f, .24f); Arene.I.Percuter(origine + (sens * (L * .5f) + Vector3.up * .5f) * Ech, .06f);
         for (float z = 1.1f * k + .2f; z < L * .98f; z += Random.Range(.16f, .36f)) { float loin = Random.value, c = Random.value < .5f ? -1 : 1; Lever(origine + sens * (z * Ech), c, Mathf.Lerp(.55f, .85f, g) * (.75f + .5f * loin) * (c > 0 ? .62f : 1), Random.Range(2.4f, 3.8f), z * .006f + .05f * loin, (Mathf.Lerp(.62f, 1.75f, loin * loin) + (c > 0 ? .22f : 0)) * Mathf.Lerp(.6f, 1, g)); }      // smaller on the side of the camera: the gash must be seen
         aFrapper.Clear(); float lui = Vector3.Dot(orc.transform.position - origine, sens) - .3f * Ech; foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech || Mathf.Abs(x) > (2.2f + 1.6f * g) * Ech) continue; aFrapper.Add(m); }
-        foreach (var c in Coeur.Tous) { var p = c.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech + .8f || Mathf.Abs(x) > .5f * Ech + .9f) continue; c.Blesser(6, Partie.Passe()); break; }
+        foreach (var c in Coeur.Tous) { var p = c.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech + .8f || Mathf.Abs(x) > .5f * Ech + .9f) continue; c.Blesser(2 * pousses, Partie.Passe()); break; }
         aFrapper.Sort((a, b) => Vector3.Distance(a.transform.position, origine).CompareTo(Vector3.Distance(b.transform.position, origine))); front = 0;
     }
     readonly List<Ecorce> aFrapper = new(); float front;
@@ -103,7 +104,7 @@ public class Acier : MonoBehaviour
     {
         front += dt * 38 * Ech; bool Loin(Ecorce x) => Vector3.Dot(x.transform.position - origine, sens) > front; float Cote(Ecorce x) => Vector3.Dot(x.transform.position - origine, Vector3.Cross(Vector3.up, sens));
         for (int i = aFrapper.Count - 1; i >= 0; i--) { var x = aFrapper[i]; if (Loin(x) || Mathf.Abs(Cote(x)) < .45f * x.Ech + .25f * Ech && x.Debout) continue; aFrapper.RemoveAt(i); if (x.Debout) x.Souffler(x.transform.position - Vector3.Cross(Vector3.up, sens) * Cote(x) + Vector3.down * .3f, 4); }
-        int k = aFrapper.FindIndex(x => !Loin(x)); if (k < 0) return; var m = aFrapper[k]; aFrapper.RemoveAt(k); orc.sons.Toucher(); var q = Quaternion.LookRotation(sens); Effet.Lancer(d.demesure[5], 3, m.Buste, q); m.Trancher(2, m.Buste, q * Vector3.right, q, 6);
+        int k = aFrapper.FindIndex(x => !Loin(x)); if (k < 0) return; var m = aFrapper[k]; aFrapper.RemoveAt(k); orc.sons.Toucher(); var q = Quaternion.LookRotation(sens); Effet.Lancer(d.demesure[5], 3, m.Buste, q); m.Trancher(2, m.Buste, q * Vector3.right, q, 2 * pousses);
     }
 
     // ------------------------------------------------------------------ picture

@@ -22,9 +22,11 @@ public class Ecorce : MonoBehaviour
     /// Life in a run of act 1, counted here only, before the four ways to die below. force: how many blows of the sword it is worth. True: it holds, and feels it: thrown back, bark in the air, a red gash that stays.
     bool Tient(float force, Vector3 sens, Vector3 point, Vector3 normale)
     {
-        if (!Partie.En || acheve || !vivant || mort != null) return false; vie -= force * Partie.Coup; eveille = true; if (vie <= 0) return false;
+        if (!Partie.En || acheve || !vivant || mort != null) return false; bool tombe = Tombe(force); vie -= force * faible * Partie.Coup; eveille = true; if (tombe) return false; if (lie) Orc.I.sorts.lien.Partager(this, force);
         sens = Plat(sens).normalized; Sursauter(sens, .7f + .3f * force); pousse = sens * (2.2f * Mathf.Min(force, 2) * Mathf.Min(1, Orc.I.Base / Ech)); Entailler(point, normale, sens); return true;
     }
+    /// Would this blow kill it? faible: how much more it hurts, tied by the thread at its last level.
+    public bool Tombe(float force) => vie <= force * faible * Partie.Coup; [System.NonSerialized] public float faible = 1;
     // ---- the gashes: each one goes with the closest bone, see Solide.shader
     const int PLAIES = 6; readonly (Transform os, Vector3 p, Vector3 n, float t)[] plaies = new (Transform, Vector3, Vector3, float)[PLAIES]; int nPlaies; readonly Vector4[] plaieOu = new Vector4[PLAIES], plaieSens = new Vector4[PLAIES]; static readonly int PLAIE_N = Shader.PropertyToID("_PlaieN"), PLAIE_OU = Shader.PropertyToID("_PlaieOu"), PLAIE_SENS = Shader.PropertyToID("_PlaieSens");
     void Entailler(Vector3 p, Vector3 n, Vector3 sens)
@@ -65,6 +67,8 @@ public class Ecorce : MonoBehaviour
     /// Its claws met the armour of fire: it leans back and burns where it stands.
     public void Bruler(Vector3 d, float force = 1) { if (Tient(force, d, Buste, Vector3.up) || !acheve && Retenue(e => e.Bruler(d, force)) || Retarder(() => Bruler(d))) return; Mourir(); var m = morceaux[^1]; m.debout = false; m.coupe = m.touche = V; m.axeBerce = Vector3.Cross(Vector3.up, d); m.berceT = new float[] { 0, 3, 9, 20, 40 }; m.berceA = new[] { 0, .10f, .20f, .26f, .60f }; m.feu0 = V + 3; m.feu1 = V + 34; }
     public void Viser() => vise = 1;
+    /// Dead, or about to be: its cut is being computed.
+    public bool Perdu => !vivant || mort != null;
     /// Tied by the beads of the orc, see Lien.cs: what kills it runs on to the others.
     [System.NonSerialized] public bool lie; public bool Condamne => lie && Orc.I.sorts.lien.Court; bool Retenue(System.Action<Ecorce> pareil, System.Action<Ecorce> avant = null) => vivant && lie && Orc.I.sorts.lien.Retenir(this, pareil, avant);
     /// Drops what it was doing and stands there for a while.
@@ -121,7 +125,7 @@ public class Ecorce : MonoBehaviour
     public static void Disperser() { foreach (var e in Tous.ToArray()) { e.gameObject.SetActive(false); e.gameObject.SetActive(true); } Etaler(); }
     void OnDisable() { Oublier(); Tous.Remove(this); lie = false; Debrancher(); }
     void Cacher() { Montrer(false); Vitesse = Vector3.zero; }
-    void Montrer(bool b) { lie = traine = false; vivant = peau.enabled = corps.enabled = lueur.enabled = b; foreach (var y in yeux) y.enabled = b; }
+    void Montrer(bool b) { lie = traine = false; faible = 1; vivant = peau.enabled = corps.enabled = lueur.enabled = b; foreach (var y in yeux) y.enabled = b; }
 
     static Vector3 Plat(Vector3 v) { v.y = 0; return v; }
     /// Three out of four come from where the player is looking; never next to another one, nor behind a rock.
@@ -180,7 +184,7 @@ public class Ecorce : MonoBehaviour
         pMarche = Mathf.MoveTowards(pMarche, allure > 0 ? 1 : 0, dt / .3f); pAttaque = Mathf.MoveTowards(pAttaque, tAttaque >= 0 || tSort >= 0 ? 1 : 0, dt / .16f); if (allure == 0) allure = 1.5f;
         pas = Mathf.Repeat(pas + dt * allure * pMarche / marche.length, 1); Vector3 la = transform.position + transform.forward * (vMarche * Ech * allure * pMarche * (1 - pAttaque) * dt) + pousse * dt, o = Orc.I.transform.position;
         foreach (var e in Tous) { if (!e.vivant) continue; float ex = la.x - e.ici.x, ez = la.z - e.ici.z; if (ex * ex + ez * ez > 1.33f || e == this) continue; var x = new Vector3(ex, 0, ez); float l = x.magnitude, r = 1.15f * (Ech + e.Ech) / 2; if (l < r && (dist > Plat(o - e.ici).magnitude || e.Ech > 1.5f * Ech)) la += x / Mathf.Max(l, .05f) * Mathf.Min(r - l, 2 * dt); } transform.position = la; pousse *= Mathf.Exp(-9 * dt);   // a crowd never walks through itself: the one further from the orc gives way
-        plie = Mathf.MoveTowards(plie, vent, dt * 4); if (vent > 0) { Vector3 x = Plat(oeil - transform.position); float l = Mathf.Max(x.magnitude, .1f); x /= l; transform.position += (x * Mathf.Clamp((l - 2.2f) / dt, -5, 8.5f * vent) + new Vector3(x.z, 0, -x.x) * (5.5f * vent)) * dt; vent = 0; }
+        plie = Mathf.MoveTowards(plie, vent, dt * 4); if (vent > 0) { Vector3 x = Plat(oeil - transform.position); float l = Mathf.Max(x.magnitude, .1f); x /= l; transform.position += (x * Mathf.Clamp((l - 2.2f * Orc.I.sorts.Ech) / dt, -5, 8.5f * vent) + new Vector3(x.z, 0, -x.x) * (5.5f * vent)) * dt; vent = 0; }
         if (traine) { transform.position = but; Tourner(d, 1200 * dt); } float pd = Mathf.Min(dt, .03f); vIncline += ((44 * tire - incline) * 320 - vIncline * 12) * pd; incline += vIncline * pd; animator.transform.SetLocalPositionAndRotation(Vector3.up * (haut / Ech), Quaternion.Euler(incline, 0, 0)); traine = false; tire = haut = 0;      // a spring: it leans, comes back too far, settles
         transform.position = Acte1.Retenir(Porte.Retenir(transform.position), .5f * Ech); ici = transform.position; Vitesse = dt > 0 ? (ici - avant) / dt : Vector3.zero; Poser();
     }

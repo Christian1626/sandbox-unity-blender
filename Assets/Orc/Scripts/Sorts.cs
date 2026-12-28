@@ -75,18 +75,18 @@ using UnityEngine.InputSystem;
             case S.Lien: if (!cible || Glisse || !orc.Tourner()) return; lien.Commencer(cible); break;
             case S.Surf: if (!orc.Surfer(axe)) return; tornade.Lacher(.25f); tSurf = 0; passe = Partie.Passe(); attend = false; pas = 0; carre = 0; sillage.Commencer(); Lacher(); capVu = orc.transform.eulerAngles.y; orc.sons.Surfer(); Effet.Lancer(d.sorts[2], 0, orc.transform.position, orc.transform.rotation); Arene.I.Secouer(26, 33); break;
         }
-        pret[k] = Time.time + RECHARGE[k]; orc.Echauffer();
+        pret[k] = Time.time + Recharge(k); orc.Echauffer();
     }
 
     // ------------------------------------------------------------------ 1. the shout: a ring runs along the floor, the ones it reaches turn red and rush
-    float tCri = 9, tOnde = 9; Vector3 centre; readonly HashSet<Ecorce> touches = new(); float Rayon(float t) => 14.5f * Ech * (1 - Mathf.Exp(-t * 3.3f));
+    float tCri = 9, tOnde = 9; Vector3 centre; readonly HashSet<Ecorce> touches = new(); float porte = 1; float Rayon(float t) => 14.5f * porte * Ech * (1 - Mathf.Exp(-t * 3.3f));
     /// Ring in the mist. ts: age of the one of the slam, the younger wins.
     public bool Vague(out Vector4 v, float ts) { float t = tOnde; v = new Vector4(centre.x, centre.z, Rayon(t), Mathf.Exp(-t * 1.6f)); return t > 0 && t < Mathf.Min(ts, 4); }
     /// The same ring without the taunt: the end of the tornado.
-    public void Balayer(Vector3 p) { centre = p; tOnde = .02f; }
+    public void Balayer(Vector3 p) { centre = p; tOnde = .02f; porte = 1; }
     void Crier(float dt)
     {
-        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * (1.6f * Ech), .05f); }
+        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; porte = Partie.En && Partie.Palier(0) > 1 ? 4 : 1; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * (1.6f * Ech), .05f); }
         float w = tOnde; bool vif = w is > 0 and < 1.25f; anneau.enabled = vif; Shader.SetGlobalVector(ONDE, w is > 0 and < 5 ? new Vector4(centre.x, centre.z, Rayon(w), Mathf.Exp(-w * 1.05f)) : Vector4.zero);
         if (vif) { float ray = Rayon(w); anneau.transform.SetPositionAndRotation(centre, Quaternion.identity); anneau.transform.localScale = new Vector3(ray, Mathf.Lerp(.7f, 1.45f, w * 5) * Ech, ray); Attiser(anneau, Mathf.Min(w * 14, 1) * (1 - .85f * Mathf.InverseLerp(.35f, 1.25f, w))); }
         if (tCri < TENIR || t0 > 1.4f) return; float r = Rayon(tCri - TENIR); foreach (var e in Ecorce.Tous) if (e.Vivant && Vector3.Distance(e.transform.position, centre) < r && touches.Add(e)) { e.Provoquer(DUREE_RAGE); Souffler(e.Buste, (e.Buste - centre).normalized * 1.5f, 5, false, .5f); }
@@ -99,7 +99,7 @@ using UnityEngine.InputSystem;
     /// Clawed while covered with stone: no step back, the claw breaks and the one who did it burns.
     public bool Riposter(Vector3 dir, Ecorce e)
     {
-        if (!colosse.Tient) return false; Arene.I.Secouer(9, 14); orc.sons.Serrer(true); Vector3 p = orc.transform.position + (Vector3.up * 1.5f - dir * .62f) * Ech; colosse.Encaisser(p); Effet.Lancer(d.sorts[4], 0, p, Quaternion.LookRotation(-dir)); if (e) e.Bruler(-dir); return true;
+        if (!colosse.Tient) return false; Arene.I.Secouer(9, 14); orc.sons.Serrer(true); Vector3 p = orc.transform.position + (Vector3.up * 1.5f - dir * .62f) * Ech; colosse.Encaisser(p); Effet.Lancer(d.sorts[4], 0, p, Quaternion.LookRotation(-dir)); if (e && colosse.Brule) e.Bruler(-dir); return true;
     }
     static readonly string[] OS = { "spine_01", "spine_02", "spine_03", "neck", "head", "jaw", "L_clavicle", "L_arm_twist", "L_arm_upper", "L_arm_lower", "L_hand", "R_clavicle", "R_arm_upper", "R_arm_lower", "R_hand", "pelvis", "L_leg_upper", "L_leg_lower", "R_leg_upper", "R_leg_lower" }; float reste;
     void Bruler(float dt)
@@ -142,7 +142,7 @@ using UnityEngine.InputSystem;
     {
         bool g = Glisse; tSurf += dt; chaleur = Mathf.MoveTowards(chaleur, g ? 1 : 0, dt / (g ? .14f : 1.1f)); PoidsSurf = Mathf.MoveTowards(PoidsSurf, g ? 1 : 0, dt / (g ? .07f : .13f)); float vire = dt > 0 ? Mathf.DeltaAngle(capVu, orc.transform.eulerAngles.y) / dt : 0; capVu = orc.transform.eulerAngles.y; carre = Mathf.Lerp(carre, g ? Mathf.Clamp(vire * -.10f, -22, 22) : 0, 1 - Mathf.Exp(-dt * 12)); orc.animator.transform.localRotation = Quaternion.Euler(0, 0, carre * PoidsSurf); Vector3 av = orc.transform.forward, ici = orc.transform.position; if (g || PoidsSurf > .9f) sillage.Suivre(ici - av * (.95f * Ech) + Vector3.up * .01f, av, g && Glisse ? Mathf.Min(tSurf * 9, 1) : 0, Ech); if (!g) return;
         pas += VitesseSurf * orc.Allure / Ech * dt; for (; pas > .42f; pas -= .42f) Effet.Lancer(d.sorts[1], 0, ici - av * ((.9f + pas) * Ech) + Vector3.up * .02f, orc.transform.rotation * Quaternion.Euler(0, Random.Range(-24f, 24f), 0));
-        foreach (var c in Coeur.Tous) if (Vector3.Distance(c.transform.position + av * (-.6f * Ech), ici) < 1 + .70f * Ech) { c.Blesser(1, passe); break; }
+        foreach (var c in Coeur.Tous) if (Vector3.Distance(c.transform.position + av * (-.6f * Ech), ici) < Coeur.LARGE + .70f * Ech) { c.Blesser(1, passe); break; }
         foreach (var e in Ecorce.Tous)                                                             // it mows what stands in the way, at the shins: his width, and the .45 m of a husk
         {
             if (!e.Debout) continue; var x = Quaternion.Inverse(orc.transform.rotation) * (e.transform.position - ici); float g2 = .45f * e.Ech; if (Mathf.Abs(x.x) > g2 + .70f * Ech || x.z < -g2 - .55f * Ech || x.z > g2 + 1.25f * Ech || e.Deja(passe)) continue;
@@ -184,5 +184,5 @@ using UnityEngine.InputSystem;
     // ------------------------------------------------------------------ what Fil.cs shows
     /// Seconds before a spell of the hero on stage is ready again.
     public float Attente(int i) => i < Raccourcis.ORC ? Mathf.Max(0, pret[i] - Time.time) : i == Raccourcis.RAYON && orc.veuve ? orc.veuve.rayon.Attente : 0;
-    public static float Recharge(int i) => RECHARGE[i];
+    public static float Recharge(int i) => RECHARGE[i] * (i is (int)S.Tornade or (int)S.Salve or (int)S.Acier ? new[] { .45f, .7f, 1 }[Partie.Palier(i) - 1] : 1);      // a small one comes back sooner
 }

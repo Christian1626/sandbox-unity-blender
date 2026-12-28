@@ -22,6 +22,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un sort qui vise un monstre doit marcher et se lire sur des monstres très différents. | interruption, marques, étourdissement | crâne coincé dans la gueule, propre à l'Écorcé, 2026-12-23 |
 | Un sort qui monte en puissance commence banal (la lame, sa traînée, un peu de poussière) et finit énorme. L'écart entre les deux fait l'effet. | tout sort tenu ou chargé, tout effet qui grandit | tornade de l'orc : « au début c'est un truc passique et après c'est énorme et wtf », 2026-12-24 |
 | Entre le début banal et la fin énorme, une vraie étape de transition qu'on a le temps de voir (ici, l'épée en feu). Mieux vaut un sort plus long qu'un saut trop rapide. | tout sort qui monte en puissance | tornade : « il manque une transition avec l'épée en feu », 2026-12-24 |
+| La forme grandiose d'un sort se gagne. Au premier niveau, le joueur reçoit la petite forme, avec un nom qui le dit (Tourbillon I, Tourbillon II, puis Tornade III). | tout sort appris pendant une partie | tornade reçue entière dès la première carte : « je pensais que c'était plutôt le troisième niveau du tourbillon », 2026-12-28 |
 | Un sort de défense doit rendre le personnage visiblement plus costaud : silhouette plus large et plus massive, plaques épaisses, pose et pas plus lourds, coups encaissés qui se voient. Des flammes posées sur le même corps disent « il brûle », pas « il est blindé ». | armures, boucliers, transformations | armure de feu : « trop basique, on a pas vraiment l'impression qu'il est plus costaud », 2026-12-24 |
 | Une matière posée sur l'orc a le même niveau de détail que lui : vraie texture scannée, relief sculpté, arêtes ébréchées, fissures, strates. Des faces plates avec un bruit calculé et un dégradé de lave font « cheap ». | blocs, plaques, débris, dalles, tout objet solide d'un sort | colosse de basalte v1 : « améliorer les détails et texture ça fait cheap », 2026-12-24 |
 | L'orc est dans l'effet, c'est son geste qui le fabrique. Garder une ouverture côté caméra pour qu'on le voie dedans. | tout effet plus grand que le personnage | tornade : « vraiment lui dans la tournade », 2026-12-24 |
@@ -152,6 +153,12 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Refusé** : peau de feu sur le même corps (« trop basique ») ; blocs lisses à bruit calculé (« ça fait cheap »). Écarté avant d'être montré : beaucoup de petits morceaux et de fissures.
 - **Sons** : encore empruntés aux autres sorts.
 - **Coût** : 13 à 17 ms par image en 1080p, contre 12,8 pour les blocs lisses ; 28 ms avec 60 monstres, comme avant (Mac chargé par d'autres programmes).
+
+### Sorts en trois niveaux (demandés le 2026-12-28, verdict en jeu attendu)
+- **Principe** : aucun nouvel effet. Un sort déjà construit en montée se coupe à une étape plus tôt : la fin de chaque niveau est une borne de temps (`Tornade.BUTE`, `Salve.FINS`, `Acier.Bute`). `Partie.Palier(i)` donne 1 à 3, et toujours 3 en jeu libre.
+- **Recharge** : 45 %, 70 % puis 100 % du temps pour la Tornade, la Salve et l'Acier. Un petit sort revient plus vite.
+- **Corrigé en route** : à 0,75 m, la tornade géante arrêtait les monstres à 2,2 m alors que la lame touche à 1,3 m ; la distance suit la taille de l'orc. À l'inverse, le saut du Lien d'un monstre à l'autre ne doit pas rétrécir : les monstres gardent leur taille.
+- **Essais** : `lac_niv_<sort>_<niveau>`, avec 4 pour des gros autour et 5 pour des gros seuls.
 
 ### Voile de soin de la Veuve (validé le 2026-12-24)
 - **Skills** : aucun skill de VFX chargé.

@@ -9,8 +9,8 @@ using UnityEngine.LowLevel;
 {
     public static bool Ouvert => moi && (moi.demande || moi.ouvert); static Cartes moi; bool demande, ouvert; List<(int quoi, int niveau)> l; int sous = -1, prise = -1; float vu, tPrise; PlayerLoopSystem boucle; float echelle; static Material matiere; GUIStyle petit; readonly float[] vif = new float[3];
     public static readonly string[] TITRES = { "Cri", "Colosse de basalte", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier géant", "Attaque" };
-    static readonly string[] DITS = { "Les monstres accourent vers toi", "Rien ne te blesse, chaque mort te soigne", "", "", "Tu tournes, le vent les emporte", "Trois croissants droit devant", "Un fil d'or les attache et les tire", "Une lame géante tombe devant toi" };
-    static string Dit((int quoi, int niveau) c) => c.quoi < DITS.Length ? DITS[c.quoi] : c.niveau == 2 ? "Un deuxième coup s'enchaîne" : "Un troisième coup : saut et explosion";
+    /// One line for each level, in the order of TITRES.
+    static readonly string[][] DITS = { new[] { "Les monstres proches accourent vers toi", "Tous ceux du lac t'entendent" }, new[] { "Rien ne te blesse, chaque mort te soigne", "Ceux qui te griffent prennent feu", "La pierre explose à la fin" }, null, null, new[] { "Ta lame tourne autour de toi", "La lame prend feu, les flammes se lèvent", "Une tornade géante aspire tout" }, new[] { "Un croissant de feu droit devant", "Un deuxième, plus large", "Un troisième, qui fauche tout" }, new[] { "Un fil d'or attrape trois monstres", "Le fil en attrape huit", "Frapper un lié les blesse tous" }, new[] { "Ta lame grandit et tombe devant toi", "Garde la touche, elle grandit encore", "Lame géante, le sol se fend" }, new[] { "", "Un deuxième coup s'enchaîne", "Un troisième coup : saut et explosion" } }; static string Dit((int quoi, int niveau) c) => DITS[c.quoi][c.niveau - 1];
     /// For the test bench.
     public static int Choisir = -1;
     public static void Ouvrir(List<(int, int)> l) { if (l.Count == 0) return; if (!moi) { moi = new GameObject("Cartes").AddComponent<Cartes>(); moi.useGUILayout = false; } moi.l = l; moi.demande = true; }
@@ -35,10 +35,10 @@ using UnityEngine.LowLevel;
         if (s != null) { var p = s.position.ReadValue(); p = new Vector2(p.x, Screen.height - p.y) * Options.Haut / Screen.height; sous = -1; for (int i = 0; i < l.Count; i++) if (Place(i).Contains(p)) sous = i; if (sous >= 0 && s.leftButton.wasPressedThisFrame) n = sous; } if (n >= 0 && n < l.Count) prise = n;
     }
     const float FIN = .6f, L = 300, H = 444, PAS = 390, HAUT = .42f; Rect Place(int i) => new(Options.Haut * Screen.width / Screen.height / 2 + (i - (l.Count - 1) / 2f) * PAS - L / 2, Options.Haut * HAUT - H / 2, L, H);
-    /// One slab, the middle of its bark at c, in units of a screen Options.Haut high; e: pixels for one unit. brule: 0 to 1, taken and burning.
+    /// One slab, the middle of its bark at c, in units of a screen Options.Haut high; e: pixels for one unit. brule: 0 to 1, taken and burning. The tornado is called a whirl until its last level.
     public static void Peindre(Vector2 c, float e, int rang, (int quoi, int niveau) q, float vif, float brule, float vis, float t)
     {
-        const float G = 1.2f, X = 420, HAUTE = 740; if (!matiere) matiere = new Material(Resources.Load<Material>("Hud/Hud_Carte")); var m = matiere; m.SetVector("_Cadre", new(X, HAUTE, 0, 115)); m.SetVector("_Quoi", new(rang, q.quoi < 8 ? q.quoi : 7 + q.niveau, q.quoi)); m.SetFloat("_Niveau", q.niveau); m.SetFloat("_Vif", vif); m.SetFloat("_Brule", brule); m.SetFloat("_Vis", vis); m.SetFloat("_T", t);
+        const float G = 1.2f, X = 420, HAUTE = 740; if (!matiere) matiere = new Material(Resources.Load<Material>("Hud/Hud_Carte")); var m = matiere; m.SetVector("_Cadre", new(X, HAUTE, 0, 115)); m.SetVector("_Quoi", new(rang, q.quoi < 8 ? q.quoi : 7 + q.niveau, q.quoi == 4 && q.niveau < 3 ? 9 : q.quoi)); m.SetFloat("_Niveau", q.niveau); m.SetFloat("_Vif", vif); m.SetFloat("_Brule", brule); m.SetFloat("_Vis", vis); m.SetFloat("_T", t);
         Graphics.DrawTexture(new Rect((c.x - X * G / 2) * e, (c.y - (HAUTE / 2 + 115) * G) * e, X * G * e, HAUTE * G * e), m.mainTexture, m);
     }
     void OnGUI()

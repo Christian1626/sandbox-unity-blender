@@ -32,5 +32,6 @@ Ce qui se dessine par-dessus le jeu : vie, sorts, menu, aide. Lire d'abord [gene
 - **Sources** : écorce Poly Haven `bark_willow_02` (CC0), lettres Cinzel (OFL, `blender/fonts`), signes faits pour le jeu.
 - **Corrigé en route** : bois orange éclairé partout, au lieu d'un bois presque noir où seules les entailles brûlent ; fissures en polygones, avant de les tordre et de diviser la distance par sa pente ; signes trop petits.
 - **Deux numéros à ne pas confondre** : sous la carte, « En jeu : touche 4 » (le sort) et « Prendre : 1 » (le choix). Avec le seul « 1 », on croyait lire la touche du sort.
+- **Regarder l'écran, pas seulement les contrôles** : un commentaire `//` glissé au milieu d'une ligne dense a supprimé le dessin des plaques, et les 28 contrôles passaient. Le banc mesure maintenant la couleur de la plaque du milieu.
 - **Un nouveau sort** : son tracé dans `signes.py`, son titre dans `gravures.py` et `Cartes.TITRES`, sa phrase dans `DITS`.
 - **Juger vite** : peindre les cartes sur une capture, dans une texture, sans construire l'app. Couleurs identiques dans la vraie app.

@@ -1,13 +1,14 @@
 using UnityEngine;
 
 /// The whirlwind of the orc (key 4). A plain turn of the blade; fire runs along the blade, which leaves a crown of flames behind it; the crown stands up into a small whirl; it bursts into a tornado much taller than him, and he stays in the middle: it is his turn that makes it.
+/// By level (Partie.Palier): I, the blade only turns, two seconds; II, it burns and the flames stand up into a small whirl; III, the giant.
 /// The smoke is one volume, Tornade.shader, drawn by BrumeVolume.cs; the sharp fire is TornadeCoque.shader, on grids bent into shells and crowns; the arcs are Sort.shader (_M_FAUX); what is caught in it goes round with Ecorce.Prendre.
 /// Its shape is counted in metres of an orc of full size, then scaled by Ech around his feet; Axe, Rayon and Haut answer in metres of the world.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken: the trail then starts exactly on the blade.
 public class Tornade : MonoBehaviour
 {
     /// Seconds: the blade catches fire, the flames rise, the tornado bursts out, he lets go.
-    public const float FEU = 1.10f, MONTE = 2.60f, GEANTE = 4.20f, DUREE = 7; const float ARRET = .55f, POSE = .16f, PORTEE = 3.35f; const int ARCS = 7, ROCS = 44, DALLES = 14, COQUES = 3, COURONNES = 3;
+    public const float FEU = 1.10f, MONTE = 2.60f, GEANTE = 4.20f, DUREE = 7; static readonly float[] BUTE = { FEU - .05f, GEANTE - .10f, 99 }, DUREES = { 2, 4.8f, DUREE }; int niv = 3; float dure = 99; const float ARRET = .55f, POSE = .16f, PORTEE = 3.35f; const int ARCS = 7, ROCS = 44, DALLES = 14, COQUES = 3, COURONNES = 3;
     float Ech => sorts.Ech; Orc orc; Donnees d; Sorts sorts; Transform corps, main, epaule, epaule2; Vector3 socle; float t = 99, arret = 99, tour, duTour, auTour, vTour, dessus, cycle, secoue; bool pose = true; Vector3 pied, sommet, vSommet; float haut = 1, rBas, rCol, rHaut, force;
     readonly MeshRenderer[] arcs = new MeshRenderer[ARCS]; readonly MeshRenderer[] feux = new MeshRenderer[COQUES + COURONNES]; Transform[] rocs; Vector4[] sort; Vector3[] naissance; float[] age; ParticleSystem braises; Light lampe; MaterialPropertyBlock bloc; Vector3 pointe, bout, talon; float versLame;
     static readonly int PIED = Shader.PropertyToID("_TorPied"), FORME = Shader.PropertyToID("_TorForme"), VENT = Shader.PropertyToID("_TorVent"), BRUME = Shader.PropertyToID("_Tornade"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete");
@@ -53,7 +54,7 @@ public class Tornade : MonoBehaviour
     // ------------------------------------------------------------------ time
     public void Commencer()
     {
-        t = 0; Tourne = true; arret = 99; tour = vTour = cycle = secoue = 0; pose = false; pied = sommet = orc.transform.position; vSommet = Vector3.zero; System.Array.Fill(age, -1);
+        t = dure = 0; niv = Partie.Palier(4); Tourne = true; arret = 99; tour = vTour = cycle = secoue = 0; pose = false; pied = sommet = orc.transform.position; vSommet = Vector3.zero; System.Array.Fill(age, -1);
     }
     /// 0: a blade that turns. .04 to .12: the blade burns. Up to .42: the flames stand up into a whirl. Then the giant.
     float Force() => t < FEU ? .04f * t / FEU : t < MONTE ? Mathf.Lerp(.04f, .12f, (t - FEU) / (MONTE - FEU)) : t < GEANTE ? Mathf.Lerp(.12f, .42f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MONTE, GEANTE, t))) : Mathf.Lerp(.42f, 1, 1 - Mathf.Exp(-(t - GEANTE) * 5.5f));
@@ -69,10 +70,10 @@ public class Tornade : MonoBehaviour
     {
         if (dt <= 0) return; float t0 = t; if (Tourne)
         {
-            t += dt; if (t >= DUREE) Lacher();
+            dure += dt; t = Mathf.Min(t + dt, BUTE[niv - 1]); if (dure >= DUREES[niv - 1]) Lacher();
             else
             {
-                vTour = 360 * Mathf.Lerp(1.4f, 3.0f, Mathf.InverseLerp(FEU * .6f, GEANTE + .4f, t)) * Mathf.SmoothStep(.15f, 1, t / .22f); tour += vTour * dt; P = Force();
+                vTour = 360 * Mathf.Lerp(1.4f, 3.0f, Mathf.InverseLerp(FEU * .6f, GEANTE + .4f, dure)) * Mathf.SmoothStep(.15f, 1, t / .22f); tour += vTour * dt; P = Force();
                 if (t0 < FEU && t >= FEU) { orc.sons.Embraser(); Arene.I.Secouer(9, 14); } if (t0 < MONTE && t >= MONTE) { orc.sons.Embraser(); Arene.I.Secouer(26, 33); Effet.Lancer(d.sorts[6], 0, pied, Quaternion.Euler(0, tour + 90, 0)); }
                 if (t0 < GEANTE && t >= GEANTE) { Effet.Lancer(d.sorts[7], 0, pied, orc.transform.rotation); orc.sons.Dechainer(); Arene.I.Secouer(56, 71); Arene.I.Percuter(pied + Vector3.up * (2 * Ech), .025f); }
                 if ((cycle += vTour * dt) >= 360) { cycle -= 360; orc.sons.Tournoyer(P); } if ((secoue += vTour * dt) >= 200) { secoue = 0; Effet.Lancer(d.sorts[6], 0, pied, Quaternion.Euler(0, tour, 0)); if (P > .5f) Arene.I.Secouer(9, 14); }
@@ -111,7 +112,7 @@ public class Tornade : MonoBehaviour
     void Happer(float dt)
     {
         float r = Mathf.Lerp(2, 13.5f, Mathf.InverseLerp(.08f, .8f, P)) * Ech, a1 = versLame, a0 = a1 + vTour * dt + 12; int n = 0;
-        foreach (var c in Coeur.Tous) if (t >= .16f && Vector3.Distance(c.transform.position, pied) < PORTEE * Ech + .8f) { c.Blesser(.7f); break; }
+        foreach (var c in Coeur.Tous) if (t >= .16f && Vector3.Distance(c.transform.position, pied) < PORTEE * Ech + Coeur.LARGE) { c.Blesser(.7f); break; }
         for (int i = Ecorce.Tous.Count - 1; i >= 0; i--)
         {
             var e = Ecorce.Tous[i]; if (!e.Debout) continue; Vector3 x = e.transform.position - pied; x.y = 0; float l = x.magnitude; if (l < r) e.Aspirer(pied, Mathf.Lerp(.25f, 1, P) * Mathf.Sqrt(1 - l / r));
@@ -122,7 +123,7 @@ public class Tornade : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ picture
-    void Eteindre() { t = arret = 99; Tourne = false; P = Poids = force = 0; foreach (var a in arcs) a.enabled = false; foreach (var a in feux) a.enabled = false; Shader.SetGlobalVector(PIED, Vector4.zero); foreach (var r in rocs) r.GetComponent<Renderer>().enabled = false; lampe.enabled = false; BrumeVolume.tornade = null; vu = false; Shader.SetGlobalVector(BRUME, Vector4.zero); }
+    void Eteindre() { t = dure = arret = 99; Tourne = false; P = Poids = force = 0; foreach (var a in arcs) a.enabled = false; foreach (var a in feux) a.enabled = false; Shader.SetGlobalVector(PIED, Vector4.zero); foreach (var r in rocs) r.GetComponent<Renderer>().enabled = false; lampe.enabled = false; BrumeVolume.tornade = null; vu = false; Shader.SetGlobalVector(BRUME, Vector4.zero); }
     void OnDisable() { Shader.SetGlobalVector(BRUME, Vector4.zero); Shader.SetGlobalVector(PIED, Vector4.zero); BrumeVolume.tornade = null; } bool vu; float reste, reste2;
     public void Dessiner(float dt)
     {
@@ -151,7 +152,7 @@ public class Tornade : MonoBehaviour
         float lache = !Tourne && arret < 4 ? Mathf.Max(0, arret - POSE) : 0;
         for (int i = 0; i < ROCS; i++)
         {
-            var s = sort[i]; bool dalle = i < DALLES; float k = ((t < 9 ? t - (dalle ? GEANTE - .15f : MONTE) : 1) - s.y * (dalle ? 1.1f : 2)) * (dalle ? .34f : .30f); var o = rocs[i]; var vue = o.GetComponent<Renderer>(); if (k < 0 || lache > 1.2f) { vue.enabled = false; continue; }
+            var s = sort[i]; bool dalle = i < DALLES; float k = ((dure < 9 ? dure - (dalle ? GEANTE - .15f : MONTE) : 1) - s.y * (dalle ? 1.1f : 2)) * (dalle ? .34f : .30f); var o = rocs[i]; var vue = o.GetComponent<Renderer>(); if (k < 0 || dalle && niv < 3 || lache > 1.2f) { vue.enabled = false; continue; }
             k = Mathf.Repeat(k, 1); float an = (s.x - rad * Mathf.Rad2Deg * (.46f - .16f * k)) * Mathf.Deg2Rad; Vector3 dir = new(Mathf.Sin(an), 0, Mathf.Cos(an)); if (k < age[i] || age[i] < 0) naissance[i] = pied + dir * (Ray(0) * s.w * 1.15f * Ech); age[i] = k;
             float leveR = Mathf.Clamp01(k / .10f), pris = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.06f, .26f, k)), y = .4f + Mathf.Max(0, k - .06f) * haut * (dalle ? .62f : .80f), g = s.z * Mathf.SmoothStep(0, 1, Mathf.Min(1, (1 - k) * 6)) * (dalle ? 1 : Mathf.SmoothStep(0, 1, k * 9) * Mathf.Lerp(.45f, 1.1f, P));
             Vector3 p = Vector3.Lerp(naissance[i] + Vector3.up * (.35f * leveR * leveR * Ech), Axe(y * Ech) + dir * (Ray(y) * s.w * Ech), pris), tan = new(-dir.z, 0, dir.x); if (lache > 0) { p += ((dir * 7 + tan * 6 + Vector3.up * 2.5f) * lache + Vector3.down * (9 * lache * lache)) * Ech; if (p.y < -.2f * Ech) g = 0; }

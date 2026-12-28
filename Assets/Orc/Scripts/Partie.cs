@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// A run of act 1. He starts small with one blow; what he kills makes him grow, the hearts of the lake and its elite give him cards, thus his spells, and roots close the way out until he is big enough to cut them (Coeur.cs, Cartes.cs, Racines.cs). Added by Acte1. Key J: the free game of before, where he has everything and every hit kills, and back.
@@ -16,14 +17,16 @@ using UnityEngine;
     /// The level of each spell, in the order of Sorts, then of the attack: 0, he does not have it.
     readonly int[] niveaux = new int[ATTAQUE + 1]; public int Niveau(int i) => niveaux[i];
     public static bool Sait(int i) => !En || i >= Raccourcis.ORC || I.niveaux[i] > 0;
+    /// What a spell is worth when it is launched: 1 to 3. Everything in the free game.
+    public static int Palier(int i) => En ? Mathf.Max(1, I.niveaux[i]) : 3;
     /// How many blows he can chain.
     public static int Coups => En ? I.niveaux[ATTAQUE] : 3;
     static readonly int[] CARTES = { 4, 5, 7, 1, 6, 0 };                                             // the spells that cards give; the surf is there from the start, the strip stays out
-    /// Three of what he may learn. The second blow is always among them until he has it; the third one only comes from an elite.
+    /// Three of what he may learn: a new spell, or the next level of one he has. Level III only comes from an elite, which then always offers it. The second blow is always among them until he has it, and one of his spells at I if there is any, or nothing would ever grow.
     public List<(int quoi, int niveau)> Tirer(bool elite)
     {
-        var l = new List<(int, int)>(); foreach (int i in CARTES) if (niveaux[i] == 0) l.Add((i, 1)); for (int i = 0; i < l.Count; i++) { int j = Random.Range(i, l.Count); (l[i], l[j]) = (l[j], l[i]); }
-        int a = niveaux[ATTAQUE]; if (a == 1 || a == 2 && elite) l.Insert(Random.Range(0, Mathf.Min(3, l.Count + 1)), (ATTAQUE, a + 1)); return l.GetRange(0, Mathf.Min(3, l.Count));
+        var tout = CARTES.Append(ATTAQUE).Select(i => (quoi: i, niveau: niveaux[i] + 1)).Where(c => c.niveau <= (c.quoi == 0 ? 2 : 3) && (c.niveau < 3 || elite)).OrderBy(_ => Random.value).ToList(); int suite = tout.FindIndex(c => c.niveau == 2 && c.quoi != ATTAQUE);      // ponytail: the shout stops at II until the look of its third level is chosen
+        return tout.Select((c, k) => (c, rang: c == (ATTAQUE, 2) ? 0 : c.niveau == 3 ? 1 : k == suite ? 2 : 3)).OrderBy(x => x.rang).Take(3).Select(x => x.c).OrderBy(_ => Random.value).ToList();
     }
     public void Apprendre((int quoi, int niveau) c) => niveaux[c.quoi] = c.niveau;
 

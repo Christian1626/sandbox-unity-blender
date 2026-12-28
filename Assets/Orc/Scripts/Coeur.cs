@@ -5,7 +5,7 @@ using UnityEngine;
 /// A heart of bark hung between three dead trunks, that beats and shines through its cracks: blender/acte1_bois/scripts/coeur.py, Acte1_Bois.shader (_B_COEUR), menu Orc > Acte 1 > Coeur.
 public class Coeur : MonoBehaviour
 {
-    public static readonly List<Coeur> Tous = new(); public const float PART = .15f; public const float HAUT = 1.25f; const int NB = 3, LOURDS = 7; const float RAYON = .80f, VIE = 10, SOUFFLE = 5, FIN = 3.2f;      // the living ones; metres; blows of the sword at the size he starts with; seconds the wood takes to fall. LOURDS: no more big husks than that at once, or they hide him
+    public static readonly List<Coeur> Tous = new(); public const float PART = .15f; public const float HAUT = 1.25f; const int NB = 3, LOURDS = 7; public const float LARGE = 1.35f; const float RAYON = .80f, VIE = 10, SOUFFLE = 5, FIN = 3.2f;      // the living ones; metres; blows of the sword at the size he starts with; seconds the wood takes to fall. LOURDS: no more big husks than that at once, or they hide him
     static readonly Vector3[] OU = { new(-19, 0, -2), new(19, 0, -8), new(3, 0, 21) }, PIEDS = { new(-1.44f, 0, -.74f), new(1.45f, 0, -.84f), new(0, 0, 1.55f) };      // in the frame of the lake; feet of its trunks, same numbers as in coeur.py
     public float Vie => vie / (VIE * Partie.DEBUT * Partie.DEBUT * Partie.DEBUT); float vie, coup, mort = -1, dernier = -9, temps; int passe;
     /// All three alive again, at the start of a run. They face the middle of the lake.
@@ -13,8 +13,8 @@ public class Coeur : MonoBehaviour
     /// As if they had never been there.
     public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) Destroy(c.gameObject); Tous.Clear(); Barrer(); }
     static void Barrer() { var d = new List<Vector3>(); foreach (var c in Tous) { var p = c.transform.position; d.Add(new(p.x, p.z, RAYON)); foreach (var x in PIEDS) { p = c.transform.TransformPoint(x); d.Add(new(p.x, p.z, .28f)); } } Acte1.I.Barrer(typeof(Coeur), d.ToArray()); }
-    /// The one a blow of his would reach from where he stands, null for none.
-    public static Coeur Devant(Orc o) { foreach (var c in Tous) { var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < RAYON + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
+    /// The one a blow of his would reach from where he stands, null for none. LARGE: its trunks count, or he would strike in vain from behind one.
+    public static Coeur Devant(Orc o) { foreach (var c in Tous) { var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < LARGE + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
     /// force: how many blows of the sword it is worth. n: the number of this blow, 0 for what bites again and again.
     public void Blesser(float force, int n = 0)
     {

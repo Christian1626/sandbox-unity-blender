@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// The link of the orc (key 7). He cracks his necklace like a whip, with the left hand, on the monster under the mouse; a golden thread jumps from there to its neighbours, eight at most, ever faster; then he pulls and they are all dragged in front of him, dazed, within reach of the blade.
 /// What kills one of them runs along the thread and kills the others the same way, one after the other: a cut takes about 10 ms, eight in one picture would freeze it.
+/// By level (Partie.Palier): I, three monsters; II, eight; III, a blow on one is a blow on all, and it hurts them half as much again. Below III, a death stays alone.
 /// The beads are his own, taken from his model by Editor/Liens.cs: one mesh, one bone each. They sit on curves computed here, then fly free and come home. The thread is one ribbon, Lien.shader.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken: the whip then starts exactly in his hand.
 public class Lien : MonoBehaviour
@@ -11,12 +12,12 @@ public class Lien : MonoBehaviour
     /// Where they land in front of him: degrees, metres. More than 1.15 m apart, the room a husk needs, and none hidden by his back.
     static readonly Vector2[] PLACES = { new(-26, 2.3f), new(26, 2.3f), new(0, 3.6f), new(-59, 2.6f), new(59, 2.6f), new(-33, 3.9f), new(33, 3.9f), new(0, 5) };
     /// One monster of the chain. pris, mort: seconds since the thread caught it, since it was cut (below zero: not yet).
-    class Maillon { public Ecorce e; public Vector3 p; public float pris, mort = -1, angle, rayon, delai, saut, trace; public int place; public bool arrive, pret; }
+    class Maillon { public Ecorce e; public Vector3 p; public float pris, mort = -1, angle, rayon, delai, saut, trace; public int place; public bool arrive, pret, passe; }
     float Ech => sorts.Ech;                 // beads, thread and reach follow the size of the orc; lengths along the thread are divided by it
     readonly List<Maillon> chaine = new(); Orc orc; Donnees d; Sorts sorts; Transform main, cou; Transform[] doigts; Quaternion[] ferme; Vector3 prise; float poing; Ecorce proie, suivant; float t = 99, vol, depart, prochain, tir = -1, fin = -1, cote; Vector3 but;
     System.Action<Ecorce> pareil, avant; int foyer; float coupe; Light lampe; bool vu;
 
-    public bool Actif => t < 90;
+    public bool Actif => t < 90; int niv = 3; bool partage; float relache;
     /// The camera steps back a little: the chain is wide.
     public float Recul => Actif && fin < 0 && tir < TIRE ? .45f : 0;
     /// The cut is running: those still tied are as good as dead, nothing else may hit them.
@@ -45,7 +46,7 @@ public class Lien : MonoBehaviour
     void OnDisable() => Shader.SetGlobalFloat(SANS, 0);
 
     // ------------------------------------------------------------------ what happens
-    public void Commencer(Ecorce e) { foreach (var m in chaine) m.e.lie = false; chaine.Clear(); proie = e; suivant = null; pareil = null; t = 0; tir = fin = -1; vol = .2f; cote = Random.value < .5f ? -1 : 1; System.Array.Fill(libre, -1); Shader.SetGlobalFloat(SANS, 1); var pm = paillettes.main; pm.gravityModifier = .5f * Ech; Briller(cou.position, Vector3.zero, 14, .25f); sorts.Gester(Sorts.CLAQUE, 0); }
+    public void Commencer(Ecorce e) { niv = Partie.Palier(6); foreach (var m in chaine) m.e.lie = false; chaine.Clear(); proie = e; suivant = null; pareil = null; t = 0; tir = fin = -1; vol = .2f; cote = Random.value < .5f ? -1 : 1; System.Array.Fill(libre, -1); Shader.SetGlobalFloat(SANS, 1); var pm = paillettes.main; pm.gravityModifier = .5f * Ech; Briller(cou.position, Vector3.zero, 14, .25f); sorts.Gester(Sorts.CLAQUE, 0); }
     public void Avancer(float dt)
     {
         if (dt <= 0 || !Actif) return; float t0 = t; t += dt; if (fin >= 0) { fin += dt; if (fin > 1.6f || !vu && fin > .1f) Ranger(); return; }
@@ -53,7 +54,7 @@ public class Lien : MonoBehaviour
         if (chaine.Count == 0) { if (!proie.Vivant) { Lacher(); return; } but = proie.Buste; if (t0 < ARME && t >= ARME) { vol = Mathf.Clamp(Vector3.Distance(main.position, but) / (62 * Ech), .12f, .22f); orc.sons.Balancer(); } }
         else but = chaine[0].p; sorts.Vers(but);
         if (pareil != null) { if (tir >= 0) { tir += dt; Tirer(dt); } Courir(dt); return; }
-        if (tir < 0) Lier(); else { tir += dt; Tirer(dt); if (tir > TIRE + TENUE) Lacher(); }
+        if (tir < 0) Lier(); else { tir += dt; Tirer(dt); if (tir > TIRE + TENUE || !chaine.Exists(m => m.mort < .3f)) Lacher(); }
     }
     /// The crack, then the thread that jumps from one to the next, ever faster.
     void Lier()
@@ -64,13 +65,13 @@ public class Lien : MonoBehaviour
     void Jouer(int i, Vector3 p, Quaternion r, float taille = 1) => Effet.Lancer(d.liens[i], 0, p, r, taille * Ech);
     void Nouer(Ecorce e)
     {
-        var m = new Maillon { e = e, p = e.Buste }; Vector3 de = chaine.Count > 0 ? chaine[^1].p : main.position, v = Vector3.ProjectOnPlane(m.p - de, Vector3.up); bool premier = chaine.Count == 0; chaine.Add(m); e.lie = true; e.Saisir(.5f); e.Sursauter(premier ? -v : v, premier ? 1.5f : .9f);
+        var m = new Maillon { e = e, p = e.Buste }; Vector3 de = chaine.Count > 0 ? chaine[^1].p : main.position, v = Vector3.ProjectOnPlane(m.p - de, Vector3.up); bool premier = chaine.Count == 0; chaine.Add(m); e.lie = true; e.faible = Partie.En && niv > 2 ? 1.5f : 1; e.Saisir(.5f); e.Sursauter(premier ? -v : v, premier ? 1.5f : .9f);
         Jouer(premier ? 1 : 0, m.p, Quaternion.LookRotation(v + Vector3.up * .01f)); if (premier) { orc.sons.Claquer(); Arene.I.Percuter(m.p, .022f); Arene.I.Secouer(4, 9); Arene.I.Ralentir(.45f, .12f); } else orc.sons.Nouer(chaine.Count); Viser(m.p);
     }
-    /// The closest one that is still free, or nobody: then he pulls.
+    /// The closest one that is still free, or nobody: then he pulls. They stand as far apart whatever his size.
     void Viser(Vector3 p)
     {
-        suivant = null; float n = SAUT * Ech; if (chaine.Count < MAX) foreach (var e in Ecorce.Tous) if (e.Vivant && !e.lie) { float l = Vector3.Distance(e.Buste, p); if (l < n) { n = l; suivant = e; } }
+        suivant = null; float n = SAUT * Mathf.Max(Ech, .6f); if (chaine.Count < (niv > 1 ? MAX : 3)) foreach (var e in Ecorce.Tous) if (e.Vivant && !e.lie) { float l = Vector3.Distance(e.Buste, p); if (l < n) { n = l; suivant = e; } }
         depart = t; prochain = t + (suivant ? Mathf.Max(.036f, .080f - .008f * chaine.Count) : TENSION);
     }
     /// The pull. Each one gets the free place closest to its own bearing, and goes there in polar coordinates: one that stood behind him swings around him instead of going through him.
@@ -105,23 +106,28 @@ public class Lien : MonoBehaviour
     /// Called by a linked monster about to die. The first one starts the run and dies now. True: this one waits for its turn. f: the death of the others, g: what can be got ready for it a few pictures before.
     public bool Retenir(Ecorce e, System.Action<Ecorce> f, System.Action<Ecorce> g)
     {
-        if (pareil != null) return true; foyer = chaine.FindIndex(m => m.e == e); if (foyer < 0) return false; pareil = f; avant = g; coupe = 0; suivant = null; Trancher(foyer); return false;
+        if (pareil != null) return true; if (niv < 3) return false; foyer = chaine.FindIndex(m => m.e == e); if (foyer < 0) return false; pareil = f; avant = g; coupe = 0; suivant = null; Trancher(foyer); return false;
+    }
+    /// Level III, a blow that e survives: the others take it too, once, even if the blade meets five of them on its way. Those it kills leave the thread first, or their death would run back along it.
+    public void Partager(Ecorce e, float force)
+    {
+        if (partage || niv < 3 || pareil != null || Time.time < relache) return; partage = true; relache = Time.time + .15f; foreach (var m in chaine) if (m.mort < 0 && m.e != e) { if (m.e.Tombe(force)) m.e.lie = false; Jouer(0, m.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(m.p - e.Buste, Vector3.up) + Vector3.up * .01f)); m.e.Souffler(e.Buste, force); } orc.sons.Nouer(chaine.Count); partage = false;
     }
     void Trancher(int i)
     {
-        var m = chaine[i]; m.p = m.e.Buste; m.mort = 0; m.e.lie = false; int reste = chaine.FindAll(x => x.mort < 0).Count; float gros = reste == 0 && chaine.Count > 2 ? 1.7f : .75f + .06f * (chaine.Count - reste); Jouer(3, m.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(m.p - orc.transform.position, Vector3.up) + Vector3.up * .01f), gros); if (gros > 1.6f) { Arene.I.Ralentir(.35f, .10f); Arene.I.Secouer(18, 30); } orc.sons.Egrener(chaine.Count - reste - 1, Mathf.Abs(i - foyer), gros > 1.6f); Arene.I.Percuter(m.p, .02f);
+        var m = chaine[i]; m.p = m.e.Buste; m.mort = 0; m.passe = true; m.e.lie = false; int reste = chaine.FindAll(x => x.mort < 0).Count; float gros = reste == 0 && chaine.Count > 2 ? 1.7f : .75f + .06f * (chaine.Count - reste); Jouer(3, m.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(m.p - orc.transform.position, Vector3.up) + Vector3.up * .01f), gros); if (gros > 1.6f) { Arene.I.Ralentir(.35f, .10f); Arene.I.Secouer(18, 30); } orc.sons.Egrener(chaine.Count - reste - 1, Mathf.Abs(i - foyer), gros > 1.6f); Arene.I.Percuter(m.p, .02f);
     }
     /// The cut runs both ways along the thread, one monster per picture at most.
     void Courir(float dt)
     {
         coupe += dt; int k = Proche(false); if (avant != null) { int a = Proche(true); if (a >= 0 && coupe > Rang(Mathf.Abs(a - foyer)) - .09f) { chaine[a].pret = true; avant(chaine[a].e); } }
-        if (k < 0) { if (coupe > Rang(chaine.Count) + .12f) Lacher(); return; } int n = Mathf.Abs(k - foyer); if (coupe < Rang(n) || !chaine[k].e.Pret && coupe < Rang(n) + .15f) return; var e = chaine[k].e; Trancher(k); pareil(e);
+        if (k < 0) { if (coupe <= Rang(chaine.Count) + .12f) return; if (!chaine.Exists(m => m.mort < 0)) { Lacher(); return; } pareil = avant = null; foreach (var m in chaine) m.passe = m.pret = false; return; } int n = Mathf.Abs(k - foyer); if (coupe < Rang(n) || !chaine[k].e.Pret && coupe < Rang(n) + .15f) return; var e = chaine[k].e; Trancher(k); pareil(e); if (!e.Perdu) { chaine[k].mort = -1; e.lie = true; }      // a big one holds: it stays tied
     }
     /// The living one closest to where the cut started, among those not ready yet if asked.
-    int Proche(bool neuf) { int k = -1; for (int i = 0; i < chaine.Count; i++) if (chaine[i].mort < 0 && !(neuf && chaine[i].pret) && (k < 0 || Mathf.Abs(i - foyer) < Mathf.Abs(k - foyer))) k = i; return k; }
+    int Proche(bool neuf) { int k = -1; for (int i = 0; i < chaine.Count; i++) if (chaine[i].mort < 0 && !chaine[i].passe && !(neuf && chaine[i].pret) && (k < 0 || Mathf.Abs(i - foyer) < Mathf.Abs(k - foyer))) k = i; return k; }
     static float Rang(int n) => .062f * n - .0025f * n * n;
     public void Rompre() { if (Actif && fin < 0) Lacher(); }
-    void Lacher() { orc.sons.Rentrer(); fin = 0; suivant = null; foreach (var m in chaine) m.e.lie = false; for (int i = 0; i < NB; i++) if (libre[i] < 0 && perles[i].localScale.x > .01f) Liberer(i, Random.insideUnitSphere * 1.2f + Vector3.up * Random.Range(.5f, 2.5f)); }
+    void Lacher() { orc.sons.Rentrer(); fin = 0; suivant = null; foreach (var m in chaine) { m.e.lie = false; m.e.faible = 1; } for (int i = 0; i < NB; i++) if (libre[i] < 0 && perles[i].localScale.x > .01f) Liberer(i, Random.insideUnitSphere * 1.2f + Vector3.up * Random.Range(.5f, 2.5f)); }
     void Ranger() { t = 99; chaine.Clear(); peau.enabled = ruban.enabled = lampe.enabled = false; Shader.SetGlobalFloat(SANS, 0); }
 
     // ------------------------------------------------------------------ the beads
