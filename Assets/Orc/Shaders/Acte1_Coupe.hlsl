@@ -2,8 +2,9 @@
 // uv3, uv4: pivot of the piece (x, z) and (y, kind). Kind above 0: it falls; below: it lies down around its foot; its size is a number of its own, from .1 to 1.
 #ifndef ACTE1_COUPE
 #define ACTE1_COUPE
-float _CoupeT;
-static const float3 COUPE_N = float3(-.292372, .956305, 0.); static const float COUPE_K = 1.864794;                 // same numbers as there
+float _CoupeT, _CoupeBas;                                                                                           // _CoupeBas: how much lower than in the wall the blade passes, for what is not the wall
+static const float3 COUPE_N = float3(-.292372, .956305, 0.); 
+#define COUPE_K (1.864794 - .956305 * _CoupeBas)                                                                    // same numbers as there
 float3 Tourne(float3 p, float3 k, float a) { float s, c; sincos(a, s, c); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
 void Choir(inout float3 p, inout float3 n, float2 u3, float2 u4)
 {

@@ -127,6 +127,12 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **La coupe** : tout est tranché dans Blender par le plan de la lame, faces de cœur comprises. Fermé, on ne voit rien. Au coup, chaque morceau tombe dans le shader (`Acte1_Coupe.hlsl`), puis brûle en argent : aucun calcul au moment du coup.
 - **Corrigé en route** : bois droits comme des rondins ; mur entier qui fondait dès que l'orc approchait, car sa boîte le contenait (le côté du mur où est la caméra décide maintenant) ; partie sombre du disque trop claire, phase illisible ; bois « pâle » deux fois trop clair une fois le sceau allumé. Mesurer la clarté moyenne de la même zone dans la maquette et dans le jeu (58 contre 123 avant, 76 après), l'œil s'habitue.
 
+### Cœurs d'écorce du lac (aspect choisi le 2026-12-28, verdict en jeu attendu)
+- **Choix** : un cœur d'écorce qui bat, pendu entre trois troncs, parmi trois dessins (poing de racines, cœur, cerf noyé). Le premier dessin avait des morceaux de verre et une tête de cerf : redessiné avant de le montrer.
+- **Fabrication** : `blender/acte1_bois/scripts/coeur.py` (pousse de `bois.py`, coupe de `barrage.py`), menu Orc > Acte 1 > « Coeur ». Plaques et fissures dans une texture (`T_Acte1_Coeur` : pente, lumière, creux) : dans le maillage seul, elles étaient molles. Troncs poussés 2,3 fois trop grands puis réduits, pour garder les côtes d'un vrai arbre.
+- **Corrigé contre la maquette, côte à côte** : silhouette en V, trop pointue ; écorce noire, éclaircie deux fois ; fissures trop larges et trop nombreuses, il en faut une grande au milieu et quelques fines ; troncs verts, lampe divisée par deux.
+- **De loin** : la brume l'effaçait alors que c'est l'objectif. Un halo doux **derrière** lui le met à contre-jour, plus fort avec la distance, comme ses fissures.
+
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.
 - **À faire avant de modéliser** : attendre le choix de l'utilisateur.

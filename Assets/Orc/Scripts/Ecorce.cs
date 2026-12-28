@@ -197,7 +197,8 @@ public class Ecorce : MonoBehaviour
     /// The eyes shine through the mist before anything else shows: two soft points turned to the camera, wider with distance, gone when the skull looks away.
     void LateUpdate()
     {
-        if (!vivant) return; Saigner(); var cam = Arene.I.cam.transform; foreach (var y in yeux)
+        if (!vivant) return; Saigner(); var cam = Arene.I.cam.transform; Vector3 ecart = cam.position - transform.position; bool dehors = ecart.y > 2.1f * Ech || Plat(ecart).sqrMagnitude > .8f * Ech * Ech; if (peau.enabled != dehors) { peau.enabled = lueur.enabled = dehors; foreach (var y in yeux) y.enabled = dehors; }      // not drawn while the camera is inside it
+        foreach (var y in yeux)
         {
             var t = y.transform; Vector3 v = cam.position - t.parent.position; float d = v.magnitude; v /= d; float vu = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.15f, .45f, Vector3.Dot(transform.forward, v))) * presence;
             t.SetPositionAndRotation(t.parent.position + v * (.13f * Ech), cam.rotation); t.localScale = Vector3.one * ((.08f + .011f * d) * vu * (1 + .7f * ton));

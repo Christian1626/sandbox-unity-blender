@@ -73,9 +73,10 @@ Contrôles dans l'app : 19 sur 19. Temps d'une image, 30 puis 50 monstres, 1920x
 Choix de l'utilisateur : « on part sur les cœurs de racines », avec « un pop de gros mobs quand tue une racine », et une caméra qui recule plus loin.
 
 - Règles dans `Coeur.cs`, branchées sur la lame et les sorts qui blessent. Le Cri, la Bande et le Lien ne leur font rien.
-- Aspect **provisoire** : deux copies des racines de la sortie autour de la boule de lumière froide. Trois aspects dessinés, à choisir : le poing, le cœur d'écorce (recommandé), le cerf noyé. Seul `Coeur.Batir` sera à remplacer. Pas encore de son propre.
+- Aspect : le cœur d'écorce, choisi par l'utilisateur parmi trois dessins (« ok pour le 2 »), modelé dans `blender/acte1_bois/scripts/coeur.py`. Il fait face au milieu du lac ; ses troncs arrêtent l'orc. Pas encore de son propre.
+- Un monstre n'est plus dessiné quand la caméra est dans son corps : un gros remplissait l'écran.
 - Recul maximal de la caméra : 16 → 28. Tourner la molette met fin à la vue d'ouverture, sinon la brume cache l'orc.
 - Petit monstre : 0,2 → 0,1 % de la barre. Avec 0,2, les petits donnaient plus de la moitié de ce que rapportent les morts.
 - Essais : `lac_coeurs` (le robot tranche les trois, sans mourir), `lac_sorts` (ce que chaque sort enlève à un cœur), `lac_zoom`, `lac_partie` (vie réelle). Un robot qui n'esquive jamais a tranché les trois cœurs en 46 s et rempli la barre à 97 % en 58 s, presque mort, avec les petits encore à 0,2 %.
 - App : 27 contrôles sur 27, aucune erreur.
-- Reste : l'aspect choisi, les sons, Windows, le temps d'une image avec les cœurs.
+- Reste : les sons, Windows, le temps d'une image avec les cœurs.
