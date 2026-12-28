@@ -31,7 +31,7 @@ public class Essai : MonoBehaviour
         var a = RenderTexture.active; RenderTexture.active = rt; un.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); if (n > 2) durees.Add((n / 60f, Orc.I.V, chrono.Elapsed.TotalMilliseconds, dtVu)); if (durees.Count > 0) { int g = System.GC.CollectionCount(0); double c = Decoupe.duree; pires.Add((n, durees[^1].ms, g - gc, c - coupe)); gc = g; coupe = c; }
         if (aPrendre) { tx.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); File.WriteAllBytes(Path.Combine(dossier, $"{prochaine++:00}.png"), tx.EncodeToPNG()); notes.Add(note); aPrendre = false; }
         RenderTexture.active = a; if (prochaine >= images.Length) { Finir(); return; } chrono.Restart(); n++; Jouer(Orc.I, n / 60f);
-        if (n == 0 && Orc.I.Base != 1) foreach (var e in Ecorce.Tous) e.Placer(Vector3.LerpUnclamped(Orc.I.transform.position, e.transform.position, Orc.I.Base));
+        if (n == 0 && Orc.I.Base != 1) foreach (var e in Ecorce.Tous) if (e.Vivant) e.Placer(Vector3.LerpUnclamped(Orc.I.transform.position, e.transform.position, Orc.I.Base));
     }
     void Jouer(Orc o, float t)
     {
