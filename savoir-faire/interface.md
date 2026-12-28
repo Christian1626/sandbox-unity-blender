@@ -24,3 +24,11 @@ Ce qui se dessine par-dessus le jeu : vie, sorts, menu, aide. Lire d'abord [gene
 - **Un nouveau sort** : son signe dans `signes.py`, son rang dans `GUERRIER` ou `SORCIERE` de `Fil.cs`, en plus de `Raccourcis.cs` et `Sorts.cs`. L'image est découpée en dixièmes : changer aussi ce nombre.
 - **Coût** : aucun écart mesurable avec l'ancienne barre. 83 fps en combat et 126 à 127 au calme des deux côtés (M4 Pro, 2560x1440, 10 monstres, deux passages chacun).
 - **Remis à plus tard** : les branches mortes qui se referment sur l'écran quand la vie baisse, et la mort.
+
+### Cartes de sort et barre de croissance (aspect choisi le 2026-12-28, verdict en jeu attendu)
+- **Choix** : « écorce et braises », parmi trois directions dessinées par GPT Sol via Copilot. Pas retenues : la pierre de lune, les talismans. L'image dessinée sert de modèle, jamais de texture.
+- **Fabrication** : `blender/hud/cartes.py` rend trois planches d'écorce pendues à leurs racines (bois froid, puis lueur et cœur des fissures à part) ; `gravures.py` dessine signes, titres et niveaux en distance au bord. `HudBraise.shader` grave le signe dans le bois, l'allume et jette sa lumière sur l'écorce. Menu Orc > Acte 1 > « Cartes et barre ». Dessin par `Graphics.DrawTexture` dans `OnGUI`.
+- **Sources** : écorce Poly Haven `bark_willow_02` (CC0), lettres Cinzel (OFL, `blender/fonts`), signes faits pour le jeu.
+- **Corrigé en route** : bois orange éclairé partout, au lieu d'un bois presque noir où seules les entailles brûlent ; fissures en polygones, avant de les tordre et de diviser la distance par sa pente ; signes trop petits.
+- **Un nouveau sort** : son tracé dans `signes.py`, son titre dans `gravures.py` et `Cartes.TITRES`, sa phrase dans `DITS`.
+- **Juger vite** : peindre les cartes sur une capture, dans une texture, sans construire l'app. Couleurs identiques dans la vraie app.

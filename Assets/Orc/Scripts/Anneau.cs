@@ -11,7 +11,7 @@ public class Anneau : MonoBehaviour
     void Poser() { transform.SetPositionAndRotation(ici, porteur.transform.rotation); bloc.SetFloat(COUPE, mort); r.SetPropertyBlock(bloc); }
     void LateUpdate()
     {
-        r.enabled = porteur && porteur.Elite && Partie.En && mort < 2.6f; if (!r.enabled) return;
+        r.enabled = porteur && Partie.En && (mort < 0 ? porteur.Elite : mort < 2.6f); if (!r.enabled) return;
         if (porteur.Vivant && mort < 0) { ici = Vector3.Lerp(Place, ici, Mathf.Exp(-9 * Time.deltaTime)); if ((ici - Place).sqrMagnitude > 1) ici = Place; Poser(); return; }
         if (mort < 0) { mort = 0; bloc.SetFloat(SOL, (porteur.transform.position.y + .04f - ici.y) / transform.lossyScale.y); } mort += Time.deltaTime; bloc.SetFloat(COUPE, mort); r.SetPropertyBlock(bloc);
     }

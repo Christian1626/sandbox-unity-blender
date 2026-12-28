@@ -81,12 +81,12 @@ Shader "Orc/Acte1_Bois"
                 s.albedo = lerp(s.albedo, lerp(float3(.014, .020, .010), float3(.062, .080, .038), saturate(.45 + g.b * .6 + (b - .5))), mousse * .85) * lerp(.55, 1., pied);
                 s.occlusion = i.c.g * saturate(1. + min(k, 0.) * .85) * lerp(1., lerp(.45, 1., tuile), brule); s.smoothness = lerp(lerp(.46, .24, pied) - g.a * .10, .40 * tuile + .08, brule) * (1. - .6 * mousse); lis = lerp(.42, .22, brule);
             #endif
-            #if defined(_B_PALE) || defined(_B_TRANCHE)
+            #if (defined(_B_PALE) || defined(_B_TRANCHE)) && !defined(_P_PIERRE)
                 // bare dead wood: no moss, no lichen, dark only in its hollows. Light runs in them, away from the seal, once it is full
                 float creux = Lis(use + k * .35, .02, -.34); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.50 + k * .55 + use * .95 + (id - .5) * .26 + (b - .5) * .55)) * lerp(.50, 1., pied) * (1. - .45 * creux); s.albedo = lerp(s.albedo, float3(.52, .47, .40) * (.70 + .5 * saturate(.5 + g.b)), chair); s.smoothness = .26 - g.a * .08; lis = .50;
                 float3 vs = _Sceau.xyz - i.ws; float ds = length(vs); vs /= ds; s.emission = s.albedo * float3(.80, .87, 1.) * (_Sceau.w * saturate(dot(n, vs) * .75 + .25) / (.35 + ds * ds * .55)) * s.occlusion + float3(.62, .74, 1.) * (_SceauPlein * creux * exp(-ds * .55) * (.35 + 1.5 * pow(.5 + .5 * sin(ds * 2.6 - _Time.y * 3.4), 6.)));
             #endif
-            #if defined(_B_TRANCHE)
+            #if defined(_B_TRANCHE) && !defined(_P_PIERRE)
                 float reste = Reste(i.obj); clip(reste); float bord = 1. - Lis(reste, 0., .055), noir = 1. - Lis(reste, .05, .30), chaud = exp(-_CoupeT * 3.2), trait = abs(dot(i.obj, COUPE_N) - COUPE_K); s.albedo *= 1. - .80 * noir; s.emission = s.emission * (1. - .8 * noir) + lerp(float3(.30, .36, .95), float3(.90, .94, 1.), bord) * (bord * 3.6) + float3(.26, .30, .42) * (.10 * noir * noir) + Pal(lerp(.40, .78, exp(-trait * 40.))) * (chaud * (exp(-trait * 55.) * 7. + exp(-trait * 11.) * (.5 + .8 * saturate(.5 + k)) * 1.1));      // hot from the blade first, then silver
             #endif
                 { float3 nx = ddx(n), ny = ddy(n); float va = dot(nx, nx) + dot(ny, ny), ru = 1. - s.smoothness; ru *= ru; s.smoothness = 1. - sqrt(sqrt(saturate(ru * ru + min(va, .35)))); lis /= 1. + 12. * va; }      // relief smaller than a pixel: duller, or it twinkles

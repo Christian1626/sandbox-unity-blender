@@ -87,3 +87,8 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 - **Fabrication** : `../blender/veuve_de_lune/modele/scripts/` : `faire.sh` (pièces en parallèle), `modele.py`, `verif.py`, `rig.py` (134 os), `anim.py` (repos, marche, course, incantation), puis `jeu.py` avec `maille`, `cuire`, `fbx`. De 681 000 à 237 000 triangles. Cheveux par la méthode de l'orc v3.
 - **Avant de commiter un FBX** : Blender y écrit le chemin complet du fichier d'origine. Le remplacer, le dépôt est public.
 - **Refusé** : v1, visage lisse et cheveux, bottes et voiles trop simples.
+
+### Élite de l'acte 1 (aspect choisi le 2026-12-28, verdict en jeu attendu)
+- **Choix** : bois mort presque blanc, os en pierre de lune, anneau brisé derrière la tête, parmi trois directions. Les petits ne changent pas : on la reconnaît de loin.
+- **Fabrication** : aucun modèle refait. `_Lune` dans `Solide.shader` sépare os et bois par leur clarté dans l'atlas et change leur couleur. Anneau de onze éclats : `blender/acte1_bois/scripts/barrage.py`, `Anneau.cs`, `Sceau.shader` (`_S_ANNEAU`). À sa mort, l'élite brûle en argent et les éclats tombent un par un.
+- **Corrigé en route** : la lumière cyan de son cœur teignait tout le bois blanc, divisée par trois ; éclats trop gros et veinés comme une bande dessinée, avant des faces sombres et des tranches claires ; os trop blancs, relief perdu.

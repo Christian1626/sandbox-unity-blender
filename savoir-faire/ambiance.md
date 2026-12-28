@@ -121,6 +121,12 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Contrôle** : `EssaiOptions.cs`, voir [performances.md](performances.md). Pas essayés : le plein écran exclusif, le Mac, les volumes à l'oreille.
 - **Sources** : réglages comparés à Diablo IV, Black Myth: Wukong, Cyberpunk 2077 et Baldur's Gate 3 (guides en ligne, consultés) ; recommandations d'accessibilité Xbox 117 et 118 (consultées). Skill `superpowers:brainstorming`.
 
+### Racines et sceau de lune à la sortie du lac (aspect choisi le 2026-12-28, verdict en jeu attendu)
+- **Choix** : racines pâles tressées autour d'un disque de pierre de lune, dont la phase montre la croissance de l'orc, parmi trois directions.
+- **Fabrication** : `blender/acte1_bois/scripts/barrage.py` (pousse de `bois.py`), menu Orc > Acte 1 > « Barrage ». Les racines montent du sol, s'écartent du sceau et se croisent au-dessus en losanges. Lune : la vraie (NASA, `Rayon_Globe.png`), éclairée selon `_Phase`.
+- **La coupe** : tout est tranché dans Blender par le plan de la lame, faces de cœur comprises. Fermé, on ne voit rien. Au coup, chaque morceau tombe dans le shader (`Acte1_Coupe.hlsl`), puis brûle en argent : aucun calcul au moment du coup.
+- **Corrigé en route** : bois droits comme des rondins ; mur entier qui fondait dès que l'orc approchait, car sa boîte le contenait (le côté du mur où est la caméra décide maintenant) ; partie sombre du disque trop claire, phase illisible.
+
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.
 - **À faire avant de modéliser** : attendre le choix de l'utilisateur.

@@ -130,4 +130,4 @@ Départ : `acte-1` avec `acte-1-retouches` fusionnée (sans conflit), sur une br
 
 ## Laissé au réalisateur
 
-Les nombres, la valeur de chaque sort en coups d'épée, les vagues. Pour l'aspect des cartes, de la barre, des racines, des élites et du Cri III : proposer trois maquettes et attendre le choix, comme le demande `savoir-faire/general.md`.
+Les nombres, la valeur de chaque sort en coups d'épée, les vagues. Pour l'aspect des cartes, de la barre, des racines, des élites et du Cri III : proposer trois maquettes et attendre le choix, comme le demande `savoir-faire/general.md`. Choisi le 2026-12-28 : cartes et barre en écorce brûlée et braises, racines et élite en pierre de lune. Reste le Cri III.
