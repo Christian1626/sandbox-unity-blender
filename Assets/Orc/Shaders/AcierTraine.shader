@@ -20,7 +20,7 @@ Shader "Orc/AcierTraine"
             float4 frag(V i) : SV_Target
             {
                 float a = i.u.x, age = max(_Time.y - i.u.y, 0.), f = i.u.z * Lis(a, .22, .62) * saturate(1. - age / .34); [branch] if (f <= .003) return 0.;
-                float n = Bruit(float3(a * 13., i.u.y * 2.6, 3.), 1., 3, .6), m = Bruit(float3(a * 58., i.u.y * 1.7, 7.), 1., 3, .6), dechire = Bruit(i.ws, 1.6, 4, .6), mange = age / .34; f *= 1. - Lis(a + (dechire - .5) * .9 + (n - .5) * .3 + .10 * mange, .84, .99);
+                float n = Bruit(float3(a * 13., i.u.y * 2.6, 3.), 1., 3, .6), m = Bruit(float3(a * 58., i.u.y * 1.7, 7.), 1., 3, .6), dechire = Bruit(i.ws / _SortT, 1.6, 4, .6), mange = age / .34; f *= 1. - Lis(a + (dechire - .5) * .9 + (n - .5) * .3 + .10 * mange, .84, .99);
                 float corps = Lis(n * .6 + dechire * .4, .36 + .30 * mange, .60 + .30 * mange), filet = Lis(m, .58, .74) * Lis(n, .38, .60), T = (.24 + .26 * a) * corps + .52 * filet * (1. - mange) + .34 * exp(-age * 16.) * a;
                 return float4(Incandescence(T * (1. - .45 * mange)) * f * f * 1.25 + float3(.030, .027, .026) * corps * f * .5, saturate(corps * f * .50));
             }

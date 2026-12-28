@@ -17,6 +17,7 @@ public class Acier : MonoBehaviour
     public bool Tient { get; private set; } public float Poids { get; private set; } public float V { get; private set; }
     /// The key is still down.
     [System.NonSerialized] public bool Tenu;
+    float Ech => sorts.Ech;                 // every length here is that of an orc of full size: times this, metres of the world
     /// Metres walked during this picture; degrees per second he may turn: none while the blade is stuck in the floor.
     public float Pas { get; private set; } public float Vire => plante && V < LEVE || V > 64 ? 0 : 600;
     /// Room for the camera: how far back and up, metres aside, metres ahead.
@@ -72,35 +73,35 @@ public class Acier : MonoBehaviour
     /// One jolt: the steel swells, a wave of heat runs to the tip, the floor takes the weight.
     void Pousser(int i)
     {
-        onde = 0; orc.sons.Plaquer((i + 1) / 3f); if (i == 2) orc.sons.Embraser(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 15, 34, 69 }[i]); Arene.I.Percuter(origine + sens * (1 + 2.4f * i) + Vector3.up * .4f, .016f + .012f * i); if (i > 0) return;
-        plante = true; Reperer(); sillon = Effet.Lancer(d.aciers[0], 0, origine, Quaternion.LookRotation(sens)); entaille = sillon.GetComponent<Crevasse>(); entaille.avance = 0; entaille.profond = .62f; broye = mordu = 1.2f;
+        onde = 0; orc.sons.Plaquer((i + 1) / 3f); if (i == 2) orc.sons.Embraser(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 15, 34, 69 }[i]); Arene.I.Percuter(origine + (sens * (1 + 2.4f * i) + Vector3.up * .4f) * Ech, .016f + .012f * i); if (i > 0) return;
+        plante = true; Reperer(); sillon = Effet.Lancer(d.aciers[0], 0, origine, Quaternion.LookRotation(sens), Ech); entaille = sillon.GetComponent<Crevasse>(); entaille.avance = 0; entaille.profond = .62f; broye = mordu = 1.2f;
     }
     /// The blade leaves the floor: what lay on it flies.
     void Arracher()
     {
-        orc.sons.FrapperSol(); Arene.I.Secouer(26, 40); var e = Effet.Lancer(d.aciers[3], 0, origine, Quaternion.LookRotation(sens)); e.transform.localScale = Vector3.one * Mathf.Lerp(.4f, 1, g); Liberer();
+        orc.sons.FrapperSol(); Arene.I.Secouer(26, 40); Effet.Lancer(d.aciers[3], 0, origine, Quaternion.LookRotation(sens), Mathf.Lerp(.4f, 1, g) * Ech); Liberer();
     }
     void Liberer() { plante = false; for (int k = 0; k < DALLES; k++) if (dalleD[k] > 90) dalleD[k] = dalleT[k] + Random.Range(1.2f, 2.3f); }
     /// A slab lifted on one side of the blade, leaning away from it. c: -1 left, 1 right.
     void Lever(Vector3 p, float c, float taille, float duree, float retard, float ecart)
     {
-        int k = suivante++ % DALLES; var cote = Vector3.Cross(Vector3.up, sens); dalleE[k] = taille * Random.Range(.55f, 1.45f); dalleP[k] = p + cote * (c * ecart) + Vector3.up * Random.Range(-.06f, .06f); dalleR[k] = Quaternion.AngleAxis(-Random.Range(24f, 62f) * c, sens) * Quaternion.Euler(Random.Range(-14f, 14f), Random.Range(0, 360f), 0); dalleT[k] = -retard; dalleD[k] = duree;
+        int k = suivante++ % DALLES; var cote = Vector3.Cross(Vector3.up, sens); dalleE[k] = taille * Ech * Random.Range(.55f, 1.45f); dalleP[k] = p + (cote * (c * ecart) + Vector3.up * Random.Range(-.06f, .06f)) * Ech; dalleR[k] = Quaternion.AngleAxis(-Random.Range(24f, 62f) * c, sens) * Quaternion.Euler(Random.Range(-14f, 14f), Random.Range(0, 360f), 0); dalleT[k] = -retard; dalleD[k] = duree;
     }
     /// The edge meets the stone.
     void Abattre()
     {
-        Reperer(); sens = orc.transform.forward; float L = Long, k = L / d.acierLong; var e = Effet.Lancer(d.aciers[2], 0, origine, Quaternion.LookRotation(sens)); e.transform.localScale = Vector3.one * k; e.GetComponent<Crevasse>().avance = 1e9f; e.GetComponent<Crevasse>().profond = Mathf.Lerp(.75f, 1, g);
-        orc.sons.FrapperSol(); orc.sons.Embraser(); Arene.I.Secouer(56, 74); Arene.I.Ralentir(.30f, .24f); Arene.I.Percuter(origine + sens * (L * .5f) + Vector3.up * .5f, .06f);
-        for (float z = 1.1f * k + .2f; z < L * .98f; z += Random.Range(.16f, .36f)) { float loin = Random.value, c = Random.value < .5f ? -1 : 1; Lever(origine + sens * z, c, Mathf.Lerp(.55f, .85f, g) * (.75f + .5f * loin) * (c > 0 ? .62f : 1), Random.Range(2.4f, 3.8f), z * .006f + .05f * loin, (Mathf.Lerp(.62f, 1.75f, loin * loin) + (c > 0 ? .22f : 0)) * Mathf.Lerp(.6f, 1, g)); }      // smaller on the side of the camera: the gash must be seen
-        aFrapper.Clear(); float lui = Vector3.Dot(orc.transform.position - origine, sens) - .3f; foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > L + 1.4f || Mathf.Abs(x) > 2.2f + 1.6f * g) continue; aFrapper.Add(m); }
+        Reperer(); sens = orc.transform.forward; float L = Long, k = L / d.acierLong; var e = Effet.Lancer(d.aciers[2], 0, origine, Quaternion.LookRotation(sens), k * Ech); e.GetComponent<Crevasse>().avance = 1e9f; e.GetComponent<Crevasse>().profond = Mathf.Lerp(.75f, 1, g);
+        orc.sons.FrapperSol(); orc.sons.Embraser(); Arene.I.Secouer(56, 74); Arene.I.Ralentir(.30f, .24f); Arene.I.Percuter(origine + (sens * (L * .5f) + Vector3.up * .5f) * Ech, .06f);
+        for (float z = 1.1f * k + .2f; z < L * .98f; z += Random.Range(.16f, .36f)) { float loin = Random.value, c = Random.value < .5f ? -1 : 1; Lever(origine + sens * (z * Ech), c, Mathf.Lerp(.55f, .85f, g) * (.75f + .5f * loin) * (c > 0 ? .62f : 1), Random.Range(2.4f, 3.8f), z * .006f + .05f * loin, (Mathf.Lerp(.62f, 1.75f, loin * loin) + (c > 0 ? .22f : 0)) * Mathf.Lerp(.6f, 1, g)); }      // smaller on the side of the camera: the gash must be seen
+        aFrapper.Clear(); float lui = Vector3.Dot(orc.transform.position - origine, sens) - .3f * Ech; foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech || Mathf.Abs(x) > (2.2f + 1.6f * g) * Ech) continue; aFrapper.Add(m); }
         aFrapper.Sort((a, b) => Vector3.Distance(a.transform.position, origine).CompareTo(Vector3.Distance(b.transform.position, origine))); front = 0;
     }
     readonly List<Ecorce> aFrapper = new(); float front;
     /// The blow runs from the guard to the tip in a quarter of a second. Those under the blade are cut in two, from head to foot, one per picture: a cut takes 15 ms. The others are thrown aside.
     void Faucher(float dt)
     {
-        front += dt * 38; bool Loin(Ecorce x) => Vector3.Dot(x.transform.position - origine, sens) > front; float Cote(Ecorce x) => Vector3.Dot(x.transform.position - origine, Vector3.Cross(Vector3.up, sens));
-        for (int i = aFrapper.Count - 1; i >= 0; i--) { var x = aFrapper[i]; if (Loin(x) || Mathf.Abs(Cote(x)) < .7f && x.Debout) continue; aFrapper.RemoveAt(i); if (x.Debout) x.Souffler(x.transform.position - Vector3.Cross(Vector3.up, sens) * Cote(x) + Vector3.down * .3f); }
+        front += dt * 38 * Ech; bool Loin(Ecorce x) => Vector3.Dot(x.transform.position - origine, sens) > front; float Cote(Ecorce x) => Vector3.Dot(x.transform.position - origine, Vector3.Cross(Vector3.up, sens));
+        for (int i = aFrapper.Count - 1; i >= 0; i--) { var x = aFrapper[i]; if (Loin(x) || Mathf.Abs(Cote(x)) < .45f + .25f * Ech && x.Debout) continue; aFrapper.RemoveAt(i); if (x.Debout) x.Souffler(x.transform.position - Vector3.Cross(Vector3.up, sens) * Cote(x) + Vector3.down * .3f); }
         int k = aFrapper.FindIndex(x => !Loin(x)); if (k < 0) return; var m = aFrapper[k]; aFrapper.RemoveAt(k); orc.sons.Toucher(); var q = Quaternion.LookRotation(sens); Effet.Lancer(d.demesure[5], 3, m.Buste, q); m.Trancher(2, m.Buste, q * Vector3.right, q);
     }
 
@@ -109,7 +110,7 @@ public class Acier : MonoBehaviour
     void Appuyer(float dt)
     {
         float w, but; if (V < CHOC - 2) { w = Mathf.SmoothStep(0, 1, (tc - SECOUSSE[0]) / .11f) * (1 - Mathf.SmoothStep(0, 1, (V - FOND) / (LEVE - FOND))); but = -.06f - .34f * g; } else { w = Mathf.SmoothStep(0, 1, V - CHOC + 1) * (1 - Mathf.SmoothStep(0, 1, (V - TIRE) / 5)); but = -.22f - .42f * g; }
-        w *= Mathf.SmoothStep(0, 1, Poids); poignet = 0; if (w <= 0) return; Vector3 o = main.position, axe = Vector3.Cross(main.rotation * d.acierRot * Vector3.forward, Vector3.up).normalized; Lire(); float a = -30, b = 40;
+        w *= Mathf.SmoothStep(0, 1, Poids); but *= Ech; poignet = 0; if (w <= 0) return; Vector3 o = main.position, axe = Vector3.Cross(main.rotation * d.acierRot * Vector3.forward, Vector3.up).normalized; Lire(); float a = -30, b = 40;
         for (int k = 0; k < 14; k++) { float m = (a + b) / 2, c = Mathf.Cos(m * Mathf.Deg2Rad), s = Mathf.Sin(m * Mathf.Deg2Rad), y = 1e9f; foreach (var q in fil) { var r = q - o; y = Mathf.Min(y, o.y + r.y * c + (axe.z * r.x - axe.x * r.z) * s); } if (y < but) a = m; else b = m; }
         poignet = b * w; if (!lache) poignet += .22f * g * Mathf.Sin(Time.time * 71) * Mathf.PerlinNoise(Time.time * 6, 1); main.rotation = Quaternion.AngleAxis(poignet, axe) * main.rotation;      // it shakes while he holds it
     }
@@ -118,18 +119,18 @@ public class Acier : MonoBehaviour
     public void Dessiner(float dt)
     {
         Ranger(dt); bool vu = g > .004f; lame.enabled = vu; if (!vu && Poids <= 0) { Voiler(false); lampe.enabled = false; Feu = Vector4.zero; return; }
-        Appuyer(dt); Lire(); var T = lame.transform; { var x = T.position + T.forward * (.67f * Long) - avant; avant += x; x -= T.forward * Vector3.Dot(x, T.forward); ecart = x.magnitude > .06f ? Vector3.Angle(x, -T.up) : -1; }
+        Appuyer(dt); Lire(); var T = lame.transform; { var x = T.position + T.forward * (.67f * Long * Ech) - avant; avant += x; x -= T.forward * Vector3.Dot(x, T.forward); ecart = x.magnitude > .06f * Ech ? Vector3.Angle(x, -T.up) : -1; }
         float chaud = Mathf.Clamp01(Tient ? Mathf.Lerp(.30f, 1, tc / PLEIN) : 1) * Mathf.Clamp01(g * 6), fl = Mathf.PerlinNoise(Time.time * 9, 5); bloc.SetFloat(CHALEUR, chaud); bloc.SetFloat(TETE, onde); lame.SetPropertyBlock(bloc); Voiler(vu && lache && V > LEVE - 1 && V < CHOC + .6f);
-        if (plante) Broyer(); Vector3 mi = T.position + T.forward * (.62f * Long); lampe.enabled = chaud > .02f; lampe.transform.position = new Vector3(mi.x, Mathf.Max(mi.y, 0) + 1.8f, mi.z); lampe.intensity = chaud * g * (7 + 3 * fl + 7 * Mathf.Clamp01(1 - onde)); Feu = new(mi.x, Mathf.Max(mi.y, .6f), mi.z, chaud * g * (.030f + .015f * fl));
-        reste += dt * chaud * g * (V < LEVE ? 70 : 150); for (; reste >= 1; reste--) { var f = fil[Random.Range(2, fil.Length)]; if (f.y < .05f) f = new Vector3(f.x, .05f, f.z) + Random.insideUnitSphere * .25f; sorts.Escarbiller(f, Vector3.up * .3f, 1, .08f); }
+        if (plante) Broyer(); Vector3 mi = T.position + T.forward * (.62f * Long * Ech); lampe.enabled = chaud > .02f; lampe.transform.position = new Vector3(mi.x, Mathf.Max(mi.y, 0) + 1.8f * Ech, mi.z); lampe.range = 10 * Ech; lampe.intensity = chaud * g * (7 + 3 * fl + 7 * Mathf.Clamp01(1 - onde)) * Ech * Ech; Feu = new(mi.x, Mathf.Max(mi.y, .6f * Ech), mi.z, chaud * g * (.030f + .015f * fl));
+        reste += dt * chaud * g * (V < LEVE ? 70 : 150); for (; reste >= 1; reste--) { var f = fil[Random.Range(2, fil.Length)]; if (f.y < .05f * Ech) f = new Vector3(f.x, .05f * Ech, f.z) + Random.insideUnitSphere * (.25f * Ech); sorts.Escarbiller(f, Vector3.up * (.3f * Ech), 1, .08f); }
     }
     Vector3 avant;
     /// While it lies there, the floor gives way as far as the blade reaches.
     void Broyer()
     {
-        float loin = 0; foreach (var f in fil) if (f.y < .03f) loin = Mathf.Max(loin, Vector3.Dot(f - origine, sens)); if (loin > entaille.avance) entaille.avance = loin; if (sillon.V > 60) sillon.V = 60;
-        for (; broye < entaille.avance; broye += Random.Range(.24f, .62f)) Lever(origine + sens * broye, Random.value < .5f ? -1 : 1, Mathf.Lerp(.62f, 1.05f, g), 99, 0, Random.Range(.34f, .72f)); for (; mordu < entaille.avance; mordu += .8f) Effet.Lancer(d.aciers[1], 0, origine + sens * mordu, Quaternion.LookRotation(sens));
-        foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Mathf.Clamp(Vector3.Dot(p, sens), 0, Long); if (Vector3.Distance(p, sens * z) < .95f) m.Souffler(origine + sens * z); }          // nobody stands in the steel
+        float loin = 0; foreach (var f in fil) if (f.y < .03f * Ech) loin = Mathf.Max(loin, Vector3.Dot(f - origine, sens) / Ech); if (loin > entaille.avance) entaille.avance = loin; if (sillon.V > 60) sillon.V = 60;
+        for (; broye < entaille.avance; broye += Random.Range(.24f, .62f)) Lever(origine + sens * (broye * Ech), Random.value < .5f ? -1 : 1, Mathf.Lerp(.62f, 1.05f, g), 99, 0, Random.Range(.34f, .72f)); for (; mordu < entaille.avance; mordu += .8f) Effet.Lancer(d.aciers[1], 0, origine + sens * (mordu * Ech), Quaternion.LookRotation(sens), Ech);
+        foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Mathf.Clamp(Vector3.Dot(p, sens), 0, Long * Ech); if (Vector3.Distance(p, sens * z) < .45f + .5f * Ech) m.Souffler(origine + sens * z); }          // nobody stands in the steel
     }
     void Ranger(float dt)
     {
