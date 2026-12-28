@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// A run of act 1. He starts small with one blow; what he kills makes him grow, cards give him his spells, and roots close the way out until he is big enough to cut them (Racines.cs, Cartes.cs). Added by Acte1. Key J: the free game of before, where he has everything and every hit kills, and back.
+/// A run of act 1. He starts small with one blow; what he kills makes him grow, the hearts of the lake and its elite give him cards, thus his spells, and roots close the way out until he is big enough to cut them (Coeur.cs, Cartes.cs, Racines.cs). Added by Acte1. Key J: the free game of before, where he has everything and every hit kills, and back.
 /// Only the lake is played so far: past its roots nothing more is counted.
 /// The strength: a blow is worth the cube of his height in metres, a monster has .27 times the cube of its own, so the small ones fall at once and a big one takes eight blows when he starts, three at 1.1 m, one at 1.5 m. See Ecorce.Tient.
 [DefaultExecutionOrder(90)] public class Partie : MonoBehaviour
@@ -33,21 +33,26 @@ using UnityEngine;
     /// Does it still grow? Until he has cut the roots.
     public bool Compte => !Racines.I || Racines.I.Ferme; readonly Queue<bool> cartes = new(); float quand; Ecorce chef; bool chefMort;
     public int EnAttente => cartes.Count;
-    /// Size of the husk about to be born, whether it is the strong one, and where that one waits.
+    /// Size of the husk about to be born, whether it is the strong one, and where it comes out: zero, anywhere.
     public float Espece(Ecorce e, out bool elite, out Vector3 poste)
     {
-        poste = Vector3.zero; if (elite = !chefMort && (!chef || chef == e)) { chef = e; poste = Acte1.Retenir(Acte1.TABLE[0].centre + Acte1.TABLE[0].sens * new Vector3(15, 0, 9), 1); return 1; }
+        poste = Vector3.zero; if (elite = !chefMort && (!chef || chef == e)) { chef = e; poste = Acte1.Retenir(Acte1.TABLE[0].centre + Acte1.TABLE[0].sens * new Vector3(9, 0, 14), 1); return 1; }
+        if (renforts.Count > 0) { poste = renforts.Dequeue(); return 1; }
         int n = 0; foreach (var x in Ecorce.Tous) if (x.Vivant && !x.Elite && x.Ech > .6f) n++; return n < Mathf.CeilToInt(GRANDS * Mathf.InverseLerp(.05f, .4f, Barre)) && Random.value < .4f ? 1 : PETIT;
     }
     public void Tuer(Ecorce e)
     {
         if (!pret) return;      // cut up while the game loads, see Ecorce.Preparer
-        if (e == chef) { chefMort = true; chef = null; Offrir(true); } Gagner(e.Elite ? .20f : e.Ech > .6f ? .04f : .002f);
+        if (e == chef) { chefMort = true; chef = null; Offrir(true); } Gagner(e.Elite ? .20f : e.Ech > .6f ? .04f : .001f);
         if (Orc.I.sorts.colosse.Tient && !Fini) { Orc.I.Reprendre(e.Elite ? .5f : e.Ech > .6f ? .12f : .025f); Orc.I.sorts.colosse.Boire(); }      // the stone drinks
     }
-    public void Gagner(float part)
+    /// Never past what the living hearts keep for themselves.
+    public void Gagner(float part) { if (!Compte) return; Barre = Mathf.Max(Barre, Mathf.Min(1 - Coeur.PART * Coeur.Tous.Count, Barre + part)); if (Barre > .9999f) Barre = 1; }
+    readonly Queue<Vector3> renforts = new();
+    /// A heart is cut: a card, some life, and n big ones that come up around it, on the side where he is not.
+    public void Trancher(Vector3 p, int n)
     {
-        if (!Compte) return; float avant = Barre; Barre = Mathf.Min(1, Barre + part); if (Barre > .9999f) Barre = 1; if (avant < .5f && Barre >= .5f) Offrir(false); if (avant < 1 && Barre >= 1) Offrir(false);
+        Gagner(Coeur.PART); Offrir(false); Orc.I.Reprendre(.35f); var d = p - Orc.I.transform.position; d.y = 0; for (int i = 0; i < n; i++) renforts.Enqueue(Acte1.Retenir(p + Quaternion.Euler(0, ((i + .5f) / n - .5f) * 230, 0) * d.normalized * (i % 2 == 0 ? 3.6f : 5), 1));
     }
     void Offrir(bool elite) { cartes.Enqueue(elite); quand = Time.time + .8f; }
     /// What a claw takes of his life; null: the ball of cold light.
@@ -56,15 +61,15 @@ using UnityEngine;
     // ------------------------------------------------------------------ the end, and the start again
     const float SOMBRE = 1.1f, NOIR = 2.1f, LEVE = 2.4f; float tMort = -1, voile; bool pret;                    // seconds after his death: it gets dark, it is black, he is up again
     public static bool Fini => En && I.tMort >= 0; public float Mort => tMort;
-    public void Tomber() { if (tMort >= 0) return; tMort = 0; cartes.Clear(); Orc.I.sorts.Cesser(); Arene.I.Ralentir(.30f, .5f); Arene.I.Secouer(26, 40); }
+    public void Tomber() { if (tMort >= 0) return; tMort = 0; cartes.Clear(); renforts.Clear(); Orc.I.sorts.Cesser(); Arene.I.Ralentir(.30f, .5f); Arene.I.Secouer(26, 40); }
     public void Recommencer()
     {
-        tMort = -1; Barre = 0; cartes.Clear(); System.Array.Clear(niveaux, 0, niveaux.Length); niveaux[ATTAQUE] = niveaux[3] = 1; chef = null; chefMort = false; Orc.I.sorts.Cesser(); Orc.I.Grandeur = DEBUT / Orc.HAUT; Orc.I.Renaitre(); Racines.I.Fermer(); Acte1.I.Revenir(); Arene.I.Peupler(FOULE);
+        tMort = -1; Barre = 0; cartes.Clear(); renforts.Clear(); System.Array.Clear(niveaux, 0, niveaux.Length); niveaux[ATTAQUE] = niveaux[3] = 1; chef = null; chefMort = false; Orc.I.sorts.Cesser(); Orc.I.Grandeur = DEBUT / Orc.HAUT; Orc.I.Renaitre(); Racines.I.Fermer(); Coeur.Planter(); Acte1.I.Revenir(); Arene.I.Peupler(FOULE);
     }
     /// Key J.
     public static void Basculer()
     {
-        Voulue = !Voulue; if (Voulue) { I.Recommencer(); return; } I.tMort = -1; I.voile = 0; Orc.I.Grandeur = 1; Orc.I.Renaitre(); Racines.I.Oter(); Acte1.I.Revenir(); Arene.I.Peupler(10);
+        Voulue = !Voulue; if (Voulue) { I.Recommencer(); return; } I.tMort = -1; I.voile = 0; Orc.I.Grandeur = 1; Orc.I.Renaitre(); Racines.I.Oter(); Coeur.Oter(); Acte1.I.Revenir(); Arene.I.Peupler(10);
     }
     void Awake() { I = this; useGUILayout = false; }
     void OnDestroy() { if (I == this) I = null; }

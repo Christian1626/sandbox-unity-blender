@@ -56,8 +56,8 @@ using UnityEngine.Rendering;
         semis = new Semis(this, ob); Ouvrir(); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
     void Start() { Aller(0); foreach (var x in new[] { "Barrage", "Anneau" }) Instantiate(Resources.Load<GameObject>("Acte1/" + x), transform); gameObject.AddComponent<Partie>(); }
-    /// Discs that stop the feet like all the others, and may be taken away: the roots that close the way out of a place. Null: none.
-    public void Barrer(Vector3[] discs) { fixes ??= tous; var l = new List<Vector3>(fixes); if (discs != null) l.AddRange(discs); tous = l.ToArray(); ici = Vector3.one * 1e6f; compte = -9; Voisiner(Orc.I.transform.position); } Vector3[] fixes;
+    /// Discs that stop the feet like all the others, and may be taken away: the roots that close the way out of a place, the hearts that feed them. qui: whose; null: none any more.
+    public void Barrer(object qui, Vector3[] discs) { fixes ??= tous; poses[qui] = discs; var l = new List<Vector3>(fixes); foreach (var d in poses.Values) if (d != null) l.AddRange(d); tous = l.ToArray(); ici = Vector3.one * 1e6f; compte = -9; Voisiner(Orc.I.transform.position); } Vector3[] fixes; readonly Dictionary<object, Vector3[]> poses = new();
     /// Back to the start of the act.
     public void Revenir() => Aller(0);
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
@@ -160,6 +160,8 @@ using UnityEngine.Rendering;
     /// The horde waits: he has just woken up. Until he has walked ten metres, or struck.
     public static bool Calme => I && I.calme; bool calme, premier; Vector3 reveil; float vue, vueVit;
     public void Reveiller() { calme = premier = false; vue = 0; }
+    /// He moves the view himself: the first picture is over, or from far away the mist would hide the orc.
+    public void Regarder() => premier = false;
     static readonly Vector3 OUVERTURE = new(-18, 1.9f, .2f);                                             // framing of the first picture: far behind him and down on the water, castle and moon above him
     /// What the first picture adds to the view: degrees of pitch, distance (times), height of what it looks at. It lasts until he moves or strikes; after it the camera is that of the player and nothing but the player moves it: neither the place, nor its walls and trees, nor time.
     public Vector3 Cadrer(Vector3 o, float dt)

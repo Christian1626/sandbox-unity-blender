@@ -221,12 +221,13 @@ public class Orc : MonoBehaviour
             {
                 var g = Geyser(i); if (vFaille >= g.v || v < g.v) continue; var p = faille.transform.TransformPoint(g.p); if (i % 3 == 0) sons.Jaillir(i / 3); Arene.I.Secouer(60, 71);
                 foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 1.9f * Taille) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p, .5f); }
+                foreach (var x in Coeur.Tous) if (Vector3.Distance(x.transform.position, p) < 1.9f * Taille + .5f) { x.Blesser(.5f); break; }
             }
             vFaille = v;
         }
     }
     void Gerbe(Vector3 p, Quaternion q) => Effet.Lancer(donnees.demesure[5], 0, p, q);
-    float contre;      // when this blow meets the roots that close the way, 0 for never
+    float contre; Coeur coeur;      // when this blow meets the roots that close the way, 0 for never; the heart it is about to cut
     void Combattre(float dt)
     {
         float avant = V;
@@ -239,7 +240,7 @@ public class Orc : MonoBehaviour
         Vector3 cible = ancre + ancreR * (donnees.racine.Vec(V, .25f) * Taille); transform.rotation = ancreR * Quaternion.Euler(0, donnees.racine.Lire(V, 3, .25f), 0); Deplacer(cible - transform.position); ancre += transform.position - cible; var c = donnees.coups[coup];
         if (V < c.v1) { elan.transform.SetPositionAndRotation(ancre, ancreR); foreach (var e in outre) e.transform.SetPositionAndRotation(ancre, ancreR); }
         if (coup == 2 && avant < VISEE_FIN[2] && V >= VISEE_FIN[2]) sons.Effort();
-        if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); contre = Racines.Atteint(this) ? (c.v0 + c.v1) / 2 : 0; } if (contre > 0 && V >= contre) { contre = 0; if (!Racines.I.Frapper(this)) { Rompre(); vitesse = 0; recul = transform.forward * (-7 * Allure); return; } }
+        if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); contre = Racines.Atteint(this) ? (c.v0 + c.v1) / 2 : 0; coeur = Coeur.Devant(this); } if (coeur && V >= (c.v0 + c.v1) / 2) { coeur.Blesser(coup == 2 ? 2 : 1, passe); coeur = null; } if (contre > 0 && V >= contre) { contre = 0; if (!Racines.I.Frapper(this)) { Rompre(); vitesse = 0; recul = transform.forward * (-7 * Allure); return; } }
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
         if (coup == 2 && (avant < 49.5f && V >= 49.5f || avant < 57.6f && V >= 57.6f)) Arene.I.Ralentir(.35f, .26f);   // hangs at the top of the jump, then on the blast
         if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f * Taille && !m.Deja(passe)) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p, 2); } }

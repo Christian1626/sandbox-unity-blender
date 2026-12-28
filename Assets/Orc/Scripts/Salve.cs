@@ -18,7 +18,7 @@ public class Salve : MonoBehaviour
     /// It leaves the blade small and opens out.
     public static float Taille(int i, float t) => Mathf.Lerp(new[] { .55f, .40f, .28f }[i], 1, 1 - Mathf.Exp(-t / new[] { .06f, .08f, .11f }[i]));
 
-    class Croissant { public Vector3 p, av; public float t = 99, avant; public readonly HashSet<Ecorce> vus = new(); }
+    class Croissant { public Vector3 p, av; public float t = 99, avant; public int passe; public readonly HashSet<Ecorce> vus = new(); }
     readonly Croissant[] vagues = { new(), new(), new() }; readonly MeshRenderer[] couches = new MeshRenderer[NB * COUCHES]; readonly Vector4[] pied = new Vector4[NB], cap = new Vector4[NB], forme = new Vector4[NB];
     float Ech => sorts.Ech; Orc orc; Donnees d; Sorts sorts; Transform main; Vector3 garde, pointe; Light lampe; MaterialPropertyBlock bloc; float reste; bool vu; Effet elan;
     static readonly int PIED = Shader.PropertyToID("_SalPied"), CAP = Shader.PropertyToID("_SalCap"), FORMES = Shader.PropertyToID("_SalForme"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete"), LONGUEUR = Shader.PropertyToID("_Longueur"), FORCE = Shader.PropertyToID("_Force");
@@ -66,13 +66,14 @@ public class Salve : MonoBehaviour
     }
     void Lacher(int i)
     {
-        elan = null; var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
+        elan = null; var c = vagues[i]; c.p = orc.transform.position; c.av = orc.transform.forward; c.t = c.avant = 0; c.vus.Clear(); c.passe = Partie.Passe(); Arene.I.Secouer(new[] { 9, 26, 56 }[i], new[] { 14, 33, 71 }[i]); if (i < 2) return;
         orc.sons.Dechainer(); orc.sons.FrapperSol(); Arene.I.Percuter(c.p + (c.av * 5 + Vector3.up * 1.5f) * Ech, .055f);
     }
     /// It mows what its edge meets. One cut at most per picture, a cut takes 15 ms; the others are thrown ahead.
     void Faucher(int i, Croissant c)
     {
         var F = FORME[i]; float g = Taille(i, c.t), z1 = Vol(i, c.t) + .35f, z0 = Vol(i, c.avant) - 1.3f; int n = 0; if (c.avant <= 0) z0 = -.6f; var q = Quaternion.LookRotation(c.av);
+        foreach (var x in Coeur.Tous) { var l = Quaternion.Inverse(q) * (x.transform.position - c.p) / Ech; float u = l.x / (F.x * g + .8f / Ech); if (Mathf.Abs(u) > 1 || l.z < z0 - .8f / Ech || l.z > z1 + .8f / Ech) continue; x.Blesser(2, c.passe); break; }
         for (int k = Ecorce.Tous.Count - 1; k >= 0; k--)
         {
             var e = Ecorce.Tous[k]; if (!e.Debout || c.vus.Contains(e)) continue; var l = Quaternion.Inverse(q) * (e.transform.position - c.p) / Ech; float u = l.x / (F.x * g); if (Mathf.Abs(u) > 1.05f) continue; float z = l.z + Bord(u) * F.y * g; if (z < z0 || z > z1) continue;

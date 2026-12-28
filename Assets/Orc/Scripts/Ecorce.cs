@@ -127,7 +127,7 @@ public class Ecorce : MonoBehaviour
     /// Three out of four come from where the player is looking; never next to another one, nor behind a rock.
     void Naitre()
     {
-        Ech = 1; Elite = eveille = false; bool petit = false; if (Partie.En) { Ech = Partie.I.Espece(this, out bool chef, out poste); petit = Ech < .6f; if (chef) { Elite = true; Placer(poste); return; } }
+        Ech = 1; Elite = eveille = false; bool petit = false; if (Partie.En) { Ech = Partie.I.Espece(this, out bool chef, out poste); petit = Ech < .6f; if (chef || poste != Vector3.zero) { Elite = chef; Placer(poste); if (!chef) { leve = 0; Ondes.Percer(poste, .55f, .12f); } return; } }
         bool devant = leves++ % 4 != 3; Vector3 orc = Orc.I.transform.position, place = orc; float note = -1;
         for (int i = 0; i < 16; i++)
         {

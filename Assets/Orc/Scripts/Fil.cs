@@ -32,7 +32,7 @@ using UnityEngine.InputSystem;
     /// The crack that fills with embers, its middle at c, in the same units; e: pixels for one unit.
     public static void Crue(Vector2 c, float e, float part, float vis, float t)
     {
-        const float X = LARGE + 40, Y = 30; if (!braise) braise = new Material(Resources.Load<Material>("Hud/Hud_Barre")); braise.SetVector("_Cadre", new(X, Y, 0, 0)); braise.SetFloat("_Part", part); braise.SetFloat("_Vis", vis); braise.SetFloat("_T", t); Graphics.DrawTexture(new Rect((c.x - X / 2) * e, (c.y - Y / 2) * e, X * e, Y * e), Texture2D.whiteTexture, braise);
+        const float X = LARGE + 40, Y = 30; if (!braise) braise = new Material(Resources.Load<Material>("Hud/Hud_Barre")); braise.SetVector("_Cadre", new(X, Y, 0, 0)); braise.SetFloat("_Part", part); braise.SetFloat("_Vis", vis); braise.SetFloat("_T", t); braise.SetFloat("_Coeurs", Coeur.Tous.Count); Graphics.DrawTexture(new Rect((c.x - X / 2) * e, (c.y - Y / 2) * e, X * e, Y * e), Texture2D.whiteTexture, braise);
     }
     void OnGUI()
     {
@@ -45,7 +45,7 @@ using UnityEngine.InputSystem;
         {
             float bas = orc.Vie < .3f ? .5f + .5f * Mathf.Pow(Mathf.Sin(Time.unscaledTime * 6.2f), 3) : 0; Lame(1, .8f, IVOIRE, .35f * v); if (trace > orc.Vie + .002f) Lame(trace, 2.4f, SANG, v); Lame(vie, 2.6f + bas, orc.Vie < .3f ? Color.Lerp(IVOIRE, ROUGE, .68f + .32f * bas) : IVOIRE, v);      // it beats when little is left
         }
-        if (Partie.En && Partie.I.Compte)      // how much he has grown here: a card at the half, a card and the way out at the end
+        if (Partie.En && Partie.I.Compte)      // how much he has grown here; a notch for each heart, lit once it is cut
         {
             var m = GUI.matrix; GUI.matrix = Matrix4x4.identity; Crue(new Vector2(Milieu, Ligne + 14), Screen.height / Options.Haut, crue, 1, Time.unscaledTime); GUI.matrix = m;
         }

@@ -77,7 +77,7 @@ public class Colosse : MonoBehaviour
     {
         fin = 0; pose = 0; Vector3 ici = orc.transform.position, c = ici + Vector3.up * (.5f * Ech); Effet.Lancer(d.sorts[10], 0, ici, orc.transform.rotation); orc.sons.FrapperSol(); Arene.I.Secouer(56, 71); Arene.I.Percuter(ici + Vector3.up * (1.3f * Ech), .035f); Arene.I.Ralentir(.35f, .24f); Casser(ici, 1.3f, 9, 1.1f, 1.8f); Casser(ici, 2.1f, 11, .8f, 1.6f);
         for (int i = 0; i < blocs.Length; i++) { Vector3 x = blocs[i].position - c; x.y = Mathf.Max(x.y, 0) * .55f; vit[i] = ((x.normalized + Random.insideUnitSphere * .25f) * Random.Range(8f, 15f) + Vector3.up * Random.Range(1f, 4.5f)) * Ech; axe[i] = Random.onUnitSphere; tour[i] = Random.Range(300f, 900f); chaud[i] = 1; }
-        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, ici) < SOUFFLE * Ech) e.Souffler(ici, 4); passe = Partie.Passe();
+        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, ici) < SOUFFLE * Ech) e.Souffler(ici, 4); passe = Partie.Passe(); foreach (var x in Coeur.Tous) if (Vector3.Distance(x.transform.position, ici) < SOUFFLE * Ech + .5f) { x.Blesser(4, passe); break; }
     }
 
     /// After the pose of the frame, blade on the floor included.

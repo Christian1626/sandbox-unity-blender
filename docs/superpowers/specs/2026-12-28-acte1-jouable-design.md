@@ -50,16 +50,17 @@ Seul l'orc change de taille. Les monstres et le décor gardent la leur. La porte
 ## Un lieu : tuer, grossir, trancher
 
 1. De grosses racines bouchent la sortie. Trop petit, sa lame rebondit dessus.
-2. Chaque mort remplit la **barre de croissance** du lieu. À la moitié : une carte.
-3. Barre pleine : une deuxième carte, et il peut **trancher les racines lui-même, d'un seul coup**. Le passage reste ouvert.
+2. Chaque mort remplit la **barre de croissance** du lieu, jusqu'à 55 %. Le reste vient de l'objectif.
+   **Au lac, trois cœurs de racines** (choisi le 2026-12-28) : ils battent loin les uns des autres et nourrissent les racines de la sortie. En trancher un, 10 coups d'épée au départ : 15 % de la barre, une carte, 35 % de vie, les monstres autour soufflés, puis des gros qui sortent de l'eau (3, 4 puis 5 ; moins s'il y en a déjà, pour ne pas dépasser 7, mais toujours 2 au moins). Les cartes de la barre passent donc aux cœurs ; celle de l'élite reste. L'objectif des autres lieux reste à choisir.
+3. Barre pleine : il peut **trancher les racines lui-même, d'un seul coup**. Le passage reste ouvert.
 4. Il part quand il veut, ou reste chercher l'élite. Sa taille ne monte plus avant le lieu suivant.
 
-- Part de la barre (proposé) : petit 1,5 %, grand 5 %, élite 25 %. Environ 1 minute par lieu.
-- La barre est une ligne fine sous la vie, dans le style du HUD « Le fil », avec un repère à la moitié et un au bout.
+- Part de la barre : petit 0,1 %, grand 4 %, élite 20 %, cœur 15 %.
+- La barre est une ligne fine sous la vie, dans le style du HUD « Le fil », avec un cran par cœur, qui s'allume quand il est tranché, et un au bout.
 
 ## Cartes et niveaux
 
-Une carte se choisit parmi trois : nouveau sort au niveau I, ou niveau suivant. **Le niveau III ne vient que des élites.** Quatre lieux donnent 8 cartes par la barre et 4 par les élites : de quoi monter au maximum l'attaque et trois sorts sur six.
+Une carte se choisit parmi trois : nouveau sort au niveau I, ou niveau suivant. **Le niveau III ne vient que des élites.** Quatre lieux donnent environ 8 cartes par leurs objectifs (3 au lac) et 4 par les élites : de quoi monter au maximum l'attaque et trois sorts sur six.
 
 | | Niveau I | Niveau II | Niveau III (élite) |
 |---|---|---|---|

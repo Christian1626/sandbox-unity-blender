@@ -16,7 +16,7 @@ Shader "Orc/HudBraise"
             #include "UnityCG.cginc"
             sampler2D _MainTex, _Braise, _Gravures; float4 _Cadre;       // size of the quad in units, then its middle seen from the middle of the slab
             float _T, _Vif, _Brule, _Vis, _Part; float3 _Quoi;           // seconds; under the mouse; 0 to 1, taken and burning; how much it is there; how much he has grown. _Quoi: which slab, which sign, which title; the level is in _Niveau
-            float _Niveau;
+            float _Niveau, _Coeurs;
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; }; struct V { float4 cs : SV_POSITION; float2 p : TEXCOORD0; };
             V vert(A i) { V o; o.cs = UnityObjectToClipPos(i.pos); o.p = (i.uv - .5) * _Cadre.xy + _Cadre.zw; return o; }
             float H(float2 p) { p = frac(p * float2(.1031, .1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
@@ -35,8 +35,8 @@ Shader "Orc/HudBraise"
                 float px = fwidth(p.y) * .8, bois = Lis(d + 1.7, -px, px + .5), plein = 1. - Lis(p.x, (_Part * 2. - 1.) * L - 3. * g, (_Part * 2. - 1.) * L + 1.5), creux = Lis(d, -px, px + .4);
                 a = max(bois * .82, .35 * exp(-max(-d - 1.7, 0.) * .35)); c = lerp(float3(.030, .026, .026), float3(.012, .010, .010), creux) * (.5 + g) * bois + float3(.10, .085, .07) * bois * (1. - creux) * Lis(y, .5, 2.6) * (.4 + g);
                 float n = F(float2(p.x * .055 - _T * .10, p.y * .35 + _T * .22)), front = exp(-abs(p.x - (_Part * 2. - 1.) * L) * .10) * step(.003, _Part); float3 feu = E(.02 + n * 1.05 + .60 * front + .20 * Lis(d, .3, 1.8)); c += feu * creux * plein * (.85 + .7 * front); c += E(.42) * plein * exp(-max(-d, 0.) * .42) * (.16 + .35 * front) * bout;
-                // a notch at the half and at the end: a card waits there
-                for (int k = 0; k < 2; k++) { float mx = k * L, u = abs(p.x - mx), l = 1.25 * (1. - saturate(abs(p.y) / 9.)), m = Lis(l - u, -px, px), on = step((mx / L + 1.) * .5, _Part + .0005); a = max(a, max(m, .5 * Lis(l + 1.4 - u, -px, px))); c = lerp(c, lerp(float3(.42, .38, .31), E(1.05), on), m); c += E(.5) * on * exp(-length(float2(u, p.y * .5)) * .5) * .5; }
+                // a notch where each living heart of the lake holds it back, lit once it is cut; the last one is the end. 0.15: Coeur.PART
+                for (int k = 0; k < 4; k++) { float mx = (.1 + .3 * k) * L, u = abs(p.x - mx), l = 1.25 * (1. - saturate(abs(p.y) / 9.)), m = Lis(l - u, -px, px), on = k < 3 ? step(_Coeurs, 2.5 - k) : step(1., _Part + .0005); a = max(a, max(m, .5 * Lis(l + 1.4 - u, -px, px))); c = lerp(c, lerp(float3(.42, .38, .31), E(1.05), on), m); c += E(.5) * on * exp(-length(float2(u, p.y * .5)) * .5) * .5; }
                 return float4(c, a) * _Vis;
             #else
                 float2 u = float2((p.x / 330. + .5 + _Quoi.x) / 3., (p.y + 215.) / 680.); float dans = step(abs(p.x), 164.) * step(0., u.y) * step(u.y, 1.); float4 b = tex2D(_MainTex, u) * dans, r = tex2D(_Braise, u) * dans; float lum = r.b, vie = .72 + .5 * F(p * .012 + float2(0., -_T * .16)), vif = lerp(.42, 1., _Vif) + 1.2 * _Brule;

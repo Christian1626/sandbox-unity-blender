@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 {
     public static Arene I;
     public Donnees donnees; public Camera cam; public Transform cible; public Light[] studio; public Renderer[] decor; public ParticleSystem poussieres;
-    [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 9, inclinaison = 16, champJeu = 50; const float PRES = 2, LOIN = 16;
+    [Tooltip("Caméra du jeu : distance (molette), inclinaison (clic droit), champ vertical.")] public float distance = 9, inclinaison = 16, champJeu = 50; const float PRES = 2, LOIN = 28;
     /// Framing of the video, for the comparisons.
     [System.NonSerialized] public float distanceVideo = 13.6f;
     public Vector3 recul = new(-.6303f, .5299f, .5673f);   // direction from the target to the camera
@@ -94,7 +94,7 @@ using UnityEngine.Rendering.Universal;
             studio[i].intensity = Mathf.Max(donnees.studio[i].Lire(v), .01f) * gain / Mathf.PI;      // never quite out: without its moon URP changes the program of everything in sight, and the picture that fell on V 56 took seconds
         }
     }
-    public void Zoomer(float crans) => distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN);
+    public void Zoomer(float crans) { if (crans == 0) return; distance = Mathf.Clamp(distance * Mathf.Pow(.88f, Mathf.Clamp(crans, -3, 3)), PRES, LOIN); if (Acte1.I) Acte1.I.Regarder(); }
     public void Incliner(float degres) => inclinaison = Mathf.Clamp(inclinaison + degres, -20, 80);
     /// Free look around the orc, added to the view from behind: yaw and pitch. Rentrer brings it back behind, by the shortest way.
     public Vector2 Orbite { get; private set; } Vector2 orbiteVit; bool rentre;

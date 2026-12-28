@@ -18,11 +18,11 @@ public class Racines : MonoBehaviour
     public static bool Separe(Vector3 a, Vector3 b) => I && I.Ferme && Vector3.Dot(a - I.centre, I.sens) > 0 != Vector3.Dot(b - I.centre, I.sens) > 0;
     public void Fermer()
     {
-        Oter(); Ferme = true; phase = plein = refus = 0; var l = new List<Vector3>(); for (float x = -large; x <= large; x += RAYON) { var p = centre + cote * x; l.Add(new(p.x, p.z, RAYON)); } Acte1.I.Barrer(l.ToArray()); Montrer(true, false); Eclairer();
+        Oter(); Ferme = true; phase = plein = refus = 0; var l = new List<Vector3>(); for (float x = -large; x <= large; x += RAYON) { var p = centre + cote * x; l.Add(new(p.x, p.z, RAYON)); } Acte1.I.Barrer(this, l.ToArray()); Montrer(true, false); Eclairer();
     }
     /// As if they had never been there.
     public void Oter() { tCoupe = -1; Montrer(false, false); Ouvrir(); }
-    void Ouvrir() { if (Ferme) { Ferme = false; Acte1.I.Barrer(null); } }
+    void Ouvrir() { if (Ferme) { Ferme = false; Acte1.I.Barrer(this, null); } }
     /// Would a blow of his reach them from where he stands?
     public static bool Atteint(Orc o)
     {

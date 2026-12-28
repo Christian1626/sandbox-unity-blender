@@ -62,8 +62,20 @@
 | Pas assez de monstres | 30 → 50 présents, 3 → 5 gros au plus |
 | Les tirs suivent trop, même après une esquive | virage 34 → 12° par seconde, vitesse réduite avec la taille de l'orc, cible perdue dès qu'il glisse ; pendant l'esquive la boule passe au lieu d'éclater sur lui. Essai `lac_tir` |
 | Reprendre de la vie, par exemple avec le Colosse | sous la pierre, chaque mort rend de la vie : petit 2,5 %, gros 12 %, élite 50 %. Essai `lac_vol` : 0,30 → 0,95 en une transformation |
-| Des objectifs qui forcent à bouger | à choisir avec l'utilisateur |
+| Des objectifs qui forcent à bouger | trois cœurs de racines, choisis par l'utilisateur, voir plus bas |
 
 Trouvé en route : un gros monstre pouvait rester entre la caméra et l'orc (essai `lac_gros`) ; il fait maintenant le tour, comme les petits. Sur six parties du robot : vue cachée 0, 0 et 6 % des images, contre 0, 0 et 10 % avant ; cinq gros autour d'un orc immobile : 13 % contre 100 %.
 
 Contrôles dans l'app : 19 sur 19. Temps d'une image, 30 puis 50 monstres, 1920x1080 : 25,5 à 26,3 ms puis 27,1 à 35,8 ms. Mesuré sur batterie, avec d'autres programmes en route : l'écart est utile, pas les valeurs. À refaire au calme.
+
+## Les cœurs de racines (2026-12-28)
+
+Choix de l'utilisateur : « on part sur les cœurs de racines », avec « un pop de gros mobs quand tue une racine », et une caméra qui recule plus loin.
+
+- Règles dans `Coeur.cs`, branchées sur la lame et les sorts qui blessent. Le Cri, la Bande et le Lien ne leur font rien.
+- Aspect **provisoire** : deux copies des racines de la sortie autour de la boule de lumière froide. Trois aspects dessinés, à choisir : le poing, le cœur d'écorce (recommandé), le cerf noyé. Seul `Coeur.Batir` sera à remplacer. Pas encore de son propre.
+- Recul maximal de la caméra : 16 → 28. Tourner la molette met fin à la vue d'ouverture, sinon la brume cache l'orc.
+- Petit monstre : 0,2 → 0,1 % de la barre. Avec 0,2, les petits donnaient plus de la moitié de ce que rapportent les morts.
+- Essais : `lac_coeurs` (le robot tranche les trois, sans mourir), `lac_sorts` (ce que chaque sort enlève à un cœur), `lac_zoom`, `lac_partie` (vie réelle). Un robot qui n'esquive jamais a tranché les trois cœurs en 46 s et rempli la barre à 97 % en 58 s, presque mort, avec les petits encore à 0,2 %.
+- App : 27 contrôles sur 27, aucune erreur.
+- Reste : l'aspect choisi, les sons, Windows, le temps d'une image avec les cœurs.

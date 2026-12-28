@@ -63,7 +63,7 @@ public class Tornade : MonoBehaviour
     void Finale()
     {
         pose = true; if (P < .05f) return; float f = Mathf.Lerp(.35f, 1, P); Effet.Lancer(d.sorts[8], 0, pied, orc.transform.rotation, f * Ech); orc.sons.FrapperSol(); Arene.I.Secouer(56, 71); Arene.I.Percuter(pied + Vector3.up * (1.5f * Ech), .025f * f); if (P > .5f) Arene.I.Ralentir(.35f, .30f); if (P > .4f) sorts.Balayer(pied);
-        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, pied) < 6.2f * f * Ech) e.Souffler(pied, 3);
+        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, pied) < 6.2f * f * Ech) e.Souffler(pied, 3); foreach (var c in Coeur.Tous) if (Vector3.Distance(c.transform.position, pied) < 6.2f * f * Ech) { c.Blesser(3, Partie.Passe()); break; }
     }
     public void Avancer(float dt)
     {
@@ -111,6 +111,7 @@ public class Tornade : MonoBehaviour
     void Happer(float dt)
     {
         float r = Mathf.Lerp(2, 13.5f, Mathf.InverseLerp(.08f, .8f, P)) * Ech, a1 = versLame, a0 = a1 + vTour * dt + 12; int n = 0;
+        foreach (var c in Coeur.Tous) if (t >= .16f && Vector3.Distance(c.transform.position, pied) < PORTEE * Ech + .8f) { c.Blesser(.7f); break; }
         for (int i = Ecorce.Tous.Count - 1; i >= 0; i--)
         {
             var e = Ecorce.Tous[i]; if (!e.Debout) continue; Vector3 x = e.transform.position - pied; x.y = 0; float l = x.magnitude; if (l < r) e.Aspirer(pied, Mathf.Lerp(.25f, 1, P) * Mathf.Sqrt(1 - l / r));

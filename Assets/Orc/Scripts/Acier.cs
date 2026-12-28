@@ -94,6 +94,7 @@ public class Acier : MonoBehaviour
         orc.sons.FrapperSol(); orc.sons.Embraser(); Arene.I.Secouer(56, 74); Arene.I.Ralentir(.30f, .24f); Arene.I.Percuter(origine + (sens * (L * .5f) + Vector3.up * .5f) * Ech, .06f);
         for (float z = 1.1f * k + .2f; z < L * .98f; z += Random.Range(.16f, .36f)) { float loin = Random.value, c = Random.value < .5f ? -1 : 1; Lever(origine + sens * (z * Ech), c, Mathf.Lerp(.55f, .85f, g) * (.75f + .5f * loin) * (c > 0 ? .62f : 1), Random.Range(2.4f, 3.8f), z * .006f + .05f * loin, (Mathf.Lerp(.62f, 1.75f, loin * loin) + (c > 0 ? .22f : 0)) * Mathf.Lerp(.6f, 1, g)); }      // smaller on the side of the camera: the gash must be seen
         aFrapper.Clear(); float lui = Vector3.Dot(orc.transform.position - origine, sens) - .3f * Ech; foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech || Mathf.Abs(x) > (2.2f + 1.6f * g) * Ech) continue; aFrapper.Add(m); }
+        foreach (var c in Coeur.Tous) { var p = c.transform.position - origine; float z = Vector3.Dot(p, sens), x = Vector3.Dot(p, Vector3.Cross(Vector3.up, sens)); if (z < lui || z > (L + 1.4f) * Ech + .8f || Mathf.Abs(x) > .5f * Ech + .9f) continue; c.Blesser(6, Partie.Passe()); break; }
         aFrapper.Sort((a, b) => Vector3.Distance(a.transform.position, origine).CompareTo(Vector3.Distance(b.transform.position, origine))); front = 0;
     }
     readonly List<Ecorce> aFrapper = new(); float front;

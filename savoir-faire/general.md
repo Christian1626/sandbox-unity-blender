@@ -21,6 +21,8 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Une esquive faite à temps ne se fait jamais toucher, et ne doit pas en avoir l'air : un tir vise l'endroit où est le joueur, il ne le poursuit pas. | tout tir, toute attaque de monstre | « ça va un peu trop auto target », 2026-12-28 |
 | Beaucoup de monstres. Les petits font la foule et rapportent très peu, les gros font avancer. La jauge ne se remplit pas vite. | acte 1, toute progression | premier essai du lac, 2026-12-28 |
 | Le joueur a des raisons de se déplacer dans un lieu (objectifs), et un moyen de reprendre de la vie en se battant. | tout lieu de combat | premier essai du lac, 2026-12-28 |
+| Atteindre un objectif provoque une riposte : des gros monstres surgissent autour, assez loin pour qu'on les voie se lever. | tout objectif de lieu | « un pop de gros mobs quand tue une racine », 2026-12-28 |
+| Le joueur peut reculer la caméra très loin et voit toujours son personnage. | tout réglage de caméra, brume, décor | « reculer encore plus la caméra », 2026-12-28 |
 | Le château est celui de géants : la porte reste immense face à l'orc, du début à la fin, même après le premier boss. Il commence minuscule et n'atteint jamais la taille d'un géant. | tailles de l'orc, des monstres, du décor, et leurs maquettes | « le personnage est beaucoup trop grand » devant la porte, 2026-12-28 |
 | Les monstres gardent leur taille, seul l'orc grossit. Plus il est grand, plus il fait de dégâts. | tout monstre, tout combat | 2026-12-28 |
 | Gagner des FPS sans perte visible de qualité. Chaque idée se juge avec un temps mesuré et une différence d'image. Liste à vérifier : [performances.md](performances.md). | tout shader, matière, effet, monstre, réglage de rendu | 2026-12-22 |
