@@ -76,7 +76,7 @@ public class Salve : MonoBehaviour
         for (int k = Ecorce.Tous.Count - 1; k >= 0; k--)
         {
             var e = Ecorce.Tous[k]; if (!e.Debout || c.vus.Contains(e)) continue; var l = Quaternion.Inverse(q) * (e.transform.position - c.p) / Ech; float u = l.x / (F.x * g); if (Mathf.Abs(u) > 1.05f) continue; float z = l.z + Bord(u) * F.y * g; if (z < z0 || z > z1) continue;
-            c.vus.Add(e); var b = e.Buste; orc.sons.Toucher(); Effet.Lancer(d.demesure[5], 3, b, q); Arene.I.Percuter(b, .018f); if (n++ == 0) e.Trancher(0, new(b.x, (F.z + PENTE[i] * u) * Ech, b.z), q * new Vector3(-PENTE[i] / F.x + Random.Range(-.15f, .15f), 1, Random.Range(-.1f, .25f)).normalized, q); else e.Souffler(b - c.av * 2.2f + Vector3.down * .8f);
+            c.vus.Add(e); var b = e.Buste; orc.sons.Toucher(); Effet.Lancer(d.demesure[5], 3, b, q); Arene.I.Percuter(b, .018f); if (n++ == 0) e.Trancher(0, new(b.x, (F.z + PENTE[i] * u) * Ech, b.z), q * new Vector3(-PENTE[i] / F.x + Random.Range(-.15f, .15f), 1, Random.Range(-.1f, .25f)).normalized, q, 2); else e.Souffler(b - c.av * 2.2f + Vector3.down * .8f, 2);
         }
     }
     /// How far behind the middle the edge is, as a part of the depth.

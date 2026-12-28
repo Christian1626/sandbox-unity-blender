@@ -13,7 +13,7 @@ public class Orbe : MonoBehaviour
     public void Charger(Ecorce m) { mage = m; parti = false; t = charge = 0; gameObject.SetActive(true); }
     /// 0 to 1: how far the breath has got.
     public void Grandir(float c) => charge = c;
-    public void Partir(Vector3 vers) { parti = true; t = 0; depart = transform.position; vit = (vers + Vector3.up * 1.15f - depart).normalized * VITESSE; }
+    public void Partir(Vector3 vers) { parti = true; t = 0; depart = transform.position; vit = (vers + Vector3.up * (1.15f * Orc.I.Base) - depart).normalized * VITESSE; }
     /// It bursts where it is.
     public void Eclater() { if (Libre) return; gameObject.SetActive(false); Effet.Lancer(Orc.I.donnees.sorts[5], 0, transform.position, Quaternion.LookRotation(parti ? vit : Vector3.forward), 1); }
     void LateUpdate()
@@ -22,8 +22,8 @@ public class Orbe : MonoBehaviour
         if (!parti) { if (!mage.Vivant || !mage.isActiveAndEnabled) { Eclater(); return; } transform.position = mage.Foyer; }
         else
         {
-            Vector3 but = Orc.I.transform.position + Vector3.up * 1.15f, d = but - transform.position; vit = Vector3.RotateTowards(vit, d.normalized * VITESSE, 34 * Mathf.Deg2Rad * dt, 0); transform.position += vit * dt; Orc.I.sorts.Souffler(transform.position, -vit * .10f, 2, true);
-            if (d.magnitude < .85f) { var h = Vector3.ProjectOnPlane(vit, Vector3.up).normalized; Eclater(); Orc.I.Encaisser(h, null); return; } if (transform.position.y < .15f || (transform.position - depart).magnitude > PORTEE) { Eclater(); return; }
+            Vector3 but = Orc.I.transform.position + Vector3.up * (1.15f * Orc.I.Base), d = but - transform.position; vit = Vector3.RotateTowards(vit, d.normalized * VITESSE, 34 * Mathf.Deg2Rad * dt, 0); transform.position += vit * dt; Orc.I.sorts.Souffler(transform.position, -vit * .10f, 2, true);
+            if (d.magnitude < .35f + .50f * Orc.I.Base) { var h = Vector3.ProjectOnPlane(vit, Vector3.up).normalized; Eclater(); Orc.I.Encaisser(h, null); return; } if (transform.position.y < .15f || (transform.position - depart).magnitude > PORTEE) { Eclater(); return; }
         }
         float c = parti ? 1 : charge; transform.rotation = cam.rotation; transform.localScale = Vector3.one * (.45f + 1.25f * Mathf.Sqrt(c)); b.SetFloat(TETE, c); b.SetFloat(FORCE, (.6f + .8f * c) * f); r.SetPropertyBlock(b); l.intensity = (.3f + 3.2f * c) * f;
     }

@@ -25,9 +25,9 @@ Shader "Orc/Poussiere"
             #if defined(_P_BRAISE)
                 #define GRAIN_R lerp(.013, .036, h.x * h.x)
             #elif defined(_P_AME)
-                #define GRAIN_R (id / 32u < 22u ? (_Ames[id % 32u].w >= 100. ? lerp(.135, .050, (id / 64u) / 22.) : lerp(.115, .035, (id / 32u) / 22.)) : lerp(.010, .028, h.x))
+                #define GRAIN_R ((id / 32u < 22u ? (_Ames[id % 32u].w >= 100. ? lerp(.135, .050, (id / 64u) / 22.) : lerp(.115, .035, (id / 32u) / 22.)) : lerp(.010, .028, h.x)) * _AmesT[id % 32u])
             #elif defined(_P_REGARD)
-                #define GRAIN_R lerp(.030, .062, age)
+                #define GRAIN_R (lerp(.030, .062, age) * _HordeTaille[id / 26u])
             #else
                 #define GRAIN_R lerp(.0050, .014, g.z * g.z * g.z)
             #endif
@@ -39,7 +39,7 @@ Shader "Orc/Poussiere"
                 #define FLOU saturate((5.5 - d) / 5.5)
             #endif
             float4 _Foyer;                                                                // foot of the slam, seconds since
-            float4 _Ames[32];                                                             // where a husk died, seconds since
+            float _AmesT[32]; float4 _Ames[32];                                                             // where a husk died, seconds since
             struct V { float4 cs : SV_POSITION; float3 c : TEXCOORD0; float3 u : TEXCOORD1; };
             V vert(float3 q : POSITION, uint id : SV_InstanceID)
             {
@@ -61,11 +61,11 @@ Shader "Orc/Poussiere"
                 else
                 if (rang < 22u) { a = A.w - .12 - rang * .013; if (a < 0. || a > 4.2) return o; float u = a / 4.2; sincos(a * lerp(2.2, 3.6, hz.x) * (hz.y > .5 ? 1. : -1.) + hz.z * 6.3, s, k0); p = A.xyz + float3(s, 0, k0) * (.12 + .75 * u) * Lis(a, 0., .8) + float3(0, 1.0 * a + .55 * a * a, 0); p.xz += VENT_DIR * a * a * .16; p += LIRE(p * .7 + hz.x * 9., 0).xyz * .35; bord = Lis(u, 0., .05) * (1. - Lis(u, .55, 1.)) * (1. - rang / 22.); c = lerp(float3(.24, 1., .84), float3(.03, .55, .48), saturate(rang / 7.)) * 1.5; }
                 else { float vie = lerp(1., 3.2, g.y * g.y); a = A.w - h.x * .35; if (a < 0. || a > vie) return o; float u = a / vie; float3 v = normalize(h * 2. - 1. + 1e-3) * lerp(.5, 1.9, g.x); p = A.xyz + (g - .5) * float3(.7, 1.5, .7) + v * (1. - exp(-a * 2.4)) * .6 + float3(0, .35 * a + .22 * a * a, 0); p += LIRE(p * .6 + float3(0, -t * .3, 0), 0).xyz * a * .8; bord = Lis(u, 0., .05) * (1. - u) * (1. - u); c = float3(.10, .86, .74) * 7. * (.7 + .3 * sin(t * 9. + h.x * 60.)); }
-                p.y = max(p.y, .05); float d = distance(p, _WorldSpaceCameraPos);
+                p = A.xyz + (p - A.xyz) * _AmesT[id % 32u]; p.y = max(p.y, .05); float d = distance(p, _WorldSpaceCameraPos);
             #elif defined(_P_REGARD)
                 // it streams from the two eyes, stays behind when the husk walks, thins out as it rises
-                uint qui = id / 26u; if ((int)qui >= _HordeN) return o; float4 O = _HordeLueur[qui]; float force = abs(O.w); float2 fuite = _Horde[qui].zw; float d = distance(O.xyz, _WorldSpaceCameraPos); if (force < .01 || d > 26.) return o; float age = frac(t * .95 + ((id % 26u) / 2u) / 13. + qui * .37), a = age * 1.05; float3 face = normalize(float3(-fuite.y, 0, fuite.x) + float3(1e-3, 0, 0));
-                p = O.xyz + face * (id & 1u ? .055 : -.055) + float3(fuite.x, 0, fuite.y) * a * .8 + float3(0, .30 * a + .30 * a * a, 0) + LIRE(float3(a * 1.6 - t * 1.5, qui * 1.7, (id & 1u) * 2.3), 0).xyz * a * .55;
+                uint qui = id / 26u; if ((int)qui >= _HordeN) return o; float4 O = _HordeLueur[qui]; float ta = _HordeTaille[qui], force = abs(O.w) / (ta * ta); float2 fuite = _Horde[qui].zw; float d = distance(O.xyz, _WorldSpaceCameraPos); if (force < .01 || d > 26.) return o; float age = frac(t * .95 + ((id % 26u) / 2u) / 13. + qui * .37), a = age * 1.05; float3 face = normalize(float3(-fuite.y, 0, fuite.x) + float3(1e-3, 0, 0));
+                p = O.xyz + face * (id & 1u ? .055 : -.055) * ta + float3(fuite.x, 0, fuite.y) * a * .8 + (float3(0, .30 * a + .30 * a * a, 0) + LIRE(float3(a * 1.6 - t * 1.5, qui * 1.7, (id & 1u) * 2.3), 0).xyz * a * .55) * ta;
                 float bord = Lis(age, 0., .06) * (1. - age) * (1. - age) * (1. - Lis(d, 18., 26.)); float3 c = (O.w < 0. ? float3(1., .075, .020) : float3(.06, .80, .68)) * 2.4 * saturate(force * 13.);
             #else
                 float acte = _ActeCarteV.w > .5 ? 1. : 0., part = Lis(_ActeAir.g * 1.15 - h.x * .85 - .05, 0., .12); flocon = part > .5;               // act 1, ash wood: one grain after the other turns into a flake that comes down swinging

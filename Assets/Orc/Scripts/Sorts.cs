@@ -51,6 +51,8 @@ using UnityEngine.InputSystem;
     /// Place and strength of the fire that lights the mist from within: the orc in flames, the instant of the shout.
     public Vector4 Brasier { get; private set; }
     public Orbe Orbe() => orbes.Find(o => o.Libre);
+    /// He falls, or starts again: what he was casting stops, and everything is ready.
+    public void Cesser() { tornade.Lacher(.25f); salve.Rompre(); acier.Rompre(); lien.Rompre(); System.Array.Clear(pret, 0, pret.Length); }
 
     /// A spell holds his body, or covers it: the other hero cannot take his place now.
     public bool Occupe => geste != null || Glisse || tornade.Tourne || salve.Tient || acier.Tient || lien.Actif || colosse.Force > 0;
@@ -60,8 +62,8 @@ using UnityEngine.InputSystem;
     public void Ecouter(Vector2 axe)
     {
         int k = touche - 1; touche = 0; if (!orc.pilote && Keyboard.current != null) k = Raccourcis.Sort(); acier.Tenu = orc.pilote ? tenir : Raccourcis.Tenue((int)S.Acier); if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
-        cible = Time.time >= Mathf.Min(pret[2], pret[6]) ? Viser() : null; if (cible && !lien.Actif) cible.Viser();
-        if (k < 0 || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient || acier.Tient)) return;
+        cible = Time.time >= Mathf.Min(Partie.Sait(2) ? pret[2] : 1e9f, Partie.Sait(6) ? pret[6] : 1e9f) ? Viser() : null; if (cible && !lien.Actif) cible.Viser();
+        if (k < 0 || Partie.Fini || !Partie.Sait(k) || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient || acier.Tient)) return;
         Caler(); switch ((S)k)
         {
             case S.Cri: tCri = 0; orc.sons.Crier(); Gester(CRI, 0); break;
@@ -71,7 +73,7 @@ using UnityEngine.InputSystem;
             case S.Salve: if (Glisse || tornade.Tourne || !orc.Tourner()) return; salve.Commencer(); break;
             case S.Acier: if (Glisse || tornade.Tourne || lien.Actif || acier.Tient || !orc.Tourner()) return; acier.Commencer(); break;
             case S.Lien: if (!cible || Glisse || !orc.Tourner()) return; lien.Commencer(cible); break;
-            case S.Surf: if (!orc.Surfer(axe)) return; tornade.Lacher(.25f); tSurf = 0; attend = false; pas = 0; carre = 0; sillage.Commencer(); Lacher(); capVu = orc.transform.eulerAngles.y; orc.sons.Surfer(); Effet.Lancer(d.sorts[2], 0, orc.transform.position, orc.transform.rotation); Arene.I.Secouer(26, 33); break;
+            case S.Surf: if (!orc.Surfer(axe)) return; tornade.Lacher(.25f); tSurf = 0; passe = Partie.Passe(); attend = false; pas = 0; carre = 0; sillage.Commencer(); Lacher(); capVu = orc.transform.eulerAngles.y; orc.sons.Surfer(); Effet.Lancer(d.sorts[2], 0, orc.transform.position, orc.transform.rotation); Arene.I.Secouer(26, 33); break;
         }
         pret[k] = Time.time + RECHARGE[k]; orc.Echauffer();
     }
@@ -131,7 +133,7 @@ using UnityEngine.InputSystem;
     }
 
     // ------------------------------------------------------------------ Space. The surf
-    float tSurf = 9, pas, carre, capVu, chaleur; bool attend; public bool Glisse => tSurf < DUREE_SURF; public float TempsSurf => Mathf.Min(tSurf, .6f); public float PoidsSurf { get; private set; }
+    float tSurf = 9, pas, carre, capVu, chaleur; bool attend; int passe; public bool Glisse => tSurf < DUREE_SURF; public float TempsSurf => Mathf.Min(tSurf, .6f); public float PoidsSurf { get; private set; }
     /// Metres per second: a kick, then it runs out down to a little more than the run.
     public float VitesseSurf => Mathf.Lerp(22, 9, Mathf.SmoothStep(0, 1, tSurf / DUREE_SURF));
     /// A click leaves the blade at once for the first blow, already half armed. One given too early is kept.
@@ -142,7 +144,7 @@ using UnityEngine.InputSystem;
         pas += VitesseSurf * orc.Allure / Ech * dt; for (; pas > .42f; pas -= .42f) Effet.Lancer(d.sorts[1], 0, ici - av * ((.9f + pas) * Ech) + Vector3.up * .02f, orc.transform.rotation * Quaternion.Euler(0, Random.Range(-24f, 24f), 0));
         foreach (var e in Ecorce.Tous)                                                             // it mows what stands in the way, at the shins: his width, and the .45 m of a husk
         {
-            if (!e.Debout) continue; var x = Quaternion.Inverse(orc.transform.rotation) * (e.transform.position - ici); if (Mathf.Abs(x.x) > .45f + .70f * Ech || x.z < -.45f - .55f * Ech || x.z > .45f + 1.25f * Ech) continue;
+            if (!e.Debout) continue; var x = Quaternion.Inverse(orc.transform.rotation) * (e.transform.position - ici); float g2 = .45f * e.Ech; if (Mathf.Abs(x.x) > g2 + .70f * Ech || x.z < -g2 - .55f * Ech || x.z > g2 + 1.25f * Ech || e.Deja(passe)) continue;
             float c = x.x < 0 ? -1 : 1; orc.sons.Toucher(); Vector3 p = e.transform.position + Vector3.up * (.62f * Ech); Effet.Lancer(d.demesure[5], 3, p, orc.transform.rotation); e.Trancher(3, p, (Vector3.up + av * -.35f).normalized, orc.transform.rotation * Quaternion.Euler(0, 72 * c, 0));   // from its third frame: no flash, the orc stays visible
             Arene.I.Percuter(p, .016f); Arene.I.Secouer(9, 13);
         }

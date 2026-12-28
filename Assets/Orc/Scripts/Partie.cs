@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// A run of act 1. He starts small with one blow; what he kills makes him grow, cards give him his spells, and roots close the way out until he is big enough to cut them (Racines.cs, Cartes.cs). Added by Acte1. Key J: the free game of before, where he has everything and every hit kills, and back.
+/// Only the lake is played so far: past its roots nothing more is counted.
+/// The strength: a blow is worth the cube of his height in metres, a monster has .27 times the cube of its own, so the small ones fall at once and a big one takes eight blows when he starts, three at 1.1 m, one at 1.5 m. See Ecorce.Tient.
+[DefaultExecutionOrder(90)] public class Partie : MonoBehaviour
+{
+    public static bool Voulue = true; public static Partie I; public static bool En => Voulue && I;
+    public const float DEBUT = .75f, FIN = .90f; public const int ATTAQUE = Raccourcis.ORC; const int FOULE = 30, GRANDS = 3; const float PETIT = .9f / Ecorce.HAUT;      // his size in the lake, in metres; monsters at the same time, big ones among them; size of a small one
+    /// What one blow of his is worth now.
+    public static float Coup { get { float h = Orc.I.Base * Orc.HAUT; return h * h * h; } }
+    static int passes; public static int Passe() => ++passes;
+
+    // ------------------------------------------------------------------ what he has
+    /// The level of each spell, in the order of Sorts, then of the attack: 0, he does not have it.
+    readonly int[] niveaux = new int[ATTAQUE + 1]; public int Niveau(int i) => niveaux[i];
+    public static bool Sait(int i) => !En || i >= Raccourcis.ORC || I.niveaux[i] > 0;
+    /// How many blows he can chain.
+    public static int Coups => En ? I.niveaux[ATTAQUE] : 3;
+    static readonly int[] CARTES = { 4, 5, 7, 1, 6, 0 };                                             // the spells that cards give; the surf is there from the start, the strip stays out
+    /// Three of what he may learn. The second blow is always among them until he has it; the third one only comes from an elite.
+    public List<(int quoi, int niveau)> Tirer(bool elite)
+    {
+        var l = new List<(int, int)>(); foreach (int i in CARTES) if (niveaux[i] == 0) l.Add((i, 1)); for (int i = 0; i < l.Count; i++) { int j = Random.Range(i, l.Count); (l[i], l[j]) = (l[j], l[i]); }
+        int a = niveaux[ATTAQUE]; if (a == 1 || a == 2 && elite) l.Insert(Random.Range(0, Mathf.Min(3, l.Count + 1)), (ATTAQUE, a + 1)); return l.GetRange(0, Mathf.Min(3, l.Count));
+    }
+    public void Apprendre((int quoi, int niveau) c) => niveaux[c.quoi] = c.niveau;
+
+    // ------------------------------------------------------------------ what he grows by
+    /// From 0 to 1: how much of the growth of this place he has.
+    public float Barre { get; private set; } public bool Pleine => Barre >= 1;
+    /// Does it still grow? Until he has cut the roots.
+    public bool Compte => !Racines.I || Racines.I.Ferme; readonly Queue<bool> cartes = new(); float quand; Ecorce chef; bool chefMort;
+    public int EnAttente => cartes.Count;
+    /// Size of the husk about to be born, whether it is the strong one, and where that one waits.
+    public float Espece(Ecorce e, out bool elite, out Vector3 poste)
+    {
+        poste = Vector3.zero; if (elite = !chefMort && (!chef || chef == e)) { chef = e; poste = Acte1.Retenir(Acte1.TABLE[0].centre + Acte1.TABLE[0].sens * new Vector3(15, 0, 9), 1); return 1; }
+        int n = 0; foreach (var x in Ecorce.Tous) if (x.Vivant && !x.Elite && x.Ech > .6f) n++; return n < Mathf.CeilToInt(GRANDS * Mathf.InverseLerp(.05f, .4f, Barre)) && Random.value < .4f ? 1 : PETIT;
+    }
+    public void Tuer(Ecorce e)
+    {
+        if (e == chef) { chefMort = true; chef = null; Offrir(true); } Gagner(e.Elite ? .25f : e.Ech > .6f ? .05f : .012f);
+    }
+    public void Gagner(float part)
+    {
+        if (!Compte) return; float avant = Barre; Barre = Mathf.Min(1, Barre + part); if (Barre > .9999f) Barre = 1; if (avant < .5f && Barre >= .5f) Offrir(false); if (avant < 1 && Barre >= 1) Offrir(false);
+    }
+    void Offrir(bool elite) { cartes.Enqueue(elite); quand = Time.time + .8f; }
+    /// What a claw takes of his life; null: the ball of cold light.
+    public static float Griffe(Ecorce e) => !e ? .10f : e.Elite ? .20f : e.Ech > .6f ? .15f : .06f;
+
+    // ------------------------------------------------------------------ the end, and the start again
+    const float SOMBRE = 1.1f, NOIR = 2.1f, LEVE = 2.4f; float tMort = -1, voile; bool pret;                    // seconds after his death: it gets dark, it is black, he is up again
+    public static bool Fini => En && I.tMort >= 0; public float Mort => tMort;
+    public void Tomber() { if (tMort >= 0) return; tMort = 0; cartes.Clear(); Orc.I.sorts.Cesser(); Arene.I.Ralentir(.30f, .5f); Arene.I.Secouer(26, 40); }
+    public void Recommencer()
+    {
+        tMort = -1; Barre = 0; cartes.Clear(); System.Array.Clear(niveaux, 0, niveaux.Length); niveaux[ATTAQUE] = niveaux[3] = 1; chef = null; chefMort = false; Orc.I.sorts.Cesser(); Orc.I.Grandeur = DEBUT / Orc.HAUT; Orc.I.Renaitre(); Racines.I.Fermer(); Acte1.I.Revenir(); Arene.I.Peupler(FOULE);
+    }
+    /// Key J.
+    public static void Basculer()
+    {
+        Voulue = !Voulue; if (Voulue) { I.Recommencer(); return; } I.tMort = -1; I.voile = 0; Orc.I.Grandeur = 1; Orc.I.Renaitre(); Racines.I.Oter(); Acte1.I.Revenir(); Arene.I.Peupler(10);
+    }
+    void Awake() { I = this; useGUILayout = false; }
+    void OnDestroy() { if (I == this) I = null; }
+    void Update()
+    {
+        if (!pret) { pret = true; Eclats(Vector3.down * 50, Vector3.up, 1); if (Voulue) Recommencer(); }      // no Update runs while the game loads: everything is ready now
+        if (!En) return; if (tMort >= 0) { tMort += Time.unscaledDeltaTime; voile = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(SOMBRE, NOIR, tMort)); if (tMort > LEVE) Recommencer(); return; } voile = Mathf.MoveTowards(voile, 0, Time.unscaledDeltaTime / .9f);
+        if (Compte) Orc.I.Grandeur = Mathf.Lerp(DEBUT, FIN, Barre) / Orc.HAUT; if (cartes.Count > 0 && Time.time > quand && !Cartes.Ouvert) Cartes.Ouvrir(Tirer(cartes.Dequeue()));
+    }
+    void OnGUI() { if (voile < .004f || Event.current.type != EventType.Repaint) return; GUI.depth = -500; GUI.color = new Color(.004f, .006f, .012f, voile); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); }
+
+    // ------------------------------------------------------------------ bark that flies when a blow does not kill
+    static ParticleSystem eclats;
+    public static void Eclats(Vector3 p, Vector3 vers, float taille)
+    {
+        if (!eclats) { eclats = Instantiate(Veuve.Echardes); eclats.name = "Eclats d'ecorce"; eclats.transform.SetParent(null); eclats.gameObject.SetActive(true); }
+        for (int i = 0; i < 26; i++) Rayon.Jeter(eclats, p + Random.insideUnitSphere * (.16f * taille), (Random.onUnitSphere * .8f + vers * .9f + Vector3.up * .6f) * (Random.Range(1f, 4.6f) * Mathf.Sqrt(taille)), Random.Range(.6f, 1.4f), Random.Range(.5f, 1.3f) * taille, Color.white);
+        Orc.I.sorts.Escarbiller(p, vers * 2 * taille, 7, .1f);
+    }
+}

@@ -33,7 +33,7 @@ Shader "Orc/Sol"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             TEXTURE2D(_BaseMap); TEXTURE2D(_SpecGlossMap); TEXTURE2D(_BumpMap); TEXTURE2D(_Grain); SAMPLER(sampler_BaseMap); TEXTURE2D(_Reflet); TEXTURE2D_FLOAT(_RefletProf); float _RefletVif; TEXTURE2D(_Traces); float4 _TracesV;
-            float _OrcBraise; float4 _OrcOnde, _OrcFoyer, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100], _HordeCases[961], _HordeCoin; int _HordeN;                       // same values as in Brume.shader
+            float _OrcBraise; float4 _OrcOnde, _OrcFoyer, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100], _HordeCases[961], _HordeCoin; float _HordeTaille[100]; int _HordeN;                       // same values as in Brume.shader
             float2 Tourne(float2 x, float a) { float s, c; sincos(a, s, c); return float2(c * x.x - s * x.y, s * x.x + c * x.y); }
             float3 Hash(float2 c) { float3 q = frac(float3(c.xyx) * float3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return frac((q.xxy + q.yzz) * q.zyx); }
 
@@ -80,7 +80,7 @@ Shader "Orc/Sol"
             {
                 float3 L = _MainLightPosition.xyz, l = normalize(float3(L.x, length(L.xz) * .36, L.z)); float h = max(r.y, 0.), m = saturate(dot(r, l)), ombre = Corps(p, r, _OrcVue.xyz, .60 * _OrcT, 2.2 * _OrcT); int k;
                 float3 c = lerp(Horizon(r) * 1.3, lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), Lis(h, .05, .55)) + float3(.60, .76, 1.) * lerp(.25, 1., Trouee(p)) * ((1. - smoothstep(.85, 1.15, 2. * (1. - m) / (RAYON_LUNE * RAYON_LUNE))) * .16 + pow(m, 240.) * .30 + pow(m, 24.) * .07);
-                for (k = 0; k < _HordeN; k++) ombre = max(ombre, Corps(p, r, _Horde[k].xxy, .50, 2.1)); c *= 1. - .85 * ombre; c += RefletTornade(p, r) + RefletSalve(p, r);
+                for (k = 0; k < _HordeN; k++) ombre = max(ombre, Corps(p, r, _Horde[k].xxy, .50 * _HordeTaille[k], 2.1 * _HordeTaille[k])); c *= 1. - .85 * ombre; c += RefletTornade(p, r) + RefletSalve(p, r);
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _Follets[k].w * step(0., t) * .12 / (.015 + dot(w, w) - t * t); }
                 for (k = 0; k < _HordeN; k++) { float3 w = _HordeLueur[k].xyz - p; float t = dot(w, r); c += (_HordeLueur[k].w < 0. ? float3(1., .10, .03) * _FolletCoul.g : _FolletCoul.rgb) * abs(_HordeLueur[k].w) * step(0., t) * .10 / (.004 + dot(w, w) - t * t); } [branch] if (_OrcBraise > 0.) { float3 w = _OrcVue.xyz - p; float t = dot(w, r); c += float3(1., .20, .03) * _OrcBraise * step(0., t) * .16 / (.10 + dot(w, w) - t * t); } return c + RefletRayon(p, r);
             }
@@ -252,7 +252,7 @@ Shader "Orc/Sol"
                 float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Pente(p), 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * (LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.) + LueurEclat(t.p, k.normalWS) * 1.8); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
-                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55 * _OrcT); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
+                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55 * _OrcT); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50 * _HordeTaille[(u & 127) - 1])); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
                 float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)) * t.ombre, ombre) * (1. - pose);
                 [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); float3 e = c; [branch] if (lac < .999) e = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); [branch] if (lac > .001) e = lerp(e, lerp(c, Lac(i.ws, v, px), eau), lac); c = e; } return float4(Doux(c) + feu, 1.);
             }

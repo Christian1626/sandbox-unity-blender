@@ -55,7 +55,11 @@ using UnityEngine.Rendering;
         }
         semis = new Semis(this, ob); Ouvrir(); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
-    void Start() => Aller(0);
+    void Start() { Aller(0); gameObject.AddComponent<Racines>(); gameObject.AddComponent<Partie>(); }
+    /// Discs that stop the feet like all the others, and may be taken away: the roots that close the way out of a place. Null: none.
+    public void Barrer(Vector3[] discs) { fixes ??= tous; var l = new List<Vector3>(fixes); if (discs != null) l.AddRange(discs); tous = l.ToArray(); ici = Vector3.one * 1e6f; compte = -9; Voisiner(Orc.I.transform.position); } Vector3[] fixes;
+    /// Back to the start of the act.
+    public void Revenir() => Aller(0);
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
 
     // ------------------------------------------------------------------ the road
@@ -160,7 +164,7 @@ using UnityEngine.Rendering;
     /// What the first picture adds to the view: degrees of pitch, distance (times), height of what it looks at. It lasts until he moves or strikes; after it the camera is that of the player and nothing but the player moves it: neither the place, nor its walls and trees, nor time.
     public Vector3 Cadrer(Vector3 o, float dt)
     {
-        if (calme && ((o - reveil).magnitude > 10 || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; if ((o - reveil).magnitude > .3f || !calme) premier = false; vue = Mathf.SmoothDamp(vue, premier ? 1 : 0, ref vueVit, .9f, 9, dt);
+        if (calme && ((o - reveil).magnitude > (Partie.En ? 2 : 10) || Orc.I.Frappe || Orc.I.sorts.Occupe)) calme = false; if ((o - reveil).magnitude > .3f || !calme) premier = false; vue = Mathf.SmoothDamp(vue, premier ? 1 : 0, ref vueVit, .9f, 9, dt);
         return Vector3.Lerp(Vector3.up, OUVERTURE, vue);
     }
     /// Puts him at the start of a place, to look at them one after the other. The first one is the start of the game.

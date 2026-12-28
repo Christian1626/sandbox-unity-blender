@@ -57,6 +57,7 @@ Shader "Orc/Solide"
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
         TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres); TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Scan;
+        float _PlaieN; float4 _PlaieOu[6], _PlaieSens[6];                             // gashes of a husk that is hurt: place, age in seconds; across the cut, size of the husk. See Ecorce.Saigner
         float _Cendre;                                                                // set piece by piece: 1, killed by the moon beam, burns silver instead of red
         float3 Feu(float t) { return lerp(Pal(t), float3(.30, .29, .60) * (.55 + t), _Cendre); }
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
@@ -135,6 +136,12 @@ Shader "Orc/Solide"
                 float3 r = UnpackNormal(SAMPLE_TEXTURE2D(_Normale, sampler_Couleur, i.mat.xy)), tg = normalize(i.tan.xyz); n = normalize(tg * r.x + cross(n, tg) * i.tan.w * r.y + n * r.z);
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4)) * lerp(1., .25, _Cendre);
                 s.emission = lerp(float3(.10, .95, .78), float3(.62, .022, .006), _Rage) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Feu(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8) + Pal(.50) * pow(1. - saturate(dot(n, v)), 2.2) * _Vise * (.8 + .3 * sin(_Time.y * 9.));      // the one the red strip will catch
+                [branch] if (_PlaieN > .5) { float g = LIRE(p * 30., 0).x + .5 * LIRE(p * 90., 0).y; [loop] for (int k = 0; k < (int)_PlaieN; k++)
+                {
+                    // a deep cut: burnt lips, the fire of the heart shows between them, white when it is fresh, then a red ember that breathes
+                    float3 x = (i.ws - _PlaieOu[k].xyz) / _PlaieSens[k].w; float y = abs(dot(x, _PlaieSens[k].xyz) + g * .010), r = length(x - _PlaieSens[k].xyz * dot(x, _PlaieSens[k].xyz)), l = 1. - Lis(r + g * .05, .10, .34), vif = exp(-_PlaieOu[k].w * 2.2); [branch] if (l < .01 || y > .12) continue;
+                    s.albedo *= 1. - .85 * l * (1. - Lis(y, .015, .07)); s.emission += Pal(lerp(.36, .70, vif)) * (l * (1. - Lis(y, 0., .006 + .020 * l)) * lerp(2.2 + .6 * sin(_Time.y * 3.1 + k), 5., vif)) + Pal(.30) * (l * Gauss(y, .026) * (.30 + 1.3 * vif));
+                } }
             #elif defined(_S_BOIS)
                 float d = Ronger(p, true); float b = Bruit(p * _Etire.xyz, 1., 4, .6); s.albedo = lerp(_C1.rgb, _C2.rgb, Lis(b, .32, .68)); s.smoothness = .15;
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.35 + Facing(n, v, .4) * 1.3), ch = _Chaleur * _Coupe;

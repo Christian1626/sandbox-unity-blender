@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(110)] public class Nature : MonoBehaviour
 {
     const float MAILLE = 96, HERBE = 32, FEUILLES = 26, POUSSIERE = 24; const int ARBRES = 44, TOUFFES = 9000, CHUTES = 190, GRAINS = 2600, BRAISES = 900, AMES = 32, GRAINS_AME = 64, NAIT = 100, JAMAIS = 1000, GRAVIER = 1800, FUMEE = 26; public const float TRONC = .42f;
-    static readonly int CENTRE = Shader.PropertyToID("_Centre"), FONDU = Shader.PropertyToID("_Fondu01"), FOYER = Shader.PropertyToID("_Foyer"), AME = Shader.PropertyToID("_Ames");
-    Arene ar; Corbeaux corbeaux; Material ecorce, ecorceFondue, roche, herbe, feuille, poussiere, braise, ame, gravier, regard; Mesh caillou; readonly Vector4[] ames = new Vector4[AMES]; readonly Dictionary<Ecorce, Vector3> debout = new(); int suivante; float derniere = 99; Vector4 foyer = new(0, 0, 0, 99); Mesh touffe, limbe, carre; Transform[] arbres; MeshRenderer[] peaux; float[] vus; MaterialPropertyBlock bloc;
+    static readonly int CENTRE = Shader.PropertyToID("_Centre"), FONDU = Shader.PropertyToID("_Fondu01"), FOYER = Shader.PropertyToID("_Foyer"), AME = Shader.PropertyToID("_Ames"), AMET = Shader.PropertyToID("_AmesT");
+    Arene ar; Corbeaux corbeaux; Material ecorce, ecorceFondue, roche, herbe, feuille, poussiere, braise, ame, gravier, regard; Mesh caillou; readonly Vector4[] ames = new Vector4[AMES]; readonly float[] amesT = new float[AMES]; readonly Dictionary<Ecorce, Vector3> debout = new(); int suivante; float derniere = 99; Vector4 foyer = new(0, 0, 0, 99); Mesh touffe, limbe, carre; Transform[] arbres; MeshRenderer[] peaux; float[] vus; MaterialPropertyBlock bloc;
     /// Trunks as the rocks of Arene: x, z, radius. Nobody walks through. None in act 1, where the forest starts beyond the edge of the ground.
     public Vector3[] Troncs { get; private set; }
 
@@ -59,9 +59,9 @@ using UnityEngine.Rendering;
         if (foyer.w < 9) braise.SetVector(FOYER, foyer);
         herbe.SetVector(FOYER, foyer);                                                           // the grass burns around it
         // a husk that dies lets its soul go; one that comes out of the mist is put together by the same light (100 s added to its clock)
-        derniere += Time.deltaTime; for (int i = 0; i < AMES; i++) { ref float w = ref ames[i].w; w += Time.deltaTime; if (w is > 6 and < NAIT or > NAIT + 3) w = JAMAIS; } void Lueur(Vector3 p, float t) { ames[suivante] = new(p.x, p.y, p.z, t); derniere = 0; suivante = (suivante + 1) % AMES; }
-        foreach (var e in Ecorce.Tous) if (e.Vivant) { if (!debout.TryGetValue(e, out var avant) || (e.Buste - avant).sqrMagnitude > 25) Lueur(e.Buste, NAIT); debout[e] = e.Buste; } else if (debout.Remove(e, out var b)) Lueur(b, 0);
-        if (derniere < 6) ame.SetVectorArray(AME, ames); Etaler();
+        derniere += Time.deltaTime; for (int i = 0; i < AMES; i++) { ref float w = ref ames[i].w; w += Time.deltaTime; if (w is > 6 and < NAIT or > NAIT + 3) w = JAMAIS; } void Lueur(Vector3 p, float t, float taille) { ames[suivante] = new(p.x, p.y, p.z, t); amesT[suivante] = taille; derniere = 0; suivante = (suivante + 1) % AMES; }
+        foreach (var e in Ecorce.Tous) if (e.Vivant) { if (!debout.TryGetValue(e, out var avant) || (e.Buste - avant).sqrMagnitude > 25) { if (e.Ech > .6f) Lueur(e.Buste, NAIT, e.Ech); } debout[e] = e.Buste; } else if (debout.Remove(e, out var b)) Lueur(b, 0, e.Ech);      // the small ones come up out of the water
+        if (derniere < 6) { ame.SetVectorArray(AME, ames); ame.SetFloatArray(AMET, amesT); } Etaler();
     }
     /// Everything that is drawn by its number, for one picture. The player sets how much grass, leaves and dust there is: each one finds its place from its number, so that fewer are as evenly spread.
     public void Etaler()
@@ -71,7 +71,7 @@ using UnityEngine.Rendering;
         if (foyer.w < 9) Dessiner(carre, braise, BRAISES, foyer, 20, 14); if (derniere < 6) Dessiner(carre, ame, AMES * GRAINS_AME, o, 60, 16);
     }
     /// One of each for the launch pictures of Orc.Start: souls, embers and glowing eyes wait for the first fight otherwise. None of them shows yet.
-    public void Preparer(Vector3 p) { braise.SetVector(FOYER, foyer); ame.SetVectorArray(AME, ames); foreach (var x in new[] { poussiere, regard, braise, ame }) Dessiner(carre, x, 1, p, 1, 1); Dessiner(limbe, feuille, 1, p, 1, 1); Dessiner(touffe, herbe, 1, p, 1, 1); Dessiner(caillou, gravier, 1, p, 1, 1); }
+    public void Preparer(Vector3 p) { braise.SetVector(FOYER, foyer); ame.SetVectorArray(AME, ames); ame.SetFloatArray(AMET, amesT); foreach (var x in new[] { poussiere, regard, braise, ame }) Dessiner(carre, x, 1, p, 1, 1); Dessiner(limbe, feuille, 1, p, 1, 1); Dessiner(touffe, herbe, 1, p, 1, 1); Dessiner(caillou, gravier, 1, p, 1, 1); }
     static void Dessiner(Mesh m, Material x, int nb, Vector3 centre, float cote, float haut)
     {
         x.SetVector(CENTRE, new(centre.x, centre.z, cote, haut)); var p = new RenderParams(x) { worldBounds = new Bounds(new(centre.x, haut / 2, centre.z), new(cote + 2, haut + 2, cote + 2)), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }; Graphics.RenderMeshPrimitives(p, m, 0, nb);

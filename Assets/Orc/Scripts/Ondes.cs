@@ -14,10 +14,12 @@ using UnityEngine.Rendering;
     readonly Vector4[] ou = new Vector4[MAX], quoi = new Vector4[MAX], obstacles = new Vector4[MAX]; int n; Vector2Int coin; bool eveil; float reste, touche = -99, goutte, souffle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Naitre() { if (Orc.I) new GameObject("Ondes").AddComponent<Ondes>(); }
+    /// Something comes up through the water, or drops in it: a ring of radius r, h deep.
+    public static void Percer(Vector3 p, float r, float h) { if (moi) moi.futurs.Add((0, p, r, h)); } static Ondes moi;
     /// Made at launch and run once: the first step into the lake is no place to build it.
     void Start()
     {
-        RenderTexture T(RenderTextureFormat f, FilterMode q) => new(N, N, 0, f, RenderTextureReadWrite.Linear) { name = "Ondes", filterMode = q, wrapMode = TextureWrapMode.Clamp }; a = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); b = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); pente = T(RenderTextureFormat.RGHalf, FilterMode.Bilinear);
+        moi = this;         RenderTexture T(RenderTextureFormat f, FilterMode q) => new(N, N, 0, f, RenderTextureReadWrite.Linear) { name = "Ondes", filterMode = q, wrapMode = TextureWrapMode.Clamp }; a = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); b = T(RenderTextureFormat.ARGBHalf, FilterMode.Point); pente = T(RenderTextureFormat.RGHalf, FilterMode.Bilinear);
         m = new Material(Resources.Load<Shader>("Ondes")); m.SetTexture("_Bruit", Arene.I.decor[0].sharedMaterial.GetTexture("_Bruit")); ordres = new CommandBuffer { name = "Ondes" }; orc = Pieds(Orc.I.animator); lame = FindAnyObjectByType<Traine>(); Ajouter(Vector3.zero, Vector3.zero, .1f, 0, 0, 0); Avancer(1);
     }
     void OnDestroy() { Shader.SetGlobalVector(OU, Vector4.zero); if (!a) return; a.Release(); b.Release(); pente.Release(); ordres.Release(); }
@@ -37,7 +39,7 @@ using UnityEngine.Rendering;
         foreach (var e in Ecorce.Tous)              // a crowd treads more softly, or the lake turns into a sea
         {
             var p = e.transform.position; bool la = e.Vivant && (p - o).sqrMagnitude < 240; if (la && debout.Add(e)) { if (!pieds.ContainsKey(e)) pieds[e] = Pieds(e.peau.bones, "pied_L", "orteils_L", "pied_R", "orteils_R"); foreach (var x in pieds[e]) x.connu = false; }
-            if (la) foreach (var x in pieds[e]) Fouler(x, .09f, foule, 1); else if (debout.Remove(e) && !e.Vivant) for (int i = 0; i < 4; i++) futurs.Add((Time.time + .25f + .13f * i, p + new Vector3(Random.Range(-.6f, .6f), 0, Random.Range(-.6f, .6f)), Random.Range(.12f, .26f), .035f));      // its pieces, as they come down
+            if (la) foreach (var x in pieds[e]) Fouler(x, .09f * Mathf.Max(e.Ech, .7f), foule * e.Ech, e.Ech); else if (debout.Remove(e) && !e.Vivant) for (int i = 0; i < 4; i++) futurs.Add((Time.time + .25f + .13f * i, p + new Vector3(Random.Range(-.6f, .6f), 0, Random.Range(-.6f, .6f)) * e.Ech, Random.Range(.12f, .26f) * Mathf.Max(e.Ech, .6f), .035f * e.Ech));      // its pieces, as they come down
         }
         var l = lame.transform.position; float v = (l - lameOu).magnitude / dt; if (lame.isActiveAndEnabled && lame.Bas < .10f && v > .3f && v < 60) Ajouter(lameOu, l, .075f, 0, .02f * Mathf.Clamp01(v / 2) * (1 - Mathf.Clamp01(lame.Bas / .10f)), SILLON); lameOu = l;
         var s = Shader.GetGlobalVector(SOUFFLE); if (s.w > souffle + .3f) Ajouter(default, new(s.x, 0, s.y), .75f, 0, .10f, COUP); souffle = s.w;                      // slam or shout

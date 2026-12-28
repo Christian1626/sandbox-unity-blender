@@ -16,6 +16,7 @@ public class Essai : MonoBehaviour
     public static void Lancer(string sequence, string dossier, string images, bool cadreVideo)
     {
         var x2 = sequence.Split('@'); sequence = x2[0]; if (x2.Length > 1) { Orc.I.Grandeur = float.Parse(x2[1], System.Globalization.CultureInfo.InvariantCulture) / Orc.HAUT; Orc.I.Grandir(99); }      // "combo@0.75": the same at another size, in metres, the husks that much closer
+        if (Partie.I) { if (Partie.En != sequence.StartsWith("lac")) Partie.Basculer(); else if (Partie.En) Partie.I.Recommencer(); }      // "lac…": a run of act 1; all the others: the free game
         var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
         Raccourcis.Origine(); Options.Essai(); AudioListener.volume = 0; if (Acte1.I) Acte1.I.Reveiller();                                                               // silent: tests run while someone works on this computer
@@ -35,7 +36,7 @@ public class Essai : MonoBehaviour
     }
     void Jouer(Orc o, float t)
     {
-        if (sequence == "detail") { Detail(o); return; }
+        if (sequence == "detail") { Detail(o); return; } if (sequence.StartsWith("lac")) { Lac(o, t); return; }
         if (n == 0) { Ecorce.fige = sequence is not ("monstres" or "reel" or "reel_sorts" or "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "rayon_jeu" or "rayon_reel" or "heros_reel") && !sequence.StartsWith("lien"); if (sequence == "combo") for (int i = 0; i < 3; i++) { var p = o.donnees.contacts[i].p; p.y = 0; Ecorce.Tous[i].Placer(p); } }   // on the three hits of the video
         if (sequence == "combo") o.clicPilote = n == 0 || n == 12 || n == 40;
         else if (sequence == "un") o.clicPilote = n == 0;
@@ -114,6 +115,32 @@ public class Essai : MonoBehaviour
             var m = new MouseState { position = new Vector2(960, 540) }; if (n is >= 100 and < 130) { m = m.WithButton(MouseButton.Right); m.delta = new Vector2(-10, 4); } if (n is >= 140 and < 145) m.scroll = new Vector2(0, -1); if (n is 190 or 191 or 205 or 206) m = m.WithButton(MouseButton.Left); if (n is >= 240 and < 270) { m = m.WithButton(MouseButton.Middle); m.delta = new Vector2(40, 3); } InputSystem.QueueStateEvent(Mouse.current, m);
         }
     }
+    // ------------------------------------------------------------------ a run of act 1, see Partie.cs
+    int coupsLac, mortsLac; float vieLac = 1; readonly HashSet<Ecorce> vivantsLac = new();
+    void Lac(Orc o, float t)
+    {
+        if (sequence == "lac_vies")                                             // blows of the sword it takes, by size: 1 then 8, 3, 1 for the big one, twice as long for the strong one
+        {
+            if (n != 30) return; bool ok = true; foreach (var (h, H, veut) in new[] { (.75f, .9f, 1), (.75f, 2.3f, 8), (1.1f, 2.3f, 3), (1.5f, 2.3f, 1) })
+            {
+                o.Grandeur = h / Orc.HAUT; o.Grandir(99); var e = Ecorce.Tous.First(x => !x.Elite && !x.Debout); e.Placer(o.transform.position + Vector3.forward * 3, H); int k = 0; while (e.Vivant && k < 99) { k++; e.Souffler(o.transform.position); } ok &= k == veut; notes.Add($"{(k == veut ? "ok" : "RATE")} : orc {h:0.00} m, monstre {H:0.0} m, {k} coups");
+            }
+            prochaine = images.Length; return;
+        }
+        if (sequence == "lac_mort") { if (o.Vie > .3f && n % 60 == 59) o.Encaisser(o.transform.forward, null); if (n % 30 == 0) notes.Add($"  {n} vie {o.Vie:0.00} mort {Partie.I.Mort:0.0} taille {o.Base * Orc.HAUT:0.00} s {Acte1.I.Long(o.transform.position):0.0}"); }      // he lets them do
+        if (sequence == "lac_vue") { if (n == 0) { var p = Acte1.I.Point(Acte1.TABLE[1].s0 + .6f, out _); var d = Acte1.I.Point(Acte1.TABLE[1].s0 + 6.2f, out _) - p; Aller(o, p, Quaternion.LookRotation(d).eulerAngles.y); Ecorce.fige = true; Arene.I.distance = 11; Arene.I.inclinaison = 8; } if (n == 5) foreach (Transform g in Racines.I.transform) if (g.name == "Racine") g.gameObject.SetActive(false); }      // the way out, bare
+        if (sequence == "lac_elite") { var c = Ecorce.Tous.FirstOrDefault(x => x.Elite); if (n == 0) { Aller(o, Vector3.zero, 0); } if (c && n == 60) { var d = -c.transform.position.normalized; Aller(o, c.transform.position + d * 5.5f, Quaternion.LookRotation(-d).eulerAngles.y); } if (n > 420) { o.tenuPilote = true; if (c && c.Vivant) { var v = c.transform.position - o.transform.position; o.cap = Quaternion.LookRotation(v).eulerAngles.y; o.axePilote = v.magnitude > 1.1f ? Vector2.up : Vector2.zero; } } }
+        if (sequence == "lac_partie" || sequence == "lac_racines")              // he plays by himself: runs to the closest one and strikes; then to the roots
+        {
+            Cartes.Choisir = 0; var vers = Vector3.zero; var e = Ecorce.Tous.Where(x => x.Vivant && !x.Elite && !Racines.Separe(x.transform.position, o.transform.position)).OrderBy(x => Vector3.Distance(x.transform.position, o.transform.position)).FirstOrDefault(); bool sortir = Partie.I.Pleine || sequence == "lac_racines";
+            if (sortir) { float s = Acte1.I.Long(o.transform.position); vers = Acte1.I.Point(s + 3, out _) - o.transform.position; if (sequence == "lac_racines" && n == 1500) Partie.I.Gagner(1); } else if (e) vers = e.transform.position - o.transform.position;
+            vers.y = 0; if (vers != Vector3.zero) o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg, 7); bool pres = sortir ? Racines.Atteint(o) : vers.magnitude < 1.15f; o.axePilote = pres && o.Frappe ? Vector2.zero : Vector2.up; o.courirPilote = true; o.tenuPilote = pres;
+        }
+        else if (sequence == "lac_grand") { if (n == 0) { Ecorce.fige = true; Arene.I.distance = 6; Ecorce.Tous.First(x => !x.Elite).Placer(o.transform.position + Quaternion.Euler(0, o.cap, 0) * Vector3.forward * .95f, 2.3f); } o.tenuPilote = n is > 20 and < 200; }      // a big one struck again and again: recoil, bark, gashes
+        foreach (var x in Ecorce.Tous) if (x.Vivant) vivantsLac.Add(x); else if (vivantsLac.Remove(x)) mortsLac++; if (o.Vie < vieLac - .01f) coupsLac++; vieLac = o.Vie;
+        if (n % 120 == 0) notes.Add($"  {t:0}s barre {Partie.I.Barre:0.00} taille {o.Base * Orc.HAUT:0.000} vie {o.Vie:0.00} coups recus {coupsLac} morts {mortsLac} petits {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f)} grands {Ecorce.Tous.Count(x => x.Vivant && x.Ech > .6f && !x.Elite)} chaine {Partie.Coups} cartes {string.Join("", Enumerable.Range(0, 8).Select(Partie.I.Niveau))} ferme {Racines.I.Ferme} s {Acte1.I.Long(o.transform.position):0.0} / {Acte1.TABLE[1].s0 + 6.2f:0.0}");
+    }
+
     /// His sizes, in metres over his full height.
     static readonly float[] TAILLES = { 1, .75f / Orc.HAUT, 1.1f / Orc.HAUT, 1.5f / Orc.HAUT }; Vector3[] appuis; Vector3 la; float glisse, chemin; readonly Vector3[] mesures = new Vector3[4]; Transform[] membres;
     static void Aller(Orc o, Vector3 p, float cap) { var c = o.GetComponent<CharacterController>(); c.enabled = false; o.cap = cap; o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, cap, 0)); c.enabled = true; Arene.I.Rejoindre(); }

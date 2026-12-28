@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(70)] public class Fil : MonoBehaviour
 {
     const float LARGE = 380, SERRE = 46, OUVERT = 74, ACCUEIL = 7; static readonly int[] GUERRIER = { 0, 1, 2, 4, 5, 7, 6, 3 }, SORCIERE = { 8, 9 };   // in units of a screen Options.Haut high: the width of the line, from one sign to the next; seconds; spells from left to right
-    static readonly Color IVOIRE = new(.925f, .902f, .831f), SANG = new(.69f, .118f, .165f), ROUGE = new(.886f, .243f, .259f), NUIT = new(.024f, .035f, .067f);
+    static readonly Color IVOIRE = new(.925f, .902f, .831f), SANG = new(.69f, .118f, .165f), ROUGE = new(.886f, .243f, .259f), NUIT = new(.024f, .035f, .067f), BRAISE = new(1, .46f, .14f);
     readonly float[] place = new float[Raccourcis.TOUS], present = new float[Raccourcis.TOUS], eclat = new float[Raccourcis.TOUS], avant = new float[Raccourcis.TOUS]; float vis, rap, vie = 1, trace = 1, derniere = 1, attente; bool rappel; Texture2D signes, trait; GUIStyle gros, petit; Orc orc;
     int[] Sorts => orc.veuve ? SORCIERE : GUERRIER; static float Milieu => Options.Haut / 2 * Screen.width / Screen.height; static float Ligne => Options.Haut - 74; static float Vers(float a, float b, float v) => Mathf.Lerp(a, b, 1 - Mathf.Exp(-Time.unscaledDeltaTime * v));
 
@@ -22,7 +22,7 @@ using UnityEngine.InputSystem;
         bool la = orc.EnCombat || orc.Vie < 1; vis = Vers(vis, la ? 1 : 0, la ? 9 : 2.6f); rap = Vers(rap, rappel ? 1 : 0, 12); vie = Vers(vie, orc.Vie, 7);
         if (orc.Vie < derniere) attente = .55f; derniere = orc.Vie; trace = Mathf.Max(orc.Vie, (attente -= dt) > 0 ? trace : trace - .35f * dt);      // what he has just lost stays red for a moment
         for (int i = 0; i < Raccourcis.TOUS; i++) { float a = orc.sorts.Attente(i); eclat[i] = avant[i] > 0 && a <= 0 ? 1 : Mathf.Max(0, eclat[i] - dt / .8f); avant[i] = a; }
-        bool Dit(int i) => rappel || avant[i] > 0 || eclat[i] > 0; int n = 0, rang = 0; foreach (int i in Sorts) if (Dit(i) || present[i] > 0) n++;      // one that fades out keeps its place in the row until it is gone
+        bool Dit(int i) => Partie.Sait(i) && (rappel || avant[i] > 0 || eclat[i] > 0); int n = 0, rang = 0; foreach (int i in Sorts) if (Dit(i) || present[i] > 0) n++;      // one that fades out keeps its place in the row until it is gone
         for (int i = 0; i < Raccourcis.TOUS; i++) if (System.Array.IndexOf(Sorts, i) < 0) present[i] = 0;
         foreach (int i in Sorts)
         {
@@ -40,6 +40,10 @@ using UnityEngine.InputSystem;
         if (v > .004f)
         {
             float bas = orc.Vie < .3f ? .5f + .5f * Mathf.Pow(Mathf.Sin(Time.unscaledTime * 6.2f), 3) : 0; Lame(1, .8f, IVOIRE, .35f * v); if (trace > orc.Vie + .002f) Lame(trace, 2.4f, SANG, v); Lame(vie, 2.6f + bas, orc.Vie < .3f ? Color.Lerp(IVOIRE, ROUGE, .68f + .32f * bas) : IVOIRE, v);      // it beats when little is left
+        }
+        if (Partie.En && Partie.I.Compte)      // how much he has grown here: a card at the half, a card and the way out at the end
+        {
+            float g = Partie.I.Barre, y = Ligne + 12; Barre(Milieu - LARGE / 2, y, LARGE, 1.5f, IVOIRE, .22f); Barre(Milieu - LARGE / 2, y - .5f, LARGE * g, 2.5f, BRAISE, .95f); foreach (float x in new[] { .5f, 1 }) Barre(Milieu + LARGE * (x - .5f) - 1, y - 3, 2, 7, g >= x ? BRAISE : IVOIRE, g >= x ? 1 : .5f);
         }
         int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; foreach (int i in Sorts)
         {

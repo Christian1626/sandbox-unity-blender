@@ -17,6 +17,8 @@ public class Veuve : MonoBehaviour
     {
         elle = Instantiate(Resources.Load<Veuve>("Veuve"), orc.transform); elle.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity); elle.Poser(0, 0); elle.rayon.Preparer(elle, cam); elle.gameObject.SetActive(false);
     }
+    /// Splinters of bark, also for the orc: see Partie.Eclats.
+    public static ParticleSystem Echardes => elle.rayon.echardes;
     /// Swaps the two heroes on the spot.
     public static void Basculer(Orc orc)
     {

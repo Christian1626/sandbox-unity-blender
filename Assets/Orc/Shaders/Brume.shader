@@ -38,7 +38,7 @@ Shader "Orc/Brume"
             #define PAS 22                                                           // enough: Lissage averages sixteen offsets of these steps
             #define NF 6
             float4 _BrumeFeu, _BrumeSouffle, _BrumeTraine, _OrcVue, _Follets[NF], _FolletCoul;     // slam light (place, strength); sparks of the dragged blade (same); slam blast (x, z, radius, strength); chest of the orc; wisps (place, strength)
-            float4 _Horde[NB], _HordeCases[961], _HordeCoin;                          // husks: place (x, z) and how far their wake reaches (x, z); grid of 31 x 31 cells: see Ecorce.Brumer
+            float4 _Horde[NB], _HordeCases[961], _HordeCoin; float _HordeTaille[NB];                          // husks: place (x, z) and how far their wake reaches (x, z); grid of 31 x 31 cells: see Ecorce.Brumer
             TEXTURE2D(_HordeLoin);
             float _BrumeForce; float4 _Tornade;                                       // tornado of the orc: x, z, reach (0: none), angle turned
             static const float TRAME[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
@@ -98,11 +98,11 @@ Shader "Orc/Brume"
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
                 [branch] if (voie + _ActeAir.g > .01) { float2 w = float2(_ActeAxe.y, -_ActeAxe.x); w *= sign(dot(p.xz, w) - _ActeAxe.z); float vide = 1. - .96 * ActeVide(ActeSol(p.xz + w * 2.5 + a.xy * 2.)); d *= vide; brume *= vide; }      // no carpet over the void, and no haze that would whiten it: its mist is far below. It stops before the edge, so that the edge is sharp
                 [branch] if (vent > .01) { d *= lerp(1., saturate(.25 + 1.5 * (b.x + a.y + .35)), min(vent * 1.6, 1.) * .85); d += .30 * Gauss(oeil - _Tornade.z * .36, _Tornade.z * .16) * (1. - Lis(p.y / _SortT + b.y * .6, .3, 1.5)) * saturate(.5 + b.x * 1.4); }
-                int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
+                float roulis = 0.; int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
-                    int k = (u & 127) - 1; float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw;
-                    float q = saturate(dot(x, w) / max(dot(w, w), 1e-4)); float cote = length(x - q * w) - (.34 + .34 * q + b.x * .30 + .10 * sin(6. * p.y + b.z * 4. + _Time.y * 2.1)), s = (1. - .75 * q) * (1. - Lis(p.y, 1.5, 2.5));
-                    float roule = s * Gauss(cote - .12, .24) * (1. - Lis(p.y, .7, 1.8)) * saturate(d * 4.); d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;
+                    int k = (u & 127) - 1; float ta = 1. / _HordeTaille[k], y = p.y * ta; float2 x = (p.xz - _Horde[k].xy) * ta, w = _Horde[k].zw * ta;
+                    float q = saturate(dot(x, w) / max(dot(w, w), 1e-4)); float cote = length(x - q * w) - (.34 + .34 * q + b.x * .30 + .10 * sin(6. * y + b.z * 4. + _Time.y * 2.1)), s = (1. - .75 * q) * (1. - Lis(y, 1.5, 2.5));
+                    float roule = s * Gauss(cote - .12, .24) * (1. - Lis(y, .7, 1.8)) * saturate(d * 4.); roule = min(roule, 1.6 - roulis); roulis += roule; d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;      // a pack of them piles up no more mist than two
                 } }
                 float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3. * _OrcT, _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3 * _OrcT);   // the blast sweeps the ground and piles the mist up in a ring
                 [branch] if (_SillonT.y > .001 && p.y < 2.6)                              // the moon beam cuts a trench wherever it has swept and rolls the mist up on both sides

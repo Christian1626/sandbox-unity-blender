@@ -63,7 +63,7 @@ public class Tornade : MonoBehaviour
     void Finale()
     {
         pose = true; if (P < .05f) return; float f = Mathf.Lerp(.35f, 1, P); Effet.Lancer(d.sorts[8], 0, pied, orc.transform.rotation, f * Ech); orc.sons.FrapperSol(); Arene.I.Secouer(56, 71); Arene.I.Percuter(pied + Vector3.up * (1.5f * Ech), .025f * f); if (P > .5f) Arene.I.Ralentir(.35f, .30f); if (P > .4f) sorts.Balayer(pied);
-        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, pied) < 6.2f * f * Ech) e.Souffler(pied);
+        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, pied) < 6.2f * f * Ech) e.Souffler(pied, 3);
     }
     public void Avancer(float dt)
     {
@@ -114,9 +114,9 @@ public class Tornade : MonoBehaviour
         for (int i = Ecorce.Tous.Count - 1; i >= 0; i--)
         {
             var e = Ecorce.Tous[i]; if (!e.Debout) continue; Vector3 x = e.transform.position - pied; x.y = 0; float l = x.magnitude; if (l < r) e.Aspirer(pied, Mathf.Lerp(.25f, 1, P) * Mathf.Sqrt(1 - l / r));
-            if (l > PORTEE * Ech + .45f || n > 0 || t < .16f) continue; float dem = Mathf.Rad2Deg * Mathf.Asin(Mathf.Clamp(.55f / Mathf.Max(l, .56f), 0, 1)), va = Mathf.DeltaAngle(a1, Mathf.Atan2(x.x, x.z) * Mathf.Rad2Deg); if (va < -dem || va > a0 - a1 + dem) continue;      // between where the blade was and where it is
+            if (l > PORTEE * Ech + .45f * e.Ech || n > 0 || t < .16f) continue; float dem = Mathf.Rad2Deg * Mathf.Asin(Mathf.Clamp(.55f / Mathf.Max(l, .56f), 0, 1)), va = Mathf.DeltaAngle(a1, Mathf.Atan2(x.x, x.z) * Mathf.Rad2Deg); if (va < -dem || va > a0 - a1 + dem) continue;      // between where the blade was and where it is
             n++; Vector3 dir = x / Mathf.Max(l, .01f), tan = new(-dir.z, 0, dir.x), p = new(e.transform.position.x, Mathf.Clamp(Mathf.Lerp(talon.y, bout.y, .5f), .7f, 1.75f) * Ech, e.transform.position.z); orc.sons.Toucher(); Effet.Lancer(d.demesure[5], 3, p, Quaternion.LookRotation(tan)); Arene.I.Percuter(p, .018f);
-            if (P > .5f && Random.value < .7f) e.Prendre(); else e.Trancher(4, p, (Vector3.up + dir * Random.Range(-.5f, .5f) + tan * Random.Range(-.3f, .3f)).normalized, Quaternion.LookRotation(tan));
+            if (P > .5f && Random.value < .7f) e.Prendre(.7f); else e.Trancher(4, p, (Vector3.up + dir * Random.Range(-.5f, .5f) + tan * Random.Range(-.3f, .3f)).normalized, Quaternion.LookRotation(tan), .7f);
         }
     }
 

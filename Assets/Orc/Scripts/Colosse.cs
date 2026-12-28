@@ -70,11 +70,12 @@ public class Colosse : MonoBehaviour
             int k = suivante++ % DALLES; float e = taille * Random.Range(.65f, 1.15f); var q = Quaternion.Euler(0, a0 + (i + Random.Range(-.3f, .3f)) * 360 / n, 0); dalleP[k] = p + q * Vector3.forward * (r * Random.Range(.85f, 1.15f)); dalleP[k].y = Random.Range(-.03f, .05f) * taille; dalleR[k] = q * Quaternion.Euler(-Random.Range(18f, 46f), Random.Range(-25f, 25f), Random.Range(-10f, 10f)); dalleE[k] = e; dalleT[k] = -.012f * Random.value; dalleD[k] = duree * Random.Range(.8f, 1.15f); dalles[k].gameObject.SetActive(true);
         }
     }
+    int passe;
     void Eclater()
     {
         fin = 0; pose = 0; Vector3 ici = orc.transform.position, c = ici + Vector3.up * (.5f * Ech); Effet.Lancer(d.sorts[10], 0, ici, orc.transform.rotation); orc.sons.FrapperSol(); Arene.I.Secouer(56, 71); Arene.I.Percuter(ici + Vector3.up * (1.3f * Ech), .035f); Arene.I.Ralentir(.35f, .24f); Casser(ici, 1.3f, 9, 1.1f, 1.8f); Casser(ici, 2.1f, 11, .8f, 1.6f);
         for (int i = 0; i < blocs.Length; i++) { Vector3 x = blocs[i].position - c; x.y = Mathf.Max(x.y, 0) * .55f; vit[i] = ((x.normalized + Random.insideUnitSphere * .25f) * Random.Range(8f, 15f) + Vector3.up * Random.Range(1f, 4.5f)) * Ech; axe[i] = Random.onUnitSphere; tour[i] = Random.Range(300f, 900f); chaud[i] = 1; }
-        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, ici) < SOUFFLE * Ech) e.Souffler(ici);
+        foreach (var e in Ecorce.Tous) if (e.Debout && Vector3.Distance(e.transform.position, ici) < SOUFFLE * Ech) e.Souffler(ici, 4); passe = Partie.Passe();
     }
 
     /// After the pose of the frame, blade on the floor included.
@@ -116,7 +117,7 @@ public class Colosse : MonoBehaviour
         {
             var p = blocs[i].position + vit[i] * dt; vit[i].y -= 15 * Ech * dt; float sol = .07f * Ech; if (p.y < sol && !Acte1.Vide(p)) { p.y = sol; if (i % 8 == 0 && vit[i].y < -5 * Ech) Effet.Lancer(d.sorts[9], 0, p, Quaternion.identity).Taire("Miettes"); vit[i] = new Vector3(vit[i].x * .5f, vit[i].y < -2 * Ech ? vit[i].y * -.28f : 0, vit[i].z * .5f); tour[i] *= .35f; }
             blocs[i].SetPositionAndRotation(p, Quaternion.AngleAxis(tour[i] * dt, axe[i]) * blocs[i].rotation); blocs[i].localScale = Vector3.one * (Ech * (1 + GRANDEUR)) * Mathf.SmoothStep(1, 0, (fin - .85f - alea[i] * .6f) / .4f); chaud[i] = Mathf.MoveTowards(chaud[i], 0, dt * .9f); if (fin < .8f && i % 2 == 0 && Random.value < dt * 36) sorts.Escarbiller(p, vit[i] * .2f, 1);
-            if (vit[i].sqrMagnitude > 20 * Ech * Ech && n < 3) foreach (var e in Ecorce.Tous) if (e.Debout && (e.Buste - p).sqrMagnitude < .6f * Ech) { n++; e.Souffler(p - vit[i].normalized); break; }
+            if (vit[i].sqrMagnitude > 20 * Ech * Ech && n < 3) foreach (var e in Ecorce.Tous) if (e.Debout && (e.Buste - p).sqrMagnitude < .6f * Ech && !e.Deja(passe)) { n++; e.Souffler(p - vit[i].normalized); break; }
         }
         Envoyer();
     }

@@ -21,8 +21,8 @@ using UnityEngine;
         var l = lame.transform.position; if (lame.Bas < .28f * t && (l - avant).sqrMagnitude < 9) { if ((l - avant).sqrMagnitude > .0009f * t * t) { Marquer(avant, l, .15f * t, Mathf.Lerp(1, .35f, lame.Bas / (.28f * t))); avant = l; } } else avant = l;      // it scrapes when dragged, and digs a long arc at the bottom of a blow
         foreach (var e in Ecorce.Tous) if (e.Vivant)
         {
-            var p = e.transform.position; if ((p - o.position).sqrMagnitude > 120) continue; if (!pas.TryGetValue(e, out var d)) d = new(p.x, p.z, 1, 0); Vector3 v = p - new Vector3(d.x, 0, d.y); v.y = 0; if (v.sqrMagnitude < .30f) { pas[e] = d; continue; }
-            if (v.sqrMagnitude < 4) { v.Normalize(); var c = p + new Vector3(v.z, 0, -v.x) * (.13f * d.z); Marquer(c, c + v * .16f, .075f, .5f); } pas[e] = new(p.x, p.z, -d.z, 0);      // one foot after the other
+            var p = e.transform.position; if ((p - o.position).sqrMagnitude > 120) continue; if (!pas.TryGetValue(e, out var d)) d = new(p.x, p.z, 1, 0); Vector3 v = p - new Vector3(d.x, 0, d.y); v.y = 0; if (v.sqrMagnitude < .30f * e.Ech * e.Ech) { pas[e] = d; continue; }
+            if (v.sqrMagnitude < 4) { v.Normalize(); var c = p + new Vector3(v.z, 0, -v.x) * (.13f * d.z * e.Ech); Marquer(c, c + v * (.16f * e.Ech), .075f * e.Ech, .5f); } pas[e] = new(p.x, p.z, -d.z, 0);      // one foot after the other
         }
         bool vieillir = Time.time - vieux > .4f; if (n == 0 && !vieillir) return; if (vieillir) vieux = Time.time;
         Vector2 ici = new(o.position.x, o.position.z); m.SetVector("_Centres", new(ici.x, ici.y, centre.x, centre.y)); centre = ici; m.SetVectorArray("_Ou", ou); m.SetVectorArray("_Force", force); m.SetInt("_N", n); m.SetFloat("_Cote", COTE); m.SetFloat("_Oubli", vieillir ? 1 / 255f : 0); Graphics.Blit(a, b, m); (a, b) = (b, a);

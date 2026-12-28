@@ -42,7 +42,7 @@ public class Acier : MonoBehaviour
         // drawn once now: the graphics card builds its programs
         lame.enabled = voile.enabled = true; lame.transform.position = o.transform.position; dalles[0].gameObject.SetActive(true); cam.Render(); lame.enabled = voile.enabled = false; dalles[0].gameObject.SetActive(false);
     }
-    public void Commencer() { V = tc = 0; pousses = 0; onde = 9; lache = plante = false; Tient = Tenu = true; }
+    int passe; public void Commencer() { passe = Partie.Passe(); V = tc = 0; pousses = 0; onde = 9; lache = plante = false; Tient = Tenu = true; }
     /// Cut short: the blade shrinks back at once, the floor stays broken.
     public void Rompre() { if (!Tient) return; Tient = false; Liberer(); }
 
@@ -101,8 +101,8 @@ public class Acier : MonoBehaviour
     void Faucher(float dt)
     {
         front += dt * 38 * Ech; bool Loin(Ecorce x) => Vector3.Dot(x.transform.position - origine, sens) > front; float Cote(Ecorce x) => Vector3.Dot(x.transform.position - origine, Vector3.Cross(Vector3.up, sens));
-        for (int i = aFrapper.Count - 1; i >= 0; i--) { var x = aFrapper[i]; if (Loin(x) || Mathf.Abs(Cote(x)) < .45f + .25f * Ech && x.Debout) continue; aFrapper.RemoveAt(i); if (x.Debout) x.Souffler(x.transform.position - Vector3.Cross(Vector3.up, sens) * Cote(x) + Vector3.down * .3f); }
-        int k = aFrapper.FindIndex(x => !Loin(x)); if (k < 0) return; var m = aFrapper[k]; aFrapper.RemoveAt(k); orc.sons.Toucher(); var q = Quaternion.LookRotation(sens); Effet.Lancer(d.demesure[5], 3, m.Buste, q); m.Trancher(2, m.Buste, q * Vector3.right, q);
+        for (int i = aFrapper.Count - 1; i >= 0; i--) { var x = aFrapper[i]; if (Loin(x) || Mathf.Abs(Cote(x)) < .45f * x.Ech + .25f * Ech && x.Debout) continue; aFrapper.RemoveAt(i); if (x.Debout) x.Souffler(x.transform.position - Vector3.Cross(Vector3.up, sens) * Cote(x) + Vector3.down * .3f, 4); }
+        int k = aFrapper.FindIndex(x => !Loin(x)); if (k < 0) return; var m = aFrapper[k]; aFrapper.RemoveAt(k); orc.sons.Toucher(); var q = Quaternion.LookRotation(sens); Effet.Lancer(d.demesure[5], 3, m.Buste, q); m.Trancher(2, m.Buste, q * Vector3.right, q, 6);
     }
 
     // ------------------------------------------------------------------ picture
@@ -130,7 +130,7 @@ public class Acier : MonoBehaviour
     {
         float loin = 0; foreach (var f in fil) if (f.y < .03f * Ech) loin = Mathf.Max(loin, Vector3.Dot(f - origine, sens) / Ech); if (loin > entaille.avance) entaille.avance = loin; if (sillon.V > 60) sillon.V = 60;
         for (; broye < entaille.avance; broye += Random.Range(.24f, .62f)) Lever(origine + sens * (broye * Ech), Random.value < .5f ? -1 : 1, Mathf.Lerp(.62f, 1.05f, g), 99, 0, Random.Range(.34f, .72f)); for (; mordu < entaille.avance; mordu += .8f) Effet.Lancer(d.aciers[1], 0, origine + sens * (mordu * Ech), Quaternion.LookRotation(sens), Ech);
-        foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Mathf.Clamp(Vector3.Dot(p, sens), 0, Long * Ech); if (Vector3.Distance(p, sens * z) < .45f + .5f * Ech) m.Souffler(origine + sens * z); }          // nobody stands in the steel
+        foreach (var m in Ecorce.Tous) if (m.Debout) { var p = m.transform.position - origine; float z = Mathf.Clamp(Vector3.Dot(p, sens), 0, Long * Ech); if (Vector3.Distance(p, sens * z) < .45f * m.Ech + .5f * Ech && !m.Deja(passe)) m.Souffler(origine + sens * z, 2); }          // nobody stands in the steel
     }
     void Ranger(float dt)
     {

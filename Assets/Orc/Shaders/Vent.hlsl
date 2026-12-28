@@ -1,7 +1,7 @@
 // What moves the living things of the arena: wind, blast of the slam, bodies. Shared by the trees, the grass, the leaves and the dust. Needs Ciel.hlsl first.
 #ifndef ORC_VENT
 #define ORC_VENT
-float4 _BrumeSouffle, _BrumeFeu, _BrumeTraine, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100]; int _HordeN;   // same values as in Brume.shader
+float4 _BrumeSouffle, _BrumeFeu, _BrumeTraine, _OrcVue, _Follets[6], _FolletCoul, _Horde[100], _HordeLueur[100]; float _HordeTaille[100]; int _HordeN;   // same values as in Brume.shader
 #define VENT_DIR float2(.86, .51)
 /// Gusts that cross the arena: slow and wide, with a quick shiver on top. Metres of push for something one metre long.
 float2 Vent(float3 p)

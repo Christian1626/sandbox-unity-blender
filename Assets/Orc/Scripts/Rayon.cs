@@ -71,7 +71,7 @@ using UnityEngine.Rendering;
         for (int i = 0; i < 46; i++) Jeter(echardes, p + new Vector3(Random.Range(-.35f, .35f), Random.Range(-.9f, .8f), Random.Range(-.35f, .35f)), (Random.onUnitSphere * .75f + D * .8f + Vector3.up * .45f) * Random.Range(2, 9), Random.Range(.7f, 1.6f), Random.Range(.35f, 1.15f), Color.white);
     }
     static Color Brin => new Color(.70f, .69f, 1) * Mathf.Lerp(.18f, 1.1f, Mathf.Pow(Random.value, 1.6f));                  // few bright ones, many faint ones
-    static void Jeter(ParticleSystem s, Vector3 p, Vector3 v, float vie, float taille, Color c) { var e = new ParticleSystem.EmitParams { position = p, velocity = v, startLifetime = vie, startColor = c }; if (s.main.startSize3D) e.startSize3D = new Vector3(.015f, .012f, .085f) * taille; else e.startSize = taille; s.Emit(e, 1); }
+    public static void Jeter(ParticleSystem s, Vector3 p, Vector3 v, float vie, float taille, Color c) { var e = new ParticleSystem.EmitParams { position = p, velocity = v, startLifetime = vie, startColor = c }; if (s.main.startSize3D) e.startSize3D = new Vector3(.015f, .012f, .085f) * taille; else e.startSize = taille; s.Emit(e, 1); }
 
     // ------------------------------------------------------------------ the floor
     const float COTE = 40; RenderTexture haut, champ; Vector2 coin; CommandBuffer ordre; readonly Bloc[] blocs = new Bloc[64]; int prochain; float dette;

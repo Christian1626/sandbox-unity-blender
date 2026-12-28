@@ -120,6 +120,7 @@ public class Lien : MonoBehaviour
     /// The living one closest to where the cut started, among those not ready yet if asked.
     int Proche(bool neuf) { int k = -1; for (int i = 0; i < chaine.Count; i++) if (chaine[i].mort < 0 && !(neuf && chaine[i].pret) && (k < 0 || Mathf.Abs(i - foyer) < Mathf.Abs(k - foyer))) k = i; return k; }
     static float Rang(int n) => .062f * n - .0025f * n * n;
+    public void Rompre() { if (Actif && fin < 0) Lacher(); }
     void Lacher() { orc.sons.Rentrer(); fin = 0; suivant = null; foreach (var m in chaine) m.e.lie = false; for (int i = 0; i < NB; i++) if (libre[i] < 0 && perles[i].localScale.x > .01f) Liberer(i, Random.insideUnitSphere * 1.2f + Vector3.up * Random.Range(.5f, 2.5f)); }
     void Ranger() { t = 99; chaine.Clear(); peau.enabled = ruban.enabled = lampe.enabled = false; Shader.SetGlobalFloat(SANS, 0); }
 
@@ -197,7 +198,7 @@ public class Lien : MonoBehaviour
                         for (int i = 0; i < ENTRE; i++) { int j = i0 + i; if (libre[j] >= 0) continue; if (casse) { if (perles[j].localScale.x > .01f) Liberer(j, Random.insideUnitSphere * 3 + Vector3.up * Random.Range(1, 3.5f)); else libre[j] = 99; continue; } float s = i < ENTRE / 2 ? (.50f + .125f * i) / l : 1 - (.50f + .125f * (i - ENTRE / 2)) / l; if (s > w || l < 1.6f && i % 3 > 0) { perles[j].localScale = Vector3.zero; continue; } var p = f(s / w); Mettre(j, p, pb - pa, .95f); }
                     }
                 }
-                if (!la) continue; var M = chaine[k]; int c0 = FOUET + (MAX - 1) * ENTRE + k * COLLIER; float serre = 1 - Mathf.Exp(-M.pris * 22), ray = Mathf.Lerp(1.1f, .40f, serre); var R = Quaternion.AngleAxis(M.pris * (30 + 900 * (1 - serre)), Vector3.up) * Quaternion.AngleAxis(16, Vector3.right);
+                if (!la) continue; var M = chaine[k]; int c0 = FOUET + (MAX - 1) * ENTRE + k * COLLIER; float serre = 1 - Mathf.Exp(-M.pris * 22), ray = Mathf.Lerp(1.1f, .40f, serre) * M.e.Ech; var R = Quaternion.AngleAxis(M.pris * (30 + 900 * (1 - serre)), Vector3.up) * Quaternion.AngleAxis(16, Vector3.right);
                 Vector3 C(float s) { float o = s * 2 * Mathf.PI; return M.p + R * new Vector3(Mathf.Cos(o) * ray, .05f * Mathf.Sin(o * 2 + k), Mathf.Sin(o) * ray); }                     // his necklace, around its chest
                 if (M.mort < 0) Coudre(C, PC, m0, .7f, .10f); for (int i = 0; i < COLLIER; i++) { int j = c0 + i; if (libre[j] >= 0) continue; float s = i / (float)COLLIER; if (M.mort >= 0) { Liberer(j, (C(s) - M.p) * Random.Range(5f, 13f) + Vector3.up * Random.Range(1f, 5f)); continue; } Mettre(j, C(s), C(s + .02f) - C(s), 1.05f); }
             }
