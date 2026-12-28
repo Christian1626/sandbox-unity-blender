@@ -69,7 +69,7 @@ def battement(t, T): u = t % T / T; return 1 + .10 * math.exp(-((u - .12) / .07)
 def coeur_attaque(t): h = lisse(t, .05, .6) * (1 - lisse(t, 1.05, 1.7)); return 1 + .10 * h + (.06 + .10 * h) * S(tau * 5 * t) * lisse(t, 0, .15) * (1 - lisse(t, 2.0, 2.5))
 def coeur_coup(t): h = lisse(t, .02, .35) * (1 - lisse(t, .65, 1.1)); return 1 + .08 * h + (.05 + .09 * h) * S(tau * 5 * t) * lisse(t, 0, .12) * (1 - lisse(t, 1.2, 1.6))
 CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 2.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), CoupBouclier=(coup_bouclier, COUP, False, 0., coeur_coup))
-PLACE = dict(Repos=(1.5, -2.6, 14), Marche=(2.6, -5.4, 18), Attaque=(.75, -2.95, 6), CoupBouclier=(.9, -1.9, 10))      # in front of the orc, for commun/scene.py
+PLACE = dict(Repos=(2.6, -2.4, 26), Marche=(2.9, -5.2, 20), Attaque=(2.45, -2.2, 44), CoupBouclier=(2.2, -1.5, 50))      # in front of the orc, for commun/scene.py
 def ecrire_clips(r, noms=None):
     poses = {}
     for n, (f, d, boucle, v, c, *_) in CLIPS.items():

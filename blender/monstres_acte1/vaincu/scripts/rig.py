@@ -21,7 +21,10 @@ def chaines():
 def durs(p):
     """What the cloth does not go through: thighs, shins, belly."""
     o = [(p['bassin'][0] + p['bassin'][1] @ V((0, 0, .10)), p['bassin'][0] - p['bassin'][1] @ V((0, 0, .06)), .165)]
-    for c in 'LR': a, b, d = p['cuisse_' + c][0], p['jambe_' + c][0], p['patte_' + c][0]; o += [(a, b, .150), (b + (b - a).normalized() * .02, d, .125)]
+    for c in 'LR':
+        a, b, d = p['cuisse_' + c][0], p['jambe_' + c][0], p['patte_' + c][0]; g = (b - a).normalized(); lat = p['bassin'][1] @ V((1, 0, 0)); av = lat.cross(g).normalized(); av = av if av.dot(p['bassin'][1] @ V((0, -1, 0))) > 0 else -av
+        o += [(a, b, .215), (b - g * .06, b + g * .06, .235), (b + g * .04, d, .150)]      # the knee plate stands out
+        o += [(a + av * .13 + lat * k, b + av * .13 + lat * k, .13) for k in (-.115, .115)]      # two rails: a cloth laid on a round thigh slips off it, between the legs; it stays in the groove
     return o
 
 NEUTRE = dict(bassin=(0, 0, 0), bassinR=(0, 0, 0), dosR=(0, 0, 0), couR=(0, 0, 0), teteR=(0, 0, 0), bouclier=(0, 0, 0), bouclierR=(0, 0, 0), suit_L=0., lance=(0, 0, 0), lanceR=(0, 0, 0), suit_R=0.)
@@ -51,4 +54,4 @@ poser.poignet = {}; poser.coude = {}
 
 # the two poses of the mock-up; the grip of the shield is at (.33, -.47, 1.33) at rest, the fist of the spear at its place in modele.repos_armes()
 PROFIL = dict(bassin=(0, .02, -.05), bassinR=(2, 0, -14), dosR=(5, 0, -30), couR=(4, 0, 20), teteR=(3, 0, 20), pied_L=(-.05, -.32, 0), pied_R=(.05, .42, 0), piedR_R=(0, 0, 8), bouclier=(-.14, -.22, -.04), bouclierR=(5, 0, 8), lance=(.02, .50, .06), lanceR=(24, 0, 6), coude_R=(.0, .3, .2))
-TROIS = dict(bassin=(0, .0, -.070), bassinR=(1, 0, -14), dosR=(1, 0, 4), couR=(-2, 0, 2), teteR=(0, 0, 11), pied_L=(.20, -.26, 0), pied_R=(-.24, .20, 0), piedR_L=(0, 0, 14), piedR_R=(0, 0, 30), genou_L=.3, genou_R=.3, bouclier=(.04, -.16, -.01), bouclierR=(5, 0, 26), lance=(-.16, .36, .11), lanceR=(38, 0, -55), coude_R=(-.2, 0, .1))
+TROIS = dict(bassin=(0, .0, -.070), bassinR=(1, 0, -14), dosR=(1, 0, 4), couR=(-2, 0, 2), teteR=(0, 0, 11), pied_L=(.20, -.26, 0), pied_R=(-.24, .20, 0), piedR_L=(0, 0, 14), piedR_R=(0, 0, 30), genou_L=.3, genou_R=.3, bouclier=(.04, -.16, -.01), bouclierR=(5, 0, 26), lance=(-.10, .34, .11), lanceR=(42, 0, -46), coude_R=(-.2, 0, .1))

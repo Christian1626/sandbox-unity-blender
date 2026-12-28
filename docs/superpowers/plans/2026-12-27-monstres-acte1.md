@@ -20,7 +20,7 @@ Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, capt
 |---|---|---|---|---|---|---|
 | 1 | `Rodeur` | `m1-rodeur.png` | 1,0 m au garrot | 36 000 | course de prédateur, et marche | fait, à valider |
 | 2 | `Noye` | `m2-noye.png` | 2,6 m sans les bois | 36 000 | marche lourde, qui traîne | fait, à valider |
-| 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | à faire |
+| 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | fait, à valider |
 | 4 | `EcorceDure` | `m4-ecorce-dure.png` | 3,0 m | 45 000 | marche sur les poings | à faire |
 | 5 | `Singe` | `r5-singe-couronne.png` | environ 7 m, selon le rocher de `Acte1.Eclat` | 100 000 | marche sur les poings, plus le réveil du rocher | à faire |
 | 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 130 000 | marche qui traîne ses blocs | à faire |
