@@ -2,6 +2,8 @@
 
 Date : 2026-12-25. Statut : **à valider**, ni planifié ni construit. L'autre piste, le donjon, est dans `2026-12-25-donjon-ebauche.md`.
 
+**Pour l'acte 1, tailles, combat et déroulé sont remplacés par `2026-12-28-acte1-jouable-design.md`.**
+
 « (proposé) » marque ce que l'agent a avancé et que l'utilisateur n'a pas encore confirmé. Le reste vient de l'utilisateur ou a été accepté.
 
 ## But

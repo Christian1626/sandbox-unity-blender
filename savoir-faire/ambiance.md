@@ -13,6 +13,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 | La carte est grande : pas de petit cercle qui bloque. | arène | 2026-12-22 |
 | Nombre de monstres réglable par le joueur, 10 par défaut. | horde | 2026-12-23 |
 | Donjon linéaire, comme dans WoW : un chemin, des boss dans un ordre fixe. Pas de zone ouverte où l'on choisit sa route. | plan d'un donjon | carte « Carrefour » jugée trop libre, 2026-12-23 |
+| Un acte alterne de grands espaces, où l'on se balade et où l'on se bat, et des passages étroits. Un couloir d'un bout à l'autre est trop linéaire. | parcours d'un acte | essai de l'acte 1, 2026-12-28 |
 | Les éléments de décor restent dans la même direction artistique que le jeu. | décor | idées de décor, 2026-12-22 |
 | Le premier plan du jeu montre l'ampleur du monde : le héros apparaît dans le lac noir, château et lune reflétés. | début d'un acte | maquettes de l'acte 1, 2026-12-25 |
 | Passer d'un lieu à l'autre est progressif et naturel, comme dans WoW : les signes du lieu suivant arrivent avant lui, sol, objets, brume et teinte glissent ensemble, rien n'apparaît à vue. | tout parcours, toute transition de décor | acte 1, 2026-12-25 |
