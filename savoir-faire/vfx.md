@@ -83,6 +83,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Commentaire `//` au milieu d'une longue ligne** : il avale la suite sans erreur. Le choc du surf en est mort pendant une version.
 - **Effet réutilisé qui garde la taille de sa dernière sortie** : remettre l'échelle à chaque lancer.
 - **Or qui vire au citron** : les deux faces d'une étincelle s'ajoutent. Baisser sa force, et garder un vert à 40 % du rouge en couleurs linéaires.
+- **Sort d'un orc qui change de taille** : le calculer en mètres d'un orc adulte, bruit compris, et ne passer au monde qu'à la fin (`Sorts.Ech`, `_SortT` ; `Orc.Taille`, `_OrcT` pour le corps). Taille prise au départ du sort, gardée jusqu'au bout. Le monstre garde ses propres longueurs dans les zones de touche. Preuve : même image qu'avant à la taille 1, même image en petit à 0,75 m.
 - **Monstres tués d'affilée qui figent l'image** : une coupe prend environ 10 ms. La calculer sur un autre fil juste avant, pose tenue, et remplir les listes au chargement.
 
 ## Recettes
