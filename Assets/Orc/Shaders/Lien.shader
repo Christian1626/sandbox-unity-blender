@@ -15,7 +15,7 @@ Shader "Orc/Lien"
             #pragma fragment frag
             #include "FxCommun.hlsl"
             struct V { float4 cs : SV_POSITION; float4 u : TEXCOORD0; };
-            V vert(float4 p : POSITION, float3 n : NORMAL, float4 u : TEXCOORD0) { V o; float3 x = cross(n, _WorldSpaceCameraPos - p.xyz); o.u = float4(u.x, u.y * u.w, u.zw); o.cs = TransformWorldToHClip(p.xyz + x / max(length(x), 1e-5) * o.u.y); return o; }
+            V vert(float4 p : POSITION, float3 n : NORMAL, float4 u : TEXCOORD0) { V o; float3 x = cross(n, _WorldSpaceCameraPos - p.xyz); o.u = float4(u.x, u.y * u.w, u.zw); o.cs = TransformWorldToHClip(p.xyz + x / max(length(x), 1e-5) * (o.u.y * _SortT)); return o; }
             float4 frag(V i) : SV_Target
             {
                 float m = i.u.x, s = i.u.y, f = i.u.z, px = fwidth(s), bord = 1. - Lis(abs(s) / max(i.u.w, 1e-4), .6, 1.); float3 g = LIRE(float3(m * 2.1 - _T * 9., 3., _T * 1.7), 0).xyz;
