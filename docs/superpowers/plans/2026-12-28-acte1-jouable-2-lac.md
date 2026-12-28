@@ -46,7 +46,7 @@
 
 ## Résultat (2026-12-28)
 
-- Contrôlé dans une app construite, avec une souris et un clavier virtuels (`BancCartes.cs`, `unity-blademaster-evolution/2026-12-28_72_acte1-lac/outils`) : 20 contrôles sur 20, aucune erreur. Cartes à la souris et au clavier, deux cartes d'un coup, mort avec une carte en attente, mort pendant le surf, J, Page haut et Page bas.
+- Contrôlé dans une app construite, avec une souris et un clavier virtuels (`BancCartes.cs`, `unity-blademaster-evolution/2026-12-28_72_acte1-lac/outils`) : 19 contrôles sur 19, aucune erreur. Cartes à la souris et au clavier, deux cartes d'un coup, mort avec une carte en attente, mort pendant le surf, J, Page haut et Page bas.
 - Un robot qui ne rate presque rien remplit la barre en 30 s environ. La durée pour un joueur reste à juger.
 - Temps d'une image en 2560x1440 (éditeur, médianes, bruit de 1,5 ms) : 17,2 ms devant les racines, 17,4 sans elles ; 19,6 ms devant l'élite avec 30 monstres, 19,0 avec un Écorcé ordinaire sans anneau.
 - Pas encore essayé : Windows, le lié qui survit au coup qui court le long du fil.
