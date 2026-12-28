@@ -125,7 +125,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Choix** : racines pâles tressées autour d'un disque de pierre de lune, dont la phase montre la croissance de l'orc, parmi trois directions.
 - **Fabrication** : `blender/acte1_bois/scripts/barrage.py` (pousse de `bois.py`), menu Orc > Acte 1 > « Barrage ». Les racines montent du sol, s'écartent du sceau et se croisent au-dessus en losanges. Lune : la vraie (NASA, `Rayon_Globe.png`), éclairée selon `_Phase`.
 - **La coupe** : tout est tranché dans Blender par le plan de la lame, faces de cœur comprises. Fermé, on ne voit rien. Au coup, chaque morceau tombe dans le shader (`Acte1_Coupe.hlsl`), puis brûle en argent : aucun calcul au moment du coup.
-- **Corrigé en route** : bois droits comme des rondins ; mur entier qui fondait dès que l'orc approchait, car sa boîte le contenait (le côté du mur où est la caméra décide maintenant) ; partie sombre du disque trop claire, phase illisible.
+- **Corrigé en route** : bois droits comme des rondins ; mur entier qui fondait dès que l'orc approchait, car sa boîte le contenait (le côté du mur où est la caméra décide maintenant) ; partie sombre du disque trop claire, phase illisible ; bois « pâle » deux fois trop clair une fois le sceau allumé. Mesurer la clarté moyenne de la même zone dans la maquette et dans le jeu (58 contre 123 avant, 76 après), l'œil s'habitue.
 
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.

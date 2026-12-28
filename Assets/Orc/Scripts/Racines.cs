@@ -48,6 +48,6 @@ public class Racines : MonoBehaviour
     void Eclairer()
     {
         float reste = tCoupe < 0 ? 1 : Mathf.Exp(-tCoupe * 1.6f) * (1 + .8f * Mathf.Exp(-tCoupe * 9)), f = (.12f + .88f * phase + .5f * plein + 1.1f * refus * refus) * reste; bloc.SetFloat(COUPE, Mathf.Max(0, tCoupe)); bloc.SetFloat(PHASE, Mathf.Lerp(.035f, 1, phase)); coupe.SetPropertyBlock(bloc); sceau.SetPropertyBlock(bloc);
-        Vector4 v = centre + Vector3.up * HAUT - sens * .75f; v.w = f * 1.9f; Shader.SetGlobalVector(SCEAU, v); Shader.SetGlobalFloat(PLEIN, Mathf.Max(plein * reste, refus * refus)); lueur.intensity = f * 3.2f;
+        Vector4 v = centre + Vector3.up * HAUT - sens * .75f; v.w = f * 1.1f; Shader.SetGlobalVector(SCEAU, v); Shader.SetGlobalFloat(PLEIN, Mathf.Max(plein * reste, refus * refus)); lueur.intensity = f * 1.8f;
     }
 }

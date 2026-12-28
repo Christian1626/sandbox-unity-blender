@@ -83,7 +83,7 @@ Shader "Orc/Acte1_Bois"
             #endif
             #if (defined(_B_PALE) || defined(_B_TRANCHE)) && !defined(_P_PIERRE)
                 // bare dead wood: no moss, no lichen, dark only in its hollows. Light runs in them, away from the seal, once it is full
-                float creux = Lis(use + k * .35, .02, -.34); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.50 + k * .55 + use * .95 + (id - .5) * .26 + (b - .5) * .55)) * lerp(.50, 1., pied) * (1. - .45 * creux); s.albedo = lerp(s.albedo, float3(.52, .47, .40) * (.70 + .5 * saturate(.5 + g.b)), chair); s.smoothness = .26 - g.a * .08; lis = .50;
+                float creux = Lis(use + k * .35, .02, -.34); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.50 + k * .55 + use * .95 + (id - .5) * .26 + (b - .5) * .55)) * lerp(.45, 1., pied) * (1. - .75 * creux); s.albedo = lerp(s.albedo, float3(.52, .47, .40) * (.70 + .5 * saturate(.5 + g.b)), chair); s.smoothness = .26 - g.a * .08; lis = .50;
                 float3 vs = _Sceau.xyz - i.ws; float ds = length(vs); vs /= ds; s.emission = s.albedo * float3(.80, .87, 1.) * (_Sceau.w * saturate(dot(n, vs) * .75 + .25) / (.35 + ds * ds * .55)) * s.occlusion + float3(.62, .74, 1.) * (_SceauPlein * creux * exp(-ds * .55) * (.35 + 1.5 * pow(.5 + .5 * sin(ds * 2.6 - _Time.y * 3.4), 6.)));
             #endif
             #if defined(_B_TRANCHE) && !defined(_P_PIERRE)
