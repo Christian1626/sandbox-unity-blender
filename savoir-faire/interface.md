@@ -8,6 +8,7 @@ Ce qui se dessine par-dessus le jeu : vie, sorts, menu, aide. Lire d'abord [gene
 - **Compter les attentes d'un essai en secondes, pas en images** : à 190 images par seconde, des contrôles justes échouaient.
 - **`-mesure` appartient à `Mesure.cs`** : un autre banc qui prend le même argument tourne en même temps que lui et fausse les temps.
 - **Un signe clair se perd sur le feu et la lave** : cuire un bord sombre dans l'image, la teinte du jeu ne l'efface pas.
+- **Une pause ne met jamais `Time.timeScale` à 0** : l'horloge d'Unity peut alors reculer de quelques nanosecondes puis s'arrêter, et la coroutine qui dessine la pause attend pour toujours. Le jeu reste figé, environ une partie sur trois dans l'essai des cartes. Prendre `Chargement.ARRET` (0,0001). Vaut pour tout menu ou écran qui arrête le jeu (2026-12-28).
 - **Rangée de signes qui se recentre** : un signe qui s'efface garde son rang jusqu'au bout, sinon son voisin lui passe dessus (écart de 2,7 au lieu de 46).
 
 ## Recettes

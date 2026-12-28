@@ -18,6 +18,8 @@ public class Chargement : MonoBehaviour
 
     /// Before the first picture: takes the Update of every script out of the loop of Unity. Coroutines still run.
     public static void Geler() { boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Sans(boucle)); EnCours = true; }
+    /// The time scale of a pause. At exactly 0 the clock of Unity may step back by a few nanoseconds, then stand still: a coroutine that waits for the next picture never wakes up and the game stays frozen. So it creeps on, 6 ms a minute.
+    public const float ARRET = 1e-4f;
     public static PlayerLoopSystem Sans(PlayerLoopSystem s)
     {
         if (s.subSystemList != null) s.subSystemList = Array.ConvertAll(Array.FindAll(s.subSystemList, x => x.type != typeof(Update.ScriptRunBehaviourUpdate) && x.type != typeof(PreLateUpdate.ScriptRunBehaviourLateUpdate) && x.type != typeof(FixedUpdate.ScriptRunBehaviourFixedUpdate)), Sans); return s;

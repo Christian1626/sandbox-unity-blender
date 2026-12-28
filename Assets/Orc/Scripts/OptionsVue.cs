@@ -20,7 +20,7 @@ using UnityEngine.LowLevel;
     void LateUpdate()
     {
         if (vu > 0) vu = Mathf.Max(0, vu - Time.unscaledDeltaTime / FONDU); if (!demande || Arene.I.cam.clearFlags == CameraClearFlags.SolidColor) return; demande = ferme = false; Ouvert = true; Orc.I.Lacher();
-        boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Chargement.Sans(boucle)); echelle = Time.timeScale; Time.timeScale = 0; Options.RelireEcran(); choix = -1; tire = null; sur = null; ancien = null; StartCoroutine(Vivre());
+        boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Chargement.Sans(boucle)); echelle = Time.timeScale; Time.timeScale = Chargement.ARRET; Options.RelireEcran(); choix = -1; tire = null; sur = null; ancien = null; StartCoroutine(Vivre());
     }
     IEnumerator Vivre()
     {

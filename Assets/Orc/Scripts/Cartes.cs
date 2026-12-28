@@ -16,7 +16,7 @@ using UnityEngine.LowLevel;
     public static void Ouvrir(List<(int, int)> l) { if (l.Count == 0) return; if (!moi) { moi = new GameObject("Cartes").AddComponent<Cartes>(); moi.useGUILayout = false; moi.signes = Resources.Load<Texture2D>("Hud/Hud_Signes"); } moi.l = l; moi.demande = true; }
     void LateUpdate()
     {
-        if (!demande || OptionsVue.Ouvert || Raccourcis.Regle || Partie.Fini || Arene.I.cam.clearFlags == CameraClearFlags.SolidColor) { demande &= !Partie.Fini; return; } demande = false; ouvert = true; sous = prise = -1; vu = tPrise = 0; Orc.I.Lacher(); boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Chargement.Sans(boucle)); echelle = Time.timeScale; Time.timeScale = 0; StartCoroutine(Vivre());
+        if (!demande || OptionsVue.Ouvert || Raccourcis.Regle || Partie.Fini || Arene.I.cam.clearFlags == CameraClearFlags.SolidColor) { demande &= !Partie.Fini; return; } demande = false; ouvert = true; sous = prise = -1; vu = tPrise = 0; Orc.I.Lacher(); boucle = PlayerLoop.GetCurrentPlayerLoop(); PlayerLoop.SetPlayerLoop(Chargement.Sans(boucle)); echelle = Time.timeScale; Time.timeScale = Chargement.ARRET; StartCoroutine(Vivre());
     }
     IEnumerator Vivre()
     {
