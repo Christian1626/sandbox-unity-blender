@@ -69,6 +69,14 @@ L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc es
 - Corps trop noir et trop uniforme : mesurer les couleurs de la maquette zone par zone, et comparer en chiffres.
 - Orbite, narine ou trou bordés d'un anneau parfait, comme un hublot : bord irrégulier, taillé dans la matière.
 
+## Refusé au contrôle du Vaincu
+
+- Taille en boîte : bord horizontal droit en haut des plaques, vide noir sous les côtes. Le ventre est plein, les racines débordent sur l'armure. Vérifier que le tri des pièces cachées (`elaguer`) n'a pas jeté l'intérieur du corps.
+- Jambes lisses et droites, comme un pantalon : nœuds, échardes et radicelles qui cassent le contour dès la première passe.
+- Tissu trop court et trop étroit : mesurer sa longueur et sa largeur sur la maquette.
+- Arme trop fine : son fer doit se voir de la caméra du jeu pendant l'annonce, son plat tourné vers elle.
+- Couleurs trop grises : les juger après cuisson, dans la lumière de la maquette et dans celle du jeu.
+
 ## Machine et lancements
 
 - **Une seule tâche lourde à la fois** (rendu, cuisson). D'autres sessions utilisent la machine : avant chaque lancement, regarder si un autre Blender ou Unity tourne ; attendre qu'il ait fini, sans jamais l'arrêter.
