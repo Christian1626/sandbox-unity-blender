@@ -83,8 +83,8 @@ public class Orc : MonoBehaviour
     void Changer() { if (sorts.Occupe) return; int i = System.Array.FindIndex(ESSAIS, m => m > Grandeur * HAUT + .01f); Grandeur = ESSAIS[Mathf.Max(i, 0)] / HAUT; }
     public void Grandir(float dt)
     {
-        if (grand == Grandeur) return; grand = Mathf.Abs(grand - Grandeur) < .002f ? Grandeur : Mathf.Lerp(grand, Grandeur, 1 - Mathf.Exp(-7 * dt));
-        corps.enabled = false; corps.stepOffset = .05f * grand; corps.radius = .38f * grand; corps.height = 2.1f * grand; corps.center = Vector3.up * (1.07f * grand); corps.enabled = true;
+        if (grand != Grandeur) grand = Mathf.Abs(grand - Grandeur) < .002f ? Grandeur : Mathf.Lerp(grand, Grandeur, 1 - Mathf.Exp(-7 * dt)); float b = Base; if (Mathf.Approximately(corps.height, 2.1f * b)) return;      // the Veuve keeps hers
+        corps.enabled = false; corps.stepOffset = .05f * b; corps.radius = .38f * b; corps.height = 2.1f * b; corps.center = Vector3.up * (1.07f * b); corps.enabled = true;
     }
     /// Every launch starts silent, before the first sound of the scene. Never remembered: L turns the sound on.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Muet() => AudioListener.volume = 0;
