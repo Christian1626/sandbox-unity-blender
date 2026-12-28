@@ -44,7 +44,7 @@ Seul l'orc change de taille. Les monstres et le décor gardent la leur. La porte
 - **Petit Écorcé** : l'Écorcé actuel réduit à 0,9 m (proposé). C'est une espèce à part, il ne grandit pas.
 - **Sorts** : ils ne tuent plus d'office. Chacun vaut un nombre de coups d'épée, avec la même règle.
 - **Élite** : un grand monstre, vie doublée (proposé), une seule par lieu, reconnaissable de loin. Facultative.
-- **Foule** : environ 30 monstres présents au lac (proposé), chaque mort est remplacé. Les touches B et N restent.
+- **Foule** : environ 50 monstres présents au lac, dont 5 gros au plus (30 au premier essai : « pas assez nombreux », 2026-12-28), chaque mort est remplacé. Les touches B et N restent.
 - **Mort de l'orc** (proposé) : vie vide, la partie est finie. Il se relève dans le lac, à 0,75 m, sans ses cartes. Aujourd'hui sa vie ne descend jamais à zéro.
 
 ## Un lieu : tuer, grossir, trancher

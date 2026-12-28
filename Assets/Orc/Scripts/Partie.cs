@@ -7,7 +7,7 @@ using UnityEngine;
 [DefaultExecutionOrder(90)] public class Partie : MonoBehaviour
 {
     public static bool Voulue = true; public static Partie I; public static bool En => Voulue && I;
-    public const float DEBUT = .75f, FIN = .90f; public const int ATTAQUE = Raccourcis.ORC; const int FOULE = 30, GRANDS = 3; const float PETIT = .9f / Ecorce.HAUT;      // his size in the lake, in metres; monsters at the same time, big ones among them; size of a small one
+    public const float DEBUT = .75f, FIN = .90f; public const int ATTAQUE = Raccourcis.ORC; const int FOULE = 50, GRANDS = 5; const float PETIT = .9f / Ecorce.HAUT;      // his size in the lake, in metres; monsters at the same time, big ones among them; size of a small one
     /// What one blow of his is worth now.
     public static float Coup { get { float h = Orc.I.Base * Orc.HAUT; return h * h * h; } }
     static int passes; public static int Passe() => ++passes;
@@ -41,7 +41,9 @@ using UnityEngine;
     }
     public void Tuer(Ecorce e)
     {
-        if (e == chef) { chefMort = true; chef = null; Offrir(true); } Gagner(e.Elite ? .25f : e.Ech > .6f ? .05f : .012f);
+        if (!pret) return;      // cut up while the game loads, see Ecorce.Preparer
+        if (e == chef) { chefMort = true; chef = null; Offrir(true); } Gagner(e.Elite ? .20f : e.Ech > .6f ? .04f : .002f);
+        if (Orc.I.sorts.colosse.Tient && !Fini) { Orc.I.Reprendre(e.Elite ? .5f : e.Ech > .6f ? .12f : .025f); Orc.I.sorts.colosse.Boire(); }      // the stone drinks
     }
     public void Gagner(float part)
     {

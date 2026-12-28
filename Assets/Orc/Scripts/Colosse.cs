@@ -44,6 +44,8 @@ public class Colosse : MonoBehaviour
     public void Commencer() { t = 0; fin = 99; pose = 0; System.Array.Clear(choc, 0, choc.Length); System.Array.Clear(chaud, 0, chaud.Length); leve[0] = leve[1] = false; }
     /// Clawed there: the blocks around give a little, glow, and spring back.
     public void Encaisser(Vector3 p) { Retour = 1; for (int i = 0; i < blocs.Length; i++) { float f = Mathf.Exp(-(blocs[i].position - p).sqrMagnitude * 7 / (Ech * Ech)); choc[i] = Mathf.Max(choc[i], f); chaud[i] = Mathf.Max(chaud[i], f); } }
+    /// A monster dies near the stone: its life runs into him, and the lava shows it.
+    public void Boire() { Retour = 1; for (int i = 0; i < blocs.Length; i++) chaud[i] = Mathf.Max(chaud[i], .55f); }
     public void Avancer(float dt)
     {
         float t0 = t; t += dt; if (fin < 9) fin += dt; Retour = Mathf.MoveTowards(Retour, 0, dt * 2.5f); grandi = Mathf.MoveTowards(grandi, t is > TENIR + .12f and < DUREE ? 1 : 0, dt / (t < DUREE ? .34f : .20f)); Gonfle = 1 + GRANDEUR * Mathf.SmoothStep(0, 1, grandi); corps.localScale = Vector3.one * Taille;

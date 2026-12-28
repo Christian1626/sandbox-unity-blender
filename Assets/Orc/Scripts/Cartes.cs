@@ -9,7 +9,7 @@ using UnityEngine.LowLevel;
 {
     public static bool Ouvert => moi && (moi.demande || moi.ouvert); static Cartes moi; bool demande, ouvert; List<(int quoi, int niveau)> l; int sous = -1, prise = -1; float vu, tPrise; PlayerLoopSystem boucle; float echelle; static Material matiere; GUIStyle petit; readonly float[] vif = new float[3];
     public static readonly string[] TITRES = { "Cri", "Colosse de basalte", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier géant", "Attaque" };
-    static readonly string[] DITS = { "Les monstres accourent vers toi", "La pierre te couvre, puis éclate", "", "", "Tu tournes, le vent les emporte", "Trois croissants droit devant", "Un fil d'or les attache et les tire", "Une lame géante tombe devant toi" };
+    static readonly string[] DITS = { "Les monstres accourent vers toi", "Rien ne te blesse, chaque mort te soigne", "", "", "Tu tournes, le vent les emporte", "Trois croissants droit devant", "Un fil d'or les attache et les tire", "Une lame géante tombe devant toi" };
     static string Dit((int quoi, int niveau) c) => c.quoi < DITS.Length ? DITS[c.quoi] : c.niveau == 2 ? "Un deuxième coup s'enchaîne" : "Un troisième coup : saut et explosion";
     /// For the test bench.
     public static int Choisir = -1;
@@ -34,7 +34,7 @@ using UnityEngine.LowLevel;
         if (prise >= 0 || vu < 1) return; int n = Choisir; Choisir = -1; if (k != null) for (int i = 0; i < l.Count; i++) if (k[Key.Digit1 + i].wasPressedThisFrame || k[Key.Numpad1 + i].wasPressedThisFrame) n = i;
         if (s != null) { var p = s.position.ReadValue(); p = new Vector2(p.x, Screen.height - p.y) * Options.Haut / Screen.height; sous = -1; for (int i = 0; i < l.Count; i++) if (Place(i).Contains(p)) sous = i; if (sous >= 0 && s.leftButton.wasPressedThisFrame) n = sous; } if (n >= 0 && n < l.Count) prise = n;
     }
-    const float FIN = .6f, L = 300, H = 444, PAS = 390, HAUT = .44f; Rect Place(int i) => new(Options.Haut * Screen.width / Screen.height / 2 + (i - (l.Count - 1) / 2f) * PAS - L / 2, Options.Haut * HAUT - H / 2, L, H);
+    const float FIN = .6f, L = 300, H = 444, PAS = 390, HAUT = .42f; Rect Place(int i) => new(Options.Haut * Screen.width / Screen.height / 2 + (i - (l.Count - 1) / 2f) * PAS - L / 2, Options.Haut * HAUT - H / 2, L, H);
     /// One slab, the middle of its bark at c, in units of a screen Options.Haut high; e: pixels for one unit. brule: 0 to 1, taken and burning.
     public static void Peindre(Vector2 c, float e, int rang, (int quoi, int niveau) q, float vif, float brule, float vis, float t)
     {
@@ -48,7 +48,7 @@ using UnityEngine.LowLevel;
         {
             float x = Mathf.Clamp01((vu - i * .12f) / (1 - (l.Count - 1) * .12f)), chute = 1 - x, y = -760 * chute * chute * chute + 16 * Mathf.Sin(x * Mathf.PI) * x, part = i == prise ? 0 : 1 - fin * fin; var c = Place(i).center + Vector2.up * (y - 6 * vif[i] - (prise < 0 ? 0 : 760 * part * part)); Peindre(c, e, i, l[i], vif[i], i == prise ? 1 - fin : 0, 1, Time.unscaledTime);
         }
-        GUI.matrix = Matrix4x4.Scale(Vector3.one * e); float a = Mathf.Clamp01(vu * 5 - 4) * Mathf.Clamp01(fin * 4 - 3); for (int i = 0; i < l.Count; i++) { var r = Place(i); Mot(Dit(l[i]), new Rect(r.x - 30, r.yMax + 10, L + 60, 24), a * Mathf.Lerp(.75f, 1, vif[i])); Mot((i + 1).ToString(), new Rect(r.x, r.yMax + 34, L, 24), a * Mathf.Lerp(.45f, .9f, vif[i])); }
+        GUI.matrix = Matrix4x4.Scale(Vector3.one * e); float a = Mathf.Clamp01(vu * 5 - 4) * Mathf.Clamp01(fin * 4 - 3); for (int i = 0; i < l.Count; i++) { var r = Place(i); Mot(Dit(l[i]), new Rect(r.x - 30, r.yMax + 10, L + 60, 24), a * Mathf.Lerp(.75f, 1, vif[i])); Mot(l[i].quoi < Raccourcis.ORC ? $"En jeu : touche {Raccourcis.Nom(l[i].quoi)}" : "En jeu : clic", new Rect(r.x, r.yMax + 34, L, 24), a * Mathf.Lerp(.75f, 1, vif[i])); Mot($"Prendre : {i + 1}", new Rect(r.x, r.yMax + 64, L, 24), a * Mathf.Lerp(.4f, .8f, vif[i])); }
     }
     void Mot(string s, Rect r, float a) { GUI.color = new Color(.024f, .035f, .067f, a * .85f); r.position += Vector2.one; GUI.Label(r, s, petit); r.position -= Vector2.one * 2; GUI.Label(r, s, petit); r.position += Vector2.one; GUI.color = new Color(.925f, .902f, .831f, a); GUI.Label(r, s, petit); }
 }

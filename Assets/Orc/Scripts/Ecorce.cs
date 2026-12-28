@@ -168,12 +168,12 @@ public class Ecorce : MonoBehaviour
             foreach (var r in Arene.I.Rochers) { var x = new Vector3(avant.x - r.x, 0, avant.z - r.y); float l = x.magnitude, bord = (l - r.z) / Ech; if (bord < .9f && Vector3.Dot(x, va) < 0) { x /= l; var c = Vector3.Cross(Vector3.up, x); cap += (c * (Vector3.Dot(c, va) < 0 ? -1 : 1) + x * .6f) * (1 - Mathf.Clamp01(bord / .9f)) * 1.6f; } }
             // it walks and gets nowhere, caught between two obstacles or behind a long one: for a while it takes the way round. If there is none, it goes back to the mist
             detour -= dt; if (Acte1.I && (guet += dt) > 1) { if (pause <= 0 && dist >= PORTEE * Ech && (avant - repere).sqrMagnitude < .16f * Ech) { if (Acte1.Contourner(avant, out _)) detour = 6; else if (Acte1.I.Ouvert) { guet = 0; Naitre(); return; } } repere = avant; guet = 0; }
-            bool attend = false; if (Partie.En && Ech < .6f)      // a pack: six press on him, the others wait their turn in a ring, and none stands between him and the camera
+            bool attend = false, cache = false, petit = Ech < .6f; if (Partie.En && !Elite)      // a pack: six press on him, the others wait their turn in a ring; and nobody, small or big, stands between him and the camera
             {
-                int devant = 0; foreach (var e in Tous) if (e.vivant && e != this && Plat(Orc.I.transform.position - e.ici).sqrMagnitude < dist * dist) devant++; Vector3 x = -d / Mathf.Max(dist, .01f), c = Plat(Arene.I.cam.transform.position - Orc.I.transform.position).normalized; float vue = Vector3.Dot(x, c); attend = devant >= 6 && dist < PORTEE * Ech + 1.1f;
-                if (vue > .70f && dist < 3.4f) { var co = Vector3.Cross(Vector3.up, c); cap = co * (Vector3.Dot(co, x) < 0 ? -1 : 1) + va.normalized * (dist > 1.3f ? .1f : -.6f); attend = false; }
+                int devant = 0; if (petit) foreach (var e in Tous) if (e.vivant && e != this && Plat(Orc.I.transform.position - e.ici).sqrMagnitude < dist * dist) devant++; Vector3 x = -d / Mathf.Max(dist, .01f), c = Plat(Arene.I.cam.transform.position - Orc.I.transform.position).normalized; float vue = Vector3.Dot(x, c); attend = devant >= 6 && dist < PORTEE * Ech + 1.1f;
+                if (vue > (petit ? .70f : .50f) && dist < (petit ? 3.4f : 4.2f)) { var co = Vector3.Cross(Vector3.up, c); cap = co * (Vector3.Dot(co, x) < 0 ? -1 : 1) + va.normalized * (dist > (petit ? 1.3f : 2.2f) ? .1f : -.6f); attend = false; cache = !petit; }
             }
-            pause -= dt; bool pret = dist < PORTEE * Ech; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Griffent < (enrage ? 6 : Partie.En ? 4 : 2)) { tAttaque = 0; griffe = false; } }
+            pause -= dt; bool pret = dist < PORTEE * Ech && !cache; if (pret) { Tourner(d, 150 * dt); if (pause <= 0 && Vector3.Angle(transform.forward, d) < 25 && Griffent < (enrage ? 6 : Partie.En ? 4 : 2)) { tAttaque = 0; griffe = false; } }
             else if (attend) Tourner(d, 110 * dt);
             else if (pause <= 0) { Tourner(cap, (enrage ? 300 : 110) * dt); allure = Mathf.Lerp(1.5f, 2f, Mathf.InverseLerp(3 * Ech, 7 * Ech, dist)) * (1 + .75f * ton) * (Ech < .6f ? 1.25f * vif : vif); }   // two claw at the same time at most, six when provoked
         }

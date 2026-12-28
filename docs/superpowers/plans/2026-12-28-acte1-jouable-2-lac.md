@@ -50,3 +50,20 @@
 - Un robot qui ne rate presque rien remplit la barre en 30 s environ. La durée pour un joueur reste à juger.
 - Temps d'une image en 2560x1440 (éditeur, médianes, bruit de 1,5 ms) : 17,2 ms devant les racines, 17,4 sans elles ; 19,6 ms devant l'élite avec 30 monstres, 19,0 avec un Écorcé ordinaire sans anneau.
 - Pas encore essayé : Windows, le lié qui survit au coup qui court le long du fil.
+
+## Premier essai de l'utilisateur (2026-12-28)
+
+« L'idée est pas mal. » Demandes, et ce qui a changé :
+
+| Demande | Changement |
+|---|---|
+| Voir tout le temps les sorts et leurs touches, avec une autre couleur en recharge | rangée permanente sous la barre, orange prêt, gris en recharge ; la touche du sort est écrite sous sa carte |
+| La barre se charge trop vite, les petits ne devraient presque rien rapporter | petit 1,2 → 0,2 %, gros 5 → 4 %, élite 25 → 20 % |
+| Pas assez de monstres | 30 → 50 présents, 3 → 5 gros au plus |
+| Les tirs suivent trop, même après une esquive | virage 34 → 12° par seconde, vitesse réduite avec la taille de l'orc, cible perdue dès qu'il glisse ; pendant l'esquive la boule passe au lieu d'éclater sur lui. Essai `lac_tir` |
+| Reprendre de la vie, par exemple avec le Colosse | sous la pierre, chaque mort rend de la vie : petit 2,5 %, gros 12 %, élite 50 %. Essai `lac_vol` : 0,30 → 0,95 en une transformation |
+| Des objectifs qui forcent à bouger | à choisir avec l'utilisateur |
+
+Trouvé en route : un gros monstre pouvait rester entre la caméra et l'orc (essai `lac_gros`) ; il fait maintenant le tour, comme les petits. Sur six parties du robot : vue cachée 0, 0 et 6 % des images, contre 0, 0 et 10 % avant ; cinq gros autour d'un orc immobile : 13 % contre 100 %.
+
+Contrôles dans l'app : 19 sur 19. Temps d'une image, 30 puis 50 monstres, 1920x1080 : 25,5 à 26,3 ms puis 27,1 à 35,8 ms. Mesuré sur batterie, avec d'autres programmes en route : l'écart est utile, pas les valeurs. À refaire au calme.
