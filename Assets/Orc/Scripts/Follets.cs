@@ -4,6 +4,8 @@ using UnityEngine;
 public class Follets : MonoBehaviour
 {
     public Light[] lampes; public Color couleur = new(.16f, .86f, .74f); public float force = .15f; readonly Vector4[] pos = new Vector4[6]; static readonly int POS = Shader.PropertyToID("_Follets"), COUL = Shader.PropertyToID("_FolletCoul");
+    /// A wisp that brushes past the camera is a glow, not a lamp that fills the picture.
+    void Awake() { foreach (var r in GetComponentsInChildren<ParticleSystemRenderer>()) r.maxParticleSize = Mathf.Min(r.maxParticleSize, .06f); }
     void Update()
     {
         for (int i = 0; i < lampes.Length; i++)

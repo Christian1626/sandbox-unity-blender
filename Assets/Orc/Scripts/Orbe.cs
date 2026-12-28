@@ -15,7 +15,7 @@ public class Orbe : MonoBehaviour
     public void Grandir(float c) => charge = c;
     public void Partir(Vector3 vers) { parti = true; t = 0; depart = transform.position; vit = (vers + Vector3.up * 1.15f - depart).normalized * VITESSE; }
     /// It bursts where it is.
-    public void Eclater() { if (Libre) return; gameObject.SetActive(false); Effet.Lancer(Orc.I.donnees.sorts[5], 0, transform.position, Quaternion.LookRotation(parti ? vit : Vector3.forward)); }
+    public void Eclater() { if (Libre) return; gameObject.SetActive(false); Effet.Lancer(Orc.I.donnees.sorts[5], 0, transform.position, Quaternion.LookRotation(parti ? vit : Vector3.forward), 1); }
     void LateUpdate()
     {
         float dt = Time.deltaTime; t += dt; var cam = Arene.I.cam.transform; float f = 1 + .12f * Mathf.Sin(Time.time * 23) + .08f * Mathf.Sin(Time.time * 37);

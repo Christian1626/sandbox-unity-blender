@@ -40,7 +40,7 @@ public class Orc : MonoBehaviour
 
     void Awake()
     {
-        I = this; useGUILayout = false; sorts = gameObject.AddComponent<Sorts>(); fil = gameObject.AddComponent<Fil>(); corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 9); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
+        I = this; useGUILayout = false; Shader.SetGlobalFloat("_OrcT", 1); Shader.SetGlobalFloat("_SortT", 1); sorts = gameObject.AddComponent<Sorts>(); fil = gameObject.AddComponent<Fil>(); corps = GetComponent<CharacterController>(); bloc = new(); graphe = PlayableGraph.Create("Orc"); graphe.SetTimeUpdateMode(DirectorUpdateMode.Manual); melange = AnimationMixerPlayable.Create(graphe, 9); bras = System.Array.ConvertAll(new[] { "R_arm_twist", "R_arm_upper", "R_arm_lower", "R_hand" }, n => System.Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == n));
         var L = new[] { repos, marche, course, combo, combo, donnees.surf, combo, donnees.salve, donnees.acier }; for (int i = 0; i < 9; i++) { clips[i] = AnimationClipPlayable.Create(graphe, L[i]); clips[i].SetApplyFootIK(false); graphe.Connect(clips[i], 0, melange, i); }
         AnimationPlayableOutput.Create(graphe, "Corps", animator).SetSourcePlayable(melange); graphe.Play();
         foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (r.sharedMaterial && r.sharedMaterial.shader.name == "Orc/Solide") r.renderingLayerMask |= ProfondeurHorde.Plein;      // not the hair: it is cut out
@@ -81,7 +81,7 @@ public class Orc : MonoBehaviour
     static readonly float[] ESSAIS = { .75f, 1.1f, 1.5f, HAUT };
     /// Key T, to try his sizes in the whole act: the next one, in metres. Not while a spell holds him: it keeps the size it was cast with.
     void Changer() { if (sorts.Occupe) return; int i = System.Array.FindIndex(ESSAIS, m => m > Grandeur * HAUT + .01f); Grandeur = ESSAIS[Mathf.Max(i, 0)] / HAUT; }
-    void Grandir(float dt)
+    public void Grandir(float dt)
     {
         if (grand == Grandeur) return; grand = Mathf.Abs(grand - Grandeur) < .002f ? Grandeur : Mathf.Lerp(grand, Grandeur, 1 - Mathf.Exp(-7 * dt));
         corps.enabled = false; corps.stepOffset = .05f * grand; corps.radius = .38f * grand; corps.height = 2.1f * grand; corps.center = Vector3.up * (1.07f * grand); corps.enabled = true;
@@ -211,7 +211,7 @@ public class Orc : MonoBehaviour
             float v = vague.V, z0 = Vol(vVague) - .5f, z1 = Vol(v) + .3f; if (v > 9 && v < 20) foreach (var m in Ecorce.Tous)
             {
                 if (!m.Debout) continue; var l = vague.transform.InverseTransformPoint(m.Buste); if (Mathf.Abs(l.x) > 3 || l.z < z0 || l.z > z1) continue;
-                var q = vague.transform.rotation; sons.Toucher(); m.Trancher(0, m.Buste, q * new Vector3(.6f, .8f, 0), q); Effet.Lancer(contacts[0], 9, m.Buste - q * donnees.contacts[0].p, q); Gerbe(m.Buste, q);
+                var q = vague.transform.rotation; sons.Toucher(); m.Trancher(0, m.Buste, q * new Vector3(.6f, .8f, 0), q); Effet.Lancer(contacts[0], 9, m.Buste - q * donnees.contacts[0].p * Base, q); Gerbe(m.Buste, q);
             }
             vVague = v;
         }
@@ -220,7 +220,7 @@ public class Orc : MonoBehaviour
             float v = faille.V; for (int i = 0; i < GEYSERS; i++)
             {
                 var g = Geyser(i); if (vFaille >= g.v || v < g.v) continue; var p = faille.transform.TransformPoint(g.p); if (i % 3 == 0) sons.Jaillir(i / 3); Arene.I.Secouer(60, 71);
-                foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 1.9f) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p); }
+                foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 1.9f * Taille) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p); }
             }
             vFaille = v;
         }
@@ -241,7 +241,7 @@ public class Orc : MonoBehaviour
         if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); }
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
         if (coup == 2 && (avant < 49.5f && V >= 49.5f || avant < 57.6f && V >= 57.6f)) Arene.I.Ralentir(.35f, .26f);   // hangs at the top of the jump, then on the blast
-        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p); } }
+        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f * Taille) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p); } }
     }
     /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be. A body is .6 m around the chest, from the shins to the skull: measured on the model, shoulders, arms and width of the blade included.
     static readonly Unity.Profiling.ProfilerMarker PREVOIR = new("Orc.Prevoir"); readonly System.Collections.Generic.List<(Vector3 a, Vector3 b)> chemin = new();
@@ -263,7 +263,7 @@ public class Orc : MonoBehaviour
         if (t.m.Condamne) return; sons.Toucher(); Gerbe(t.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(t.d, Vector3.up) + Vector3.up * .01f)); if (coup < 2) { Arene.I.Ralentir(.40f, .11f); Arene.I.Percuter(t.p, coup == 0 ? .022f : .034f); }
         if (coup == 2) { t.m.Trancher(2, t.p, t.n, ancreR); return; }
         var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
-        t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
+        t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p * Base, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
     }
 
     // ------------------------------------------------------------------ claws
@@ -309,6 +309,6 @@ public class Orc : MonoBehaviour
     {
         float o = donnees.auraOpacite.Lire(V) * poids * .3f;   // full strength, the night veil turned the blade into a flat yellow shape
         aura.enabled = o > .01f; bloc.SetFloat("_Opacite", o); bloc.SetFloat("_Teinte", donnees.auraTeinte.Lire(V) * .75f); bloc.SetFloat("_T", V); aura.SetPropertyBlock(bloc);
-        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI) * (1 + .8f * Musique.I.Force); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e; lumiereLame.transform.position = ancre + ancreR * donnees.lamePos.Vec(V);
+        float e = donnees.lameEnergie.Lire(V) * poids / (4 * Mathf.PI * Mathf.PI) * (1 + .8f * Musique.I.Force); lumiereLame.enabled = e > .01f; lumiereLame.intensity = e * Base * Base; lumiereLame.range = 8 * Base; lumiereLame.transform.position = ancre + ancreR * (donnees.lamePos.Vec(V) * Base);
     }
 }

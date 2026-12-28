@@ -78,7 +78,7 @@ Shader "Orc/Sol"
             float2 Pente(float2 p) { float2 u = (p - _OndesV.xy) * _OndesV.z; return _OndesV.w > .5 && all(abs(u - .5) < .499) ? SAMPLE_TEXTURE2D_LOD(_Ondes, sampler_LinearClamp, u, 0).xy : 0.; }
             float3 Miroir(float3 p, float3 r)
             {
-                float3 L = _MainLightPosition.xyz, l = normalize(float3(L.x, length(L.xz) * .36, L.z)); float h = max(r.y, 0.), m = saturate(dot(r, l)), ombre = Corps(p, r, _OrcVue.xyz, .60, 2.2); int k;
+                float3 L = _MainLightPosition.xyz, l = normalize(float3(L.x, length(L.xz) * .36, L.z)); float h = max(r.y, 0.), m = saturate(dot(r, l)), ombre = Corps(p, r, _OrcVue.xyz, .60 * _OrcT, 2.2 * _OrcT); int k;
                 float3 c = lerp(Horizon(r) * 1.3, lerp(BAS_NUIT, HAUT_NUIT, pow(saturate(h * 1.5), .6)), Lis(h, .05, .55)) + float3(.60, .76, 1.) * lerp(.25, 1., Trouee(p)) * ((1. - smoothstep(.85, 1.15, 2. * (1. - m) / (RAYON_LUNE * RAYON_LUNE))) * .16 + pow(m, 240.) * .30 + pow(m, 24.) * .07);
                 for (k = 0; k < _HordeN; k++) ombre = max(ombre, Corps(p, r, _Horde[k].xxy, .50, 2.1)); c *= 1. - .85 * ombre; c += RefletTornade(p, r) + RefletSalve(p, r);
                 for (k = 0; k < 6; k++) { float3 w = _Follets[k].xyz - p; float t = dot(w, r); c += _FolletCoul.rgb * _Follets[k].w * step(0., t) * .12 / (.015 + dot(w, w) - t * t); }
@@ -153,8 +153,8 @@ Shader "Orc/Sol"
             /// Heat left between the slabs by the shout (x, z, radius, strength) and by the orc on fire (same).
             float3 Rougir(float2 p, float joint, float salve)
             {
-                float n = LIRE(float3(p * 1.3, _Time.y * .45), 0).x, m = LIRE(float3(p * 7., 2.), 0).y, x = _OrcOnde.z - distance(p, _OrcOnde.xy) + n * .45, h = _OrcOnde.w * step(0., x) * exp(-x * .24) * (.8 + .5 * n);
-                h = max(h, _OrcFoyer.w * (1. - Lis(distance(p, _OrcFoyer.xy) + n * .5, _OrcFoyer.z * .2, _OrcFoyer.z)) * (.75 + .45 * LIRE(float3(p * .9, _Time.y * .9), 0).z)); h = max(h, salve * (.75 + .6 * n)); h = saturate(h) ; float k = joint + m * .20; h *= .42 * Lis(k, .18, .60) + .78 * Lis(k, .62, 1.02) * (.7 + .6 * LIRE(float3(p * 2.7, _Time.y * .6), 0).w); return Incandescence(h * 1.15);
+                float n = LIRE(float3(p * 1.3, _Time.y * .45), 0).x, m = LIRE(float3(p * 7., 2.), 0).y, x = (_OrcOnde.z - distance(p, _OrcOnde.xy)) / _SortT + n * .45, h = _OrcOnde.w * step(0., x) * exp(-x * .24) * (.8 + .5 * n);
+                h = max(h, _OrcFoyer.w * (1. - Lis(distance(p, _OrcFoyer.xy) + n * .5 * _OrcT, _OrcFoyer.z * .2, _OrcFoyer.z)) * (.75 + .45 * LIRE(float3(p * .9, _Time.y * .9), 0).z)); h = max(h, salve * (.75 + .6 * n)); h = saturate(h) ; float k = joint + m * .20; h *= .42 * Lis(k, .18, .60) + .78 * Lis(k, .62, 1.02) * (.7 + .6 * LIRE(float3(p * 2.7, _Time.y * .6), 0).w); return Incandescence(h * 1.15);
             }
             // ---- the rift: the eye goes down into the height map until it meets stone or lava
             struct Trou { float3 p, n; float y, s, h, o, lave, vu, ombre, niv, lune; float2 q; };                      // lune: how much moonlight the beam left in the stone, plus one
@@ -173,14 +173,15 @@ Shader "Orc/Sol"
                 float a = 0., b = 0.; [branch] if (f.vif[0] > .5) a = max(Carte(f.q[0] + f.b[0] * y + d0, lod, _FailleV[0].w) * f.o[0], f.L[0]); [branch] if (f.vif[1] > .5) b = max(Carte(f.q[1] + f.b[1] * y + d1, lod, _FailleV[1].w) * f.o[1], f.L[1]);
                 k = f.vif[0] < .5 || (f.vif[1] > .5 && abs(b) > abs(a)) ? 1 : 0; return min(a, b) < -.04 ? min(a, b) : a + b;
             }
+            /// e: size of the rift. The walk down is done in its own metres.
             Trou Creuser(float3 ws, float3 v)
             {
                 Trou t = (Trou)0; t.p = ws; t.n = float3(0, 1, 0); t.s = 2.; t.ombre = 1.; [branch] if (_FailleV[0].w + _FailleV[1].w < .5) return t;
-                float px = length(max(abs(ddx(ws.xz)), abs(ddy(ws.xz)))), lod = clamp(log2(px / FAILLE_TEXEL) - .5, 0., 5.), bas = 0.; t.niv = log2(px * 8. + 1e-6); float2 biais = v.xz / max(v.y, .14); Failles f = (Failles)0; int i;
+                float3 cote = _FailleV[0].w > .5 ? _FailleM[0][0].xyz : _FailleM[1][0].xyz; float e = rcp(length(cote)), px = length(max(abs(ddx(ws.xz)), abs(ddy(ws.xz)))) / e, lod = clamp(log2(px / FAILLE_TEXEL) - .5, 0., 5.), bas = 0.; t.niv = log2(px * 8. + 1e-6); float2 biais = v.xz / max(v.y, .14); Failles f = (Failles)0; int i;
                 [unroll] for (int n = 0; n < 2; n++)
                 {
                     float4 G = _FailleV[n]; float2 q0 = mul(_FailleM[n], float4(ws, 1.)).xz, c0 = Champs(q0, 1., G.w); float o0 = Ouvert(G, c0.x), vif = G.w > .5 && Dedans(q0) && c0.y < 1.05 + length(biais) * .45 && o0 > .002 ? 1. : 0.;
-                    f.q[n] = q0; f.b[n] = mul((float3x3)_FailleM[n], float3(biais.x, 0., biais.y)).xz; f.o[n] = o0; f.vif[n] = vif; f.L[n] = Niveau0(G); bas = min(bas, f.L[n] * vif);
+                    f.q[n] = q0; f.b[n] = mul((float3x3)_FailleM[n], float3(biais.x, 0., biais.y)).xz * e; f.o[n] = o0; f.vif[n] = vif; f.L[n] = Niveau0(G); bas = min(bas, f.L[n] * vif);
                 }
                 [branch] if (f.vif[0] + f.vif[1] < .5) return t;
                 // walk down, never more than one texel at a time: a longer step jumps over the corners of the stone and leaves teeth on its edge. Then refine
@@ -188,10 +189,10 @@ Shader "Orc/Sol"
                 [loop] for (i = 0; i < 129; i++) { if (y <= bas || Relief(f, y, 0., 0., lod, qui) >= y) break; ya = y; y -= pas; }
                 float yb = max(y, bas); [loop] for (i = 0; i < 6; i++) { y = (ya + yb) * .5; if (Relief(f, y, 0., 0., lod, qui) >= y) yb = y; else ya = y; } y = yb; Relief(f, y, 0., 0., lod, qui);
                 float4 E = qui ? _FailleV[1] : _FailleV[0]; float3x3 M = qui ? (float3x3)_FailleM[1] : (float3x3)_FailleM[0]; float o = qui ? f.o[1] : f.o[0], L = qui ? f.L[1] : f.L[0]; float2 q = (qui ? f.q[1] : f.q[0]) + (qui ? f.b[1] : f.b[0]) * y, c = Champs(q, 0., E.w);
-                t.vu = 1.; t.lave = Carte(q, lod, E.w) * o < L ? 1. : 0.; t.o = o; t.y = y; t.q = q; t.s = c.y; t.h = Chaud(E, c.x); t.p = ws + float3(biais.x, 0., biais.y) * y; t.p.y = ws.y + y;
+                t.vu = 1.; t.lave = Carte(q, lod, E.w) * o < L ? 1. : 0.; t.o = o; t.y = y; t.q = q; t.s = c.y; t.h = Chaud(E, c.x); t.p = ws + float3(biais.x, 0., biais.y) * y * e; t.p.y = ws.y + y * e;
                 float r = FAILLE_TEXEL * max(exp2(lod), 1.) * (y < -.09 ? 3. : 1.); float2 g = float2(Carte(q + float2(r, 0), lod, E.w) - Carte(q - float2(r, 0), lod, E.w), Carte(q + float2(0, r), lod, E.w) - Carte(q - float2(0, r), lod, E.w)) / (2. * r) * o; if (t.lave < .5) t.n = normalize(mul(float3(-g.x, 1., -g.y), M));
                 // does the moon get there
-                float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); float2 l0 = mul((float3x3)_FailleM[0], float3(l.x, 0., l.z)).xz, l1 = mul((float3x3)_FailleM[1], float3(l.x, 0., l.z)).xz; int z; [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (Relief(f, y, l0 * d, l1 * d, lod + 1., z) - y - l.y * d - .006) * 40.)); }
+                float3 l = _MainLightPosition.xyz; l /= max(length(l.xz), .01); float2 l0 = mul((float3x3)_FailleM[0], float3(l.x, 0., l.z)).xz * e, l1 = mul((float3x3)_FailleM[1], float3(l.x, 0., l.z)).xz * e; int z; [loop] for (i = 1; i <= 10; i++) { float d = i * i * .009; t.ombre = min(t.ombre, saturate(1. - (Relief(f, y, l0 * d, l1 * d, lod + 1., z) - y - l.y * d - .006) * 40.)); }
                 return t;
             }
             /// The furrow of the moon beam: same walk down as above, in one map laid on the world.
@@ -251,7 +252,7 @@ Shader "Orc/Sol"
                 float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Pente(p), 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);
                 InputData k = (InputData)0; k.positionWS = t.p; k.positionCS = i.cs; k.normalWS = normalize(lerp(d.n, ride, eau)); s.emission = d.alb * (LueurLave(t.p, k.normalWS) * (t.lave > .5 ? .05 : 1.) + LueurEclat(t.p, k.normalWS) * 1.8); k.viewDirectionWS = v; k.shadowCoord = TransformWorldToShadowCoord(i.ws); k.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); k.bakedGI = SampleSH(k.normalWS);
-                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
+                float pose = .62 * Gauss(distance(p, _OrcVue.xz), .55 * _OrcT); int2 ca = floor((p - _HordeCoin.xy) * _HordeCoin.z); [branch] if (all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7) pose = max(pose, .55 * Gauss(distance(p, _Horde[(u & 127) - 1].xy), .50)); }   // bodies darken the stone they stand on, even out of the moonlight: only those named by this cell of the grid, see Ecorce.Brumer
                 float ombre; float3 c = Eclairage(k, s, true, Clair(Trouee(i.ws)) * t.ombre, ombre) * (1. - pose);
                 [branch] if (eau > .01) { float F = eau * (.05 + .95 * pow(1. - saturate(dot(ride, v)), 3.5)); float3 e = c; [branch] if (lac < .999) e = lerp(c, Miroir(i.ws, reflect(-v, ride)), F); [branch] if (lac > .001) e = lerp(e, lerp(c, Lac(i.ws, v, px), eau), lac); c = e; } return float4(Doux(c) + feu, 1.);
             }

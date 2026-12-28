@@ -121,8 +121,8 @@ using UnityEngine.Rendering.Universal;
         Eclairer(Mathf.Max(V, 0), video);
         if (video || choc) sillage.Effacer(); else sillage.Avancer(cible.position, Time.deltaTime, Orc.I.vCourse * Orc.I.Allure, G);
         foreach (var r in decor) r.enabled = !choc; cam.backgroundColor = choc ? new Color(1, .914f, .769f) : fond; cam.clearFlags = choc ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
-        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f); } if (feu.w <= 0) feu = Orc.I.sorts.Brasier; Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
-        float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; var so = new Vector4(imp.x, imp.z, 13 * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)); if (Orc.I.sorts.Vague(out var vague, ts)) so = vague; Shader.SetGlobalVector(SOUFFLE, so);   // the slam blows the mist away in a ring, then it flows back
+        Vector4 feu = Vector4.zero; if (V >= 57) { feu = slam.transform.TransformPoint(donnees.impact); foreach (var p in slam.pistes) if (p.lumiere && p.lumiere.enabled) feu.w = Mathf.Max(feu.w, p.lumiere.intensity * .03f / (G * G)); } if (feu.w <= 0) feu = Orc.I.sorts.Brasier; Shader.SetGlobalVector(FEU, feu); Shader.SetGlobalFloat(BRUME, choc ? 0 : 1);
+        float ts = slam && slam.gameObject.activeSelf && slam.V > 57 ? (slam.V - 57) / 30 : 99; Vector3 imp = ts < 90 ? slam.transform.TransformPoint(donnees.impact) : Vector3.zero; var so = new Vector4(imp.x, imp.z, 13 * G * (1 - Mathf.Exp(-ts * 2.1f)), Mathf.Exp(-ts * 1.15f)); if (Orc.I.sorts.Vague(out var vague, ts)) so = vague; Shader.SetGlobalVector(SOUFFLE, so);   // the slam blows the mist away in a ring, then it flows back
 
         Ecorce.Brumer();
 

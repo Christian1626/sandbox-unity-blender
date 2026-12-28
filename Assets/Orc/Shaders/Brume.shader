@@ -54,13 +54,13 @@ Shader "Orc/Brume"
                     float3 u = _Sillage[k].xyz, v = _Sillage[k + 1].xyz;
                     float2 dir = v.xy - u.xy, x = p.xz - u.xy;
                     float l2 = dot(dir, dir), q = saturate(dot(x, dir) / max(l2, 1e-5));
-                    x -= q * dir;
+                    x = (x - q * dir) / _OrcT;
                     if (l2 > 1e-5 && dot(x, x) < dist2)
                     {
                         dist2 = dot(x, x); age = (k + q) * .25; force = lerp(u.z, v.z, q);
                     }
                 }
-                float s = force * (1. - Lis(age, .28, 1.)) * (1. - Lis(p.y, .8, 1.65));
+                p.y /= _OrcT; float s = force * (1. - Lis(age, .28, 1.)) * (1. - Lis(p.y, .8, 1.65));
                 float curl = sin(8. * p.y + age * 7. + b.x * 4. + _Time.y * 1.9);
                 float cote = sqrt(dist2) - (.34 + age * .70 + b.z * .27 + a.z * .24) + .12 * curl;
                 d *= 1. - .94 * s * (1. - Lis(cote, -.22, .02));
@@ -91,8 +91,8 @@ Shader "Orc/Brume"
                 if (jeu)
                 {
                     d = max(d, (1. - loin) * .22 * (1. - .72 * lac - .7 * seuil - .45 * terre - .35 * _ActeAir.g) * (1. - Lis(p.y, .08, .76)));
-                    d *= lerp(.52, 1., Lis(orc, .15, 1.85));
-                    [branch] if (p.y < 1.65 && orc < 7. && _Sillage[0].z + _Sillage[1].z + _Sillage[2].z + _Sillage[3].z + _Sillage[4].z > 0.)
+                    d *= lerp(.52, 1., Lis(orc / _OrcT, .15, 1.85));
+                    [branch] if (p.y < 1.65 * _OrcT && orc < 7. && _Sillage[0].z + _Sillage[1].z + _Sillage[2].z + _Sillage[3].z + _Sillage[4].z > 0.)
                         remous = Sillage(p, a, b, d);
                 }
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
@@ -104,7 +104,7 @@ Shader "Orc/Brume"
                     float q = saturate(dot(x, w) / max(dot(w, w), 1e-4)); float cote = length(x - q * w) - (.34 + .34 * q + b.x * .30 + .10 * sin(6. * p.y + b.z * 4. + _Time.y * 2.1)), s = (1. - .75 * q) * (1. - Lis(p.y, 1.5, 2.5));
                     float roule = s * Gauss(cote - .12, .24) * (1. - Lis(p.y, .7, 1.8)) * saturate(d * 4.); d = d * (1. - .82 * s * (1. - Lis(cote, -.25, .10))) + roule * .42; remous += roule * .55;
                 } }
-                float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3., _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3);   // the blast sweeps the ground and piles the mist up in a ring
+                float e = distance(p.xz, _BrumeSouffle.xy), s = _BrumeSouffle.w; d *= 1. - s * (1. - Lis(e, _BrumeSouffle.z - 3. * _OrcT, _BrumeSouffle.z)); d *= 1. + 3.5 * s * Gauss(e - _BrumeSouffle.z, 1.3 * _OrcT);   // the blast sweeps the ground and piles the mist up in a ring
                 [branch] if (_SillonT.y > .001 && p.y < 2.6)                              // the moon beam cuts a trench wherever it has swept and rolls the mist up on both sides
                 {
                     float x = SillonS(p.xz).x + a.z * .9 + b.y * .45, bas = _SillonT.y * (1. - Lis(p.y + a.x * .8, 1.2, 2.6)), bourre = bas * Gauss(x - 1., .55) * Lis(b.z * .7 + a.w * .8, -.12, .45) * (1. - Lis(p.y + b.x * .7, .35, 1.25)); d = d * (1. - .93 * bas * (1. - Lis(x, .1, .9))) + bourre * .55; remous += bourre * .40;
@@ -134,7 +134,7 @@ Shader "Orc/Brume"
                         float2 yeux = Lointaine(p); [loop] for (int m = 0; m < 4; m++) for (uint u = pres[m]; u; u &= u - 1) { float4 l = _HordeLueur[m * 32 + firstbitlow(u)]; float3 w = l.xyz - p; float d2 = dot(w, w); if (d2 < PORTEE2) yeux += (l.w < 0. ? float2(0., -l.w) : float2(l.w, 0.)) * (Vive(d2) - Douce(d2)); }
                         e += _FolletCoul.rgb * yeux.x + float3(1., .10, .03) * _FolletCoul.g * yeux.y;
                         [branch] if (_EclatLune.w > 0.) e += LueurEclat(p, 0.) * .45;                                  // act 1: the shard of the Moon lights the mist at its foot, the same from all sides
-                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
+                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30 / _OrcT); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6 / (_OrcT * _OrcT)); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
                         T *= 1. - a; if (T < .02) break;
                     }
                 }

@@ -15,6 +15,7 @@ public class Essai : MonoBehaviour
 
     public static void Lancer(string sequence, string dossier, string images, bool cadreVideo)
     {
+        var x2 = sequence.Split('@'); sequence = x2[0]; if (x2.Length > 1) { Orc.I.Grandeur = float.Parse(x2[1], System.Globalization.CultureInfo.InvariantCulture) / Orc.HAUT; Orc.I.Grandir(99); }      // "combo@0.75": the same at another size, in metres, the husks that much closer
         var e = courant = new GameObject("Essai").AddComponent<Essai>(); e.dossier = dossier; e.sequence = sequence; e.images = images.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         e.rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; e.tx = new Texture2D(1920, 1080, TextureFormat.RGB24, false); e.un = new Texture2D(1, 1, TextureFormat.RGB24, false); Arene.I.cam.targetTexture = e.rt;
         Raccourcis.Origine(); Options.Essai(); AudioListener.volume = 0; if (Acte1.I) Acte1.I.Reveiller();                                                               // silent: tests run while someone works on this computer
@@ -30,6 +31,7 @@ public class Essai : MonoBehaviour
         var a = RenderTexture.active; RenderTexture.active = rt; un.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); if (n > 2) durees.Add((n / 60f, Orc.I.V, chrono.Elapsed.TotalMilliseconds, dtVu)); if (durees.Count > 0) { int g = System.GC.CollectionCount(0); double c = Decoupe.duree; pires.Add((n, durees[^1].ms, g - gc, c - coupe)); gc = g; coupe = c; }
         if (aPrendre) { tx.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); File.WriteAllBytes(Path.Combine(dossier, $"{prochaine++:00}.png"), tx.EncodeToPNG()); notes.Add(note); aPrendre = false; }
         RenderTexture.active = a; if (prochaine >= images.Length) { Finir(); return; } chrono.Restart(); n++; Jouer(Orc.I, n / 60f);
+        if (n == 0 && Orc.I.Base != 1) foreach (var e in Ecorce.Tous) e.Placer(Vector3.LerpUnclamped(Orc.I.transform.position, e.transform.position, Orc.I.Base));
     }
     void Jouer(Orc o, float t)
     {
@@ -40,6 +42,7 @@ public class Essai : MonoBehaviour
         else if (sequence.StartsWith("lien") || sequence is "cri" or "armure" or "armure_pres" or "colosse" or "bande" or "surf" or "sorts" or "face" or "horde" or "tornade" or "lacher" or "glissade" or "profil" or "meute" or "salve" or "salve_face" or "salve_horde" or "acier" or "acier_court" or "acier_horde" or "acier_face" or "acier_cote") Sortileges(o);
         else if (sequence == "monstres") Monstres(o, t);
         else if (sequence == "taille") Mesurer(o);
+        else if (sequence == "portee") Atteindre(o);
         else if (sequence == "lieux") Visiter(o);
         else if (sequence == "ciel") { o.cap = n * 3; if (n == 0) Arene.I.inclinaison = 2; if (n == 90) Arene.I.inclinaison = -14; }   // looks around, then up
         else if (sequence == "course")                                          // side view: walk, then run
@@ -122,6 +125,15 @@ public class Essai : MonoBehaviour
         if (k == 4) { for (int j = 1; j < 4; j++) { float t = TAILLES[j], a = mesures[j].x / mesures[0].x / t, b = mesures[j].y / mesures[0].y / t, c = mesures[j].z / mesures[0].z; notes.Add($"{(Mathf.Abs(a - 1) < .05f && Mathf.Abs(b - 1) < .05f && c < 1.1f ? "ok" : "RATE")} : {t * Orc.HAUT:0.00} m, tete a {mesures[j].x:0.00} m (x{a:0.00}), camera a {mesures[j].y:0.00} m (x{b:0.00}), glissement {mesures[j].z * 100:0.0} cm par metre (x{c:0.00})"); } notes.Add($"taille 1 : tete a {mesures[0].x:0.00} m, camera a {mesures[0].y:0.00} m, glissement {mesures[0].z * 100:0.0} cm par metre"); prochaine = images.Length; return; }
         if (i == 0) { Aller(o, Vector3.zero, 0); o.Grandeur = TAILLES[k]; } if (i == 80) mesures[k] = new(membres[0].position.y, Vector3.Distance(Arene.I.cam.transform.position, o.transform.position), 0); o.axePilote = i > 80 ? Vector2.up : Vector2.zero; o.courirPilote = true;
         if (i > 120) { int b = pieds[0].y < pieds[1].y ? 0 : 1; var d = pieds[b] - appuis[b]; d.y = 0; if (Mathf.Max(appuis[b].y, pieds[b].y) < .155f * o.Taille) { glisse += d.magnitude; chemin += Vector3.Distance(la, o.transform.position); } } appuis = pieds; la = o.transform.position;
+    }
+    /// "portee": the three blows into a row of ten husks straight ahead, one every 1.8 m times his size. How many fall must be the same at each size, one or two more when he is small: a body is as wide for a small blade.
+    readonly HashSet<Ecorce> morts = new(); readonly int[] tues = new int[4];
+    void Atteindre(Orc o)
+    {
+        const int PAS = 210; int k = n / PAS, i = n % PAS; if (i == 0 && k > 0) { tues[k - 1] = morts.Count; morts.Clear(); }
+        if (k == 4) { for (int j = 0; j < 4; j++) notes.Add($"{(tues[j] >= tues[0] && tues[j] <= tues[0] + 2 && tues[0] is > 2 and < 9 ? "ok" : "RATE")} : {TAILLES[j] * Orc.HAUT:0.00} m, {tues[j]} tues, jusqu'a {tues[j] * 1.8f * TAILLES[j]:0.0} m"); prochaine = images.Length; return; }
+        if (i == 0) { Aller(o, Vector3.zero, 0); o.Grandeur = TAILLES[k]; o.Grandir(99); for (int j = 0; j < Ecorce.Tous.Count; j++) Ecorce.Tous[j].Placer(Vector3.forward * ((j + 1) * 1.8f * TAILLES[k])); }
+        o.clicPilote = i is 20 or 32 or 60; if (i > 20) foreach (var e in Ecorce.Tous) if (!e.Debout) morts.Add(e);
     }
     /// "lieux": the eight places, then ten metres from the gate, at the four sizes. One picture for each: 25, 55, 85... up to 1075.
     void Visiter(Orc o)

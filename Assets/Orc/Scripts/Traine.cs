@@ -50,6 +50,6 @@ using UnityEngine;
         float f = Mathf.PerlinNoise(Time.time * 13, .3f), g = Mathf.PerlinNoise(Time.time * 31, 7.7f); etincelles.transform.rotation = Quaternion.LookRotation(Vector3.up * .75f - sens * .65f, sens);
         static void Debit(ParticleSystem ps, float x) { var e = ps.emission; e.rateOverTime = x; }
         Debit(coeur, Force > .05f ? 45 : 0); Debit(etincelles, 420 * Force * (.25f + 1.5f * f * f)); Debit(gravier, 55 * Force * f); Debit(poudre, Force > .02f ? 8 + 62 * Force : 0);
-        float e = Force * (.55f + .9f * g); lampe.intensity = 3.2f * e * T * T; lampe.enabled = e > .02f; Shader.SetGlobalVector(FEU, new Vector4(p.x, .25f * T, p.z, .05f * e * T));
+        float e = Force * (.55f + .9f * g); lampe.intensity = 3.2f * e * T * T; lampe.enabled = e > .02f; Shader.SetGlobalVector(FEU, new Vector4(p.x, .25f * T, p.z, .05f * e));
     }
 }

@@ -41,11 +41,11 @@ Shader "Orc/FX"
                 float3 c = TransformObjectToWorld(float3(0, 0, 0)), vue = _WorldSpaceCameraPos - c; float d = length(vue), ech = length(mul((float3x3)UNITY_MATRIX_M, float3(1, 0, 0)));
                 float3 q = EnBlender(i.pos.xyz) * ech;
                 // sized for the video, 13.5 m away: same size in the world at any zoom, and the card never passes the camera
-                float av = min(_Avance, d * .37), libre = dot(c - _OrcVue.xyz, -vue / d); if (_OrcVue.w > .5 && libre > .5) av = min(av, max(libre - .9, 0.));   // a flash beyond the orc stays behind its back
+                float av = min(_Avance * _OrcT, d * .37), libre = dot(c - _OrcVue.xyz, -vue / d); if (_OrcVue.w > .5 && libre > .5 * _OrcT) av = min(av, max(libre - .9 * _OrcT, 0.));   // a flash beyond the orc stays behind its back
                 q *= 13.5 / (13.5 - _Avance) * (d - av) / d;
                 o.ws = c + vue / d * av + UNITY_MATRIX_V[0].xyz * q.x + UNITY_MATRIX_V[1].xyz * q.y;
             #elif defined(_V_RUBAN)
-                float3 c = TransformObjectToWorld(i.pos.xyz), t = TransformObjectToWorldDir(i.n, false); o.ws = c + normalize(cross(t, _WorldSpaceCameraPos - c) + 1e-6) * i.u0.x;
+                float3 c = TransformObjectToWorld(i.pos.xyz), t = TransformObjectToWorldDir(i.n, false); o.ws = c + normalize(cross(t, _WorldSpaceCameraPos - c) + 1e-6) * i.u0.x * _OrcT;
             #else
                 o.ws = TransformObjectToWorld(i.pos.xyz);
             #if defined(_G_AURA)
@@ -58,7 +58,7 @@ Shader "Orc/FX"
             #endif
                 return o;
             }
-            float Ras(V i) { return _OrcVue.w > .5 ? Lis(i.ws.y, 0., 1.1) : 1.; }                       // behind the orc the big flashes cross the floor: melt them into it
+            float Ras(V i) { return _OrcVue.w > .5 ? Lis(i.ws.y, 0., 1.1 * _OrcT) : 1.; }                       // behind the orc the big flashes cross the floor: melt them into it
             float4 Add(float3 c, float f) { return float4(c * f, 0.); }
             float4 Couvre(float3 c, float f, float a) { a = saturate(a); return float4(c * f * a, a); }
 
@@ -80,7 +80,7 @@ Shader "Orc/FX"
             {
                 Bouf b = (Bouf)0; b.p = i.uv.xy; b.r = length(b.p); b.ag = saturate(i.uv.z); float g = i.uv.w; [branch] if (b.r * 1.22 + b.ag * erosion - .44 >= 1. || i.ws.y <= 0. || b.ag >= 1.) return b;      // empty whatever the noise says
                 float3 q = float3(b.p * float2(1.15, .62), 0.) + float3(g * 13., g * 7. - b.ag * .75, g * 3. + b.ag * .5); q += (BruitCoul(q, 1.7, 2, .55) - .5) * .95; b.q = q;
-                q *= 2.1; b.l = Niveau(q); b.sol = Lis(i.ws.y, 0., .22); b.n = 0.; float vide = b.r * 1.22 + b.ag * erosion - .44;
+                q *= 2.1; b.l = Niveau(q); b.sol = Lis(i.ws.y, 0., .22 * _OrcT); b.n = 0.; float vide = b.r * 1.22 + b.ag * erosion - .44;
                 // two octaves out of seven tell where the puff is surely empty: 2.539 is the sum of all the weights, .42 what the other five can add
                 float s = LIRE(q, b.l).x + .62 * LIRE(q * 2., b.l + 1.).x; b.d = Lin(.5 * (s + .42) / 2.539 + .5, .30, .72) - vide;
                 [branch] if (b.d > 0. && b.sol > 0.) { b.n = BruitN(q, 6, .62, b.l); b.d = Lin(b.n, .30, .72) - vide; } return b;
@@ -121,7 +121,7 @@ Shader "Orc/FX"
                 [branch] if (b.d <= 0. || b.sol <= 0.) return 0.; float T = saturate(.10 + b.d * (1.45 - b.ag * 1.55)), a = Lis(b.d, 0., .24) * Lis(T, .16, .44) * (1. - Lis(b.ag, .6, 1.)) * b.sol; return Couvre(Pal(T), .5 + T * T * 1.5, a);
             #elif defined(_G_FUMEE)
                 Bouf b = Bouffee(i, .45); [branch] if (b.d <= 0. || b.sol <= 0.) return 0.; float n2 = BruitN((b.q + float3(-.10, .16, 0.)) * 2.1, 6, .62, b.l), pl = dot(b.p, float2(-.35, .55)), sh = saturate(.30 + pl * .55 + (b.n - n2) * 5.5);
-                float a = Lis(b.d, 0., .42) * Lis(b.ag, 0., .10) * (1. - Lis(b.ag, .45, 1.)) * b.sol * _OpFum, gl = exp(-1.5 * distance(i.ws, _Imp.xyz)) * _Lueur * (.12 + (1. - sh) * 1.3) * _LueurFum;
+                float a = Lis(b.d, 0., .42) * Lis(b.ag, 0., .10) * (1. - Lis(b.ag, .45, 1.)) * b.sol * _OpFum, gl = exp(-1.5 * distance(i.ws, _Imp.xyz) / _OrcT) * _Lueur * (.12 + (1. - sh) * 1.3) * _LueurFum;
                 return Couvre(lerp(_FumS.rgb, _FumC.rgb, sh) + Pal(.55) * gl * 1.5, 1., a);
             #elif defined(_G_HALO)
                 float3 p = i.obj; float r = length(p); float3 d = p / max(r, 1e-5); float n = Bruit(d * 3.4 + float3(0., 0., _T * .35), 1., 4, .65), c = saturate(Gauss(r / (.55 + n * .9), .42) * _Force * (1. - Lis(r, .7, 1.))); c *= Ras(i); return Add(Pal(.30 + c * .70), c * 1.15);

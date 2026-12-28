@@ -32,7 +32,7 @@ Shader "Orc/Herbe"
         /// Bodies part the grass: push, metres, and how flat it lies.
         float3 Fouler(float2 p)
         {
-            float3 f = 0.; float2 d = p - _OrcVue.xz; float r = length(d), w = _OrcVue.w * (1. - Lis(r, .25, 1.0)); f += float3(d / max(r, .05) * w, w);
+            float3 f = 0.; float2 d = p - _OrcVue.xz; float r = length(d), w = _OrcVue.w * (1. - Lis(r / _OrcT, .25, 1.0)); f += float3(d / max(r, .05) * w, w);
             [loop] for (int k = 0; k < _HordeN; k++) { d = p - _Horde[k].xy; r = dot(d, d); [branch] if (r > .8) continue; r = sqrt(r); w = 1. - Lis(r, .2, .88); f = max(f.z, w) == w ? float3(d / max(r, .05) * w, w) : f; } return f;
         }
         float4 _Foyer;                                                                    // foot of the slam, seconds since
