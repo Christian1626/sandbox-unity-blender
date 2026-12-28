@@ -88,6 +88,11 @@ Personnages, monstres, armes, cheveux, matières. Lire d'abord [general.md](gene
 - **Avant de commiter un FBX** : Blender y écrit le chemin complet du fichier d'origine. Le remplacer, le dépôt est public.
 - **Refusé** : v1, visage lisse et cheveux, bottes et voiles trop simples.
 
+### Taille de l'orc (0,75 m au départ, accepté le 2026-12-28)
+- **Règle de l'utilisateur** : les monstres et le décor gardent leur taille, lui seul grandit, avec une limite pour l'acte 1. Vaut pour : tout héros, tout lieu de géants.
+- **Fabrication** : `Orc.Base` et ses dérivés. Caméra, portée, traînées, sorts, lumières et poussière sont multipliés par sa taille ; à 2,18 m rien ne change, images comparées à celles d'avant.
+- **Un nouveau sort** : écrire ses longueurs pour 2,18 m, puis les multiplier. Le juger à 0,75 m et à 2,18 m.
+
 ### Élite de l'acte 1 (aspect choisi le 2026-12-28, verdict en jeu attendu)
 - **Choix** : bois mort presque blanc, os en pierre de lune, anneau brisé derrière la tête, parmi trois directions. Les petits ne changent pas : on la reconnaît de loin.
 - **Fabrication** : aucun modèle refait. `_Lune` dans `Solide.shader` sépare os et bois par leur clarté dans l'atlas et change leur couleur. Anneau de onze éclats : `blender/acte1_bois/scripts/barrage.py`, `Anneau.cs`, `Sceau.shader` (`_S_ANNEAU`). À sa mort, l'élite brûle en argent et les éclats tombent un par un.

@@ -66,7 +66,7 @@ Fichiers : `Sorts.cs`, `Rideau.cs`, `Bande.cs`, `Colosse.cs`, `Acier.cs`, `Salve
   | 30 monstres, orc de 0,75 m | | 16,3 à 16,6 ms |
 
   À 0,75 m, 1 à 2 ms de plus : les monstres, plus près de la caméra, couvrent plus d'écran.
-- [ ] Carnet, images rangées, application Mac à essayer.
+- [x] Carnet, images rangées, application Mac essayée. Accepté par l'utilisateur le 2026-12-28.
 
 ## À reprendre à l'étape 2
 
