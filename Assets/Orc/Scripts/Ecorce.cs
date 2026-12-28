@@ -140,7 +140,7 @@ public class Ecorce : MonoBehaviour
     public void Placer(Vector3 p, float metres) { Ech = metres / HAUT; Elite = false; Placer(p); }
     public void Placer(Vector3 p)
     {
-        Oublier(); fente = -1; while (morceaux.Count > 0) Retirer(morceaux[0]); transform.SetPositionAndRotation(p, Quaternion.LookRotation(Plat(Orc.I.transform.position - p))); ici = transform.position; transform.localScale = Vector3.one * Ech; lueur.range = lueurPortee * Ech; vie = .27f * H * H * H * (Elite ? 2 : 1); leve = 1; pousse = Vector3.zero; passe = 0; if (nPlaies > 0) bloc.SetFloat(PLAIE_N, nPlaies = 0); Montrer(true); mage = false; rage = muet = ton = vent = plie = tire = haut = incline = vIncline = 0; tSort = -1; tSursaut = -9; tAttaque = -1; pause = pMarche = pAttaque = presence = 0; pas = Random.value; tRepos = Random.value * 2; Poser();
+        Oublier(); fente = -1; while (morceaux.Count > 0) Retirer(morceaux[0]); transform.SetPositionAndRotation(p, Quaternion.LookRotation(Plat(Orc.I.transform.position - p))); ici = transform.position; transform.localScale = Vector3.one * Ech; lueur.range = lueurPortee * Ech; vie = .27f * H * H * H * (Elite ? 2 : 1); leve = 1; pousse = Vector3.zero; passe = 0; if (nPlaies > 0) bloc.SetFloat(PLAIE_N, nPlaies = 0); bloc.SetFloat(LUNE, Elite ? 1 : 0); if (Elite) Anneau.Ceindre(this); Montrer(true); mage = false; rage = muet = ton = vent = plie = tire = haut = incline = vIncline = 0; tSort = -1; tSursaut = -9; tAttaque = -1; pause = pMarche = pAttaque = presence = 0; pas = Random.value; tRepos = Random.value * 2; Poser();
     }
     /// Draws a living body, then its pieces, in a tiny picture: the graphics card builds its programs now, not in the middle of the first fight.
     public static void Preparer(Camera cam)
@@ -192,7 +192,7 @@ public class Ecorce : MonoBehaviour
         float a = Mathf.SmoothStep(0, 1, pAttaque), m = Mathf.SmoothStep(0, 1, pMarche) * (1 - a); melange.SetInputWeight(0, 1 - a - m); melange.SetInputWeight(1, m); melange.SetInputWeight(2, a);
         clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(pas * marche.length); clips[2].SetTime(tSort >= 0 ? .80f * Mathf.SmoothStep(0, 1, tSort / .8f) + .02f * Mathf.Sin(tSort * 17) * Mathf.Clamp01(tSort - .6f) : tAttaque >= 0 ? tAttaque : attaque.length); aPoser = enAttente = true;      // see Animer
         float c = tSort >= 0 ? 1 + 2 * tSort / INCANTE : tAttaque >= 0 ? 1 + 1.6f * Mathf.SmoothStep(0, 1, tAttaque / .8f) * (1 - Mathf.InverseLerp(.9f, 1.15f, tAttaque)) : 1 + .35f * Mathf.Pow(Mathf.Max(0, Mathf.Sin((pas * 2 - .1f) * Mathf.PI * 2)), 3) * pMarche;   // the heart races while it winds up
-        c += .9f * ton; bloc.SetFloat(COEUR, c); bloc.SetFloat(RAGE, ton); bloc.SetFloat(VISE, vise); peau.SetPropertyBlock(bloc); vise = Mathf.MoveTowards(vise, 0, Time.deltaTime * 8); lueur.intensity = .17f * c * c * presence * Ech * Ech; lueur.color = Color.Lerp(FROID, ROUGE, ton); bloc.SetVector(TEINTE, Vector4.Lerp(Vector4.one, new Vector4(9, .14f, .06f, 1), ton)); foreach (var y in yeux) y.SetPropertyBlock(bloc);
+        c += .9f * ton; bloc.SetFloat(COEUR, c); bloc.SetFloat(RAGE, ton); bloc.SetFloat(VISE, vise); peau.SetPropertyBlock(bloc); vise = Mathf.MoveTowards(vise, 0, Time.deltaTime * 8); lueur.intensity = (Elite ? .06f : .17f) * c * c * presence * Ech * Ech; lueur.color = Color.Lerp(FROID, ROUGE, ton); bloc.SetVector(TEINTE, Vector4.Lerp(Vector4.one, new Vector4(9, .14f, .06f, 1), ton)); foreach (var y in yeux) y.SetPropertyBlock(bloc);
     }
     /// The eyes shine through the mist before anything else shows: two soft points turned to the camera, wider with distance, gone when the skull looks away.
     void LateUpdate()
@@ -236,11 +236,11 @@ public class Ecorce : MonoBehaviour
     static Material[] pleines;
     /// Never burns, or not yet: no cut in the shader, drawn with the solid things. See Ronger in Solide.shader.
     public static void Entier(Material m) { m.DisableKeyword("_DEVANT"); m.EnableKeyword("_ENTIER"); m.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual); m.SetFloat("_ZWrite", 1); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry; }
-    static readonly int BR = Shader.PropertyToID("_Brulure"), CH = Shader.PropertyToID("_Chaleur"), FL = Shader.PropertyToID("_Flash"), COEUR = Shader.PropertyToID("_Coeur"), CENDRE = Shader.PropertyToID("_Cendre");
+    static readonly int BR = Shader.PropertyToID("_Brulure"), CH = Shader.PropertyToID("_Chaleur"), FL = Shader.PropertyToID("_Flash"), COEUR = Shader.PropertyToID("_Coeur"), CENDRE = Shader.PropertyToID("_Cendre"), LUNE = Shader.PropertyToID("_Lune");
     static readonly float[] FEU_T = { 0, 2, 6, 9 }, FEU_A = { 1, .8f, .1f, 0 };
     Morceau Creer(Mesh m, Vector3 p, Quaternion q)
     {
-        var g = new GameObject("Morceau"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = q; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); if (pleines == null || !pleines[0]) pleines = System.Array.ConvertAll(matieres, x => { var y = new Material(x); Entier(y); return y; }); r.sharedMaterials = pleines; r.renderingLayerMask |= ProfondeurHorde.COUCHE; r.meshLodSelectionBias = peau.meshLodSelectionBias; var x = new Morceau { t = g.transform, r = r, m = m, centre = m.bounds.center, p0 = p, r0 = q }; morceaux.Add(x); return x;
+        var g = new GameObject("Morceau"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = q; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); if (pleines == null || !pleines[0]) pleines = System.Array.ConvertAll(matieres, x => { var y = new Material(x); Entier(y); return y; }); r.sharedMaterials = pleines; r.renderingLayerMask |= ProfondeurHorde.COUCHE; r.meshLodSelectionBias = peau.meshLodSelectionBias; var x = new Morceau { t = g.transform, r = r, m = m, centre = m.bounds.center, p0 = p, r0 = q }; if (Elite) { x.b.SetFloat(LUNE, 1); x.b.SetFloat(CENDRE, 1); } morceaux.Add(x); return x;
     }
     void Retirer(Morceau m) { Destroy(m.m); Destroy(m.t.gameObject); morceaux.Remove(m); }
     /// The living body becomes one still piece, in the pose of this very frame.

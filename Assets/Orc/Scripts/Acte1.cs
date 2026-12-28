@@ -55,7 +55,7 @@ using UnityEngine.Rendering;
         }
         semis = new Semis(this, ob); Ouvrir(); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
-    void Start() { Aller(0); gameObject.AddComponent<Racines>(); gameObject.AddComponent<Partie>(); }
+    void Start() { Aller(0); foreach (var x in new[] { "Barrage", "Anneau" }) Instantiate(Resources.Load<GameObject>("Acte1/" + x), transform); gameObject.AddComponent<Partie>(); }
     /// Discs that stop the feet like all the others, and may be taken away: the roots that close the way out of a place. Null: none.
     public void Barrer(Vector3[] discs) { fixes ??= tous; var l = new List<Vector3>(fixes); if (discs != null) l.AddRange(discs); tous = l.ToArray(); ici = Vector3.one * 1e6f; compte = -9; Voisiner(Orc.I.transform.position); } Vector3[] fixes;
     /// Back to the start of the act.
@@ -183,7 +183,7 @@ using UnityEngine.Rendering;
     class Piece { public MeshRenderer r; public Material[] plein, fondu; public float vu = 1; public bool gene, loin; }
     readonly List<Piece> pieces = new(); readonly Dictionary<Material, Material> faits = new(); MaterialPropertyBlock bloc; int ronde; static readonly int FONDU = Shader.PropertyToID("_Fondu01");
     /// The same material, able to melt: a pixel that may be dropped costs more, so only while it is needed. Null when its shader cannot.
-    Material Fondre(Material m) { if (!m) return m; if (faits.TryGetValue(m, out var x)) return x; foreach (var k in new[] { "_P_FONDU", "_N_FONDU" }) if (m.shader.keywordSpace.FindKeyword(k).isValid) { x = new Material(m); x.EnableKeyword(k); break; } return faits[m] = x; }
+    public Material Fondre(Material m) { if (!m) return m; if (faits.TryGetValue(m, out var x)) return x; foreach (var k in new[] { "_P_FONDU", "_N_FONDU" }) if (m.shader.keywordSpace.FindKeyword(k).isValid) { x = new Material(m); x.EnableKeyword(k); break; } return faits[m] = x; }
     public void Compter(MeshRenderer r, bool gene) { var p = new Piece { r = r, plein = r.sharedMaterials, gene = gene }; p.fondu = System.Array.ConvertAll(p.plein, Fondre); if (System.Array.Exists(p.fondu, m => !m)) p.fondu = null; pieces.Add(p); }
     /// Draws one piece of every kind the act holds, whole and melting, in the tiny picture of Orc.Start: the graphics card builds its programs now, not when he walks into a place. A kind: a shader, its keywords, what its mesh holds. The start is on the lake, so the mirror is in it too.
     public static IEnumerable Preparer(Camera cam)
@@ -290,7 +290,7 @@ using UnityEngine.Rendering;
     }
     void LateUpdate()
     {
-        Vector3 o = Arene.I.cible.position, c = Arene.I.cam.transform.position; Voisiner(o); if ((c - la).sqrMagnitude > 9) { la = c; semis.Montrer(c); } Montrer(o, c);
+        Vector3 o = Arene.I.cible.position, c = Arene.I.cam.transform.position; Voisiner(o); if ((c - la).sqrMagnitude > 9) { la = c; semis.Montrer(c); } Montrer(o, c); if (Racines.I) Racines.I.Voir(c);
         // the air changes last, 8 m after the middle, and all at once: the same four weights as the floor
         Shader.SetGlobalVector(AIR, Sol(Rang(Long(c) - 8, 34)));
         // the castle that the sky draws, until the mist lets the real gate through

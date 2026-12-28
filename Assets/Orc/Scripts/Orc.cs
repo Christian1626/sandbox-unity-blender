@@ -289,6 +289,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ pose
+    const float GENOU = 61;
     void Poser(float dt, bool deplace)
     {
         if (veuve) { veuve.Poser(dt, vitesse); return; }
@@ -297,7 +298,7 @@ public class Orc : MonoBehaviour
         if (deplace && !frappe && !sorts.Glisse && !sorts.tornade.Tourne && !sorts.salve.Tient && !sorts.acier.Tient && m > .1f) sons.Pas(phase, suivante, vitesse < 0, c > .5f);
         phase = m < .01f ? 0 : Mathf.Repeat(suivante, 1);
         if (!frappe && poids > 0) V = Mathf.Min(V + dt * 12, FIN);                                // the end of the gesture keeps drifting while it blends out: nothing freezes
-        float p = Mathf.SmoothStep(0, 1, poids); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime(V / 30);
+        float p = Mathf.SmoothStep(0, 1, poids), chute = Partie.Fini ? Mathf.SmoothStep(0, 1, Partie.I.Mort / .45f) : 0; p = Mathf.Max(p, chute); clips[0].SetTime(tRepos % repos.length); clips[1].SetTime(phase * marche.length); clips[2].SetTime(phase * course.length); clips[3].SetTime((chute > 0 ? GENOU : V) / 30);      // his life is gone: he falls on one knee, as after his great leap
         reste = Mathf.MoveTowards(reste, 0, dt / .13f); vieux = Mathf.Min(vieux + dt * 12, FIN); clips[4].SetTime(vieux / 30); float r = Mathf.SmoothStep(0, 1, reste);   // a new combo fades out of the pose where the last one was cut
         float s = Mathf.SmoothStep(0, 1, sorts.PoidsSurf), w = (1 - s) * Mathf.SmoothStep(0, 1, sorts.tornade.Poids), y = (1 - s - w) * Mathf.SmoothStep(0, 1, sorts.salve.Poids), z = (1 - s - w - y) * Mathf.SmoothStep(0, 1, sorts.acier.Poids), l = 1 - s - w - y - z; clips[8].SetTime(sorts.acier.V / 30); parts[8] = z; clips[7].SetTime(sorts.salve.V / 30); parts[7] = y; clips[5].SetTime(sorts.TempsSurf); clips[6].SetTime(sorts.tornade.Image / 30); parts[6] = w; parts[0] = (1 - m) * (1 - p) * l; parts[1] = m * (1 - c) * (1 - p) * l; parts[2] = m * c * (1 - p) * l; parts[3] = p * (1 - r) * l; parts[4] = p * r * l; parts[5] = s;
         // the sword arm is blended in the frame of the body: joint by joint, the half turn of the dragging arm sent the blade through the legs

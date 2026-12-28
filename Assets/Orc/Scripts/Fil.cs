@@ -6,8 +6,8 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(70)] public class Fil : MonoBehaviour
 {
     const float LARGE = 380, SERRE = 46, OUVERT = 74, ACCUEIL = 7; static readonly int[] GUERRIER = { 0, 1, 2, 4, 5, 7, 6, 3 }, SORCIERE = { 8, 9 };   // in units of a screen Options.Haut high: the width of the line, from one sign to the next; seconds; spells from left to right
-    static readonly Color IVOIRE = new(.925f, .902f, .831f), SANG = new(.69f, .118f, .165f), ROUGE = new(.886f, .243f, .259f), NUIT = new(.024f, .035f, .067f), BRAISE = new(1, .46f, .14f);
-    readonly float[] place = new float[Raccourcis.TOUS], present = new float[Raccourcis.TOUS], eclat = new float[Raccourcis.TOUS], avant = new float[Raccourcis.TOUS]; float vis, rap, vie = 1, trace = 1, derniere = 1, attente; bool rappel; Texture2D signes, trait; GUIStyle gros, petit; Orc orc;
+    static readonly Color IVOIRE = new(.925f, .902f, .831f), SANG = new(.69f, .118f, .165f), ROUGE = new(.886f, .243f, .259f), NUIT = new(.024f, .035f, .067f);
+    readonly float[] place = new float[Raccourcis.TOUS], present = new float[Raccourcis.TOUS], eclat = new float[Raccourcis.TOUS], avant = new float[Raccourcis.TOUS]; float vis, rap, vie = 1, trace = 1, derniere = 1, attente; bool rappel; Texture2D signes, trait; static Material braise; float crue; GUIStyle gros, petit; Orc orc;
     int[] Sorts => orc.veuve ? SORCIERE : GUERRIER; static float Milieu => Options.Haut / 2 * Screen.width / Screen.height; static float Ligne => Options.Haut - 74; static float Vers(float a, float b, float v) => Mathf.Lerp(a, b, 1 - Mathf.Exp(-Time.unscaledDeltaTime * v));
 
     void Awake() { useGUILayout = false; orc = GetComponent<Orc>(); signes = Resources.Load<Texture2D>("Hud/Hud_Signes"); trait = Resources.Load<Texture2D>("Hud/Hud_Trait"); }
@@ -19,7 +19,7 @@ using UnityEngine.InputSystem;
     public void Suivre()
     {
         float dt = Time.unscaledDeltaTime; var k = Keyboard.current; bool ouvert = rappel; rappel = Raccourcis.Regle || Time.timeSinceLevelLoad < ACCUEIL || k != null && k.tabKey.isPressed && !OptionsVue.Ouvert && !Raccourcis.Prend(Key.Tab); if (rappel && !ouvert) System.Array.Clear(present, 0, present.Length);      // all of them appear at their new place, none crosses the others
-        bool la = orc.EnCombat || orc.Vie < 1; vis = Vers(vis, la ? 1 : 0, la ? 9 : 2.6f); rap = Vers(rap, rappel ? 1 : 0, 12); vie = Vers(vie, orc.Vie, 7);
+        bool la = orc.EnCombat || orc.Vie < 1; vis = Vers(vis, la ? 1 : 0, la ? 9 : 2.6f); rap = Vers(rap, rappel ? 1 : 0, 12); vie = Vers(vie, orc.Vie, 7); if (Partie.En) crue = Partie.I.Barre < crue ? Partie.I.Barre : Vers(crue, Partie.I.Barre, 5);
         if (orc.Vie < derniere) attente = .55f; derniere = orc.Vie; trace = Mathf.Max(orc.Vie, (attente -= dt) > 0 ? trace : trace - .35f * dt);      // what he has just lost stays red for a moment
         for (int i = 0; i < Raccourcis.TOUS; i++) { float a = orc.sorts.Attente(i); eclat[i] = avant[i] > 0 && a <= 0 ? 1 : Mathf.Max(0, eclat[i] - dt / .8f); avant[i] = a; }
         bool Dit(int i) => Partie.Sait(i) && (rappel || avant[i] > 0 || eclat[i] > 0); int n = 0, rang = 0; foreach (int i in Sorts) if (Dit(i) || present[i] > 0) n++;      // one that fades out keeps its place in the row until it is gone
@@ -28,6 +28,11 @@ using UnityEngine.InputSystem;
         {
             bool dit = Dit(i); if (dit || present[i] > 0) { float but = Milieu + (rang++ - (n - 1) / 2f) * (rappel ? OUVERT : SERRE); place[i] = present[i] < .02f ? but : Vers(place[i], but, 10); } present[i] = Mathf.MoveTowards(present[i], dit ? 1 : 0, dt * (dit ? 5.4f : 3.6f));
         }
+    }
+    /// The crack that fills with embers, its middle at c, in the same units; e: pixels for one unit.
+    public static void Crue(Vector2 c, float e, float part, float vis, float t)
+    {
+        const float X = LARGE + 40, Y = 30; if (!braise) braise = new Material(Resources.Load<Material>("Hud/Hud_Barre")); braise.SetVector("_Cadre", new(X, Y, 0, 0)); braise.SetFloat("_Part", part); braise.SetFloat("_Vis", vis); braise.SetFloat("_T", t); Graphics.DrawTexture(new Rect((c.x - X / 2) * e, (c.y - Y / 2) * e, X * e, Y * e), Texture2D.whiteTexture, braise);
     }
     void OnGUI()
     {
@@ -43,7 +48,7 @@ using UnityEngine.InputSystem;
         }
         if (Partie.En && Partie.I.Compte)      // how much he has grown here: a card at the half, a card and the way out at the end
         {
-            float g = Partie.I.Barre, y = Ligne + 12; Barre(Milieu - LARGE / 2, y, LARGE, 1.5f, IVOIRE, .22f); Barre(Milieu - LARGE / 2, y - .5f, LARGE * g, 2.5f, BRAISE, .95f); foreach (float x in new[] { .5f, 1 }) Barre(Milieu + LARGE * (x - .5f) - 1, y - 3, 2, 7, g >= x ? BRAISE : IVOIRE, g >= x ? 1 : .5f);
+            var m = GUI.matrix; GUI.matrix = Matrix4x4.identity; Crue(new Vector2(Milieu, Ligne + 14), Screen.height / Options.Haut, crue, 1, Time.unscaledTime); GUI.matrix = m;
         }
         int sous = Raccourcis.Regle && Mouse.current != null ? Sous(Mouse.current.position.ReadValue()) : -1; foreach (int i in Sorts)
         {
