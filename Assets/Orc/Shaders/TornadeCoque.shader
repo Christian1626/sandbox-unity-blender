@@ -19,7 +19,7 @@ Shader "Orc/TornadeCoque"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             float4 _OrcVue;
             float Fondre(float4 cs, float l) { return saturate((LinearEyeDepth(LoadSceneDepth(uint2(cs.xy)), _ZBufferParams) - cs.w) / l); }
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float4 u : TEXCOORD1; };              // height 0 to 1, angle in cells of the noise or age behind the blade, metres above the floor
+            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float4 u : TEXCOORD1; };              // ws: world / _SortT, like all the shape. height 0 to 1, angle in cells of the noise or age behind the blade, metres above the floor
             // shell: _C1 = (scale of the radius), _C2.x = angle turned. Crown: _C1 = height of the blade, height of the flames, radius; _C2 = angle of the blade, part of a turn covered
             V vert(float4 p : POSITION, float2 u : TEXCOORD0)
             {
@@ -32,11 +32,11 @@ Shader "Orc/TornadeCoque"
                 {
                     float y = u.x * _TorPied.z; sincos(u.y * TWO_PI, s.y, s.x); o.u = float4(u.x, 16. * (u.y - _C2.x / TWO_PI), y, 0.); o.ws = float3(0., y, 0.); o.ws.xz = AxeTor(y) + s * RayonTor(u.x) * _C1.x * (1. + .10 * LIRE(float3(o.u.y * .5, y * .5, _Graine), 0).x);
                 }
-                o.cs = TransformWorldToHClip(o.ws); return o;
+                o.cs = TransformWorldToHClip(o.ws * _SortT); return o;
             }
             float4 frag(V i) : SV_Target
             {
-                float3 c = _WorldSpaceCameraPos, v = normalize(i.ws - c); float t = _Time.y, h = i.u.x, y = i.u.z, bord = Fondre(i.cs, .35) * Lis(i.cs.w, 1.4, 4.);
+                float3 c = _WorldSpaceCameraPos / _SortT, v = normalize(i.ws - c); float t = _Time.y, h = i.u.x, y = i.u.z, bord = Fondre(i.cs, .35 * _SortT) * Lis(i.cs.w / _SortT, 1.4, 4.);
                 [branch] if (_Tete > .5)
                 {
                     float age = i.u.y; float3 q = i.ws * float3(1.7, .95, 1.7) - float3(0, t * 3.4, 0) + _Graine; q += LIRE(q * .9, 0).xyz * .55; float n = Lin(Bruit(q, 1.3, 3, .60), .28, .72), fil = Lin(Bruit(q * float3(3.6, 1.1, 3.6), 1.5, 3, .62), .30, .70);

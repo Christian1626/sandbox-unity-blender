@@ -32,7 +32,7 @@ Shader "Orc/Tornade"
             }
             float4 frag(Varyings i) : SV_Target
             {
-                float3 o = _WorldSpaceCameraPos, v = ComputeWorldSpacePosition(i.texcoord, SampleSceneDepth(i.texcoord), UNITY_MATRIX_I_VP) - o; float fin = length(v), H = _TorPied.z; v /= fin;
+                float3 o = _WorldSpaceCameraPos / _SortT, v = ComputeWorldSpacePosition(i.texcoord, SampleSceneDepth(i.texcoord), UNITY_MATRIX_I_VP) / _SortT - o; float fin = length(v), H = _TorPied.z; v /= fin;
                 // where the ray crosses the cylinder that holds this part of the funnel: the steps are not wasted around it
                 float2 e = o.xz - _TorPied.xy; float A = dot(v.xz, v.xz), y = o.y - v.y * dot(e, v.xz) / max(A, .02), t0 = .4, t1 = min(fin, 90.); float hc = saturate((y + 1.6 + 5. * abs(v.y)) / H); float2 c = _TorPied.xy + _TorVent.xy * hc * hc * .7; e = o.xz - c;
                 float R = RayonTor(hc) * 1.35 + .9 + .3 * length(_TorVent.xy) * hc, b = dot(e, v.xz), D = b * b - A * (dot(e, e) - R * R); if (A > .02) { if (D <= 0.) return 0.; D = sqrt(D); t0 = max(t0, (-b - D) / A); t1 = min(t1, (-b + D) / A); }

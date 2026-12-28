@@ -272,7 +272,7 @@ public class Ecorce : MonoBehaviour
     public void Prendre() { if (!acheve && Retenue(e => e.Prendre()) || Retarder(Prendre)) return; if (vivant) Mourir(); foreach (var m in morceaux) if (m.debout) Emporter(m); }
     void Emporter(Morceau m)
     {
-        var tor = Orc.I.sorts.tornade; m.debout = false; m.berceT = null; m.pris = true; m.centre = m.m.bounds.center; Vector3 c = m.t.TransformPoint(m.centre), x = c - tor.Axe(c.y); m.touche = V - 3; m.an = Mathf.Atan2(x.x, x.z) * Mathf.Rad2Deg; m.ray = new Vector2(x.x, x.z).magnitude; m.h = c.y; m.k = Random.Range(.62f, 1.12f); m.vh = Random.Range(2.6f, 6f); m.rm = m.t.rotation; m.axe = Random.onUnitSphere; m.tour = Random.Range(160f, 420f); m.lib = V; m.feu0 = V; m.feu1 = V + 260;
+        var tor = Orc.I.sorts.tornade; m.debout = false; m.berceT = null; m.pris = true; m.centre = m.m.bounds.center; Vector3 c = m.t.TransformPoint(m.centre), x = c - tor.Axe(c.y); m.touche = V - 3; m.an = Mathf.Atan2(x.x, x.z) * Mathf.Rad2Deg; m.ray = new Vector2(x.x, x.z).magnitude; m.h = c.y; m.k = Random.Range(.62f, 1.12f); m.vh = Random.Range(2.6f, 6f) * Orc.I.sorts.Ech; m.rm = m.t.rotation; m.axe = Random.onUnitSphere; m.tour = Random.Range(160f, 420f); m.lib = V; m.feu0 = V; m.feu1 = V + 260;
     }
     /// Round and round, higher and higher, on fire; thrown out when the orc lets go.
     void Tourner(Morceau m, float dt)

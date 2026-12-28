@@ -97,7 +97,7 @@ Shader "Orc/Brume"
                 }
                 else d *= lerp(.30, 1., Lis(orc, .3, 1.5));
                 [branch] if (voie + _ActeAir.g > .01) { float2 w = float2(_ActeAxe.y, -_ActeAxe.x); w *= sign(dot(p.xz, w) - _ActeAxe.z); float vide = 1. - .96 * ActeVide(ActeSol(p.xz + w * 2.5 + a.xy * 2.)); d *= vide; brume *= vide; }      // no carpet over the void, and no haze that would whiten it: its mist is far below. It stops before the edge, so that the edge is sharp
-                [branch] if (vent > .01) { d *= lerp(1., saturate(.25 + 1.5 * (b.x + a.y + .35)), min(vent * 1.6, 1.) * .85); d += .30 * Gauss(oeil - _Tornade.z * .36, _Tornade.z * .16) * (1. - Lis(p.y + b.y * .6, .3, 1.5)) * saturate(.5 + b.x * 1.4); }
+                [branch] if (vent > .01) { d *= lerp(1., saturate(.25 + 1.5 * (b.x + a.y + .35)), min(vent * 1.6, 1.) * .85); d += .30 * Gauss(oeil - _Tornade.z * .36, _Tornade.z * .16) * (1. - Lis(p.y / _SortT + b.y * .6, .3, 1.5)) * saturate(.5 + b.x * 1.4); }
                 int2 ca = floor((p.xz - _HordeCoin.xy) * _HordeCoin.z); if (p.y < 2.5 && all(ca >= 0) && all(ca < 31)) { float4 qui = _HordeCases[ca.y * 31 + ca.x]; [loop] for (int m = 0; m < 4; m++) for (uint u = (uint)qui[m]; u; u >>= 7)                                  // a husk hollows the mist, rolls it up at its edges and drags a wake
                 {
                     int k = (u & 127) - 1; float2 x = p.xz - _Horde[k].xy, w = _Horde[k].zw;
@@ -134,7 +134,7 @@ Shader "Orc/Brume"
                         float2 yeux = Lointaine(p); [loop] for (int m = 0; m < 4; m++) for (uint u = pres[m]; u; u &= u - 1) { float4 l = _HordeLueur[m * 32 + firstbitlow(u)]; float3 w = l.xyz - p; float d2 = dot(w, w); if (d2 < PORTEE2) yeux += (l.w < 0. ? float2(0., -l.w) : float2(l.w, 0.)) * (Vive(d2) - Douce(d2)); }
                         e += _FolletCoul.rgb * yeux.x + float3(1., .10, .03) * _FolletCoul.g * yeux.y;
                         [branch] if (_EclatLune.w > 0.) e += LueurEclat(p, 0.) * .45;                                  // act 1: the shard of the Moon lights the mist at its foot, the same from all sides
-                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30 / _OrcT); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6 / (_OrcT * _OrcT)); } [branch] if (_TorPied.w > .01) { float2 w = p.xz - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
+                        e += Pal(.50) * _BrumeFeu.w * exp(-distance(p, _BrumeFeu.xyz) * .30 / _OrcT); { float3 w = _BrumeTraine.xyz - p; e += Pal(.50) * _BrumeTraine.w / (.10 + dot(w, w) * 1.6 / (_OrcT * _OrcT)); } [branch] if (_TorPied.w > .01) { float2 w = p.xz / _SortT - _TorPied.xy; float f = _TorPied.w * _TorVent.z * (1. - _TorVent.w) * exp(-dot(w, w) * .012); e *= lerp(1., float3(1.75, .60, .20), f); } if (_RayonA.w > .001) { float3 w = VersRayon(p); e += float3(.50, .49, 1.) * _RayonA.w * .085 / (.12 + dot(w, w) * .9); } float a = 1. - exp(-d * ds); c += T * a * e;       // near the tornado the mist is warmed, not lit: fire added to blue turns purple
                         T *= 1. - a; if (T < .02) break;
                     }
                 }
