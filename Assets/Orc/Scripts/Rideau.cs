@@ -27,11 +27,11 @@ public class Rideau : MonoBehaviour
     }
     /// The last one is out by now: a surf comes back long after its flames have died.
     public void Commencer() => nb = 0;
-    /// p: on the floor, behind the blade. force: 0 at both ends of the trail.
-    public void Suivre(Vector3 p, Vector3 av, float force)
+    /// p: on the floor, behind the blade. force: 0 at both ends of the trail. e: size of the orc.
+    public void Suivre(Vector3 p, Vector3 av, float force, float e)
     {
-        if (nb > 0 && force > 0 && (p - dernier).sqrMagnitude < PAS * PAS || nb >= N) return; dernier = p; var c = new Vector3(av.z, 0, -av.x); float t = Time.timeSinceLevelLoad, larg = Random.Range(.42f, .72f), haut = HAUT * Random.Range(.65f, 1.15f), ecart = Random.Range(-.16f, .16f);      // no two slices alike, or they show
-        for (int s = 0; s < 2; s++) { float k = 2 * s - 1; int o = S * nb + 2 * s; v[o] = p + c * (k * .16f); v[o + 1] = v[o] + c * (k * .16f) + Vector3.up * HAUT; u[o] = new(0, t, force, s); u[o + 1] = new(1, t, force, s); o += 4; v[o] = p + c * (k * larg + ecart); v[o + 1] = v[o] + Vector3.up * haut; u[o] = new(0, t, force, 10 + k); u[o + 1] = new(1, t, force, 10 + k); }
+        if (nb > 0 && force > 0 && (p - dernier).sqrMagnitude < PAS * PAS * e * e || nb >= N) return; dernier = p; var c = new Vector3(av.z, 0, -av.x); float t = Time.timeSinceLevelLoad, larg = Random.Range(.42f, .72f) * e, haut = HAUT * Random.Range(.65f, 1.15f) * e, ecart = Random.Range(-.16f, .16f) * e;      // no two slices alike, or they show
+        for (int s = 0; s < 2; s++) { float k = 2 * s - 1; int o = S * nb + 2 * s; v[o] = p + c * (k * .16f * e); v[o + 1] = v[o] + (c * (k * .16f) + Vector3.up * HAUT) * e; u[o] = new(0, t, force, s); u[o + 1] = new(1, t, force, s); o += 4; v[o] = p + c * (k * larg + ecart); v[o + 1] = v[o] + Vector3.up * haut; u[o] = new(0, t, force, 10 + k); u[o + 1] = new(1, t, force, 10 + k); }
         nb++; for (int i = S * nb; i < S * N; i++) { v[i] = v[S * nb - S + i % S]; u[i] = u[S * nb - S + i % S]; if (i % S > 3) u[i].z = 0; }
         m.SetVertices(v); m.SetUVs(0, u); m.bounds = new Bounds(p, Vector3.one * 40); fin = Time.time + VIE; r.enabled = true;
     }

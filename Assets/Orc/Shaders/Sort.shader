@@ -25,7 +25,7 @@ Shader "Orc/Sort"
             {
                 V o = (V)0; o.c = i.c; o.u = i.u.xy * 2. - 1.; o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n);
             #if defined(_M_MUR)
-                float R = length(mul((float3x3)UNITY_MATRIX_M, float3(1, 0, 0))); if (_Vie <= 0.) { float3 c = UNITY_MATRIX_M._m03_m13_m23, d = o.ws - c; d.y = 0.; o.ws += normalize(d + 1e-5) * (LIRE(o.ws * float3(.62, 0., .62) + float3(0, _Time.y * .8, 0), 0).x + .45 * LIRE(o.ws * float3(1.9, 0., 1.9), 0).y) * min(R * .13, .75); }     // never a compass circle
+                float R = length(mul((float3x3)UNITY_MATRIX_M, float3(1, 0, 0))); if (_Vie <= 0.) { float3 c = UNITY_MATRIX_M._m03_m13_m23, d = o.ws - c; d.y = 0.; o.ws += normalize(d + 1e-5) * (LIRE(o.ws / _SortT * float3(.62, 0., .62) + float3(0, _Time.y * .8, 0), 0).x + .45 * LIRE(o.ws / _SortT * float3(1.9, 0., 1.9), 0).y) * min(R * .13, .75 * _SortT); }     // never a compass circle
                 o.h = i.u.x; o.c = float4(_Vie > 0. ? (_Time.y - i.u.y) / _Vie : 0., i.u.z, i.u.w > 5. ? 0. : i.u.w, i.u.w > 5. ? i.u.w - 10. : 0.);       // height, age, strength, which curtain, side on a slice
                 o.c.y *= 1. - 1.4 * ActeVide(ActeSol(o.ws.xz));                             // a curtain of fire stands on the ground: it dies at the edge of the void
             #elif defined(_M_FAUX)
@@ -45,14 +45,14 @@ Shader "Orc/Sort"
                 float T = saturate(.15 + d * (1.30 - age * 1.1)), a = Lis(d, 0., .26) * (1. - Lis(age, .65, 1.)) * sol; float3 c = Pal(T); if (_Froid > .5) c = PalFroid(T);
                 return float4(c * (.45 + T * T * 1.7) * a, a * .65);
             #elif defined(_M_MUR)
-                float3 q = i.ws * float3(1.55, .80, 1.55) + i.c.z * 7. - float3(0, t * 2.7, 0); q += LIRE(q * .9, 0).xyz * .55; float n = Lin(Bruit(q, 1.3, 4, .60), .28, .72), fil = Lin(Bruit(q * float3(3.6, 1.1, 3.6), 1.5, 3, .62), .30, .70);
-                float d = n * .95 + fil * .45 + .22 - i.h * 1.45 - max(i.c.x, 0.) * 1.15 - .55 * (1. - Lis(i.h + (fil - .5) * .10, 0., .13)) - (_Vie > 0. ? 1.5 * i.h * (1. - Lis(i.c.x, 0., .17)) : 0.) - 1.35 * i.c.w * i.c.w - (1. - i.c.y * _Force) * 1.25, T = saturate(.14 + d * .74), a = Lis(d, 0., .24) * Fondre(i.cs, .30) * Lis(i.cs.w, 1.4, 4.) * step(0., i.c.x) * step(i.c.x, 1.);
+                float3 q = i.ws / _SortT * float3(1.55, .80, 1.55) + i.c.z * 7. - float3(0, t * 2.7, 0); q += LIRE(q * .9, 0).xyz * .55; float n = Lin(Bruit(q, 1.3, 4, .60), .28, .72), fil = Lin(Bruit(q * float3(3.6, 1.1, 3.6), 1.5, 3, .62), .30, .70);
+                float d = n * .95 + fil * .45 + .22 - i.h * 1.45 - max(i.c.x, 0.) * 1.15 - .55 * (1. - Lis(i.h + (fil - .5) * .10, 0., .13)) - (_Vie > 0. ? 1.5 * i.h * (1. - Lis(i.c.x, 0., .17)) : 0.) - 1.35 * i.c.w * i.c.w - (1. - i.c.y * _Force) * 1.25, T = saturate(.14 + d * .74), a = Lis(d, 0., .24) * Fondre(i.cs, .30 * _SortT) * Lis(i.cs.w / _SortT, 1.4, 4.) * step(0., i.c.x) * step(i.c.x, 1.);
                 return float4(Pal(T) * (.42 + T * T * 1.7) * a, a * .72);
             #elif defined(_M_FAUX)
                 // threads stretched along the turn, bitten away with age; the edge of the blade is the last to go out. Cold, it is only dust and steel
                 float x = i.u.x, der = i.u.y, arc = (_C2.z + der * _C2.y) * 2.4; float3 q = float3(arc * .55, x * 3.2 + _Graine, t * .7); q.y += LIRE(q * .7, 0).x * .7; float n = Lin(Bruit(q, 1.2, 4, .60), .28, .72), fil = Lin(Bruit(float3(arc * .75, x * 13., _Graine + der * 2.), 1., 3, .60), .28, .72);
                 float fil2 = Gauss(x - .94 + .05 * n * der, .035 + .05 * der), d = n * .70 + fil * .62 + .35 * Lis(x, .15, .9) - .42 - der * 1.12 - .9 * (1. - Lis(x, 0., .22)) - 1.1 * Lis(x, .955, 1.) - (1. - saturate(_Force)) * 1.1 + fil2 * .30 * (1. - der) - step(.01, _C2.w) * 1.1 * (1. - Lis(der - (1. - fil) * .16 - (1. - n) * .10, .01, .16));      // a band on the funnel starts in a point, the blade starts sharp
-                float a = Lis(d, 0., .34) * Fondre(i.cs, .30) * Lis(i.cs.w, 1.4, 4.) * Lis(der, 0., .015), T = saturate(.18 + d * .62 + fil2 * .22 * (1. - der)); float3 feu = Pal(T) * (.42 + T * T * 1.75), fer = lerp(float3(.10, .115, .14), float3(.62, .60, .58), saturate(d * .7 + fil2 * .5)) * (.35 + .55 * fil);
+                float a = Lis(d, 0., .34) * Fondre(i.cs, .30 * _SortT) * Lis(i.cs.w / _SortT, 1.4, 4.) * Lis(der, 0., .015), T = saturate(.18 + d * .62 + fil2 * .22 * (1. - der)); float3 feu = Pal(T) * (.42 + T * T * 1.75), fer = lerp(float3(.10, .115, .14), float3(.62, .60, .58), saturate(d * .7 + fil2 * .5)) * (.35 + .55 * fil);
                 return float4(lerp(fer, feu, _Chaleur) * a * lerp(.62, 1., _Chaleur), a * lerp(.34, .62, _Chaleur));
             #else
                 float r = length(i.u), an = atan2(i.u.y, i.u.x), g = _Graine, R = .16 + .34 * _Tete; float2 s; sincos(an + 2.2 * R / (r + .12) - t * 4.2 + g, s.x, s.y);

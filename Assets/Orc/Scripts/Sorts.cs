@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
     enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } public static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier", "Lune", "Soin" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16, global::Rayon.TOTAL, 1 };
     public const float DUREE_SURF = .50f; const float DUREE_RAGE = 7, DUREE_MUET = 5, PORTEE_BANDE = 16, TENIR = .10f;
     Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
-    static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
+    static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), ECH = Shader.PropertyToID("_SortT"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
     /// Input of a test: 1 to 8, 5 is the tornado, 6 the salvo, 7 the link, 8 the giant steel, held as long as tenir.
     [System.NonSerialized] public bool tenir; [System.NonSerialized] public int touche; [System.NonSerialized] public Vector2? souris;
 
@@ -25,6 +25,9 @@ using UnityEngine.InputSystem;
         Shader.SetGlobalFloat(BRAISE, 1); Shader.SetGlobalVector(FEU, new Vector4(0, 1, 0, 50)); foreach (var x in bandes) x.gameObject.SetActive(true); anneau.enabled = true; Escarbiller(orc.transform.position + Vector3.up, Vector3.up, 4); orbes[0].gameObject.SetActive(true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3, true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3); flammes.Simulate(.05f, true, false); froides.Simulate(.05f, true, false); escarbilles.Simulate(.05f, true, false); traine.gravier.Emit(1); cam.Render(); traine.gravier.Clear(); anneau.enabled = false; escarbilles.Clear(); escarbilles.Play();
         Shader.SetGlobalFloat(BRAISE, 0); foreach (var x in bandes) x.gameObject.SetActive(false); orbes[0].gameObject.SetActive(false); flammes.Clear(); froides.Clear(); flammes.Play(); froides.Play(); yield return null;
     }
+    /// Size of the spells, 1 for an orc of Orc.HAUT: the one he had when he launched the first of those that still run. It does not follow him while he grows: far from the middle of the world, the noise in the flames would race.
+    public float Ech { get; private set; } = 1;
+    void Caler() { if (Occupe) return; Ech = orc.Base; Shader.SetGlobalFloat(ECH, Ech); var b = escarbilles.noise; b.strength = .9f * Ech; lumiere.range = 9 * Ech; }
     void OnDisable() { Shader.SetGlobalFloat(BRAISE, 0); Shader.SetGlobalVector(ONDE, Vector4.zero); Shader.SetGlobalVector(FOYER, Vector4.zero); }
     public static ParticleSystem Feu(string nom, Material x, int max)
     {
@@ -40,10 +43,10 @@ using UnityEngine.InputSystem;
     /// The tufts he leaves behind at the kick-off go out at once: nothing hangs in the air where he stood.
     void Lacher() { int k = flammes.GetParticles(braises); for (int i = 0; i < k; i++) braises[i].remainingLifetime = Mathf.Min(braises[i].remainingLifetime, .07f); flammes.SetParticles(braises, k); }
     readonly ParticleSystem.Particle[] braises = new ParticleSystem.Particle[700];
-    /// Embers that drift and rise on their own.
+    /// Embers that drift and rise on their own. v is theirs, the rest follows the size of the spells.
     public void Escarbiller(Vector3 p, Vector3 v, int nb, float ecart = .1f)
     {
-        var e = new ParticleSystem.EmitParams(); for (int i = 0; i < nb; i++) { e.position = p + Random.insideUnitSphere * ecart; e.velocity = v + Vector3.up * Random.Range(.3f, 1.5f) + Random.insideUnitSphere * .4f; float t = Random.Range(.014f, .034f); e.startSize3D = new Vector3(t, t, 1); e.startLifetime = Random.Range(.5f, 1.5f); escarbilles.Emit(e, 1); }
+        var e = new ParticleSystem.EmitParams(); for (int i = 0; i < nb; i++) { e.position = p + Random.insideUnitSphere * (ecart * Ech); e.velocity = v + (Vector3.up * Random.Range(.3f, 1.5f) + Random.insideUnitSphere * .4f) * Ech; float t = Random.Range(.014f, .034f) * Ech; e.startSize3D = new Vector3(t, t, 1); e.startLifetime = Random.Range(.5f, 1.5f); escarbilles.Emit(e, 1); }
     }
     /// Place and strength of the fire that lights the mist from within: the orc in flames, the instant of the shout.
     public Vector4 Brasier { get; private set; }
@@ -59,7 +62,7 @@ using UnityEngine.InputSystem;
         int k = touche - 1; touche = 0; if (!orc.pilote && Keyboard.current != null) k = Raccourcis.Sort(); acier.Tenu = orc.pilote ? tenir : Raccourcis.Tenue((int)S.Acier); if (k == 4 && tornade.Tourne) { tornade.Lacher(); return; }
         cible = Time.time >= Mathf.Min(pret[2], pret[6]) ? Viser() : null; if (cible && !lien.Actif) cible.Viser();
         if (k < 0 || Time.time < pret[k] || k != 1 && orc.Sonne || k is 2 or 6 && (tornade.Tourne || salve.Tient || acier.Tient)) return;
-        switch ((S)k)
+        Caler(); switch ((S)k)
         {
             case S.Cri: tCri = 0; orc.sons.Crier(); Gester(CRI, 0); break;
             case S.Armure: colosse.Commencer(); Gester(FRAPPE, 0); break;
@@ -74,16 +77,16 @@ using UnityEngine.InputSystem;
     }
 
     // ------------------------------------------------------------------ 1. the shout: a ring runs along the floor, the ones it reaches turn red and rush
-    float tCri = 9, tOnde = 9; Vector3 centre; readonly HashSet<Ecorce> touches = new(); static float Rayon(float t) => 14.5f * (1 - Mathf.Exp(-t * 3.3f));
+    float tCri = 9, tOnde = 9; Vector3 centre; readonly HashSet<Ecorce> touches = new(); float Rayon(float t) => 14.5f * Ech * (1 - Mathf.Exp(-t * 3.3f));
     /// Ring in the mist. ts: age of the one of the slam, the younger wins.
     public bool Vague(out Vector4 v, float ts) { float t = tOnde; v = new Vector4(centre.x, centre.z, Rayon(t), Mathf.Exp(-t * 1.6f)); return t > 0 && t < Mathf.Min(ts, 4); }
     /// The same ring without the taunt: the end of the tornado.
     public void Balayer(Vector3 p) { centre = p; tOnde = .02f; }
     void Crier(float dt)
     {
-        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * 1.6f, .05f); }
+        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * (1.6f * Ech), .05f); }
         float w = tOnde; bool vif = w is > 0 and < 1.25f; anneau.enabled = vif; Shader.SetGlobalVector(ONDE, w is > 0 and < 5 ? new Vector4(centre.x, centre.z, Rayon(w), Mathf.Exp(-w * 1.05f)) : Vector4.zero);
-        if (vif) { float ray = Rayon(w); anneau.transform.SetPositionAndRotation(centre, Quaternion.identity); anneau.transform.localScale = new Vector3(ray, Mathf.Lerp(.7f, 1.45f, w * 5), ray); Attiser(anneau, Mathf.Min(w * 14, 1) * (1 - .85f * Mathf.InverseLerp(.35f, 1.25f, w))); }
+        if (vif) { float ray = Rayon(w); anneau.transform.SetPositionAndRotation(centre, Quaternion.identity); anneau.transform.localScale = new Vector3(ray, Mathf.Lerp(.7f, 1.45f, w * 5) * Ech, ray); Attiser(anneau, Mathf.Min(w * 14, 1) * (1 - .85f * Mathf.InverseLerp(.35f, 1.25f, w))); }
         if (tCri < TENIR || t0 > 1.4f) return; float r = Rayon(tCri - TENIR); foreach (var e in Ecorce.Tous) if (e.Vivant && Vector3.Distance(e.transform.position, centre) < r && touches.Add(e)) { e.Provoquer(DUREE_RAGE); Souffler(e.Buste, (e.Buste - centre).normalized * 1.5f, 5, false, .5f); }
     }
 
@@ -94,17 +97,17 @@ using UnityEngine.InputSystem;
     /// Clawed while covered with stone: no step back, the claw breaks and the one who did it burns.
     public bool Riposter(Vector3 dir, Ecorce e)
     {
-        if (!colosse.Tient) return false; Arene.I.Secouer(9, 14); orc.sons.Serrer(true); Vector3 p = orc.transform.position + Vector3.up * 1.5f - dir * .62f; colosse.Encaisser(p); Effet.Lancer(d.sorts[4], 0, p, Quaternion.LookRotation(-dir)); if (e) e.Bruler(-dir); return true;
+        if (!colosse.Tient) return false; Arene.I.Secouer(9, 14); orc.sons.Serrer(true); Vector3 p = orc.transform.position + (Vector3.up * 1.5f - dir * .62f) * Ech; colosse.Encaisser(p); Effet.Lancer(d.sorts[4], 0, p, Quaternion.LookRotation(-dir)); if (e) e.Bruler(-dir); return true;
     }
     static readonly string[] OS = { "spine_01", "spine_02", "spine_03", "neck", "head", "jaw", "L_clavicle", "L_arm_twist", "L_arm_upper", "L_arm_lower", "L_hand", "R_clavicle", "R_arm_upper", "R_arm_lower", "R_hand", "pelvis", "L_leg_upper", "L_leg_lower", "R_leg_upper", "R_leg_lower" }; float reste;
     void Bruler(float dt)
     {
-        float f = colosse.Force, retour = colosse.Retour; bool b = f > 0; Shader.SetGlobalFloat(BRAISE, f); Vector3 ici = orc.transform.position; var fo = tornade.Foyer; if (salve.Foyer.y > fo.y) fo = salve.Foyer; Shader.SetGlobalVector(FOYER, fo.y > .85f * f ? new Vector4(ici.x, ici.z, fo.x, fo.y) : new Vector4(ici.x, ici.z, 2.9f, .85f * f));
-        float cri = tCri < TENIR ? 0 : Mathf.Exp(-(tCri - TENIR) * 6), fl = Mathf.PerlinNoise(Time.time * 9, 2); Brasier = new Vector4(ici.x, ici.y + 1.1f, ici.z, f * (.030f + .020f * fl + .10f * retour) + .16f * cri + .05f * PoidsSurf + tornade.Lueur); if (salve.Feu.w > Brasier.w) Brasier = salve.Feu; if (acier.Feu.w > Brasier.w) Brasier = acier.Feu;
+        float f = colosse.Force, retour = colosse.Retour; bool b = f > 0; Shader.SetGlobalFloat(BRAISE, f); Vector3 ici = orc.transform.position; var fo = tornade.Foyer; if (salve.Foyer.y > fo.y) fo = salve.Foyer; Shader.SetGlobalVector(FOYER, fo.y > .85f * f ? new Vector4(ici.x, ici.z, fo.x * Ech, fo.y) : new Vector4(ici.x, ici.z, 2.9f * Ech, .85f * f));
+        float cri = tCri < TENIR ? 0 : Mathf.Exp(-(tCri - TENIR) * 6), fl = Mathf.PerlinNoise(Time.time * 9, 2); Brasier = new Vector4(ici.x, ici.y + 1.1f * Ech, ici.z, f * (.030f + .020f * fl + .10f * retour) + .16f * cri + .05f * PoidsSurf + tornade.Lueur); if (salve.Feu.w > Brasier.w) Brasier = salve.Feu; if (acier.Feu.w > Brasier.w) Brasier = acier.Feu;
         if (sabre) { bloc.Clear(); bloc.SetFloat(CHALEUR, chaleur); float coupe = Mathf.Max(tornade.Chaud, salve.Chaud); bloc.SetFloat(COUPE, coupe); sabre.SetPropertyBlock(chaleur + coupe > .01f ? bloc : null); }
-        lumiere.enabled = b || PoidsSurf > .01f; if (!b) { lumiere.transform.position = ici - orc.transform.forward * 1.9f + Vector3.up * .45f; lumiere.intensity = PoidsSurf * (3.2f + 2.4f * fl); return; }
+        lumiere.enabled = b || PoidsSurf > .01f; if (!b) { lumiere.transform.position = ici + (Vector3.up * .45f - orc.transform.forward * 1.9f) * Ech; lumiere.intensity = PoidsSurf * (3.2f + 2.4f * fl) * Ech * Ech; return; }
         Vector4 o = ici; o.w = .2f + colosse.Age * 6; Shader.SetGlobalVector(FEU, o);
-        lumiere.transform.position = ici + Vector3.up * .95f - orc.transform.forward * 1.1f; lumiere.intensity = f * (.8f + .5f * fl + 4 * retour);        // low and behind: from above it painted the stone orange
+        lumiere.transform.position = ici + (Vector3.up * .95f - orc.transform.forward * 1.1f) * Ech; lumiere.intensity = f * (.8f + .5f * fl + 4 * retour) * Ech * Ech;        // low and behind: from above it painted the stone orange
         reste += dt * (26 + 60 * retour) * f; for (; reste >= 1; reste--) { var a = os[Random.Range(0, OS.Length)]; Escarbiller(a.position, orc.Vitesse * .35f, 1, .3f); }
     }
 
@@ -113,10 +116,10 @@ using UnityEngine.InputSystem;
     /// The monster under the mouse, or the closest to it on the screen. One that is casting is easier to catch, and comes first when the mouse is on nobody.
     Ecorce Viser()
     {
-        var cam = Arene.I.cam; Vector2 s = souris ?? (Mouse.current != null && Cursor.lockState != CursorLockMode.Locked ? Mouse.current.position.ReadValue() : new Vector2(cam.pixelWidth, cam.pixelHeight) / 2); Ecorce best = null, incante = null; float n = 1e9f, m = PORTEE_BANDE;
+        var cam = Arene.I.cam; Vector2 s = souris ?? (Mouse.current != null && Cursor.lockState != CursorLockMode.Locked ? Mouse.current.position.ReadValue() : new Vector2(cam.pixelWidth, cam.pixelHeight) / 2); Ecorce best = null, incante = null; float n = 1e9f, portee = PORTEE_BANDE * orc.Base, m = portee;
         foreach (var e in Ecorce.Tous)
         {
-            if (!e.Vivant || e.Muet) continue; float dist = Vector3.Distance(e.transform.position, orc.transform.position); if (dist > PORTEE_BANDE) continue; var p = cam.WorldToScreenPoint(Vector3.Lerp(e.transform.position, e.Source, .75f)); if (p.z < 0) continue;
+            if (!e.Vivant || e.Muet) continue; float dist = Vector3.Distance(e.transform.position, orc.transform.position); if (dist > portee) continue; var p = cam.WorldToScreenPoint(Vector3.Lerp(e.transform.position, e.Source, .75f)); if (p.z < 0) continue;
             float px = Vector2.Distance(p, s) * 1080 / cam.pixelHeight * (e.Incante ? .55f : 1); if (px < n) { n = px; best = e; } if (e.Incante && dist < m) { m = dist; incante = e; }
         }
         return incante && n > 190 ? incante : best;
@@ -135,12 +138,12 @@ using UnityEngine.InputSystem;
     public bool Sauter(bool clic) { attend |= clic; if (!Glisse || !attend || tSurf < .13f) return false; tSurf = 9; return true; }
     void Glisser(float dt)
     {
-        bool g = Glisse; tSurf += dt; chaleur = Mathf.MoveTowards(chaleur, g ? 1 : 0, dt / (g ? .14f : 1.1f)); PoidsSurf = Mathf.MoveTowards(PoidsSurf, g ? 1 : 0, dt / (g ? .07f : .13f)); float vire = dt > 0 ? Mathf.DeltaAngle(capVu, orc.transform.eulerAngles.y) / dt : 0; capVu = orc.transform.eulerAngles.y; carre = Mathf.Lerp(carre, g ? Mathf.Clamp(vire * -.10f, -22, 22) : 0, 1 - Mathf.Exp(-dt * 12)); orc.animator.transform.localRotation = Quaternion.Euler(0, 0, carre * PoidsSurf); Vector3 av = orc.transform.forward, ici = orc.transform.position; if (g || PoidsSurf > .9f) sillage.Suivre(ici - av * .95f + Vector3.up * .01f, av, g && Glisse ? Mathf.Min(tSurf * 9, 1) : 0); if (!g) return;
-        pas += VitesseSurf * dt; for (; pas > .42f; pas -= .42f) Effet.Lancer(d.sorts[1], 0, ici - av * (.9f + pas) + Vector3.up * .02f, orc.transform.rotation * Quaternion.Euler(0, Random.Range(-24f, 24f), 0));
-        foreach (var e in Ecorce.Tous)                                                             // it mows what stands in the way, at the shins
+        bool g = Glisse; tSurf += dt; chaleur = Mathf.MoveTowards(chaleur, g ? 1 : 0, dt / (g ? .14f : 1.1f)); PoidsSurf = Mathf.MoveTowards(PoidsSurf, g ? 1 : 0, dt / (g ? .07f : .13f)); float vire = dt > 0 ? Mathf.DeltaAngle(capVu, orc.transform.eulerAngles.y) / dt : 0; capVu = orc.transform.eulerAngles.y; carre = Mathf.Lerp(carre, g ? Mathf.Clamp(vire * -.10f, -22, 22) : 0, 1 - Mathf.Exp(-dt * 12)); orc.animator.transform.localRotation = Quaternion.Euler(0, 0, carre * PoidsSurf); Vector3 av = orc.transform.forward, ici = orc.transform.position; if (g || PoidsSurf > .9f) sillage.Suivre(ici - av * (.95f * Ech) + Vector3.up * .01f, av, g && Glisse ? Mathf.Min(tSurf * 9, 1) : 0, Ech); if (!g) return;
+        pas += VitesseSurf * orc.Allure / Ech * dt; for (; pas > .42f; pas -= .42f) Effet.Lancer(d.sorts[1], 0, ici - av * ((.9f + pas) * Ech) + Vector3.up * .02f, orc.transform.rotation * Quaternion.Euler(0, Random.Range(-24f, 24f), 0));
+        foreach (var e in Ecorce.Tous)                                                             // it mows what stands in the way, at the shins: his width, and the .45 m of a husk
         {
-            if (!e.Debout) continue; var x = Quaternion.Inverse(orc.transform.rotation) * (e.transform.position - ici); if (Mathf.Abs(x.x) > 1.15f || x.z < -1 || x.z > 1.7f) continue;
-            float c = x.x < 0 ? -1 : 1; orc.sons.Toucher(); Vector3 p = e.transform.position + Vector3.up * .62f; Effet.Lancer(d.demesure[5], 3, p, orc.transform.rotation); e.Trancher(3, p, (Vector3.up + av * -.35f).normalized, orc.transform.rotation * Quaternion.Euler(0, 72 * c, 0));   // from its third frame: no flash, the orc stays visible
+            if (!e.Debout) continue; var x = Quaternion.Inverse(orc.transform.rotation) * (e.transform.position - ici); if (Mathf.Abs(x.x) > .45f + .70f * Ech || x.z < -.45f - .55f * Ech || x.z > .45f + 1.25f * Ech) continue;
+            float c = x.x < 0 ? -1 : 1; orc.sons.Toucher(); Vector3 p = e.transform.position + Vector3.up * (.62f * Ech); Effet.Lancer(d.demesure[5], 3, p, orc.transform.rotation); e.Trancher(3, p, (Vector3.up + av * -.35f).normalized, orc.transform.rotation * Quaternion.Euler(0, 72 * c, 0));   // from its third frame: no flash, the orc stays visible
             Arene.I.Percuter(p, .016f); Arene.I.Secouer(9, 13);
         }
     }
