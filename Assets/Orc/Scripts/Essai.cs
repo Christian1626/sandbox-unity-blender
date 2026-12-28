@@ -119,7 +119,7 @@ public class Essai : MonoBehaviour
     // ------------------------------------------------------------------ a run of act 1, see Partie.cs
     /// The three hearts cut and the bar full.
     static void Pleine() { while (Coeur.Tous.Count > 0) Coeur.Tous[0].Blesser(99, Partie.Passe()); Partie.I.Gagner(1); }
-    float vieCoeur = 1; int resteCoeurs = 3, attendre; int coupsLac, mortsLac; float vieLac = 1; readonly HashSet<Ecorce> vivantsLac = new();
+    Coeur premierCoeur; float vieCoeur = 1; int resteCoeurs = 3, attendre; int coupsLac, mortsLac; float vieLac = 1; readonly HashSet<Ecorce> vivantsLac = new();
     static readonly System.Reflection.FieldInfo VIE = typeof(Ecorce).GetField("vie", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
     void Lac(Orc o, float t)
     {
@@ -160,6 +160,15 @@ public class Essai : MonoBehaviour
         {
             var c = Coeur.Tous.FirstOrDefault(); o.Reprendre(1); Cartes.Choisir = 0; Ecorce.fige = true; if (n == 0) foreach (var x in Ecorce.Tous.ToArray()) x.gameObject.SetActive(false); if (c && n % 60 == 0 && n < 300) { var (an, l) = new[] { (0f, 3.2f), (0f, 7f), (110f, 3.2f), (180f, 3.4f), (0f, 2.2f) }[n / 60]; var d = c.transform.rotation * Quaternion.Euler(0, an, 0) * Vector3.back; Aller(o, c.transform.position + d * l, Quaternion.LookRotation(-d).eulerAngles.y); } if (n == 310) c.Blesser(3, Partie.Passe()); if (n == 330) c.Blesser(99, Partie.Passe());
         }
+        if (sequence == "lac_coups")                                            // he strikes one heart until it falls, with nobody around: what each blow does to it
+        {
+            var c = Coeur.Tous.FirstOrDefault(); o.Reprendre(1); Cartes.Choisir = 0; Ecorce.fige = true; if (n == 0) { foreach (var x in Ecorce.Tous.ToArray()) x.gameObject.SetActive(false); var d = c.transform.rotation * Quaternion.Euler(0, 14, 0) * Vector3.back; Aller(o, c.transform.position + d * 1.9f, Quaternion.LookRotation(-d).eulerAngles.y); } o.tenuPilote = n > 40 && c == premierCoeur; if (n == 0) premierCoeur = c; if (c && c.Vie != vieCoeur) notes.Add($"  {n} vie {vieCoeur = c.Vie:0.00} racines {c.Tenue}");
+        }
+        if (sequence == "lac_derriere")                                         // the heart between the camera and him, nearer and nearer to the lens: it stays there
+        {
+            var c = Coeur.Tous.FirstOrDefault(); o.Reprendre(1); Cartes.Choisir = 0; Ecorce.fige = true; if (n == 0) foreach (var x in Ecorce.Tous.ToArray()) x.gameObject.SetActive(false);
+            if (n % 60 == 0 && c) { var d = c.transform.rotation * Quaternion.Euler(0, 194, 0) * Vector3.back; Aller(o, c.transform.position + d * new[] { 1.2f, 1.4f, 2.4f, 1.2f, 2, 3 }[Mathf.Min(n / 60, 5)], Quaternion.LookRotation(d).eulerAngles.y); Arene.I.distance = new[] { 9, 14, 14, 22, 22, 22 }[Mathf.Min(n / 60, 5)]; }
+        }
         if (sequence == "lac_zoom") { if (n == 0) Acte1.I.Reveiller(); o.Reprendre(1); if (n % 120 == 0) Arene.I.distance = new[] { 9f, 16, 22, 28 }[Mathf.Min(n / 120, 3)]; }      // how far the camera may go
         if (sequence == "lac_vol") { if (n == 1) Partie.I.Apprendre((1, 1)); if (n == 420) while (o.Vie > .35f && !Partie.Fini) { typeof(Orc).GetProperty("Vie").SetValue(o, o.Vie - .1f); } o.sorts.touche = n == 430 ? 2 : 0; if (n is >= 420 and < 800 && n % 60 == 0) notes.Add($"  {n} pierre {o.sorts.colosse.Tient} vie {o.Vie:0.00}"); }
         if (sequence is "lac_partie" or "lac_racines" or "lac_vol" or "lac_coeurs")              // he plays by himself: runs to the closest one and strikes; then to the roots
@@ -168,11 +177,12 @@ public class Essai : MonoBehaviour
             if (sortir) { float s = Acte1.I.Long(o.transform.position); vers = Acte1.I.Point(s + 3, out _) - o.transform.position; if (sequence == "lac_racines" && n == 0) { var p = Acte1.I.Point(Acte1.TABLE[1].s0 - 1, out var d); Aller(o, p, Quaternion.LookRotation(d).eulerAngles.y); } if (sequence == "lac_racines" && n == 480) Pleine(); } else if (coeur) vers = coeur.transform.position - o.transform.position; else if (e) vers = e.transform.position - o.transform.position;
             if (sequence == "lac_coeurs" && Coeur.Tous.Count != resteCoeurs) { resteCoeurs = Coeur.Tous.Count; attendre = n + 260; }
             if (coeur && coeur.Vie != vieCoeur) notes.Add($"    coeur, {t:0.0}s : reste {vieCoeur = coeur.Vie:0.00}, sort {o.sorts.Occupe}, taille {o.Taille:0.00}");
-            vers.y = 0; if (n < attendre) { o.axePilote = Vector2.zero; o.tenuPilote = false; return; } if (vers != Vector3.zero) o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg, 7); bool pres = sortir ? Racines.Atteint(o) : coeur ? Coeur.Devant(o) == coeur : vers.magnitude < 1.15f; o.axePilote = pres && o.Frappe ? Vector2.zero : Vector2.up; o.courirPilote = true; o.tenuPilote = pres;
+            vers.y = 0; if (n < attendre) { o.axePilote = Vector2.zero; o.tenuPilote = false; return; } if (vers != Vector3.zero) o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg, 7); bool pres = sortir ? Racines.Atteint(o) : coeur && Coeur.Devant(o) == coeur || e && Vector3.Distance(e.transform.position, o.transform.position) < 1.05f && Vector3.Dot((e.transform.position - o.transform.position).normalized, o.transform.forward) > .5f || !coeur && vers.magnitude < 1.15f; o.axePilote = pres && o.Frappe ? Vector2.zero : Vector2.up; o.courirPilote = true; o.tenuPilote = pres;
         }
+        else if (sequence == "lac_fuite") { if (o.Vie < .5f) { o.Reprendre(1); vieLac = o.Vie; } if (n == 0) o.cap += 90; o.cap += .42f; o.axePilote = Vector2.up; o.courirPilote = true; }      // he runs in a wide circle and never strikes: they must keep coming
         else if (sequence == "lac_grand") { if (n == 0) { Ecorce.fige = true; Arene.I.distance = 6; Ecorce.Tous.First(x => !x.Elite).Placer(o.transform.position + Quaternion.Euler(0, o.cap, 0) * Vector3.forward * .95f, 2.3f); } o.tenuPilote = n is > 20 and < 200; }      // a big one struck again and again: recoil, bark, gashes
         foreach (var x in Ecorce.Tous) if (x.Vivant) vivantsLac.Add(x); else if (vivantsLac.Remove(x)) mortsLac++; if (o.Vie < vieLac - .01f) coupsLac++; vieLac = o.Vie;
-        if (n % 120 == 0) notes.Add($"  {t:0}s barre {Partie.I.Barre:0.00} taille {o.Base * Orc.HAUT:0.000} vie {o.Vie:0.00} coups recus {coupsLac} morts {mortsLac} petits {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f)} grands {Ecorce.Tous.Count(x => x.Vivant && x.Ech > .6f && !x.Elite)} chaine {Partie.Coups} cartes {string.Join("", Enumerable.Range(0, 9).Select(Partie.I.Niveau))} coeurs {Coeur.Tous.Count} ferme {Racines.I.Ferme} s {Acte1.I.Long(o.transform.position):0.0} / {Acte1.TABLE[1].s0 + 6.2f:0.0}");
+        if (n % 120 == 0) notes.Add($"  {t:0}s barre {Partie.I.Barre:0.00} taille {o.Base * Orc.HAUT:0.000} vie {o.Vie:0.00} coups recus {coupsLac} morts {mortsLac} petits {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f)} (dont {Ecorce.Tous.Count(x => x.Vivant && x.Ech < .6f && x.Mage)} lanceurs) grands {Ecorce.Tous.Count(x => x.Vivant && x.Ech > .6f && !x.Elite)} chaine {Partie.Coups} cartes {string.Join("", Enumerable.Range(0, 9).Select(Partie.I.Niveau))} coeurs {Coeur.Tous.Count} ferme {Racines.I.Ferme} s {Acte1.I.Long(o.transform.position):0.0} / {Acte1.TABLE[1].s0 + 6.2f:0.0}");
     }
 
     /// His sizes, in metres over his full height.

@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// The whirlwind of the orc (key 4). A plain turn of the blade; fire runs along the blade, which leaves a crown of flames behind it; the crown stands up into a small whirl; it bursts into a tornado much taller than him, and he stays in the middle: it is his turn that makes it.
-/// By level (Partie.Palier): I, the blade only turns, two seconds; II, it burns and the flames stand up into a small whirl; III, the giant.
+/// By level (Partie.Palier): I, the blade only turns, three seconds and a half; II, it burns and the flames stand up into a small whirl; III, the giant.
 /// The smoke is one volume, Tornade.shader, drawn by BrumeVolume.cs; the sharp fire is TornadeCoque.shader, on grids bent into shells and crowns; the arcs are Sort.shader (_M_FAUX); what is caught in it goes round with Ecorce.Prendre.
 /// Its shape is counted in metres of an orc of full size, then scaled by Ech around his feet; Axe, Rayon and Haut answer in metres of the world.
 /// Sorts calls Avancer before the orc takes his pose, Dessiner once it is taken: the trail then starts exactly on the blade.
 public class Tornade : MonoBehaviour
 {
     /// Seconds: the blade catches fire, the flames rise, the tornado bursts out, he lets go.
-    public const float FEU = 1.10f, MONTE = 2.60f, GEANTE = 4.20f, DUREE = 7; static readonly float[] BUTE = { FEU - .05f, GEANTE - .10f, 99 }, DUREES = { 2, 4.8f, DUREE }; int niv = 3; float dure = 99; const float ARRET = .55f, POSE = .16f, PORTEE = 3.35f; const int ARCS = 7, ROCS = 44, DALLES = 14, COQUES = 3, COURONNES = 3;
+    public const float FEU = 1.10f, MONTE = 2.60f, GEANTE = 4.20f, DUREE = 7; static readonly float[] BUTE = { FEU - .05f, GEANTE - .10f, 99 }, DUREES = { 3.5f, 4.8f, DUREE }; int niv = 3; float dure = 99; const float ARRET = .55f, POSE = .16f, PORTEE = 3.35f; const int ARCS = 7, ROCS = 44, DALLES = 14, COQUES = 3, COURONNES = 3;
     float Ech => sorts.Ech; Orc orc; Donnees d; Sorts sorts; Transform corps, main, epaule, epaule2; Vector3 socle; float t = 99, arret = 99, tour, duTour, auTour, vTour, dessus, cycle, secoue; bool pose = true; Vector3 pied, sommet, vSommet; float haut = 1, rBas, rCol, rHaut, force;
     readonly MeshRenderer[] arcs = new MeshRenderer[ARCS]; readonly MeshRenderer[] feux = new MeshRenderer[COQUES + COURONNES]; Transform[] rocs; Vector4[] sort; Vector3[] naissance; float[] age; ParticleSystem braises; Light lampe; MaterialPropertyBlock bloc; Vector3 pointe, bout, talon; float versLame;
     static readonly int PIED = Shader.PropertyToID("_TorPied"), FORME = Shader.PropertyToID("_TorForme"), VENT = Shader.PropertyToID("_TorVent"), BRUME = Shader.PropertyToID("_Tornade"), C1 = Shader.PropertyToID("_C1"), C2 = Shader.PropertyToID("_C2"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), GRAINE = Shader.PropertyToID("_Graine"), TETE = Shader.PropertyToID("_Tete");

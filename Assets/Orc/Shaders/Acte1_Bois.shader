@@ -19,7 +19,7 @@ Shader "Orc/Acte1_Bois"
         #pragma multi_compile_local_fragment _ _P_PIERRE
         #pragma multi_compile_local_fragment _ _P_FONDU
         #pragma shader_feature_local _ _B_PALE _B_TRANCHE
-        #pragma shader_feature_local_fragment _ _B_COEUR
+        #pragma shader_feature_local _ _B_COEUR
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
@@ -29,23 +29,35 @@ Shader "Orc/Acte1_Bois"
         #include "Acte1_Coupe.hlsl"
         float4 _Sceau; float _SceauPlein;                                         // in front of the seal, in the world, and how much it lights; 1 once he is tall enough to cut
         TEXTURE2D(_Grain); SAMPLER(sampler_Grain); TEXTURE2D(_CoeurPeau); SAMPLER(sampler_CoeurPeau); float _Fondu01; float4 _Appoint;
-        struct A { float4 pos : POSITION; float3 n : NORMAL; float4 t : TANGENT; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; float2 u3 : TEXCOORD2; float2 u4 : TEXCOORD3; };
+        struct A { float4 pos : POSITION; float3 n : NORMAL; float4 t : TANGENT; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; float2 u3 : TEXCOORD2; float2 u4 : TEXCOORD3; float2 u5 : TEXCOORD4; };
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float4 t : TEXCOORD3; float4 uv : TEXCOORD4;
         #if defined(_B_TRANCHE)
             float3 obj : TEXCOORD5;
+        #endif
+        #if defined(_B_COEUR)
+            float2 nu : TEXCOORD6;                                               // bark torn off: above 0; since when
         #endif
         };
         V Sommet(A i)
         {
             V o;
+        #if defined(_B_COEUR)
+            Pendre(i.pos.xyz, i.n, i.u3, i.u4, i.u5); o.nu = float2(-1., 0.); if (i.w.x > 1.5) o.nu = Ecorcher(i.pos.xyz, i.u5);
+        #endif
         #if defined(_B_TRANCHE)
             o.obj = i.pos.xyz; Choir(i.pos.xyz, i.n, i.u3, i.u4);
         #endif
             o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.t = float4(TransformObjectToWorldDir(i.t.xyz), i.t.w * GetOddNegativeScale()); o.c = i.c; o.uv = float4(i.uv, i.w); o.cs = TransformWorldToHClip(o.ws); return o;
         }
+    #if defined(_B_COEUR)
+        float4 _OrcVue;                                                             // his chest, a global
+    #endif
         void Fondre(float4 cs, float3 ws)
         {
-        #if defined(_P_FONDU)
+        #if defined(_P_FONDU) && defined(_B_COEUR)
+            // a heart is always there: only what touches the lens goes, and a soft window in front of him when he stands behind it
+            float3 r = ws - _WorldSpaceCameraPos, o = _OrcVue.xyz - _WorldSpaceCameraPos; float d = length(r), loin = dot(o, r / d); o -= r / d * loin; o.y *= .62; clip(_Fondu01 * Lis(d, .7, 1.3) * (1. - .94 * (1. - Lis(length(o) / _OrcT, .55, 1.15)) * Lis(loin - d, .25, .6)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+        #elif defined(_P_FONDU)
             clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
@@ -94,7 +106,9 @@ Shader "Orc/Acte1_Bois"
             #if defined(_B_COEUR) && !defined(_P_PIERRE)
                 // wet bark; the grain breaks the edge of the light, white only at the very bottom
                 float lu = lerp(max(quoi, 0.), co.b, muscle), dl = distance(_Sceau.xyz, i.ws), creux = Lis(use + k * .35, .02, -.34) * (1. - muscle); lu = saturate(lu + (k * .34 + (b - .5) * .30) * Lis(lu, .05, .5)); s.albedo *= (1. - .7 * co.a) * lerp(1., 2.1, muscle); s.occlusion *= 1. - .6 * co.a; s.smoothness = lerp(s.smoothness, .50 - g.a * .16 + k * .10, muscle);
-                s.emission = _Sceau.w * (float3(.030, .74, .55) * (.34 * lu * lu + 2.3 * Lis(lu, .52, .92)) + float3(.70, 1., .92) * 2.6 * Lis(lu, .80, 1.) + float3(.030, .74, .55) * creux * exp(-dl * .75) * (.05 + 1.3 * pow(.5 + .5 * sin(dl * 3.1 - _Time.y * 3.2), 6.)) + step(quoi, -.5) * lerp(float3(.03, .74, .55), float3(.70, 1., .92), exp(-dl * 5.)) * 1.8 * exp(-dl * 2.2));
+                s.emission = _Sceau.w * (float3(.030, .74, .55) * (.34 * lu * lu + 2.3 * Lis(lu, .52, .92)) + float3(.70, 1., .92) * 2.6 * Lis(lu, .80, 1.) + float3(.030, .74, .55) * creux * exp(-dl * .75) * (.05 + 1.3 * pow(.5 + .5 * sin(dl * 3.1 - _Time.y * 3.2), 6.)) + step(quoi, -.5) * lerp(float3(.03, .74, .55), float3(.70, 1., .92), exp(-dl * 5.)) * 1.8 * exp(-dl * 1.3));
+                // where the bark is gone: raw wet wood, its fibres full of light; the edges still hot from the blade
+                { float nu = Lis(i.nu.x, 0., .012), fibre = saturate(.42 + k * 1.1 + (b - .5) * .7), chaud = nu * exp(-i.nu.y * 1.5); s.albedo = lerp(s.albedo, float3(.36, .21, .12) * (.35 + .8 * fibre), nu); s.smoothness = lerp(s.smoothness, .60, nu); s.emission = lerp(s.emission, _Sceau.w * (float3(.030, .74, .55) * (.10 + 1.5 * fibre * fibre) + float3(.70, 1., .92) * 1.6 * Lis(fibre, .72, 1.)), nu * .85) + Pal(.40 + .35 * co.a) * (chaud * (.25 + 2.6 * co.a)); }
             #elif (defined(_B_PALE) || defined(_B_TRANCHE)) && !defined(_P_PIERRE)
                 // bare dead wood: no moss, no lichen, dark only in its hollows. Light runs in them, away from the seal, once it is full
                 float creux = Lis(use + k * .35, .02, -.34); s.albedo = lerp(_C1.rgb, _C2.rgb, saturate(.50 + k * .55 + use * .95 + (id - .5) * .26 + (b - .5) * .55)) * lerp(.45, 1., pied) * (1. - .75 * creux); s.albedo = lerp(s.albedo, float3(.52, .47, .40) * (.70 + .5 * saturate(.5 + g.b)), chair); s.smoothness = .26 - g.a * .08; lis = .50;

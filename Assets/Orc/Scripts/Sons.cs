@@ -80,6 +80,11 @@ public class Sons
         Jouer(contact, bois);
     }
 
+    /// A blow on a heart: heavier than on a husk, and its light runs out.
+    public void Entamer() { Jouer(contact, bois); contact.pitch *= .72f; Grave(bois, .42f, 1); Grave(dalles, .9f, .45f, .02f); }
+    /// One of the roots that hold it breaks: three cracks, lower and lower, then the weight.
+    public void Rompre() { for (int i = 0; i < 3; i++) Grave(bois, 1.5f - .42f * i, .7f + .12f * i, .045f * i); Grave(dalles, .5f, .9f, .12f); }
+
     public void Encaisser()
     {
         Jouer(contact, bois, .8f); contact.pitch *= .7f;

@@ -42,7 +42,7 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Couleur vive plafonnée canal par canal** : l'orange vire au citron. Diviser la couleur entière par son canal le plus fort.
 - **Texture sur un objet aplati** : avec une seule échelle pour les trois axes, le grain s'étire et la pierre a l'air poilue. Prendre l'échelle de chaque axe.
 - **Objet noir sous la lune** : le liseré lunaire le blanchit, un corbeau devient une colombe. Baisser `lis` presque à zéro.
-- **Arbre entre la caméra et l'orc** : l'effacer tout à fait en gardant son ombre. À moitié effacé, il laisse une trame de points.
+- **Arbre entre la caméra et l'orc** : l'effacer tout à fait en gardant son ombre. À moitié effacé, il laisse une trame de points. Pas pour un objectif, voir `general.md`.
 - **Aura en cylindre autour d'un objet** : le bord du cylindre, vu par la tranche, dessine une bulle. Éteindre la lumière là où le rayon ne fait que frôler la surface, et déformer le rayon par un bruit lent.
 - **Roche sculptée puis dépliée** : un dépliage direct donne des milliers d'îlots et des raccords déchirés. Déplier une copie lissée, puis cuire le relief depuis la vraie forme.
 
@@ -132,6 +132,8 @@ Décor, sol, brume, lumière, couleurs. Lire d'abord [general.md](general.md).
 - **Fabrication** : `blender/acte1_bois/scripts/coeur.py` (pousse de `bois.py`, coupe de `barrage.py`), menu Orc > Acte 1 > « Coeur ». Plaques et fissures dans une texture (`T_Acte1_Coeur` : pente, lumière, creux) : dans le maillage seul, elles étaient molles. Troncs poussés 2,3 fois trop grands puis réduits, pour garder les côtes d'un vrai arbre.
 - **Corrigé contre la maquette, côte à côte** : silhouette en V, trop pointue ; écorce noire, éclaircie deux fois ; fissures trop larges et trop nombreuses, il en faut une grande au milieu et quelques fines ; troncs verts, lampe divisée par deux.
 - **De loin** : la brume l'effaçait alors que c'est l'objectif. Un halo doux **derrière** lui le met à contre-jour, plus fort avec la distance, comme ses fissures.
+- **Dégâts visibles (2026-12-29, verdict attendu)** : douze plaies au plus, chacune une direction vue du centre du cœur ; les plaques dont le milieu est à moins de 26° partent (`Ecorcher`). Racines déjà déchirées dans Blender, fermées à l'œil, ouvertes par le shader (`Pendre`), donc rien à calculer au coup. Le centre de chaque plaque et le point d'attache sont dans des UV en plus.
+- **Corrigé en route** : éclats et éclairs qui cachaient les dégâts, réduits de moitié ; intérieur du cœur visible quand la caméra le touche.
 
 ### Idées de décor (2026-12-22, aucun choix fait)
 - **Références** : dix images dessinées par GPT Sol via Copilot, à partir d'une capture du jeu. `../blender/decor_concept/index.html`, prompts dans `idees.json`.

@@ -61,13 +61,13 @@ def anneau():
     n = np.cumsum([0]+[len(x[0]) for x in L]); return [np.concatenate([x[i]+(n[j] if i == 5 else 0) for j, x in enumerate(L)]) for i in range(8)]
 
 # ------------------------------------------------------------------ the cut
-def trancher(R):
-    """Every triangle on one side or the other, the faces of the cut closed with pale heart wood; then each separate piece gets its pivot."""
-    P, N, C, U, W, F = R[:6]; X = np.c_[P, N, C, U, W]; D = P@NC-KC; out = []; morceaux = 0
+def trancher(R, plus=None):
+    """Every triangle on one side or the other, the faces of the cut closed with pale heart wood; then each separate piece gets its pivot. plus: more columns, never blended across the cut."""
+    P, N, C, U, W, F = R[:6]; X = np.c_[P, N, C, U, W]; X = X if plus is None else np.c_[X, plus]; D = P@NC-KC; out = []; morceaux = 0
     for s in (1, -1):
         d = D*s; pos = d[F] > 0; nb = pos.sum(1); V = [X]; T = [F[nb == 3]]; n = len(X); seg = []
         for k in (1, 2):
-            f = F[nb == k]; q = pos[nb == k]; seul = np.argmax(q if k == 1 else ~q, 1); i = np.arange(len(f)); a, b, c = f[i, seul], f[i, (seul+1) % 3], f[i, (seul+2) % 3]; tb, tc = d[a]/(d[a]-d[b]), d[a]/(d[a]-d[c]); B_ = X[a]+(X[b]-X[a])*tb[:, None]; C_ = X[a]+(X[c]-X[a])*tc[:, None]; V += [B_, C_]; ib, ic = n+i, n+len(f)+i; n += 2*len(f)
+            f = F[nb == k]; q = pos[nb == k]; seul = np.argmax(q if k == 1 else ~q, 1); i = np.arange(len(f)); a, b, c = f[i, seul], f[i, (seul+1) % 3], f[i, (seul+2) % 3]; tb, tc = d[a]/(d[a]-d[b]), d[a]/(d[a]-d[c]); B_ = X[a]+(X[b]-X[a])*tb[:, None]; C_ = X[a]+(X[c]-X[a])*tc[:, None]; B_[:, 14:] = np.where(tb[:, None] < .5, X[a, 14:], X[b, 14:]); C_[:, 14:] = np.where(tc[:, None] < .5, X[a, 14:], X[c, 14:]); V += [B_, C_]; ib, ic = n+i, n+len(f)+i; n += 2*len(f)
             T += [np.stack([a, ib, ic], 1)] if k == 1 else [np.stack([ib, b, c], 1), np.stack([ib, c, ic], 1)]; seg.append(np.stack([ib, ic] if k == 1 else [ic, ib], 1))
         V = np.concatenate(V); T = np.concatenate(T); seg = np.concatenate(seg)
         cle = np.unique(np.round(V[:, :3], 4), axis=0, return_inverse=True)[1].ravel(); lab = np.arange(cle.max()+1)
@@ -84,10 +84,10 @@ def trancher(R):
         for g in np.unique(grp):
             w = grp == g; q = V[w, :3]; bas = q[:, 2].min(); tombe = s > 0 or bas > .5; o = q.mean(0) if tombe else np.r_[q[q[:, 2] < bas+.35][:, :2].mean(0), 0.]; piv[w] = np.r_[o, (1 if tombe else -1)*h.uniform(.1, 1)]; morceaux += 1
         out.append((V, T, piv))
-    n0 = len(out[0][0]); V = np.concatenate([o[0] for o in out]); T = np.concatenate([out[0][1], out[1][1]+n0]); Q = np.concatenate([o[2] for o in out]); print('tranche', len(T), 'triangles', morceaux, 'morceaux'); return [V[:, :3], nrm(V[:, 3:6]), V[:, 6:10], V[:, 10:12], V[:, 12:14], T, Q[:, :2], Q[:, 2:]]
+    n0 = trancher.n0 = len(out[0][0]); V = np.concatenate([o[0] for o in out]); T = np.concatenate([out[0][1], out[1][1]+n0]); Q = np.concatenate([o[2] for o in out]); print('tranche', len(T), 'triangles', morceaux, 'morceaux'); return [V[:, :3], nrm(V[:, 3:6]), V[:, 6:10], V[:, 10:12], V[:, 12:14], T, Q[:, :2], Q[:, 2:]]+([] if plus is None else [V[:, 14:]])
 def objet(nom, R):
-    P, N, C, U, W, F, U3, U4 = R; a = P[F]; env = ((np.cross(a[:, 1]-a[:, 0], a[:, 2]-a[:, 0])*N[F].mean(1)).sum(1) < 0).mean(); me = bpy.data.meshes.new(nom); me.from_pydata(P.tolist(), [], F.tolist()); me.validate(); me.update(); co = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li)
-    co.data.foreach_set('color_srgb', np.clip(C[li], 0, 1).ravel()); [me.uv_layers.new(name=n).data.foreach_set('uv', x[li].ravel()) for n, x in (('UV', U), ('UV2', W), ('UV3', U3), ('UV4', U4))]; me.normals_split_custom_set_from_vertices(N.tolist()); me.materials.append(bpy.data.materials.get(nom) or bpy.data.materials.new(nom)); o = bpy.data.objects.new(nom, me); bpy.context.collection.objects.link(o); print(f'{nom:10s} {len(F)} triangles {len(P)} points {np.round(P.min(0), 2)} a {np.round(P.max(0), 2)} a l envers {env:.3f}', flush=True); return o
+    P, N, C, U, W, F, U3, U4 = R[:8]; a = P[F]; env = ((np.cross(a[:, 1]-a[:, 0], a[:, 2]-a[:, 0])*N[F].mean(1)).sum(1) < 0).mean(); me = bpy.data.meshes.new(nom); me.from_pydata(P.tolist(), [], F.tolist()); me.validate(); me.update(); co = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li)
+    co.data.foreach_set('color_srgb', np.clip(C[li], 0, 1).ravel()); [me.uv_layers.new(name=n).data.foreach_set('uv', x[li].ravel()) for n, x in (('UV', U), ('UV2', W), ('UV3', U3), ('UV4', U4), *[('UV5', x) for x in R[8:]])]; me.normals_split_custom_set_from_vertices(N.tolist()); me.materials.append(bpy.data.materials.get(nom) or bpy.data.materials.new(nom)); o = bpy.data.objects.new(nom, me); bpy.context.collection.objects.link(o); print(f'{nom:10s} {len(F)} triangles {len(P)} points {np.round(P.min(0), 2)} a {np.round(P.max(0), 2)} a l envers {env:.3f}', flush=True); return o
 if __name__ == '__main__':
     quoi = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []; bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
     M = mur(); cuire([M], False); L = [('Barrage', trancher(M.R)), ('Sceau', trancher(sceau())), ('Anneau', anneau())]; [objet(n, r) for n, r in L]; os.makedirs(TR, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=TR+'/barrage.blend')

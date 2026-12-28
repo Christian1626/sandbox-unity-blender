@@ -8,7 +8,7 @@ using UnityEngine;
 [DefaultExecutionOrder(90)] public class Partie : MonoBehaviour
 {
     public static bool Voulue = true; public static Partie I; public static bool En => Voulue && I;
-    public const float DEBUT = .75f, FIN = .90f; public const int ATTAQUE = Raccourcis.ORC; const int FOULE = 50, GRANDS = 5; const float PETIT = .9f / Ecorce.HAUT;      // his size in the lake, in metres; monsters at the same time, big ones among them; size of a small one
+    public const float DEBUT = .75f, FIN = .90f; public const int ATTAQUE = Raccourcis.ORC; const int FOULE = 80, GRANDS = 5, VIDE = 30, MELEE = 34; const float PETIT = .9f / Ecorce.HAUT;      // his size in the lake, in metres; monsters at the same time, big ones among them, below how many they rush in, how many small ones with claws before the next ones cast; size of a small one
     /// What one blow of his is worth now.
     public static float Coup { get { float h = Orc.I.Base * Orc.HAUT; return h * h * h; } }
     static int passes; public static int Passe() => ++passes;
@@ -43,6 +43,13 @@ using UnityEngine;
         if (renforts.Count > 0) { poste = renforts.Dequeue(); return 1; }
         int n = 0; foreach (var x in Ecorce.Tous) if (x.Vivant && !x.Elite && x.Ech > .6f) n++; return n < Mathf.CeilToInt(GRANDS * Mathf.InverseLerp(.05f, .4f, Barre)) && Random.value < .4f ? 1 : PETIT;
     }
+    // They never stop coming, killed or not: fast while the place is empty, then one at a time. Those he leaves behind come up again ahead of him, see Ecorce.Vivre.
+    float bons;
+    /// May one more come up now? Called by those that wait; the strong one and those of a heart never wait.
+    public bool Place() { if (!chefMort && !chef || renforts.Count > 0) return true; if (bons < 1) return false; bons--; return true; }
+    /// Small ones: enough of them claw already, this one casts and stays away, or they would only be in the way of each other.
+    public static bool Lance(Ecorce qui) { int n = 0; foreach (var e in Ecorce.Tous) if (e != qui && e.Vivant && e.Ech < .6f && !e.Mage) n++; return n >= MELEE; }
+    void Affluer() { int n = 0; foreach (var e in Ecorce.Tous) if (e.Vivant) n++; bons = Mathf.Min(2, bons + Time.deltaTime * (n < VIDE ? 9 : 1.7f)); }
     public void Tuer(Ecorce e)
     {
         if (!pret) return;      // cut up while the game loads, see Ecorce.Preparer
@@ -58,8 +65,8 @@ using UnityEngine;
         Gagner(Coeur.PART); Offrir(false); Orc.I.Reprendre(.35f); var d = p - Orc.I.transform.position; d.y = 0; for (int i = 0; i < n; i++) renforts.Enqueue(Acte1.Retenir(p + Quaternion.Euler(0, ((i + .5f) / n - .5f) * 230, 0) * d.normalized * (i % 2 == 0 ? 3.6f : 5), 1));
     }
     void Offrir(bool elite) { cartes.Enqueue(elite); quand = Time.time + .8f; }
-    /// What a claw takes of his life; null: the ball of cold light.
-    public static float Griffe(Ecorce e) => !e ? .10f : e.Elite ? .20f : e.Ech > .6f ? .15f : .06f;
+    /// What a claw takes of his life; null: the ball of cold light, less from a small one.
+    public static float Griffe(Ecorce e, bool petit) => !e ? petit ? .05f : .10f : e.Elite ? .20f : e.Ech > .6f ? .15f : .06f;
 
     // ------------------------------------------------------------------ the end, and the start again
     const float SOMBRE = 1.1f, NOIR = 2.1f, LEVE = 2.4f; float tMort = -1, voile; bool pret;                    // seconds after his death: it gets dark, it is black, he is up again
@@ -80,7 +87,7 @@ using UnityEngine;
     {
         if (!pret) { pret = true; Eclats(Vector3.down * 50, Vector3.up, 1); if (Voulue) Recommencer(); }      // no Update runs while the game loads: everything is ready now
         if (!En) return; if (tMort >= 0) { tMort += Time.unscaledDeltaTime; voile = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(SOMBRE, NOIR, tMort)); if (tMort > LEVE) Recommencer(); return; } voile = Mathf.MoveTowards(voile, 0, Time.unscaledDeltaTime / .9f);
-        if (Compte) Orc.I.Grandeur = Mathf.Lerp(DEBUT, FIN, Barre) / Orc.HAUT; if (cartes.Count > 0 && Time.time > quand && !Cartes.Ouvert) Cartes.Ouvrir(Tirer(cartes.Dequeue()));
+        Affluer(); if (Compte) Orc.I.Grandeur = Mathf.Lerp(DEBUT, FIN, Barre) / Orc.HAUT; if (cartes.Count > 0 && Time.time > quand && !Cartes.Ouvert) Cartes.Ouvrir(Tirer(cartes.Dequeue()));
     }
     void OnGUI() { if (voile < .004f || Event.current.type != EventType.Repaint) return; GUI.depth = -500; GUI.color = new Color(.004f, .006f, .012f, voile); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); }
 

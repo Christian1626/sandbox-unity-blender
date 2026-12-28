@@ -277,9 +277,9 @@ public class Orc : MonoBehaviour
     /// Nothing can hurt him now: he glides, spins, or has just been hit.
     public bool Abrite => Time.time < abri;
     /// Clawed: the orc staggers back one step, unless he is striking: then he only flinches. A blow taken never stops an attack. d: direction of the blow, on the floor.
-    public void Encaisser(Vector3 d, Ecorce qui)
+    public void Encaisser(Vector3 d, Ecorce qui, bool petit = false)
     {
-        if (Time.time < abri || Partie.Fini) return; Echauffer(); if (sorts.Riposter(d, qui)) return; Vie = Partie.En ? Mathf.Max(0, Vie - Partie.Griffe(qui)) : Mathf.Max(RESTE, Vie - COUP); if (Vie <= 0) { sons.Encaisser(); Rompre(); recul = d * (5 * Allure); Partie.I.Tomber(); return; } abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe || sorts.acier.Tient || veuve && veuve.Incante) return;
+        if (Time.time < abri || Partie.Fini) return; Echauffer(); if (sorts.Riposter(d, qui)) return; Vie = Partie.En ? Mathf.Max(0, Vie - Partie.Griffe(qui, petit)) : Mathf.Max(RESTE, Vie - COUP); if (Vie <= 0) { sons.Encaisser(); Rompre(); recul = d * (5 * Allure); Partie.I.Tomber(); return; } abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe || sorts.acier.Tient || veuve && veuve.Incante) return;
         Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * (6.4f * Allure);
     }
     /// Life taken from the dead.

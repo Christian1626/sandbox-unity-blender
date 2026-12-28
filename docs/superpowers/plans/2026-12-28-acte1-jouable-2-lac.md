@@ -80,3 +80,19 @@ Choix de l'utilisateur : « on part sur les cœurs de racines », avec « un pop
 - Essais : `lac_coeurs` (le robot tranche les trois, sans mourir), `lac_sorts` (ce que chaque sort enlève à un cœur), `lac_zoom`, `lac_partie` (vie réelle). Un robot qui n'esquive jamais a tranché les trois cœurs en 46 s et rempli la barre à 97 % en 58 s, presque mort, avec les petits encore à 0,2 %.
 - App : 27 contrôles sur 27, aucune erreur.
 - Reste : les sons, Windows, le temps d'une image avec les cœurs.
+
+## Deuxième essai de l'utilisateur (2026-12-29)
+
+| Demande | Changement |
+|---|---|
+| Les petits doivent sortir en continu, même si on ne les tue pas ; s'il y en a trop, des lanceurs | 50 → 80 présents. Arrivée rapide (9 par seconde) tant qu'il y en a moins de 30, puis 1,7 par seconde. À partir de 34 petits au corps à corps, les suivants lancent et restent à distance. Ceux qu'il laisse derrière la caméra renaissent devant |
+| Boules des petits | trois fois plus petites, sans lumière, 5 % de vie au lieu de 10, neuf en l'air au plus |
+| On ne sent pas les coups sur un cœur, on ne voit pas son état | chaque coup arrache des plaques d'écorce, le bois à vif luit dessous ; le cœur se balance ; quatre grosses racines le tiennent et cassent à 20, 40, 60 et 80 % de vie perdue, et il s'affaisse. Deux sons plus graves, faits avec les enregistrements existants |
+| Le cœur disparaît quand on passe derrière | il reste entier, avec une fenêtre douce devant l'orc. Il ne s'efface que si la caméra passe au travers |
+| Tourbillon I trop court | 2 → 3,5 s |
+| Cartes trop rouges | bois charbon, braises ambre, fissures éteintes sauf sur la carte visée |
+
+- Essais ajoutés : `lac_fuite` (il court sans frapper : 32 petits à 6 s, 78 à 36 s), `lac_coups` (un cœur, coup par coup), `lac_derriere` (le cœur entre la caméra et lui).
+- Trouvé en route : le ralenti de chaque coup se déclenchait à chaque morsure de la tornade et l'aurait rendue saccadée ; il ne joue plus que sur un vrai coup.
+- Temps d'une image dans l'app, 1920x1080, qualité la plus haute, sur secteur : 22,5 à 25,5 ms avec 50 monstres, 28,2 à 28,8 ms avec 80.
+- Reste : Windows, le verdict de l'utilisateur, un son propre aux cœurs.

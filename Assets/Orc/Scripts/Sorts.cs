@@ -19,7 +19,7 @@ using UnityEngine.InputSystem;
         orc = o; d = o.donnees; traine = FindAnyObjectByType<Traine>(); var T = o.animator.GetComponentsInChildren<Transform>(); os = System.Array.ConvertAll(OS, n => System.Array.Find(T, t => t.name == n));
         flammes = Feu("Flammes", d.flamme, 700); froides = Feu("Flammes froides", d.flammeFroide, 400); escarbilles = Feu("Escarbilles", d.escarbille, 900); var bruit = escarbilles.noise; bruit.enabled = true; bruit.strength = .9f; bruit.frequency = .7f; bruit.quality = ParticleSystemNoiseQuality.Medium; var vue = escarbilles.GetComponent<ParticleSystemRenderer>(); vue.minParticleSize = .0009f; vue.renderMode = ParticleSystemRenderMode.Stretch; vue.lengthScale = 1.4f; vue.velocityScale = .030f;
         bloc = new(); sabre = System.Array.Find(o.animator.GetComponentsInChildren<SkinnedMeshRenderer>(), r => r.name.StartsWith("Orc_Sabre")); anneau = Rideau.Anneau("Anneau du cri", d.mur); sillage = Rideau.Trace(d.mur); lumiere = new GameObject("Lumiere du feu").AddComponent<Light>(); lumiere.type = LightType.Point; lumiere.color = new Color(1, .42f, .14f); lumiere.range = 9; lumiere.enabled = false;
-        for (int i = 0; i < 2; i++) bandes.Add(global::Bande.Creer(d.bande)); for (int i = 0; i < 4; i++) orbes.Add(global::Orbe.Creer(d.carte, d.orbe));
+        for (int i = 0; i < 2; i++) bandes.Add(global::Bande.Creer(d.bande)); for (int i = 0; i < 9; i++) orbes.Add(global::Orbe.Creer(d.carte, d.orbe));
         // everything is drawn once now: the graphics card builds its programs, not in the middle of a fight
         for (int i = 0; i < d.sorts.Length; i++) { Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); yield return null; } tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); yield return null; salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); yield return null; colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam); yield return null; acier = gameObject.AddComponent<Acier>(); acier.Preparer(o, this, cam); yield return null; lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam); yield return null;
         Shader.SetGlobalFloat(BRAISE, 1); Shader.SetGlobalVector(FEU, new Vector4(0, 1, 0, 50)); foreach (var x in bandes) x.gameObject.SetActive(true); anneau.enabled = true; Escarbiller(orc.transform.position + Vector3.up, Vector3.up, 4); orbes[0].gameObject.SetActive(true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3, true); Souffler(orc.transform.position + Vector3.up, Vector3.zero, 3); flammes.Simulate(.05f, true, false); froides.Simulate(.05f, true, false); escarbilles.Simulate(.05f, true, false); traine.gravier.Emit(1); cam.Render(); traine.gravier.Clear(); anneau.enabled = false; escarbilles.Clear(); escarbilles.Play();
@@ -50,7 +50,8 @@ using UnityEngine.InputSystem;
     }
     /// Place and strength of the fire that lights the mist from within: the orc in flames, the instant of the shout.
     public Vector4 Brasier { get; private set; }
-    public Orbe Orbe() => orbes.Find(o => o.Libre);
+    /// Nine in the air at most in a run of act 1, four in the free game.
+    public Orbe Orbe() { int i = orbes.FindIndex(o => o.Libre); return i < 0 || i > 3 && !Partie.En ? null : orbes[i]; }
     /// He falls, or starts again: what he was casting stops, and everything is ready.
     public void Cesser() { tornade.Lacher(.25f); salve.Rompre(); acier.Rompre(); lien.Rompre(); System.Array.Clear(pret, 0, pret.Length); }
 
