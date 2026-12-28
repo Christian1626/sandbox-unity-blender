@@ -25,6 +25,7 @@ Shader "Orc/Acte1_Pierre"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
         #include "Sillon.hlsl"
+        #include "Acte1_Gouffre.hlsl"
         TEXTURE2D(_Grain); SAMPLER(sampler_Grain); TEXTURE2D(_Relief); SAMPLER(sampler_Relief); float _Fondu01; float4 _Appoint;
         #define _Lichen _C1.w
         #define _Grossier _C2.w
@@ -36,7 +37,7 @@ Shader "Orc/Acte1_Pierre"
         #if defined(_P_FONDU)
             clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
-            [branch] if (ws.y < .02) clip(ws.y - .009 * saturate((SAMPLE_TEXTURE2D_LOD(_Grain, sampler_Grain, ws.xz * .9, log2(max(distance(ws, _WorldSpaceCameraPos), 5.) * .2)).b - .5) * 2.5 + .5));      // the last two centimetres above the ground crumble into it: scraped stone and earth have no clean edge
+            [branch] if (abs(ws.y) < .02 && ActeVide(ActeSol(ws.xz)) < .1) clip(ws.y - .009 * saturate((SAMPLE_TEXTURE2D_LOD(_Grain, sampler_Grain, ws.xz * .9, log2(max(distance(ws, _WorldSpaceCameraPos), 5.) * .2)).b - .5) * 2.5 + .5));      // the last two centimetres above the ground crumble into it: scraped stone and earth have no clean edge
         }
         ENDHLSL
         Pass
@@ -55,7 +56,11 @@ Shader "Orc/Acte1_Pierre"
             #define LOIN .30
             #define AIR .006
             #else
+            #if defined(_R_TAILLE)
+            #define FORCE 1.15                                                      // the guards look at him with the moon behind them: their faces have to be read
+            #else
             #define FORCE .62
+            #endif
             #define LOIN 1.
             #define AIR .014
             #endif
@@ -103,8 +108,9 @@ Shader "Orc/Acte1_Pierre"
                 float3 c = Eclairage(k, s, false, clair, ombre); c = Doux(c + Lisere(n, v, ombre) * lerp(.22, 1., lune) * lis * lerp(1., LOIN, saturate((loin - 14.) / 20.)) * s.occlusion);        // far away the rim of a pole is thinner than a pixel: it would only dot its edges
                 float2 a = normalize(-v.xz), m = normalize(_MainLightPosition.xz); c = lerp(BRUME_NUIT * (.70 + .77 * pow(saturate(dot(a, m) * .5 + .5), 5.)), c, exp(-max(loin - 14., 0.) * AIR));       // the air between: the mist stops at 9 m, the gate does not. Horizon of Ciel.hlsl without its noise
             #if defined(_P_FONDU)
-                c = Partir(c, i.ws);
+                [branch] if (i.ws.y >= -.5) c = Partir(c, i.ws);
             #endif
+                [branch] if (i.ws.y < -.5) c = PartirBas(Sombrer(c, i.ws), i.ws);
                 return float4(c, 1.);
             }
             ENDHLSL

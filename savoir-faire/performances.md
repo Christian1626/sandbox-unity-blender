@@ -59,7 +59,7 @@ Mesuré le 2026-12-26 sur M4 Pro, vrai build sans fenêtre, 2560x1440, 10 monstr
 - Fabriquer les programmes en parallèle (`GraphicsStateCollection.WarmUp`) : pas de gain vu sur Mac, un seul service du système compile.
 - Trouver ce qui manque : build de développement, cache vide, `GraphicsStateCollection.BeginTrace`, puis lire ce qui s'ajoute après le lancement.
 
-Acte 1, 10 monstres : médiane 12,2 à 12,6 ms, 99 % sous 27 ms (ancienne arène : 10,9 et 26). Lieux : 11,8 (Porte) à 13,5 (Gorge, Allée). Avec 100 monstres : 17,8 et 37 ms (arène : 21,0 et 42). Rivière de ramures : 0,13 ms.
+Acte 1, 10 monstres : médiane 12,2 à 12,6 ms, 99 % sous 27 ms (ancienne arène : 10,9 et 26). Lieux : 11,8 (Porte) à 13,5 (Gorge, Allée). Avec 100 monstres : 17,8 et 37 ms (arène : 21,0 et 42). Rivière de ramures : 0,13 ms. Retouches du 2026-12-27 (eau simulée, Éclat, pont), même build avant et après, chaque image attendue, donc plus lente qu'en jeu : lac 10 monstres 15,4 à 16,0 ms → 15,9 à 16,1 ; cendre 18,9 → 19,3, à 100 monstres 34,3 → 36,2 ; pont 20,8 → 21,3, à 100 monstres 38,4 → 40,0 (un seul couple propre).
 
 ## À vérifier avant de livrer
 
@@ -105,6 +105,7 @@ Sur RX 6950 XT :
 - Bruit de la brûlure à 2 octaves dans l'ombre des morceaux : 0,1 ms avec le bruit 16 bits, rien avec le bruit 8 bits. Retiré.
 - Brume : profondeur recopiée en petit pour le lissage et la pose (0,04 ms, contours changés) ; lumière sautée au-delà de 42 m (0,01) ; ombre propre sans les monstres (0,04).
 - Filtrage anisotrope coupé (0,15 ms, sol flou de loin), menu replié, yeux cachés (0,05 ou moins).
+- Eau simulée (`Ondes.cs`, 768 × 768, 60 pas par seconde) au lieu d'anneaux calculés par pixel et par monstre, sur M4 Pro en 3024 × 1890 : sol du lac −0,25 ms à 10 monstres et −0,58 à 100, simulation +0,07 à 0,16 ms par image, processeur +0,08 à 0,3 ms (dans l'éditeur).
 - Rendu allégé (touche F) : pas de gain net en foule, 1,3 ms de moins au pic du coup 3.
 
 Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité normale, ombres douces moins fines, passe Choc sautée, tri des monstres par rayon, bruit 8 bits, sortie anticipée de la colonne et de la couronne. `Cull Back` sur l'Écorcé : des lamelles disparaissent.
@@ -136,7 +137,7 @@ Sur M4 Pro, sans gain : MSAA 2 ou 1, texture opaque coupée, bloom en qualité n
 ## Mesurer sans se tromper
 
 - **Tester chaque hypothèse avant de corriger.** Le 2026-12-25, deux évidences étaient fausses : les 5 millions de sommets et les triangles de l'orc. Couper un élément, lire le temps, le remettre. Vérifier qu'il est vraiment coupé : `Effet` rallume ses lumières à chaque image, le premier essai ne mesurait rien.
-- **Mesurer dans un build.** L'éditeur ajoute environ 3 ms par image et cache la vraie limite : hors combat, 246 fps dans une vue de 1469x732, quand le build en fait 348 en 2560x1440. Regarder aussi les pires images, pas seulement la moyenne : ce sont elles qui se sentent.
+- **Mesurer dans un build.** L'éditeur ajoute environ 3 ms par image et cache la vraie limite : hors combat, 246 fps dans une vue de 1469x732, quand le build en fait 348 en 2560x1440. Regarder aussi les pires images, pas seulement la moyenne : ce sont elles qui se sentent. **Lancé avec `-batchmode`, le build n'appelle jamais les caméras** : 2000 fps annoncés sans rien dessiner. Appeler `cam.Render()` à chaque image, attendre la carte (lire un pixel) et garder une photo de chaque mesure : c'est elle qui a montré que l'orc était resté au lac. Déplacer l'orc après l'écran de chargement, pas avant. Un rendu Blender en parallèle fausse tout (5 fps au lieu de 60).
 - **Essayer sans toucher au projet** : copier `Builds/Mesure` ailleurs, y ajouter des chronomètres ou des interrupteurs en recompilant `Assembly-CSharp.dll` avec le `csc.dll` de l'éditeur, contre les DLL du build. Cinq secondes par essai. Dans le combat, changer de variante toutes les 5 images et comparer aux témoins juste avant et juste après : bruit de 0,1 ms au lieu de 0,7.
 - Repères du profileur, laissés dans le jeu : `Ecorce.Animer`, `Brumer`, `Cuire`, `Achever`, `Attendre`, `Decoupe.Lire`, `Calculer`, `Faire`, `Orc.Prevoir`. En ajouter un à tout calcul de plus de 0,5 ms.
 - `FrameTimingManager` donne le temps de la carte et du processeur séparément (pas de la carte sur Mac). Celui de la carte est stable à 2 %. Écarter le premier passage après une réimportation.

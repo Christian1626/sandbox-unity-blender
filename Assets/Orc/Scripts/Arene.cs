@@ -64,9 +64,12 @@ using UnityEngine.Rendering.Universal;
     /// May this rock, root or skull lie there? On the road of act 1 only what is low, and nothing in the water of the lake.
     bool Libre(int i, Vector3 p) => Porte.Libre(p) && Acte1.Libre(p, i <= rocs ? sol[i].localScale.x + .6f : 0);
     void Cerner(int i) { var b = decor[i + 1].bounds; Rochers[i] = new(b.center.x, b.center.z, decor[i + 1].gameObject.activeSelf ? Mathf.Max(b.extents.x, b.extents.z) : -99); }
+    public bool fixe;
+    /// Act 1: a floor for the whole act, that has a hole in it and stays where it is.
+    public void Paver(Mesh m, Vector3 p, Quaternion q) { fixe = true; decor[0].GetComponent<MeshFilter>().sharedMesh = m; decor[0].forceMeshLod = 0; sol[0].SetPositionAndRotation(p, q); sol[0].localScale = Vector3.one; }
     void Suivre(Vector3 c)
     {
-        for (int i = 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) sol[i].gameObject.SetActive(Libre(i, q)); if (i > 0 && i <= rocs) Cerner(i - 1); } }
+        for (int i = fixe ? 1 : 0; i < sol.Length; i++) { Vector3 p = sol[i].position, q = Replier(p, c, MAILLE); if (q != p) { sol[i].position = q; if (i > 0) sol[i].gameObject.SetActive(Libre(i, q)); if (i > 0 && i <= rocs) Cerner(i - 1); } }
         nature.Troncs.CopyTo(Rochers, rocs);
     }
     void Eclairer(float v, bool video)

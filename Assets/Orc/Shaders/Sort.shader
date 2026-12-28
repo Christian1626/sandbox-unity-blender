@@ -15,6 +15,7 @@ Shader "Orc/Sort"
             #pragma fragment frag
             #pragma shader_feature_local _M_FLAMME _M_ORBE _M_MUR _M_FAUX
             #include "FxCommun.hlsl"
+            #include "Acte1.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             /// Melts into what stands behind it over l metres: no hard line where fire meets the floor or a body.
             float Fondre(float4 cs, float l) { return saturate((LinearEyeDepth(LoadSceneDepth(uint2(cs.xy)), _ZBufferParams) - cs.w) / l); }
@@ -26,6 +27,7 @@ Shader "Orc/Sort"
             #if defined(_M_MUR)
                 float R = length(mul((float3x3)UNITY_MATRIX_M, float3(1, 0, 0))); if (_Vie <= 0.) { float3 c = UNITY_MATRIX_M._m03_m13_m23, d = o.ws - c; d.y = 0.; o.ws += normalize(d + 1e-5) * (LIRE(o.ws * float3(.62, 0., .62) + float3(0, _Time.y * .8, 0), 0).x + .45 * LIRE(o.ws * float3(1.9, 0., 1.9), 0).y) * min(R * .13, .75); }     // never a compass circle
                 o.h = i.u.x; o.c = float4(_Vie > 0. ? (_Time.y - i.u.y) / _Vie : 0., i.u.z, i.u.w > 5. ? 0. : i.u.w, i.u.w > 5. ? i.u.w - 10. : 0.);       // height, age, strength, which curtain, side on a slice
+                o.c.y *= 1. - 1.4 * ActeVide(ActeSol(o.ws.xz));                             // a curtain of fire stands on the ground: it dies at the edge of the void
             #elif defined(_M_FAUX)
                 // _C1: radius and height at the hilt, then at the tip. _C2: how far the hilt is behind the tip, length of the trail, angle of the blade, how much the tail climbs
                 float x = i.u.x, der = i.u.y, an = _C2.x * (1. - x) + der * _C2.y, r = lerp(_C1.x, _C1.z, x), y = lerp(_C1.y, _C1.w, lerp(x, lerp(.62, x, Lis(der, -.03, .34)), step(.01, _C2.w))); float3 g = LIRE(float3(an * 1.3 + _C2.z * 1.3, _Graine, _Time.y * 1.4), 0).xyz; r *= 1. + der * (.05 + .16 * g.x); y += der * (_C2.w + .12 + .42 * g.y);

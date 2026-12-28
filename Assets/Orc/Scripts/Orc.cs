@@ -258,10 +258,10 @@ public class Orc : MonoBehaviour
     /// He has just struck, cast or been hit.
     public bool EnCombat => Time.time < chaud; public void Echauffer() => chaud = Time.time + CALME;
     Vector3 recul, choc; float sonne, abri, tChoc = -9; Transform[] echine;
-    /// Clawed: the combo breaks and the orc staggers back one step. Nothing stops the final slam, nor the giant steel. d: direction of the blow, on the floor.
+    /// Clawed: the orc staggers back one step, unless he is striking: then he only flinches. A blow taken never stops an attack. d: direction of the blow, on the floor.
     public void Encaisser(Vector3 d, Ecorce qui)
     {
-        if (Time.time < abri) return; Echauffer(); if (sorts.Riposter(d, qui)) return; Vie = Mathf.Max(RESTE, Vie - COUP); abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe && coup == 2 || sorts.acier.Tient || veuve && veuve.Incante) return;
+        if (Time.time < abri) return; Echauffer(); if (sorts.Riposter(d, qui)) return; Vie = Mathf.Max(RESTE, Vie - COUP); abri = Time.time + .9f; tChoc = Time.time; choc = d; sons.Encaisser(); Arene.I.Secouer(9, 14); if (frappe || sorts.acier.Tient || veuve && veuve.Incante) return;
         Rompre(); sonne = Time.time + .32f; vitesse = 0; recul = d * 6.4f;
     }
     /// The blow bends the back and throws the head, on top of any pose.
