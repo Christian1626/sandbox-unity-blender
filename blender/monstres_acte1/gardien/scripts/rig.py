@@ -145,7 +145,7 @@ class Lien:
         for i in range(N_LONG):                                                   # link 0 is next to the ring
             if i < n - 1: out.append((f'long{i:02d}_{c}', x[n - i - 1], x[n - i]))
             elif i == n - 1:                                                      # the link that is coming out turns from the axis of the iron to the line of the chain
-                d = x[1] - x[0]; q = y.rotation_difference(d.normalized()) if d.length > .02 else Quaternion(); d = Quaternion().slerp(q, lisse(s.sorti, 0., 1.)) @ y; out.append((f'long{i:02d}_{c}', x[1] - d * PAS, x[1]))
+                d = x[1] - x[0]; q = y.rotation_difference(d.normalized()) if d.length > .02 else Quaternion(); d = Quaternion().slerp(q, min(max(s.sorti, 0.), 1.)) @ y; out.append((f'long{i:02d}_{c}', x[1] - d * PAS, x[1]))
             else: out.append((f'long{i:02d}_{c}', r, r + y * PAS))
         for q in (0, 1):
             p = [x[j]] + x[j + 1 + q * N_BRIDE: j + 1 + (q + 1) * N_BRIDE]; out += [(f'bride{q}{i}_{c}', p[i], p[i + 1]) for i in range(N_BRIDE)]

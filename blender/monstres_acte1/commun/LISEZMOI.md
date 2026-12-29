@@ -140,3 +140,10 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Pagne : une bande suit le poids de son milieu, pas de ses bords, sinon les bandes voisines restent soudées et font un panneau.
 - Étincelle : largeur nulle à la queue, pleine à la tête, retard propre à chacune (0,02 à 0,10 s), quelques très longues et beaucoup de courtes.
 - Brume déchirée : le trou seul fait une tache noire, les lambeaux seuls font des coups de pinceau. Les deux ensemble, faibles, et les lambeaux aspirés derrière le bloc (`SILLAGE`). En ajouter diminue la place de la poussière : l'orc doit rester lisible.
+- Lancer un bloc au bout de sa chaîne : le fer suit l'avant-bras, pas la main. Tant que le coude reste plié, chaque maillon qui sort tourne de 80 à 95° en une ou deux images. Le bras doit aller chercher le bloc (`fleau`, de 4,66 à 5,85 s) : c'est plus juste, et l'angle tombe à 42°. La main reste derrière le bloc, sinon elle le rattrape et la chaîne rentre pendant le vol.
+- Une chaîne sort ou rentre à moins de 12 maillons par seconde quand elle part à plus de 100° du fer. Le maillon qui sort tourne à vitesse constante, sans adoucir le départ ni l'arrivée : l'adoucir ajoutait la moitié à la vitesse au milieu.
+- Une main qui saisit une chaîne tendue : `paume` donne le milieu de ce que la main fermée tient ; sept corrections suffisent pour l'y amener. Ne partir qu'une fois le corps revenu en avant, sinon le bras est trop court de plus d'un mètre.
+- Fente qui annonce un coup : à 30 m/s et 20 cm de large on ne la voit pas. À 14 m/s, 40 cm, bords relevés, avec trois branches, elle court vers le joueur et se lit aussi en caméra normale.
+- Dalles touchées deux fois (la fente, puis le choc) : deux jeux de morceaux, le premier visible jusqu'au second coup (`FX_Levres`). Sinon la fente s'arrête au bord du futur cratère, juste là où est le joueur.
+- Gravier d'annonce posé au sol dès la première image : il trahit l'endroit avant le geste. Le faire sortir de la fente (`NAIT`).
+- Dans la caméra de boss, le joueur attend à la distance où le coup arrive. Placé plus près, il a l'impact dans le dos, au bord de l'image.

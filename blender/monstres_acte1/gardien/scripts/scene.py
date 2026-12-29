@@ -3,9 +3,11 @@ The shadow that hardens on the ground is the warning of the game: clips.SOL says
 import os, sys, math; ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'commun')]
 import clips as C, effets as E
 BOSS = dict(recul=16., haut=5.5, champ=(58., 47.), leve=(7.5, 2.))                 # metres behind the orc, height of the lens; vertical field and how far it looks up, in degrees, with the boss 6 then 16 metres away, straight in between. Worked out from the clip: the raised block goes up to 18.2 m, three metres in front of the boss
-CADRE = dict(Moulinet=dict(recul=16., haut=6.5, champ=54., leve=-1.))              # a spell may ask for its own: here nothing goes higher than his head, but the blocks go fourteen metres to each side and the ground tells the story
+CADRE = dict(Moulinet=dict(recul=16., haut=6.5, champ=54., leve=-1.), Fleau=dict(recul=15., haut=6.5, champ=56., leve=0.))              # a spell may ask for its own: here nothing goes higher than his head, but the blocks go fourteen metres to each side and the ground tells the story
 i = sys.argv.index('--') + 2; plan = sys.argv[i]; nom = sys.argv[i + 1]; sx, sy, sr, s0, s1 = C.SOL.get(nom, (0, 0, 0, 0, 0))
 boss = plan.startswith('boss')
+LARGE = dict(Fleau=((-17., -19.5, 6.5), (-.6, -7.2, 4.0), 42.))                    # wide view of a spell that goes far: place of the camera, what it looks at (space of the giant), vertical field. VUE=x,y,z,x,y,z,field tries another one
+if os.environ.get('VUE'): v = list(map(float, os.environ['VUE'].split(','))); LARGE[nom] = (v[:3], v[3:6], v[6])
 if boss: k = min(max((float(plan[4:]) - 6) / 10, 0), 1); BOSS.update({n: BOSS[n][0] * (1 - k) + BOSS[n][1] * k for n in ('champ', 'leve')}); BOSS.update(zip(BOSS, map(float, os.environ['BOSS'].split(',')))) if os.environ.get('BOSS') else BOSS.update(CADRE.get(nom, {}))      # BOSS=16,5.5,58,7.5 tries another setting
 if plan.startswith(('jeu', 'boss')): d = float(plan[4 if boss else 3:]); sys.argv[i] = 'jeu'; C.PLACE = {n: (C.SOL[n][0] if n in C.SOL and d < 9 else 0, -d, 0) for n in C.CLIPS}; C.PLACE.update({n: (*(q[0], q[1]), 0) for n, q in C.ABRI.items()}); C.PLACE.update({nom: tuple(map(float, os.environ['PLACE'].split(',')))} if os.environ.get('PLACE') else {})      # PLACE=x,y,angle: the orc has stepped aside
 f = os.path.join(ICI, '..', '..', 'commun', 'scene.py'); s = open(f).read()
@@ -16,17 +18,24 @@ def elargir(S):
     for v in S.objects['Sol'].data.vertices: v.co.x *= 3; v.co.y *= 3
     b = S.objects['Brume']; b.scale = (2.6,) * 3
 def avant(S, i, r, sens, depart, plan):
-    """The orc faces the giant in the shots that follow it, and runs in to the shelter when the clip has one (ENTREE); the mark grows until the blow lands."""
+    """The orc faces the giant in the shots that follow it, and runs in to the shelter when the clip has a way for him (TRAJET); the mark grows until the blow lands."""
     import bpy; from mathutils import Vector as V, Matrix
-    q = S.objects['ARM_Orc']; base = avant.__dict__.setdefault('base', q.matrix_world.copy()); recul = V()
-    if nom in C.ENTREE and not os.environ.get('PLACE'):
-        t0, dure, long = C.ENTREE[nom]; t = i / 60; u = min(max((t - t0) / dure, 0), 1); recul = sens @ V((0, -long * (1 - u * u * (3 - 2 * u)), 0)); cam = S.camera; c0 = avant.__dict__.setdefault('cam', cam.location.copy())
+    q = S.objects['ARM_Orc']; base = avant.__dict__.setdefault('base', q.matrix_world.copy()); cam = S.camera; c0 = avant.__dict__.setdefault('cam', cam.location.copy()); K = C.TRAJET.get(nom) if not os.environ.get('PLACE') else None; t = i / 60; ref = V((*C.ABRI.get(nom, (3.6, -7.4 if nom != 'Marche' else -11.5)), 0))
+    if K:
+        def ou(t):
+            """Place of the player at t, share of the run (0 still .. 1), way he looks (0: towards +y, the giant is there)."""
+            k = max([j for j in range(len(K)) if K[j][0] <= t] or [0]); a_, b_ = K[k], K[min(k + 1, len(K) - 1)]; p, q_ = V((*a_[1:], 0)), V((*b_[1:], 0)); regard = lambda p: math.atan2(p.x - 0., -1. - p.y)
+            if (q_ - p).length < .1 or t <= a_[0]: return p, 0., regard(p)
+            u = (t - a_[0]) / (b_[0] - a_[0]); d = q_ - p; w = min(max((t - a_[0]) / .14, 0), 1) * min(max((b_[0] - t) / .14, 0), 1); h = math.atan2(-d.x, d.y); g = regard(p.lerp(q_, u)); e = (h - g + math.pi) % math.tau - math.pi; v = .12; return p.lerp(q_, (u * u / (2 * v) if u < v else u - v / 2 if u < 1 - v else 1 - v - (1 - u) ** 2 / (2 * v)) / (1 - v)), w, g + e * w
         if not hasattr(avant, 'course'):
             f = S.frame_current; avant.garde = [b.matrix_basis.copy() for b in q.pose.bones]; q.animation_data_create().action = bpy.data.actions['AN_Orc_Run']; avant.course = [(S.frame_set(k), [b.matrix_basis.copy() for b in q.pose.bones])[1] for k in range(21)]; q.animation_data_clear(); S.frame_set(f)
-        w = min(max((t - t0 + .06) / .16, 0), 1) * min(max((t0 + dure + .04 - t) / .18, 0), 1); k = (t - t0) * 30 % 20; a_, b_ = avant.course[int(k)], avant.course[int(k) + 1]
+        p, w, cap = ou(t); k = t * 30 % 20; a_, b_ = avant.course[int(k)], avant.course[int(k) + 1]
         for b, m, x, y in zip(q.pose.bones, avant.garde, a_, b_): b.matrix_basis = m.lerp(x.lerp(y, k % 1), w)
-        if plan == 'jeu': q.matrix_world = Matrix.Translation(recul) @ base; cam.location = c0 + recul
-    if plan != 'jeu': p = depart + sens @ V((*C.ABRI.get(nom, (3.6, -7.4 if nom != 'Marche' else -11.5)), 0)) + recul; q.matrix_world = Matrix.Translation(p) @ Matrix.Rotation(sens.to_euler().z + math.pi, 4, 'Z') @ base
+        o = base.translation.copy(); recul = sens @ (p - ref); suite = sens @ (sum((ou(t - .06 * j)[0] for j in range(9)), V()) / 9 - ref)      # the camera comes a little late
+        if plan == 'jeu': q.matrix_world = Matrix.Translation(o + recul) @ Matrix.Rotation(cap, 4, 'Z') @ Matrix.Translation(-o) @ base; cam.location = c0 + suite
+        else: q.matrix_world = Matrix.Translation(depart + sens @ p) @ Matrix.Rotation(sens.to_euler().z + math.pi + cap, 4, 'Z') @ base
+    elif plan != 'jeu': q.matrix_world = Matrix.Translation(depart + sens @ ref) @ Matrix.Rotation(sens.to_euler().z + math.pi, 4, 'Z') @ base
+    if plan == 'suivi' and nom in LARGE: p, v, champ = LARGE[nom]; p, v = (depart + sens @ V(x) for x in (p, v)); cam.matrix_world = Matrix.Translation(p) @ (v - p).to_track_quat('-Z', 'Y').to_matrix().to_4x4(); cam.data.angle = math.radians(champ)
     if nom in E.CRATERES or nom in E.SILLONS: avant.__dict__.get('sol') or setattr(avant, 'sol', E.Effets(S, nom, sens, depart)); avant.sol.image(i / 60)
     if nom in E.SIGNE: avant.__dict__.get('signe') or setattr(avant, 'signe', E.Signe(S, nom, sens, depart)); avant.signe.image(i / 60)
 exec(compile(s, f, 'exec'), {'__file__': f, '__name__': '__main__', 'elargir': elargir, 'avant': avant})

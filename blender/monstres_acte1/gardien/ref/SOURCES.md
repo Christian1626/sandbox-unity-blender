@@ -26,3 +26,13 @@ Regardé pour comprendre le geste et le rythme. Aucune image gardée dans le dé
 | https://gamevfxdb.com | inaccessible depuis cette machine (connexion refusée, deux essais) | rien |
 
 - Dalles cassées, pierres, poussière et étincelles : faites par script dans `scripts/effets.py`. La pierre reprend `dark_rock_02` (Poly Haven, CC0) ci-dessus ; la poussière est du bruit calculé, sans image.
+
+## Étape B : `Fleau`
+
+| Page | Statut | Ce qui en a été retenu |
+|---|---|---|
+| https://www.zeldaspeedruns.com/tp/boss/darkhammer | lue par l'outil de lecture | il fait tourner la masse au moins 1,5 s avant de pouvoir la lancer |
+| Résumés de recherche sur les boss à boulet et chaîne (Nioh, Onryoki ; Phantom Blade Zero, The Crusher) | résumés du moteur de recherche seulement | on esquive de côté au moment où le boulet quitte la main ; le retour de la chaîne est un second danger |
+| https://mobalytics.gg/gamebase/guides/phantom-blade-zero-the-crusher-and-the-saw | refusée par le site (403) | rien |
+
+- Aucune image ni courbe reprise. Pas de nouvelle texture.
