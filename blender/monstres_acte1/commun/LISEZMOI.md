@@ -117,7 +117,11 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Un bloc qui passe au-dessus de la tête se décrit par un angle autour du poignet (`ang_`, de 0 à 360), pas par des points de passage : il fait un vrai tour sur sa chaîne et retombe debout.
 - Point le plus bas d'un bloc pour n'importe quelle inclinaison : garder 700 points de sa coque (`coque_bloc`). Il se pose alors juste au sol et ne s'enfonce qu'à l'impact.
 - Un pied qui arrive sur le talon : `relev` de `clips.py` calcule sur les vrais points du pied de combien le relever.
-- Caméra du joueur avec un boss de 10 m : à 6 m, tout ce qui est au-dessus d'environ 6 m sort de l'image. Le bloc levé disparaît. L'annonce se lit au bloc qui quitte le sol, au pied qui avance et à l'ombre qui grandit (`clips.SOL`). Pendant l'ouverture, la tête descend dans l'image.
+- Caméra avec un boss de 10 m : celle du joueur perd tout ce qui est au-dessus d'environ 6 m. `BOSS` de `gardien/scripts/scene.py` (plans `boss6`, `boss16`) garde ensemble l'orc, la tête et le bloc levé. Mesurer d'abord l'angle le plus haut sur tout le clip : le bloc monte à 18,2 m, pas à 16 comme estimé.
+- Mélanger deux formes d'une chaîne en ligne droite traverse ce qui est entre elles. Faire en sorte que les deux soient du même côté de l'obstacle : ici, la chaîne de cheville au repos est couchée à l'extérieur du pied.
+- Peau de momie : creux peu profonds (le cœur du membre rempli à 0,92 de son rayon) et creux plus sombres mais jamais noirs. Des fentes noires sur une peau claire font une écorce de bouleau, surtout sous la lune : la juger dans `scene.py`, pas seulement dans `voir.py`.
+- Pagne : des bandes qui finissent chacune en une seule pointe large. Sur la cuisse elles suivent l'os de la cuisse, entre les jambes et derrière elles pendent.
+- Regarder sous la gorge quand la tête est baissée : le moignon du crâne doit viser le cou, sinon il ressort en boule.
 - Décor de nuit pour un géant : `gardien/scripts/scene.py` agrandit le sol et la brume, recule les caméras et garde l'orc dans tous les plans. La brume du décor commun couvre tout au-delà de 11 m.
 - Échelle de `gardien/scripts/voir.py` : un facteur (.7). Avec 70, Blender calcule une image de 93 000 points de large et semble bloqué.
 - Un Blender qui semble bloqué pendant des heures : le Mac dormait. `pmset -g log` le dit.

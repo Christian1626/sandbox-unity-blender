@@ -1,15 +1,15 @@
 """Iron, chains, cloth, heart and eyes of the Gardien, piece by piece in the Boite of commun/formes.py (each piece is closed and carries its bones). Everything is in the rest pose of modele.py."""
 import modele as M; from modele import *
-import formes as F; from formes import *
+import formes as F; from formes import *; from squelette import lisse
 for n, t, p in (('FER', 1.1, 62), ('LINGE', 1.3, 75), ('BOURRE', 1.0, 45)):
     if n not in F.MATS: F.MATS.append(n)
     F.TUILE[n] = t; F.PLI[n] = p
 up = V((0, 0, 1))
-def bande(P, N, w, e, os_, mat='FER', biseau=.012, sale=.35, use=.004, bouts=True):
+def bande(P, N, w, e, os_, mat='FER', biseau=.012, sale=.35, use=.004, bouts=True, mince=None):
     """Flat bar of iron along P: N outwards (one per point), w wide, e thick, edges knocked off, a little uneven."""
     P = [V(p) for p in P]; N = [V(n) for n in N]; n = len(P); vs, us, l = [], [], 0; u0, v0 = R(0, 9), R(0, 9); mt = F.TUILE[mat]; q = [(-.5, 0), (-.5, 1), (.5, 1), (.5, 0)]
     for k in range(n):
-        d = (P[min(k + 1, n - 1)] - P[max(k - 1, 0)]).normalized(); h = (N[k] - d * d.dot(N[k])).normalized(); x = d.cross(h); l += (P[k] - P[k - 1]).length if k else 0; ww = w * (w and R(.965, 1.03)); o = V((R(-1, 1), R(-1, 1), R(-1, 1))) * use
+        d = (P[min(k + 1, n - 1)] - P[max(k - 1, 0)]).normalized(); h = (N[k] - d * d.dot(N[k])).normalized(); x = d.cross(h); l += (P[k] - P[k - 1]).length if k else 0; ww = w * R(.965, 1.03) * (mince[k] if mince else 1.); o = V((R(-1, 1), R(-1, 1), R(-1, 1))) * use
         for a, b in q: vs.append(P[k] + o + x * (a * ww - math.copysign(biseau * b, a)) + h * e * b * R(.93, 1.05)); us.append((u0 + (a + b * .3) * w / mt, v0 + l / mt))
     fs, uvs = [], []; f = lambda *i: (fs.append(i), uvs.append([us[j] for j in i]))
     for k in range(n - 1):
@@ -60,25 +60,34 @@ def cage():
             q = [barre(i + j, h, 1.075) for j in (-.12, .5, 1, 1.5, 2.12)]; bande([crochet(p) for p in q], [dehors_(p) for p in q], w * R(.94, 1.06), e + .012 * (i % 4 == 0), t, use=.005)
         for i in range(N_BARRES): p = barre(i, h, 1.17); (clou(crochet(p), dehors_(p), .046 if h > 0 else .036, t, 1.1, haut=(0, 0, 1)) if i % 2 == 0 or h > 0 else None)
     for i in range(N_BARRES):
-        j = i if i <= 8 else i - 16; av = j in AVANT; gros = j % 2 == 0; w = (.138 if gros else .108) * R(.93, 1.07); e = .040; hb = -1.10 - .10 * R(0, 1) * gros
+        j = i if i <= 8 else i - 16; av = j in AVANT; gros = j % 2 == 0; w = (.160 if gros else .128) * R(.93, 1.07); e = .040; hb = -1.10 - .10 * R(0, 1) * gros
         H = [hb, -.93, -.62, -.31, -.05, .15, .30, .44]; q = [barre(j, h, 1.0 if not (h in (-.93, .30)) else 1.01) for h in H]; q = [p + V((R(-.007, .007), R(-.007, .007), 0)) for p in q]
         if av:
             hz, ma, ba = (f'barreau{j + 3}_h', CAGE_H * -.31, None)
             def os_(p, j=j): z = (TETE.inverted() @ p).z / CAGE_H; b = f'barreau{j + 3}'; return {t: 1.} if z > .27 or z < -.90 else ({b + '_h': 1.} if z > -.20 else {b + '_b': 1.} if z < -.42 else {b + '_h': (z + .42) / .22, b + '_b': 1 - (z + .42) / .22})
         else: os_ = t
-        n_ = [dehors_(p) for p in q]; bande([crochet(p) for p in q], n_, w, e, os_, use=.003)
+        n_ = [dehors_(p) for p in q]; bande([crochet(p) for p in q], n_, w, e, os_, use=.003, mince=[1, 1, 1, .92, .55, .50, .85, 1] if abs(j) == 1 else None)      # those in front of the eyes are eaten thin at that height
         d = T3 @ V((q[0].x * .10, q[0].y * .10, -1)); pointe(crochet(q[0]) + n_[0] * e * .5, d, R(.17, .26) if gros else R(.10, .17), w * .80, t, haut=tuple(n_[0]), plat=.42, pied=.02, ventre=1.1)      # points under the lower hoop
-        # above the upper hoop the big bars climb over the skull and stand up as spikes
-        if gros or abs(j) > 4:
-            r1 = rayonne(j); top = [q[-1], barre(j, .58, .965), barre(j, .74, .87)]; bande([crochet(p) for p in top], [T3 @ (r1 + V((0, 0, z))).normalized() for z in (.05, .2, .45)], w * .92, e, t); long_ = (.66, .0, .56, .0, .44, .0, .32, .0, .24)[abs(j)] or .22; long_ *= R(.92, 1.1) * (1.12 if j == 0 else 1); pointe(crochet(barre(j, .64, .965)), T3 @ (r1 * (.02 if gros else .30) + V((0, 0, 1))), long_, .088 if gros else .066, t, haut=tuple(T3 @ r1), pied=.16)
         if not av and abs(j) in (4, 6): p = barre(j, -.2, 1.10); pointe(crochet(p), dehors_(p), .20, .085, t, haut=(0, 0, 1), pied=.10)
+        # above the upper hoop the big bars bend over the skull and meet on the crown; each one carries a short spike, none the same
+        if gros:
+            r1 = rayonne(j); E_ = (-6, 14, 34, 54, 76); nd = lambda e: T3 @ (r1 * math.cos(rad(e)) + V((0, 0, math.sin(rad(e))))).normalized(); bande([crochet(dome(j, e, 1.01)) for e in E_], [nd(e) for e in E_], w * 1.05, e, t); q0 = (46, 0, 34, 0, 26, 0, 30, 0, 38)[abs(j)] + R(-5, 5); long_ = {0: .36, 2: .27, -2: .32, 4: .17, -4: .22, 6: .13, -6: .18, 8: .15}[j]
+            pointe(crochet(dome(j, q0, 1.04)), T3 @ (r1 * .22 + V((0, 0, 1))), long_, .094 if abs(j) < 5 else .070, t, haut=tuple(T3 @ r1), pied=.10, ventre=1.15)
+    # arch from ear to ear, a row of small teeth on it; plate where everything meets
+    n_ = lambda a: T3 @ V((math.sin(rad(a)), .25, math.cos(rad(a)))); arc = lambda a, k=1.035: crochet(V((barre(4, .36).x * k * math.sin(rad(a)), .10, CAGE_H * .36 + DOME * k * math.cos(rad(a))))); A_ = [-88 + 176 * i / 10 for i in range(11)]; bande([arc(a) for a in A_], [n_(a) for a in A_], .095, .034, t, use=.004)
+    for a in (-66, -46, -27, -9, 10, 28, 45, 67): pointe(arc(a, 1.07), n_(a), R(.07, .14), .060, t, haut=tuple(T3 @ V((0, 1, 0))), pied=.05, ventre=1.05)
+    for i in range(0, N_BARRES, 2): q = [dome(i + z, 50, 1.045) for z in (-.1, .5, 1, 1.5, 2.1)]; bande([crochet(p) for p in q], [T3 @ V((p.x, p.y / 1.1, .42)).normalized() for p in q], .075, .030, t, use=.004)      # small hoop half way up
+    c = V((0, 0, CAGE_H * .36 + DOME * 1.03)); bande([crochet(c + V((0, y, -.02 * abs(y) / .16))) for y in (-.17, -.08, .08, .17)], [T3 @ V((0, 0, 1))] * 4, .30, .045, t); [clou(crochet(c + V((x, y, .04))), T3 @ V((0, 0, 1)), .036, t) for x in (-.09, .09) for y in (-.10, .10)]
 def yeux():
+    """Two hard almonds, their outer end higher, a flat upper lid."""
+    a0, b0, inc = AMANDE
     for s, c in ((1, 'L'), (-1, 'R')):
-        p = V((s * OEIL.x, OEIL.y, OEIL.z)); n = V((s * REGARD.x, REGARD.y, REGARD.z)).normalized(); h, x = base(n, (0, 0, 1)); r = .080; vs = [TETE @ (p + n * r * .55)]; uv = [(0, 0)]; m = 14; T3 = TETE
-        for a_, z in ((.45, .46), (.85, .12), (1., -.35)):
-            for i in range(m): w = tau * i / m; vs.append(T3 @ (p + (h * math.cos(w) + x * math.sin(w)) * r * a_ + n * r * z)); uv.append((math.sin(w) * a_, math.cos(w) * a_))
-        vs.append(T3 @ (p - n * r)); uv.append((0, 0)); f = [(0, 1 + i, 1 + (i + 1) % m) for i in range(m)] + [(1 + k * m + i, 1 + (k + 1) * m + i, 1 + (k + 1) * m + (i + 1) % m, 1 + k * m + (i + 1) % m) for k in (0, 1) for i in range(m)] + [(1 + 2 * m + i, 1 + 3 * m, 1 + 2 * m + (i + 1) % m) for i in range(m)]
-        ajoute(vs, f, 'OEIL', [[uv[i] for i in g] for g in f], [(0, 0, 0)] * len(vs), 'oeil_' + c)
+        p = V((s * OEIL.x, OEIL.y, OEIL.z)); n = V((s * REGARD.x, REGARD.y, REGARD.z)).normalized(); x = V((1, 0, 0)); x = (x - n * x.dot(n)).normalized(); h = n.cross(x); h = h if h.z > 0 else -h; g = rad(inc) * s; x, h = x * math.cos(g) + h * math.sin(g), h * math.cos(g) - x * math.sin(g); m = 18; T3 = TETE; r = .060; vs = [T3 @ (p + n * r * .75)]; uv = [(0, 0)]
+        def bord(w, k): u = math.cos(w); v = math.sin(w); return x * u * a0 * k + h * (math.copysign(abs(v) ** 1.25, v) * (b0 * (.62 if v > 0 else 1.)) * k)
+        for a_, z in ((.45, .64), (.85, .28), (1., -.30)):
+            for i in range(m): w = tau * i / m; vs.append(T3 @ (p + bord(w, a_) + n * r * (z - 1.3 * (math.cos(w) * a_) ** 2))); uv.append((math.cos(w) * a_, math.sin(w) * a_))
+        vs.append(T3 @ (p - n * r * 1.8)); uv.append((0, 0)); f = [(0, 1 + i, 1 + (i + 1) % m) for i in range(m)] + [(1 + k * m + i, 1 + (k + 1) * m + i, 1 + (k + 1) * m + (i + 1) % m, 1 + k * m + (i + 1) % m) for k in (0, 1) for i in range(m)] + [(1 + 2 * m + i, 1 + 3 * m, 1 + 2 * m + (i + 1) % m) for i in range(m)]
+        ajoute(vs, f, 'OEIL', [[uv[i] for i in g_] for g_ in f], [(0, 0, 0)] * len(vs), 'oeil_' + c)
 
 # ------------------------------------------------------------ irons of the wrists and of the ankles
 def anneau(m, r0, r1, h, os_, n=8, tourne=.5, mat='FER', bosse=.012):
@@ -120,7 +129,7 @@ def points_chaines():
             L = N_BRIDE * PAS; d = a[j] - top; x = d.length; P = []; cr_ = max(L * L - x * x, 0) ** .5 * .60                       # it sags sideways when it is too long
             hors = V((a[j].x - B.translation.x, a[j].y - B.translation.y, 0)).normalized(); Q = [top + d * t + hors * math.sin(math.pi * t) * cr_ for t in [k / 60 for k in range(61)]]; l = [0]; [l.append(l[-1] + (Q[k + 1] - Q[k]).length) for k in range(60)]; P = [next((Q[k] for k in range(61) if l[k] >= l[-1] * i / N_BRIDE - 1e-9), Q[-1]) for i in range(N_BRIDE + 1)]; CHAINES[f'bride{j}_{c}'] = ([f'bride{j}{i}_{c}' for i in range(N_BRIDE)], P, 'fer_' + c)
         CHAINES['anneau_' + c] = ([f'anneau_{c}'], [b - y * .02, b + y * .16], 'fer_' + c)
-        m = fer_cheville(c); p = m @ V((s * .60, .16, -.16)); CHAINES['cheville_' + c] = ([f'cheville{i}_{c}' for i in range(7)], [V((p.x + s * .30 * min(i * .5, 1.2), p.y + .05 * i, max(p.z - PAS * i, .09))) if i < 4 else V((p.x + s * (.30 + .30 * (i - 3)), p.y + .15 + .20 * (i - 3), .09)) for i in range(8)], 'ferp_' + c)
+        m = fer_cheville(c); p = m @ V((s * .72, .16, -.16)); CHAINES['cheville_' + c] = ([f'cheville{i}_{c}' for i in range(7)], [V((p.x + s * .30 * min(i * .5, 1.2), p.y + .05 * i, max(p.z - PAS * i, .09))) if i < 4 else V((p.x + s * (.30 + .30 * (i - 3)), p.y + .15 + .20 * (i - 3), .09)) for i in range(8)], 'ferp_' + c)
     m = fer_poignet('L'); p = m @ V((-.30, .30, .22)); CHAINES['cassee'] = ([f'cassee{i}' for i in range(7)], [p + BAS * PAS * i for i in range(8)], 'fer_L')
     a, b = surf(5.6, -62, 1.12), surf(1.5, -96, 1.22); CHAINES['flanc'] = ([f'flanc{i}' for i in range(10)], [a.lerp(b, i / 10) + V((-.75 * math.sin(math.pi * i / 10), .10 * math.sin(math.pi * i / 10), 0)) for i in range(11)], 'thorax')
 def chaines_mobiles():
@@ -136,14 +145,16 @@ def ferrures():
     X, Y = BLOC.x / 2 + .035, BLOC.y / 2 + .035
     for c in 'LR':
         alea.seed(130 + (c == 'L')); B = bloc_repos(c); o = 'bloc_' + c; q = lambda x, y, z: B @ V((x, y, z)); d3 = B.to_3x3()
-        for z, w in ((-.60, .235), (-.27, .10)):
-            for (a, b, n) in (((-X, -Y), (X, -Y), (0, -1, 0)), ((X, -Y), (X, Y), (1, 0, 0)), ((X, Y), (-X, Y), (0, 1, 0)), ((-X, Y), (-X, -Y), (-1, 0, 0))):
-                P = [q(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z + R(-.012, .012)) for t in (-.02, .17, .34, .5, .66, .83, 1.02)]; bande(P, [d3 @ V(n)] * 7, w, .055 if w > .2 else .035, o, use=.010)
-                if w > .2: [clou(q(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z + R(-.03, .03)) + d3 @ V(n) * .05, d3 @ V(n), R(.040, .055), o) for t in (.08, .30, .70, .93)]
-        for f, n in ((-.74, 0), (-.05, 0), (.66, 0), (-.70, 1), (.02, 1), (.72, 1), (-.4, 2), (.45, 2), (-.42, 3), (.40, 3)):
-            nn = V(((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0))[n]); lat = V((1, 0, 0)) if n < 2 else V((0, 1, 0)); D = Y if n < 2 else X; g = lambda k, z: B @ (lat * f + nn * k + V((0, 0, z))); bas = -R(.86, 1.22); w = R(.20, .27)
-            bande([g(D - .42, .045), g(D - .08, .055), g(D + .045, .0), g(D + .065, -.30), g(D + .065, -.62), g(D + .055, bas)], [d3 @ v for v in (up, up, up + nn, nn, nn, nn)], w, .060, o, use=.010)
-            for z in (-.17, -.44, bas + .12): clou(g(D + .12, z) , d3 @ nn, R(.042, .056), o)
+        # one wide belt, not level, bolted; it stands off the stones where they stick out
+        zc = lambda x, y: -.50 + (.075 * x / X - .05 * y / Y) * (1 if c == 'L' else -1); X, Y = X + .01, Y + .01
+        for (a, b, n) in (((-X, -Y), (X, -Y), (0, -1, 0)), ((X, -Y), (X, Y), (1, 0, 0)), ((X, Y), (-X, Y), (0, 1, 0)), ((-X, Y), (-X, -Y), (-1, 0, 0))):
+            g = lambda t, e=0., z=0.: (lambda x, y: q(x, y, zc(x, y) + z) + d3 @ V(n) * e)(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); bande([g(t, R(-.01, .02), R(-.012, .012)) for t in (-.03, .17, .34, .5, .66, .83, 1.03)], [d3 @ V(n)] * 7, .33, .075, o, biseau=.018, use=.010)
+            for t in (.07, .24, .42, .60, .78, .93): clou(g(t + R(-.02, .02), .08, R(-.05, .05)), d3 @ V(n), R(.050, .066), o)
+        # a few short cramps bent over the top, all different, their ends torn
+        for f, n, bas, w in (((-.70, 0, -.92, .26), (.34, 0, -.80, .22), (-.30, 1, -1.02, .24), (.74, 1, -.78, .24), (.30, 2, -.90, .25), (-.44, 3, -.84, .23)) if c == 'L' else ((-.26, 0, -1.0, .26), (.76, 0, -.80, .22), (-.08, 1, -.84, .24), (.62, 1, -.96, .24), (-.40, 2, -.82, .23), (.36, 3, -.98, .25))):
+            nn = V(((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0))[n]); lat = V((1, 0, 0)) if n < 2 else V((0, 1, 0)); D = Y if n < 2 else X; k_ = R(-.09, .09); g = lambda k, z: B @ (lat * (f + k_ * (z + .5)) + nn * k + V((0, 0, z)))
+            bande([g(D - .46, .13), g(D - .10, .13), g(D + .05, .06), g(D + .125, -.24), g(D + .125, -.60), g(D + .06, bas)], [d3 @ v for v in (up, up, up + nn, nn, nn, nn)], w, .065, o, biseau=.016, use=.012); pointe(g(D + .085, bas + .04), d3 @ V((0, 0, -1)), R(.12, .22), w * .72, o, haut=tuple(d3 @ nn), pied=.02, ventre=1.0, plat=.34)
+            for z in (-.16, -.50, bas + .13): clou(g(D + .18, z), d3 @ nn, R(.052, .068), o)
         for a in ANCRES: P = [q(a.x - .24, 0, .03), q(a.x - .17, 0, .17), q(a.x, 0, .25), q(a.x + .17, 0, .17), q(a.x + .24, 0, .03)]; tube(P, .072, o, 'FER', seg=6, sub=2, bouts=('plat', 'plat'), bosses=.05); [clou(q(a.x + x, y, .04), d3 @ up, .06, o) for x in (-.30, .30) for y in (-.10, .10)]
         for i in range(3): x = R(-.8, .8); p = q(x, -Y - .10, -1.0); racine(p, d3 @ V((0, -.2, -1)), R(.4, .8), .025, o, 'FER', n=4, tombe=.8)      # rust that hangs in strings
 
@@ -157,9 +168,16 @@ def chaines_corps():
     tour([(5.5, -100, .05), (5.75, -124, .06), (6.05, -150, .06), (6.4, -172, .07), (6.75, 160, .10), (7.2, 128, .16), (7.35, 88, .20), (7.2, 48, .16), (6.6, 14, .14), (5.8, -14, .14), (4.8, -36, .10), (4.1, -58, .06), (4.7, -82, .05), (5.5, -100, .05)], 1.06, .055, m=12)
     # from the left flank, over the right shoulder
     tour([(5.4, 96, .05), (5.7, 128, .06), (6.15, 158, .06), (6.7, -166, .08), (7.15, -130, .16), (7.3, -92, .20), (7.05, -50, .18), (6.5, -16, .15), (5.7, 14, .14), (4.7, 34, .10), (4.2, 62, .06), (4.9, 84, .05), (5.4, 96, .05)], 1.06, .055, m=12)
-    # heap on the right shoulder: a loop that stands above the back
-    S = J['bras_R']; P = [S + V(p) for p in ((.42, -.62, .10), (.14, -.54, .52), (-.22, -.24, .70), (-.36, .16, .66), (-.18, .50, .46), (.22, .62, .44), (.48, .36, .68), (.42, -.02, .84), (.28, -.36, .66))]; chaine_posee(P, [(p - S + V((0, 0, .3))).normalized() for p in P], lambda p: 'omoplate_R', PAS * 1.18, 1.18, m=12)
-    S = J['bras_L']; P = [S + V(p) for p in ((-.46, -.46, .22), (-.10, -.36, .46), (.16, .0, .44), (.04, .36, .36), (-.38, .52, .40))]; chaine_posee(P, [(p - S + V((0, 0, .3))).normalized() for p in P], lambda p: 'omoplate_L', PAS, 1., m=12)
+    # a second pair crosses the first one on the back, lower and thicker
+    tour([(6.9, -74, .22), (6.5, -40, .20), (5.9, -14, .24), (5.2, 12, .24), (4.5, 34, .16), (3.9, 54, .10), (3.3, 72, .08)], 1.20, .06, m=10); tour([(6.8, 78, .20), (6.35, 44, .20), (5.7, 18, .28), (5.0, -8, .30), (4.3, -30, .20), (3.7, -50, .10), (3.1, -70, .08)], 1.20, .06, m=10)
+    tour([(7.45, -110, .14), (7.6, -70, .12), (7.7, -30, .12), (7.7, 10, .12), (7.6, 50, .12), (7.45, 95, .14)], .92, .05, m=8, seg=5)      # yoke at the foot of the neck
+    # heap on the right shoulder: a great loop that stands above the back, two turns under it
+    S = J['bras_R']; pose = lambda pts, os_, k, m: chaine_posee([S + V(p) for p in pts], [(V(p) + V((0, 0, .3))).normalized() for p in pts], lambda p: os_, PAS * k, k, m=m)
+    pose(((.42, -.62, .10), (.14, -.54, .52), (-.22, -.24, .70), (-.36, .16, .66), (-.18, .50, .46), (.22, .62, .44), (.48, .36, .68), (.42, -.02, .84), (.28, -.36, .66)), 'omoplate_R', 1.18, 12)
+    pose(((.62, -.10, .50), (.46, -.02, .86), (.12, .06, 1.08), (-.28, .10, 1.06), (-.56, .14, .84), (-.62, .16, .52), (-.52, .10, .10)), 'omoplate_R', 1.36, 12)
+    pose(((-.62, -.34, .10), (-.40, -.52, .40), (-.02, -.60, .58), (.36, -.44, .70), (.66, -.10, .62), (.80, .30, .44)), 'omoplate_R', 1.05, 10)
+    S = J['bras_L']; pose(((-.46, -.46, .22), (-.10, -.36, .46), (.16, .0, .44), (.04, .36, .36), (-.38, .52, .40)), 'omoplate_L', 1., 12)
+    pose(((-.70, .30, .46), (-.42, .10, .72), (-.04, -.04, .82), (.30, -.10, .60), (.40, -.10, .22)), 'omoplate_L', 1.15, 10)
     # waist: two turns, thin chains that droop in front, a loop on the left hip
     for t0, k, d in ((1.95, .80, .05), (1.55, .86, .12)): tour([(t0 + .12 * math.sin(rad(a * 2 + 40 * k)), a, d + .03 * math.sin(rad(a * 3))) for a in range(0, 361, 30)], k, .03, m=8, seg=5)
     for a0, a1, t0, creux, k in ((118, 238, 1.65, 1.05, .46), (96, 196, 1.75, .62, .42), (150, 262, 1.5, .70, .44)):
@@ -193,18 +211,18 @@ def percer(k0, m, trous):
         for z in range(4): y = (z + 1) % 4; fs += [((a[z], a[y], n + y, n + z), [u[z], u[y], ui[y], ui[z]]), ((b[y], b[z], n + 4 + z, n + 4 + y), [u[y], u[z], ui[z], ui[y]]), ((n + z, n + y, n + 4 + y, n + 4 + z), [ui[z], ui[y], ui[y], ui[z]])]
         m0 = B.m[q]; B.f[q], B.uv[q] = fs[0]; B.f[q + 1], B.uv[q + 1] = fs[1]
         for x, y in fs[2:]: B.f.append(x); B.uv.append(y); B.m.append(m0); B.dessous.append(False)
-def toile(nom, par, chute, n, nv, poids, l, pointe=None, plis=2., creux=.06, e=.020, dents=.32, hors=None, trous=(), sale=(.25, .6), fils=2, mat='LINGE'):
-    """Torn cloth. chute(u, t): its shape, t metres down over l; hors(u): outwards; n x nv points; pointe(u): length of the strands, 0 to 1; dents: how far up it is torn between two long points; poids(p, u, t)."""
+def toile(nom, par, chute, n, nv, poids, l, pointe=None, plis=2., creux=.06, e=.020, dents=.32, hors=None, trous=(), sale=(.25, .6), fils=2, mat='LINGE', fuseau=0.):
+    """Torn cloth. chute(u, t): its shape, t metres down over l; hors(u): outwards; n x nv points; pointe(u): length of the strands, 0 to 1; fuseau: how much it narrows towards its end, with ragged sides; dents: how far up it is torn between two long points; poids(p, u, t)."""
     pointe = pointe or (lambda u: 1.); ph = R(0, tau); q_ = alea.randrange(2); env = [pointe(j / (n - 1)) for j in range(n)]; court = [max(x * (1 - dents * R(.6, 1.9)), .10) for x in env]; lon = [x * R(.88, 1.05) if (j + q_) % 2 or R(0, 1) < .12 else c + .02 for j, (x, c) in enumerate(zip(env, court))]; P, T_ = [], []
     for i in range(nv):
         P.append([]); T_.append([])
         for j in range(n):
-            u = j / (n - 1); t = lon[j] if i == nv - 1 else court[j] * (i + (R(-.2, .2) if i else 0)) / (nv - 2); k = (.62 * math.sin(ph + (u + .10 * t) * plis * tau) + .38 * math.sin(2.3 * ph + (u - .22 * t) * plis * 2.17 * tau)) * (.35 + .9 * min(t * 1.8, 1)); u += R(-.22, .22) * (i > 0) / (n - 1); P[-1].append(chute(u, t * l) + hors(u) * (creux * k + .02 * math.sin(9 * t + ph))); T_[-1].append(t)
+            u = j / (n - 1); t = lon[j] if i == nv - 1 else court[j] * (i + (R(-.2, .2) if i else 0)) / (nv - 2); k = (.62 * math.sin(ph + (u + .10 * t) * plis * tau) + .38 * math.sin(2.3 * ph + (u - .22 * t) * plis * 2.17 * tau)) * (.35 + .9 * min(t * 1.8, 1)); u += R(-.22, .22) * (i > 0) / (n - 1); u = .5 + (u - .5) * (1 - fuseau * t ** 1.2) * (1 + (R(-.30, .22) if fuseau and i > 1 and j in (0, n - 1) else 0)); P[-1].append(chute(u, t * l) + hors(u) * (creux * k + .02 * math.sin(9 * t + ph))); T_[-1].append(t)
     k0 = len(F.B.f); mil = hors(.5); w = lambda i, j: poids(P[i][j], j / (n - 1), T_[i][j]); nappe(P, e, lambda u, v: w(round(v * (nv - 1)), round(u * (n - 1))), mat, mil, sale=sale); percer(k0, n, trous)
     for j in range(0, n, max(1, fils)): racine(P[-1][j] - (P[-1][j] - P[-2][j]).normalized() * .05, BAS + V((R(-.25, .25), R(-.25, .25), 0)), l * R(.04, .13), R(.018, .030), w(nv - 1, j), mat, n=2, seg=3)
 def hanche(a, s):
     """Fall of the skirt: a around the hips, 0 behind, 90 left, 180 in front; s metres down from the belt."""
-    c = math.cos(rad(a)); x = math.sin(rad(a)); g = min(s / .9, 1); g = g * g * (3 - 2 * g); av = max(-c, 0); rx = .66 + .56 * g + .06 * s; ry = (.58 + .34 * g + .10 * s if c < 0 else .54 + .24 * g + .03 * s); ry *= 1 + .16 * g * x * x; return V((x * rx, .02 + c * ry, 7.36 - .10 * av - s))
+    c = math.cos(rad(a)); x = math.sin(rad(a)); g = min(s / .9, 1); g = g * g * (3 - 2 * g); av = max(-c, 0); rx = .66 + .60 * g + .06 * s; ry = (.58 + .40 * g + .08 * s if c < 0 else .54 + .24 * g + .03 * s); ry *= 1 + .34 * g * x * x; return V((x * rx, .02 + c * ry, 7.36 - .10 * av - s))
 PAGNE = {'avR': (-1, 200, 2.0), 'avM': (0, 180, 2.0), 'avL': (1, 160, 2.0), 'arR': (-1, 335, 1.), 'arL': (1, 25, 1.)}      # chains of the skirt: where they hang
 L_PAGNE = 4.7
 def pagne():
@@ -214,32 +232,47 @@ def pagne():
     def poids(p, a, t):
         """The two nearest chains by angle, the right bone by height; the top is stuck to the hips."""
         d = sorted(((abs((a - b + 180) % 360 - 180), n) for n, b in ang.items()))[:2]; s = d[0][0] + d[1][0]; k = d[1][0] / s if s else 1; k = k * k * (3 - 2 * k) if d[1][0] < 70 else 1; o = {}; h = (t * L - .30) / (L * .85 - .30) * N_
-        if abs((a - 90 + 180) % 360 - 180) < 34 or abs((a - 270 + 180) % 360 - 180) < 34: c = 'L' if a < 180 else 'R'; f = min(max(t * L / 1.1, 0), 1) * .85; return {'bassin': 1 - f, 'cuisse_' + c: f}      # over the side of the thigh it follows the thigh
-        for (x, n), w in zip(d, (k, 1 - k)):
+        b_ = abs((a + 180) % 360 - 180); c = 'L' if 0 < a % 360 < 180 else 'R'; g = lisse(b_, 40, 58) * (1 - lisse(b_, 152, 172))      # on the front and the side of a thigh it lies on the thigh; between the legs and behind, it hangs
+        if g > .02: f = lisse(t * L, .10, 1.0) * .92; o = {'bassin': g * (1 - f), 'cuisse_' + c: g * f}
+        k, k2 = k * (1 - g), (1 - k) * (1 - g)
+        for (x, n), w in zip(d, (k, k2)):
             if w < .02: continue
             if h <= 0: o['bassin'] = o.get('bassin', 0) + w; continue
             i = min(int(h), N_ - 1); f = h - i; b = f'pagne{n}{i}'; g = min(f * 2, 1) if i == 0 else .5 + min(f, .5); o[b] = o.get(b, 0) + w * g; b = f'pagne{n}{i - 1}' if i else 'bassin'; o[b] = o.get(b, 0) + w * (1 - g)
         o = dict(sorted(o.items(), key=lambda z: -z[1])[:4]); return o
     def pan(a0, a1, l, n, nv, pointe, k=1., **q): toile('', None, lambda u, s: (lambda p: V((p.x * k, p.y * k, p.z)))(hanche(a0 + (a1 - a0) * u, s)), n, nv, lambda p, u, t: poids(p, a0 + (a1 - a0) * u, t * l / L), l, pointe, hors=lambda u: V((math.sin(rad(a0 + (a1 - a0) * u)), math.cos(rad(a0 + (a1 - a0) * u)), 0)), **q)
-    h = lambda c, p=.6: lambda u: 1 - p * abs(2 * (u - c)) ** 1.3
-    pan(134, 232, L, 21, 10, h(.52, .42), .93, plis=4.6, creux=.12, trous=((3, 4), (5, 9), (6, 7), (5, 12), (4, 6), (6, 11), (4, 10)), dents=.58, fils=1)      # in front: the great torn drape
-    pan(112, 172, L * .62, 11, 7, h(.75, .6), 1.05, plis=2.6, creux=.07, trous=((3, 3), (4, 7))); pan(192, 262, L * .66, 12, 7, h(.22, .6), 1.04, plis=3., creux=.07, trous=((3, 6), (4, 2), (5, 8)))
-    pan(62, 122, L * .27, 10, 6, h(.4, .5), 1.06, plis=2., creux=.05, trous=((3, 4),)); pan(238, 302, L * .33, 10, 6, h(.5, .5), 1.06, plis=2., creux=.05, trous=((3, 5), (2, 7)))
-    pan(-72, 4, L * .74, 12, 7, h(.6, .5), 1.0, plis=2.4, creux=.07, trous=((4, 5), (3, 8))); pan(-8, 72, L * .66, 12, 7, h(.35, .5), 1.0, plis=2.4, creux=.07, trous=((3, 3), (4, 8)))
-    for a0, a1, l in ((142, 154, .70), (152, 165, .92), (170, 182, 1.06), (187, 200, .98), (204, 218, .84), (216, 230, .66), (300, 316, .86), (40, 56, .80)): pan(a0, a1, L * l, 4, 7, h(.5, .3), R(.95, 1.03), plis=.6, creux=.03, dents=.35, fils=1)      # single strips
+    h = lambda c, p=.6: lambda u: max(1 - p * abs(2 * (u - c)) ** 1.3, .16)
+    # under: long dark points all around, to the knees and a few below. angle, width, length (share of L), way out
+    for a, w, l in ((128, 20, .60), (141, 18, .78), (153, 17, .70), (164, 18, .96), (176, 17, .84), (187, 18, 1.04), (199, 17, .80), (211, 18, .92), (223, 19, .68), (236, 20, .56), (296, 22, .60), (314, 20, .80), (331, 20, .66), (347, 20, .88), (3, 20, .72), (20, 20, .92), (37, 20, .70), (54, 22, .62)): pan(a - w * .62, a + w * .62, L * l * R(.95, 1.05), 6, 8, h(.5 + R(-.22, .22), .85), R(.95, .99), plis=.9, creux=.05, dents=.16, fils=3, fuseau=.30, trous=((R(3, 6).__int__(), R(1, 3).__int__()),))
+    # over: shorter, wider pieces that overlap, torn between two points; on the thighs they follow the thigh
+    for a, w, l in ((108, 26, .34), (124, 30, .44), (146, 28, .55), (170, 30, .66), (196, 32, .70), (218, 32, .64), (240, 30, .56), (262, 28, .44), (284, 26, .44), (306, 28, .48), (330, 30, .52), (356, 30, .56), (22, 30, .50), (46, 28, .44), (68, 26, .34), (88, 26, .27)): pan(a - w / 2, a + w / 2, L * l * R(.93, 1.07), 7, 7, h(.5 + R(-.25, .25), .80), R(1.02, 1.07), plis=1.5, creux=.06, dents=.26, fils=3, fuseau=.10, trous=((3, R(1, 5).__int__()), (4, R(1, 5).__int__())))
+    # gathered yoke on the belly and on the back, its folds drawn to the left hip
+    pan(140, 226, L * .40, 15, 7, h(.45, .5), 1.09, plis=4.2, creux=.08, trous=((4, 4), (3, 9)), dents=.34, fils=2, fuseau=.06); pan(-44, 40, L * .33, 12, 6, h(.6, .5), 1.09, plis=3.2, creux=.07, dents=.34, fils=2, fuseau=.06)
     # belt: a thick roll of rags
     for i in range(4): P = [surf(1.75 - .22 * i + .10 * math.sin(rad(a * 2 + i * 60)), a, 1.12 + .07 * math.sin(rad(a * 3 + 70 * i))) for a in range(0, 360, 30)]; P = P + P[:1]; tube(P, [R(.075, .13) for _ in P], 'bassin', 'LINGE', seg=6, sub=2, aplati=.7, bosses=.22)
-    # long strip behind the right leg, torn like a strap
-    p = V((-.30, .70, 6.6)); q = [p + V((.02 * k, .12 * k, -1.32 * k)) for k in range(5)]; TOILES.append(([f'traine{k}' for k in range(4)], q, 'bassin')); noms = TOILES[-1][0]
-    toile('', None, lambda u, s: cr(q, s / 5.3 * 4) + V(((u - .5) * (.60 - .07 * s), -(u - .5) * (.42 - .05 * s), 0)), 5, 12, lambda p, u, t: os_toile(noms, 'bassin', t, .04), 5.3, lambda u: 1 - .35 * abs(2 * u - 1), hors=lambda u: V((0, 1, 0)), plis=.8, creux=.04, dents=.15, trous=((3, 1), (5, 2), (7, 1), (8, 2), (6, 1), (9, 1)), fils=1)
+    # long strip behind the right leg: rotten strap, then what is left of an iron, pierced, notched, broken into a point
+    p = V((-.30, .74, 6.6)); q = [p + V((.02 * k, .12 * k, -1.32 * k)) for k in range(5)]; TOILES.append(([f'traine{k}' for k in range(4)], q, 'bassin')); noms = TOILES[-1][0]; lar = lambda s: V((.80, -.60, 0)) * s
+    toile('', None, lambda u, s: cr(q, s / 5.3 * 4) + lar((u - .5) * (.62 - .05 * s)), 5, 9, lambda p, u, t: os_toile(noms, 'bassin', t * .56, .04), 3.0, lambda u: 1 - .30 * abs(2 * u - 1), hors=lambda u: V((.6, .8, 0)), plis=.8, creux=.04, dents=.35, trous=((3, 1), (5, 2), (4, 0), (6, 2)), fils=1)
+    n = V((.6, .8, 0)); f = lambda x, s: cr(q, s / 5.28 * 4) + lar(x) - n * .02
+    for s0, s1, w0, w1, b_ in ((2.55, 3.92, .47, .40, 'traine2'), (3.86, 5.05, .40, .30, 'traine3')):      # two plates, a long slot in each
+        for x in (-1, 1): bande([f(x * (w0 + (w1 - w0) * k - .19) / 2, s0 + (s1 - s0) * k) for k in (0, .3, .5, .72, 1)], [n] * 5, .20, .045, b_, use=.014, mince=[1, .86, 1.1, .78, 1])
+        for k in (.06, .40, .72, .95): w = w0 + (w1 - w0) * k; bande([f(-w / 2, s0 + (s1 - s0) * k), f(0, s0 + (s1 - s0) * k + .02), f(w / 2, s0 + (s1 - s0) * k)], [n] * 3, R(.17, .27), .050, b_, use=.010)
+        for k in (.16, .55, .84): x = R(-1, 1); x = math.copysign(1, x); w = w0 + (w1 - w0) * k; pointe(f(x * w * .48, s0 + (s1 - s0) * k), lar(x) + V((0, 0, .5)), R(.08, .14), .09, b_, haut=tuple(n), pied=.02, ventre=1., plat=.45)      # notches that catch
+    pointe(f(-.02, 4.98), (f(.05, 5.28) - f(-.02, 4.98)), .95, .27, 'traine3', haut=tuple(n), pied=.05, ventre=1.02, plat=.24)
 LAMBEAUX = {}
 def lambeaux():
     """Rags and thin chains that hang from the body: four chains of three bones; and a torn collar that hides where the head meets the neck."""
     alea.seed(160); LA, LB_ = M.LB['L'], M.LB['R']
-    for nom, p, par, l, k in (('bras', LB_.peau(2.1, 200, 1.05), 'bras_R', 1.9, .50), ('aisselle', surf(5.9, 104, 1.02), 'thorax', 2.1, .52), ('sein', surf(6.7, 150, 1.0), 'thorax', 1.6, .46), ('cou', surf(8.1, -160, 1.1), 'cou1', 1.5, .44)):
+    for nom, p, par, l, k in (('bras', LB_.peau(2.1, 200, 1.05), 'bras_R', 1.9, .50), ('aisselle', surf(5.9, 104, 1.02), 'thorax', 2.1, .52), ('sein', surf(6.7, 150, 1.0), 'thorax', 1.6, .46), ('cou', LA.peau(1.9, 205, 1.05), 'bras_L', 1.7, .48)):
         P = [p + BAS * l * i / 3 for i in range(4)]; noms = [f'lambeau_{nom}{i}' for i in range(3)]; TOILES.append((noms, P, par)); X = le_long_de(P, PAS * k)
         for i in range(len(X) - 1): c = (X[i] + X[i + 1]) / 2; t = (p.z - c.z) / l; h = V((1, .3, 0)) if i % 2 else V((-.3, 1, 0)); maillon(c, BAS, h, noms[min(int(t * 3), 2)], LONG * k, .36 * k, FIL * k, 8, 4)
-        for i in range(3): a = R(0, 360); q0 = p + V((R(-.12, .12), R(-.12, .12), .05)); d = V((math.cos(a), math.sin(a), 0)); ll = l * R(.45, .95); toile('', None, lambda u, s, q0=q0, d=d, ll=ll: q0 + d * (u - .5) * .30 * (1 - .5 * s / ll) + BAS * s, 4, 6, lambda p_, u, t, ll=ll: os_toile(noms, par, t * ll / l, .05), ll, lambda u: 1 - .5 * abs(2 * u - 1), hors=lambda u, d=d: V((-d.y, d.x, 0)), plis=.7, creux=.03, e=.016, dents=.3, fils=2)
+        for i in range(5): a = R(0, 360); q0 = p + V((R(-.20, .20), R(-.20, .20), .08)); d = V((math.cos(a), math.sin(a), 0)); ll = l * R(.45, .95); toile('', None, lambda u, s, q0=q0, d=d, ll=ll: q0 + d * (u - .5) * .42 * (1 - .5 * s / ll) + BAS * s, 4, 6, lambda p_, u, t, ll=ll: os_toile(noms, par, t * ll / l, .05), ll, lambda u: 1 - .5 * abs(2 * u - 1), hors=lambda u, d=d: V((-d.y, d.x, 0)), plis=.7, creux=.03, e=.016, dents=.3, fils=2)
+    # shoulders: torn strips that lie over them, stuck to the skin
+    for c in 'LR':
+        s = cote(c); L = M.LB[c]; S = J['bras_' + c]
+        for i in range(12):
+            a = -110 + 220 * i / 11 + R(-7, 7); u = R(1.45, 2.1) + .5 * (i % 3 == 0); top = S + V((-s * R(.05, .30), R(-.25, .25), .40)); P = [top, L.peau(1.05, a, 1.16), L.peau((1.05 + u) / 2, a + R(-6, 6), 1.16), L.peau(u, a + R(-10, 10), 1.10)]
+            lame(P, [V((0, 0, 1)), (L.vers(1.05, a) + V((0, 0, .5))).normalized(), L.vers(1.4, a), L.vers(u, a)], R(.18, .32), lambda t, c=c: {'omoplate_' + c: max(1 - t * 1.5, 0) + 1e-3, 'bras_' + c: min(t * 1.5, 1)}, 'LINGE', e=.045, n=3, plis=2, dents=.42, talon=.8, large=.35)
     # collar: strips from the back of the cage onto the shoulders, dark
     T3 = TETE.to_3x3(); w = lambda p: os_corps(min((k / 5 for k in range(30, 46)), key=lambda k: (corps(k)[0] - p).length))
     for i in range(26):

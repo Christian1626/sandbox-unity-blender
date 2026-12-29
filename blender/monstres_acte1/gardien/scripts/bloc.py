@@ -28,18 +28,20 @@ def bloc(c, h):
     g2 = g; d = np.maximum(g.boite((0, 0, -Z * .80), (X - .10, Y - .10, Z * .76), None, .05), g.plan((0, 0, 0), (0, 0, 1))); d = np.maximum(d, np.maximum(np.abs(g.X) * .94 - g.Z * .42 - X * 1.12, np.abs(g.Y) * .94 - g.Z * .38 - Y * 1.14)); C.d = np.minimum(C.d, d.astype(np.float32)); quoi[...] = 0
     z = 0.; rang = 0
     while rang < 2:                                                               # two courses of cut stones on top, joints that do not line up
-        ht = (R(.50, .56), R(.52, .60))[rang]; n = 3 + (rang % 2); coupes = [-1 + 2 * (i + (R(-.16, .16) if 0 < i < n else 0)) / n for i in range(n + 1)]
+        ht = (R(.40, .46), R(.56, .64))[rang]; n = 3 + (rang % 2); coupes = [-1 + 2 * (i + (R(-.16, .16) if 0 < i < n else 0)) / n for i in range(n + 1)]
         for i in range(n):
             for j in range(2):
-                x0, x1 = coupes[i] * X, coupes[i + 1] * X; m_ = R(-.15, .15); y0, y1 = ((-Y, m_), (m_, Y))[j]; pierre(((x0 + x1) / 2, (y0 + y1) / 2 + (-1 if j == 0 else 1) * R(-.02, .04), z - ht / 2), ((x1 - x0) / 2 - .016, (y1 - y0) / 2 - .010, ht / 2 - .014), euler(R(-1.6, 1.6), R(-1.6, 1.6), R(-1, 1)), 6)
+                x0, x1 = coupes[i] * X, coupes[i + 1] * X; m_ = R(-.15, .15); y0, y1 = ((-Y, m_), (m_, Y))[j]; coin = i in (0, n - 1); o_ = R(.03, .13) * coin; sx = 1 if i else -1; sy = -1 if j == 0 else 1; h_ = R(-.02, .13) if rang == 0 and coin else R(-.05, .02) if rang == 0 else 0; ec = (0 if rang else 1)
+                if ec and coin and (i, j) == (0, 1): h_ = -.26                  # one corner of the top is gone
+                pierre(((x0 + x1) / 2 + sx * o_ * (.6 if rang else 1), (y0 + y1) / 2 + sy * (R(-.02, .04) + o_ * .6), z - ht / 2 + h_), ((x1 - x0) / 2 - .016, (y1 - y0) / 2 - .010, ht / 2 - .014), euler(R(-2, 2) * (1 + coin), R(-2, 2) * (1 + coin), R(-2, 2) * (1 + coin)), 7)
         z -= ht; rang += 1
     # below, the wall was torn off: a cluster of cut stones that lost their course, each turned its own way and broken at the end; it narrows in steps and nothing lines up
-    Z0 = z + .06; lits = ((.00, .94, .34, 4, 3), (.42, .90, .36, 4, 3), (.84, .80, .34, 3, 3), (1.20, .56, .32, 3, 2), (1.46, .28, .26, 2, 1))
+    Z0 = z + .06; lits = ((.00, 1.02, .52, 4, 3), (.52, .86, .56, 3, 3), (1.02, .60, .52, 3, 2), (1.42, .30, .40, 2, 1))      # long stones, set on end like teeth
     for (bas_, k0, hz, nx, ny) in lits:
         for i in range(nx * 2 + ny * 2):
-            if i < 2 * nx: f = (i % nx + .5 + R(-.20, .20)) / nx * 2 - 1; x, y, lx, ly = f * X * k0, (-1 if i < nx else 1) * Y * k0, X * k0 / nx * R(.92, 1.22), R(.22, .34)
-            else: q = i - 2 * nx; f = (q % ny + .5 + R(-.20, .20)) / ny * 2 - 1; x, y, lx, ly = (-1 if q < ny else 1) * X * k0, f * Y * k0, R(.22, .34), Y * k0 / ny * R(.92, 1.22)
-            u = R(-.07, .07); p = (x * (.90 + u), y * (.90 + u), Z0 - bas_ - hz * .75 + R(-.16, .13)); Q = euler(-y / Y * R(-4, 15), x / X * R(-4, 15), R(-13, 13)); pierre(p, (lx, ly, hz * R(.85, 1.30)), Q, 9, .010, R(.25, .85))
+            if i < 2 * nx: f = (i % nx + .5 + R(-.20, .20)) / nx * 2 - 1; x, y, lx, ly = f * X * k0, (-1 if i < nx else 1) * Y * k0, X * k0 / nx * R(.88, 1.16), R(.26, .40)
+            else: q = i - 2 * nx; f = (q % ny + .5 + R(-.20, .20)) / ny * 2 - 1; x, y, lx, ly = (-1 if q < ny else 1) * X * k0, f * Y * k0, R(.26, .40), Y * k0 / ny * R(.88, 1.16)
+            u = R(-.07, .07); p = (x * (.90 + u), y * (.90 + u), Z0 - bas_ - hz * .75 + R(-.20, .16)); Q = euler(-y / Y * R(2, 17), x / X * R(2, 17), R(-16, 16)); pierre(p, (lx, ly, hz * R(.85, 1.30)), Q, 9, .010, R(.25, .85))
     for i in range(7): b = unit(np.array([R(-1, 1), R(-1, 1), R(-.35, .35)])); p = np.array([R(-X, X) * .7, R(-Y, Y) * .7, R(-2.0, -.5)]); f = np.abs(g.plan(p, b) + .10 * g.bruit(.45, 3.1 * i + 1, 3)) - R(.012, .024); zone = np.sqrt((g.X - p[0]) ** 2 + (g.Y - p[1]) ** 2 + (g.Z - p[2]) ** 2) - R(.9, 1.6); C.d = np.maximum(C.d, -np.maximum(f, zone).astype(np.float32))      # long cracks through several stones
     nom = 'bloc_' + c; P, Q = g.maille(boucher(C.d, h)); P, Q = garde(P, Q); v = voisins(Q, len(P)); P = moyenne(P, v, 1); N = normales(P, Q); e = np.clip(np.round(P / h).astype(int) - g.i0, 0, np.array(g.n) - 1); q = np.zeros(len(P), int)
     for d_ in (.0, .02, .04): i = np.clip(np.round((P - N * d_) / h).astype(int) - g.i0, 0, np.array(g.n) - 1); w = quoi[i[:, 0], i[:, 1], i[:, 2]]; q = np.where(q == 0, w, q)

@@ -31,8 +31,8 @@ def squelette():
         for k, n in enumerate(noms): OS[n] = (noms[k - 1] if k else par, P[k], P[k + 1])
     assert len(OS) <= 220, len(OS)
 def chaines():
-    """What hangs: the rags; every iron chain is worked out below. (bones, rest points, parent, stiffness, damping, weight)"""
-    return [(noms, P, par, 0., 2.2 if noms[0].startswith('pagne') or noms[0].startswith('traine') else 1.6, 9.8) for noms, P, par in fer.TOILES]
+    """What hangs: the rags; every iron chain is worked out below. (bones, rest points, parent, stiffness, damping, weight). The rags are held back: at the blow they flew over the shoulder and stood there for a second"""
+    return [(noms, P, par, 0., 5. if noms[0].startswith('lambeau') else 2.2 if noms[0].startswith(('pagne', 'traine')) else 1.6, 9.8) for noms, P, par in fer.TOILES]
 def durs(p):
     """What the cloth does not go through: thighs, shins, hips."""
     b, r = p['bassin']; o = [(b + r @ V((.25, 0, .10)), b + r @ V((-.25, 0, .10)), .56)]
@@ -159,7 +159,10 @@ class Libre:
     def __init__(s, nom): s.nom, s.x = nom, None
     def pas(s, o, dt, obst=(), sol=EPAIS + .05, vsol=V(), sous=4, tours=30):
         noms, P, par = fer.CHAINES[s.nom]; loc = lambda p: o[par][0] + o[par][1] @ (p - OS[par][1]); a = loc(P[0]); n = len(P)
-        if s.x is None: s.x = [loc(p) for p in P]; s.v = [V() for _ in P]; s.f = a
+        if s.x is None:
+            s.x = [loc(p) for p in P]; s.v = [V() for _ in P]; s.f = a
+            if s.nom.startswith('cheville'):                                     # laid down on the outer side of the foot: a clip that ends with it there comes back to rest without crossing the heel
+                for i in range(1, n): bas = s.x[i - 1].z - PAS > sol; s.x[i] = s.x[i - 1] + (V((0, 0, -PAS)) if bas else V((cote(s.nom[-1]) * .80, .60, 0)) * PAS)
         h = dt / sous; x, v = s.x, s.v
         for z in range(1, sous + 1):
             f = s.f.lerp(a, z / sous); av = [p.copy() for p in x]; x[0] = f.copy()
@@ -189,10 +192,10 @@ class Tourne:
             d0 = OS[n][2] - OS[n][1]; d = b - a; u = s.q.get(n); base_ = d0.rotation_difference(d); q = base_ if u is None else ((u @ d0).rotation_difference(d) @ u); s.q[n] = q; o[n] = (a.copy(), q.to_matrix())
 
 # ------------------------------------------------------------ the two poses of the mock-up (left hand picture, small side view)
-TROIS = dict(bassin=(.05, .10, -.22), bassinR=(0, 0, -4), dosR=(-8, 0, -8), couR=(0, 0, 4), teteR=(8, 0, 4), pied_L=(.40, -1.15, 0), pied_R=(-.85, 1.25, 0), piedR_L=(0, 0, 14), piedR_R=(0, 0, 20), genou_L=.35, genou_R=.25, epaule_R=(16, -10, 0), epaule_L=(0, 6, 0),
-    main_R=(-2.25, 2.55, 6.85), coude_R=(.7, -.2, -1.3), mainR_R=(10, 0, 0), main_L=(3.10, -2.45, 5.35), coude_L=(.6, .2, .1), mainR_L=(12, 0, 0), bloc_R=(-2.50, 2.75, 4.9), blocR_R=(6, 10, -34), bloc_L=(3.85, -3.15, 2.8), blocR_L=(-4, -9, 24), sort_L=0., sort_R=0.)
+TROIS = dict(bassin=(.05, .10, -.52), bassinR=(0, 0, -4), dosR=(-8, 0, -8), couR=(0, 0, 4), teteR=(8, 0, 4), pied_L=(.40, -1.15, 0), pied_R=(-.85, 1.25, 0), piedR_L=(0, 0, 14), piedR_R=(0, 0, 20), genou_L=.75, genou_R=.55, epaule_R=(16, -10, 0), epaule_L=(0, 6, 0),
+    main_R=(-2.25, 2.55, 6.85), coude_R=(.7, -.2, -1.3), mainR_R=(10, 0, 0), main_L=(3.10, -2.45, 5.35), coude_L=(.6, .2, .1), mainR_L=(12, 0, 0), bloc_R=(-2.50, 2.75, 4.9), blocR_R=(10, 15, -34), bloc_L=(3.85, -3.15, 2.8), blocR_L=(-11, -14, 24), sort_L=0., sort_R=0.)
 PROFIL = dict(bassin=(0, .10, -.10), bassinR=(0, 0, 8), dosR=(-7, 0, -30), couR=(0, 0, 14), teteR=(6, 0, 10), pied_R=(.05, -1.95, 0), pied_L=(-.05, 1.45, 0), piedR_L=(0, 0, 4), piedR_R=(0, 0, 4), epaule_R=(4, -14, 0), epaule_L=(0, 14, 0),
-    main_R=(-2.15, 1.15, 5.10), coude_R=(.2, .5, .3), mainR_R=(4, 0, 0), main_L=(1.95, -4.10, 5.20), coude_L=(.3, .2, -.3), mainR_L=(8, 0, 0), bloc_R=(-2.55, 2.75, 2.95), blocR_R=(-6, 6, 4), bloc_L=(2.4, -5.45, 3.35), blocR_L=(10, 4, -4))
+    main_R=(-2.15, 1.15, 5.10), coude_R=(.2, .5, .3), mainR_R=(4, 0, 0), main_L=(1.95, -4.10, 5.20), coude_L=(.3, .2, -.3), mainR_L=(8, 0, 0), bloc_R=(-2.55, 2.75, 2.95), blocR_R=(15, 6, 4), bloc_L=(2.4, -5.45, 3.35), blocR_L=(-17, 4, -4))
 def fixe(P, n=90, obst=True):
     """A still pose with everything at rest: springs, chains of the blocks, chain of the flank."""
     from squelette import Chaines

@@ -17,20 +17,20 @@ class A3(Arbre):
 c_ = lambda a, x, k, m=.5: a.mul(a.ma('SUBTRACT', x, m), k)
 def noir(a, col, k, c=(.12, .10, .09)): return a.mel(k, col, c, 'MULTIPLY')
 
-PEAU_ = dict(fonce=(.021, .0165, .0135), moyen=(.086, .072, .060), clair=(.290, .254, .215), os=(.27, .222, .170), plaie=(.022, .0105, .0075))
+PEAU_ = dict(fonce=(.033, .0270, .0218), moyen=(.069, .0572, .0465), clair=(.160, .1360, .1110), os=(.27, .222, .170), plaie=(.022, .0105, .0075))
 def peau(nom, sombre=0., **k):
     """Dry skin stretched over bone: pale dusty ridges, dark dry hollows, fine cracks (scan of old leather), torn places with a pale rim, brown stains that run down."""
     q = {**PEAU_, **k}; a = A3(nom); r, g, b, ton = a.col4(); p = a.attr('REPOS'); f = a.attr('FIB'); cu = a.creux(.16, 1.2); cu2 = a.creux(.035, 1.)
     cuir = a.gris(a.scan('Leather033A_Color.jpg', a.etire(p, (1.15, 1.15, 1.15)), trois=True)); ride = a.scan('marble_cliff_02_disp.jpg', a.etire(p, (.95, .95, .62)), trois=True)
     fib = a.bruit(a.etire(f, (6.5, 6.5, 1.5)), 1., 6, _Roughness=.60, _Distortion=1.1); fin = a.bruit(a.etire(f, (34, 34, 9)), 1., 4, _Distortion=.6); large = a.bruit(p, 1.5, 5, _Distortion=.5); tache = a.bruit(a.etire(p, (3.2, 3.2, 1.1)), 1., 6, _Roughness=.70, _Distortion=1.1)
-    v = a.add(a.add(c_(a, fib, 1.05), c_(a, fin, .60)), a.add(a.add(c_(a, large, 1.25), c_(a, ton, .50)), a.add(c_(a, cuir, 1.3, .10), a.add(c_(a, ride, .45), a.mul(a.ma('SUBTRACT', .36, r), 1.35))))); col = a.rampe(a.add(v, .47), (.06, q['fonce']), (.46, q['moyen']), (.96, q['clair']))
-    fente = a.passe(a.bruit(a.etire(f, (5.5, 5.5, 1.0)), 1., 6, _Distortion=1.6), .345, .385); col = a.mel(1., col, a.rampe(fente, (0, (.10, .075, .06)), (1, (1, 1, 1))), 'MULTIPLY')      # splits between two tendons
-    col = a.mel(a.mul(a.passe(tache, .46, .72), .55), col, (.52, .40, .31), 'MULTIPLY'); col = a.mel(a.mul(a.passe(r, .52, .86), .80), col, q['plaie'])      # stains; bottom of the tears
+    v = a.add(a.add(c_(a, fib, .80), c_(a, fin, .62)), a.add(a.add(c_(a, large, 1.25), c_(a, ton, .50)), a.add(c_(a, cuir, 1.9, .10), a.add(c_(a, ride, .75), a.mul(a.ma('SUBTRACT', .20, r), 3.0))))); col = a.rampe(a.add(v, .47), (.06, q['fonce']), (.46, q['moyen']), (.96, q['clair']))
+    fente = a.passe(a.bruit(a.etire(f, (5.5, 5.5, 1.0)), 1., 6, _Distortion=1.6), .30, .42); col = a.mel(1., col, a.rampe(fente, (0, (.60, .53, .47)), (1, (1, 1, 1))), 'MULTIPLY')      # dry folds between two tendons
+    col = a.mel(a.mul(a.passe(tache, .44, .66), .72), col, (.54, .42, .33), 'MULTIPLY'); col = a.mel(a.mul(a.passe(r, .52, .86), .80), col, q['plaie'])      # stains; bottom of the tears
     n_os = a.bruit(p, 9, 5, _Distortion=.4); cos = a.rampe(a.add(a.mul(n_os, .8), a.mul(a.ma('SUBTRACT', 1., r), .35)), (.25, (.055, .036, .024)), (.62, q['os']), (.95, (.56, .48, .37))); col = a.mel(a.passe(g, .62, .95), col, cos); col = a.mel(a.mul(a.passe(g, .10, .55), a.passe(g, .95, .6)), col, (.34, .29, .27), 'MULTIPLY')
     if sombre: col = noir(a, col, sombre)
     col = a.mel(a.mul(a.passe(a.add(a.n('SeparateXYZ', 2, _0=p), a.mul(a.ma('SUBTRACT', tache, .5), 1.4)), 1.7, .0), .62), col, (.34, .29, .26), 'MULTIPLY')      # mud and damp that climbed from the ground
-    col = a.mel(.96, col, cu, 'MULTIPLY'); col = a.mel(.55, col, cu2, 'MULTIPLY')
-    n = a.n('Bump', _0=1., _1=.022, _Height=a.add(a.add(a.mul(fib, .55), a.mul(fin, .16)), a.add(a.mul(ride, .42), a.add(a.mul(fente, .40), a.mul(cuir, .55))))); rug = a.add(.62, a.mul(a.ma('SUBTRACT', 1., fib), .22)); return a.fin(col, rug, n, force=a.mul(b, 1.1))
+    col = a.mel(.66, col, cu, 'MULTIPLY'); col = a.mel(.40, col, cu2, 'MULTIPLY')      # hollows darker, never black
+    n = a.n('Bump', _0=1., _1=.022, _Height=a.add(a.add(a.mul(fib, .55), a.mul(fin, .16)), a.add(a.mul(ride, .42), a.add(a.mul(fente, .22), a.mul(cuir, .55))))); rug = a.add(.62, a.mul(a.ma('SUBTRACT', 1., fib), .22)); return a.fin(col, rug, n, force=a.mul(b, 1.1))
 def pierre(nom):
     """Castle stone: a scan of dark rock on every stone, its own shade, pale chipped edges, crumbly mortar, soot and rust that run down from the iron."""
     a = A3(nom); r, g, b, ton = a.col4(); p = a.attr('REPOS'); q = a.n('VectorMath', 0, operation='ADD', _0=a.etire(p, (.62, .62, .62)), _1=a.n('CombineXYZ', _0=a.mul(ton, 7.3), _1=a.mul(ton, 3.7), _2=a.mul(ton, 5.1))); cu = a.creux(.20, 1.3); cu2 = a.creux(.045, 1.)
@@ -62,6 +62,6 @@ def coeur(nom, c, R_=1.):
 def oeil(nom):
     a = A3(nom); uv = a.N.new('ShaderNodeTexCoord').outputs['UV']; x, y = (a.n('SeparateXYZ', i, _0=uv) for i in (0, 1)); l = a.ma('SQRT', a.add(a.mul(x, x), a.mul(y, y))); r = a.bruit(uv, 1.9, 4, _Distortion=.8); return a.fin((.003, .012, .014), .12, force=a.add(a.passe(l, .60, .20, 0., 34.), a.mul(a.mul(a.ma('EXPONENT', a.mul(l, -2.0)), 7.), a.passe(r, .30, .66, .35, 1.))))
 def toutes(c, k=1.):
-    o = dict(PEAU=peau('PEAU'), CRANE=peau('CRANE', .0, fonce=(.0045, .0040, .0042), moyen=(.0150, .0128, .0122), clair=(.066, .056, .050)), PIERRE=pierre('PIERRE'), FER=fer_('FER'), LINGE=linge('LINGE', (.0050, .0050, .0056), (.0260, .0255, .0270), (.098, .096, .098)), BOURRE=linge('BOURRE', (.0040, .0032, .0028), (.019, .0148, .0120), (.066, .053, .043)), COEUR=coeur('COEUR', c), OEIL=oeil('OEIL'))
+    o = dict(PEAU=peau('PEAU'), CRANE=peau('CRANE', .0, fonce=(.0045, .0040, .0042), moyen=(.0150, .0128, .0122), clair=(.066, .056, .050)), PIERRE=pierre('PIERRE'), FER=fer_('FER'), LINGE=linge('LINGE', (.0072, .0068, .0068), (.0400, .0375, .0370), (.165, .174, .165)), BOURRE=linge('BOURRE', (.0040, .0032, .0028), (.019, .0148, .0120), (.066, .053, .043)), COEUR=coeur('COEUR', c), OEIL=oeil('OEIL'))
     for n, m in o.items(): m['couche'] = n
     return o

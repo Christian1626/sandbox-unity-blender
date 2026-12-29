@@ -52,7 +52,7 @@ def ligne_bras(c):
 def ligne_jambe(c):
     """0 hip bone, 1 hip, 3.2 knee, 7 ankle."""
     H, G, P = (J[n + '_' + c] for n in ('cuisse', 'jambe', 'patte')); s = cote(c)
-    return Ligne([H + V((-s * .05, 0, .42)), H, H.lerp(G, .45) + V((0, -.09, 0)), H.lerp(G, .90) + V((0, -.02, 0)), G.lerp(P, .12) + V((0, .0, 0)), G.lerp(P, .42) + V((0, .07, 0)), G.lerp(P, .78) + V((0, .02, 0)), P + V((0, 0, .10))], [.50, .52, .42, .275, .270, .325, .190, .190], s)
+    return Ligne([H + V((-s * .05, 0, .42)), H, H.lerp(G, .42) + V((s * .11, -.21, 0)), H.lerp(G, .88) + V((s * .03, -.07, 0)), G.lerp(P, .10) + V((0, .02, 0)), G.lerp(P, .36) + V((s * .06, .25, 0)), G.lerp(P, .74) + V((0, .13, 0)), P + V((0, 0, .10))], [.50, .56, .47, .262, .262, .335, .205, .168], s)      # thigh that bows out and forwards, big knee, dry calf behind the shin, thin ankle
 LB = {c: ligne_bras(c) for c in 'LR'}; LJ = {c: ligne_jambe(c) for c in 'LR'}
 def os_ligne(L, u, coude, noms, large=.55):
     """Bones of a limb at u; coude: where the joint is, noms: (above, below)."""
@@ -77,13 +77,17 @@ RACINES = [(-21, 1.98, .125, 'orteil1'), (-5, 2.12, .135, 'orteil1'), (10, 2.06,
 TETE = Matrix.Translation((0, -3.62, 8.86)) @ Matrix.Rotation(rad(12), 4, 'X')      # middle of the cage; it looks along -Y, nose a little down
 ECH = 1.24                                                                      # the head fills its cage, its dome stands above the upper hoop
 CRANE = Matrix.Translation((0, 0, -.10)) @ Matrix.Scale(ECH, 4)
-OEIL = V((.150 * ECH, -.355 * ECH, -.10 + .070 * ECH)); REGARD = V((.10, -1, -.06)).normalized()
-CAGE_R, CAGE_H = .54, .78                                                       # inner radius, half height
-CERCLES = ((.34, .19), (-.90, .14))                                             # the two hoops: height (-1 to 1), width
+OEIL = V((.158 * ECH, -.392 * ECH, -.10 + .070 * ECH)); REGARD = V((.16, -1, -.04)).normalized(); AMANDE = (.150, .056, 14)      # close to the bars, so that a bar cuts an eye without hiding it; half width, half height, slant in degrees (outer end up)
+CAGE_R, CAGE_H = .50, .84                                                       # inner radius, half height
+CERCLES = ((.36, .19), (-.88, .14))                                             # the two hoops: height (-1 to 1), width
 N_BARRES = 16; AVANT = [-3, -2, -1, 0, 1, 2, 3]                                # the seven bars that open, numbered from the middle of the face, > 0 towards its left
 def barre(i, h, k=1.):
     """Point of the barrel at height h (-1 to 1) on bar i, k times its radius."""
-    a = i * math.tau / N_BARRES; r = CAGE_R * (1.02 + .06 * (1 - h * h) - .10 * max(-h, 0) ** 2) * k; return V((r * math.sin(a), -r * 1.06 * math.cos(a), CAGE_H * h))
+    a = i * math.tau / N_BARRES; r = CAGE_R * (1.02 + .06 * (1 - h * h) - .20 * max(-h, 0) ** 2) * k; return V((r * math.sin(a), -r * 1.06 * math.cos(a), CAGE_H * h))
+DOME = .35                                                                      # how far the bars rise above the upper hoop before they meet over the skull
+def dome(i, e, k=1.):
+    """Point of the closed top on bar i, e degrees up from the upper hoop (90: the crown)."""
+    p = barre(i, CERCLES[0][0], k); c = math.cos(rad(e)); return V((p.x * c, p.y * c, p.z + DOME * k * math.sin(rad(e))))
 # ------------------------------------------------------------ chains
 PAS, LONG, FIL = .37, .575, .070                                                # metres from one link to the next, length of a link, radius of its iron
 N_LONG, N_BRIDE = 22, 7                                                        # links of the long chain (hidden in the wrist iron at rest) and of each leg of the bridle

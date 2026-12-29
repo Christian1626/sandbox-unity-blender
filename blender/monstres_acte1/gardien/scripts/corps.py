@@ -45,24 +45,27 @@ def brins(C, L, n, u0, u1, r, k0=.90, tours=14, vrille=0., k=.018, plat=.62, moi
         U = [s0 + (s1 - s0) * j / pas for j in range(pas + 1)]; A_ = [a0 + d * j / pas + 4 * math.sin(ph + j * 1.7) for j in range(pas + 1)]
         C.corde([L.peau(u, a, k0 + .06 * math.sin(j * 1.1 + ph)) for j, (u, a) in enumerate(zip(U, A_))], [v * x * C.R(.9, 1.1) for x in np.interp(np.linspace(0, 1, pas + 1), np.linspace(0, 1, len(forme)), forme)], k, plat, [L.vers(u, a) for u, a in zip(U, A_)])
 def bras(C, c):
-    L = M.LB[c]; s = M.cote(c); C.corde([L.p(u) for u in np.linspace(.3, 7, 24)], [L.ray(u) * .80 for u in np.linspace(.3, 7, 24)], .03)
-    brins(C, L, 8, .9, 3.9, .120, tours=30, vrille=s * 62); brins(C, L, 9, 3.1, 7., .098, tours=26, vrille=-s * 66, forme=(.45, 1., 1.1, .75, .42, .28)); brins(C, L, 5, 1.2, 6.4, .050, k0=1.0, tours=30, vrille=s * 90, k=.012)
+    L = M.LB[c]; s = M.cote(c); C.corde([L.p(u) for u in np.linspace(.3, 7, 24)], [L.ray(u) * .91 for u in np.linspace(.3, 7, 24)], .03)
+    brins(C, L, 8, .9, 3.9, .120, tours=30, vrille=s * 62, k=.032); brins(C, L, 8, 3.1, 7., .108, tours=26, vrille=-s * 66, forme=(.45, 1., 1.1, .75, .42, .28), k=.030); brins(C, L, 6, 1.2, 6.4, .046, k0=1.0, tours=30, vrille=s * 90, k=.018)
     # the two heads that make the arm: one in front that runs into the forearm, one behind that ends on the elbow
-    for a, r in ((12, .185), (172, .190), (100, .10)): C.corde([L.peau(u, a + (u - 2) * 24 * s, .84) for u in (.8, 1.4, 2.1, 2.8, 3.4, 3.8)], [r * x for x in (.45, .95, 1.15, .75, .34, .22)], .03, .8, [L.vers(u, a) for u in (.8, 1.4, 2.1, 2.8, 3.4, 3.8)])
+    for a, r in ((12, .185), (172, .190), (100, .10)): C.corde([L.peau(u, a + (u - 2) * 24 * s, .84) for u in (.8, 1.4, 2.1, 2.8, 3.4, 3.8)], [r * x for x in (.45, .95, 1.15, .75, .34, .22)], .06, .8, [L.vers(u, a) for u in (.8, 1.4, 2.1, 2.8, 3.4, 3.8)])
     E = L.p(3.5); W = L.p(6.9)                                                  # elbow: a hook of bone behind, a knob on each side; wrist: two knobs above the iron
     C.boule(L.peau(3.36, 180, 1.10), (.13, .15, .22), .10); C.boule(L.peau(3.5, 92, .98), (.13, .14, .17), .12); C.boule(L.peau(3.55, -88, .96), (.14, .15, .18), .12); C.boule(L.peau(5.90, 60, 1.0), (.10, .10, .19), .09); C.boule(L.peau(5.80, -110, 1.0), (.10, .10, .18), .09)
-    for a in (150, 200, 35, -35, 75, 250): C.corde([L.peau(u, a + (u - 5) * 6, 1.0 + .05 * math.sin(u * 2)) for u in (3.3, 4.2, 5.2, 6.2, 7.)], [.022, .040, .036, .034, .030], .010)      # tendons that stand clear, like ropes
-    for a, u in ((10, 1.9), (190, 2.4), (-60, 1.6), (120, 2.8)): C.corde([L.peau(u + x, a + x * 22, 1.02) for x in (-.8, -.3, .3, .9)], [.018, .034, .032, .016], .010)
+    for a in (150, 200, 35, -35, 75, 250): C.corde([L.peau(u, a + (u - 5) * 6, 1.0 + .05 * math.sin(u * 2)) for u in (3.3, 4.2, 5.2, 6.2, 7.)], [.020, .036, .034, .032, .028], .024)      # tendons that stand clear, like ropes
+    for a, u in ((10, 1.9), (190, 2.4), (-60, 1.6), (120, 2.8)): C.corde([L.peau(u + x, a + x * 22, 1.02) for x in (-.8, -.3, .3, .9)], [.016, .030, .028, .014], .022)
 def jambe(C, c):
-    L = M.LJ[c]; s = M.cote(c); C.corde([L.p(u) for u in np.linspace(.4, 7, 26)], [L.ray(u) * .80 for u in np.linspace(.4, 7, 26)], .03)
-    brins(C, L, 8, .5, 3.5, .135, tours=26, vrille=-s * 64); brins(C, L, 8, 3.0, 7., .098, tours=22, vrille=s * 48, forme=(.45, 1., 1.1, .7, .36, .26)); brins(C, L, 6, .9, 6.6, .054, k0=1.0, tours=34, vrille=-s * 110, k=.012)
-    for a, r in ((14, .215), (70, .17), (-50, .165), (176, .19), (225, .15)): C.corde([L.peau(u, a - (u - 1.8) * 30 * s, .84) for u in (.5, 1.1, 1.7, 2.3, 2.8, 3.3)], [r * x for x in (.5, .95, 1.12, .85, .40, .22)], .03, .78, [L.vers(u, a) for u in (.5, 1.1, 1.7, 2.3, 2.8, 3.3)])
-    for a in (150, 208): C.corde([L.peau(u, a, .92) for u in (3.1, 3.7, 4.4, 5.1, 5.9, 6.9)], [.05, .15, .20, .13, .050, .036], .028, .85, [L.vers(u, a) for u in (3.1, 3.7, 4.4, 5.1, 5.9, 6.9)])      # calf, then the big tendon
-    C.corde([L.peau(u, 4, 1.0) for u in (3.35, 3.9, 4.8, 5.8, 6.9)], [.085, .070, .062, .055, .05], .018)      # edge of the shin bone
-    C.boule(L.peau(3.14, 4, 1.06), (.23, .16, .27), .09); C.boule(L.peau(3.22, 88, .74), (.17, .23, .27), .16); C.boule(L.peau(3.22, -88, .74), (.17, .23, .27), .16); C.boule(L.peau(3.72, 6, 1.0), (.10, .09, .14), .09)
-    for x in (-1, 1): C.corde([L.peau(2.74 + .10 * x + .0022 * a * x + .05 * abs(a) / 50, a, 1.05) for a in (-75, -35, 0, 35, 75)], [.008, .022, .030, .024, .008], .022)      # folds above the knee
-    for a in (150, 205, 100, -70, 40, -25): C.corde([L.peau(u, a + (u - 4) * 5, 1.02 + .04 * math.sin(u * 2.3)) for u in (2.7, 3.7, 4.8, 5.9, 6.9)], [.020, .042, .040, .036, .030], .010)
-    for a, u in ((25, 1.6), (-30, 2.), (90, 1.5), (160, 2.1), (240, 1.7)): C.corde([L.peau(u + x, a - x * 20 * s, 1.02) for x in (-.9, -.3, .4, 1.)], [.018, .038, .036, .016], .010)
+    L = M.LJ[c]; s = M.cote(c); C.corde([L.p(u) for u in np.linspace(.4, 7, 26)], [L.ray(u) * .92 for u in np.linspace(.4, 7, 26)], .03)
+    brins(C, L, 9, .5, 3.2, .115, tours=24, vrille=-s * 74, k=.032); brins(C, L, 8, 3.1, 7., .092, tours=20, vrille=s * 58, forme=(.45, 1., 1.1, .7, .36, .26), k=.030); brins(C, L, 7, .9, 6.6, .046, k0=1.0, tours=34, vrille=-s * 120, k=.018)
+    for a, r in ((8, .225), (62, .205), (-52, .185), (172, .200), (228, .160)): C.corde([L.peau(u, a - (u - 1.8) * 30 * s, .84) for u in (.5, 1.1, 1.7, 2.3, 2.8, 3.3)], [r * x for x in (.55, 1.0, 1.15, .88, .36, .18)], .040, .78, [L.vers(u, a) for u in (.5, 1.1, 1.7, 2.3, 2.8, 3.3)])
+    for a in (150, 208): C.corde([L.peau(u, a, .92) for u in (3.1, 3.7, 4.4, 5.1, 5.9, 6.9)], [.05, .18, .24, .145, .052, .036], .036, .85, [L.vers(u, a) for u in (3.1, 3.7, 4.4, 5.1, 5.9, 6.9)])      # calf, then the big tendon
+    C.corde([L.peau(u, 4, 1.0) for u in (3.35, 3.9, 4.8, 5.8, 6.9)], [.090, .072, .060, .052, .046], .035)      # edge of the shin bone
+    Kn = L.p(3.40); d = L.f(3.40)[1]; pt = lambda a, r, z: Kn + L.vers(3.4, a) * r - d * z                      # knee: end of the thigh bone in two corners, a flat cap in front, the head of the shin under it
+    for a, k in ((82, 1.), (-84, .95)): C.corde([pt(a, .19, .40), pt(a, .275 * k, .16), pt(a - 4, .262 * k, -.14), pt(a - 10, .17, -.52)], [.11, .165 * k, .150 * k, .08], .09, .8, [L.vers(3.4, a)] * 4)
+    C.boule(pt(2, .315, .02), (.200, .125, .235), .07, base(L.vers(3.4, 2), (0, 0, 1))[:, [0, 2, 1]]); C.corde([pt(0, .32, .20), pt(4, .285, .50), pt(8, .25, .86)], [.090, .065, .030], .045); C.corde([L.peau(3.68, 3, 1.05), L.peau(3.86, 4, 1.08), L.peau(4.2, 4, 1.02)], [.060, .085, .040], .045)
+    C.boule(pt(178, .20, -.02), (.12, .10, .24), .05, None, True)                 # hollow behind the knee
+    for x in (-1, 1): C.corde([L.peau(2.74 + .10 * x + .0022 * a * x + .05 * abs(a) / 50, a, 1.05) for a in (-75, -35, 0, 35, 75)], [.008, .028, .040, .030, .008], .030)      # folds above the knee
+    for a in (150, 205, 100, -70, 40, -25): C.corde([L.peau(u, a + (u - 4) * 5, 1.02 + .04 * math.sin(u * 2.3)) for u in (2.7, 3.7, 4.8, 5.9, 6.9)], [.018, .036, .036, .034, .028], .024)
+    for a, u in ((25, 1.6), (-30, 2.), (90, 1.5), (160, 2.1), (240, 1.7)): C.corde([L.peau(u + x, a - x * 20 * s, 1.02) for x in (-.9, -.3, .4, 1.)], [.016, .034, .032, .014], .024)
 def tronc(C):
     S = M.surf; N = M.dehors; R = C.R; nd = lambda T: [N(t, a) for t, a in T]; pt = lambda T, k: [S(t, a, k) for t, a in T]
     # full belly, wall of the back, breast: the flanks stay open between them
@@ -76,14 +79,14 @@ def tronc(C):
         # shoulder blade under the skin: a flat triangle and its ridge, up to the shoulder
         c = S(5.85, x * 40, .97); C.boule(c, (.34, .46, .10), .05, base(N(5.85, x * 40), (0, -.6, .8))); SH = M.J['bras_' + ('L' if x > 0 else 'R')]; C.corde([S(5.3, x * 18, 1.03), S(5.8, x * 34, 1.06), S(6.3, x * 50, 1.07), SH + V((x * .02, .12, .33))], [.05, .075, .085, .11], .035); C.boule(SH + V((x * .03, .06, .20)), (.27, .25, .22), .08)
         # sheets from the hips and the back that gather under the arm
-        for i in range(8): T = [(1.5 + .32 * i, x * (30 + 5 * i)), (3. + .24 * i, x * (44 + 4 * i)), (4.6 + .12 * i, x * (58 + 3.5 * i)), (6. + .02 * i, x * (76 + 2 * i))]; C.corde(pt(T, .96) + [SH + V((x * .34, .10 - .05 * i, -.34 + .03 * i))], [.055, .10 * R(.8, 1.2), .105, .09, .06], .016, .6, nd(T) + [V((x, 0, 0))])
+        for i in range(8): T = [(1.5 + .32 * i, x * (30 + 5 * i)), (3. + .24 * i, x * (44 + 4 * i)), (4.6 + .12 * i, x * (58 + 3.5 * i)), (6. + .02 * i, x * (76 + 2 * i))]; C.corde(pt(T, .96) + [SH + V((x * .34, .10 - .05 * i, -.34 + .03 * i))], [.055, .10 * R(.8, 1.2), .105, .09, .06], .036, .6, nd(T) + [V((x, 0, 0))])
         # neck and top of the back to the shoulder
-        for i in range(5): T = [(8.4 - .85 * i, x * (32 - 5 * i)), (7.3 - .55 * i, x * (44 - 3 * i))]; C.corde(pt(T, .97) + [SH + V((-x * .22, .16 * (i - 2) * .6, .30)), SH + V((x * .16, .10 * (i - 2), .20))], [.05, .095, .11, .06], .018, .62, nd(T) + [V((0, 0, 1))] * 2)
+        for i in range(5): T = [(8.4 - .85 * i, x * (32 - 5 * i)), (7.3 - .55 * i, x * (44 - 3 * i))]; C.corde(pt(T, .97) + [SH + V((-x * .22, .16 * (i - 2) * .6, .30)), SH + V((x * .16, .10 * (i - 2), .20))], [.05, .095, .11, .06], .038, .62, nd(T) + [V((0, 0, 1))] * 2)
         # round of the shoulder, melted, down to the middle of the arm
         L = M.LB['L' if x > 0 else 'R']
-        for i in range(8): a = -96 + 28 * i; C.corde([SH + L.vers(1, a) * .16 + V((-x * .10, 0, .27)), L.peau(1.05, a, .98), L.peau(1.6, a * .9 + 6, 1.05), L.peau(2.3, a * .55 + 30, .98)], [.06, .13, .12, .035], .020, .7, [V((0, 0, 1))] + [L.vers(u, a) for u in (1.05, 1.6, 2.3)])
+        for i in range(8): a = -96 + 28 * i; C.corde([SH + L.vers(1, a) * .16 + V((-x * .10, 0, .27)), L.peau(1.05, a, .98), L.peau(1.6, a * .9 + 6, 1.05), L.peau(2.3, a * .55 + 30, .98)], [.06, .14, .13, .035], .050, .7, [V((0, 0, 1))] + [L.vers(u, a) for u in (1.05, 1.6, 2.3)])
         # breast: skin stretched from the breast bone to the arm, torn at its lower edge
-        for i in range(6): t = 7.35 - .20 * i; T = [(t, x * 174), (t - .05 * i, x * 150), (t - .06 * i - .1, x * 122)]; C.corde(pt(T, .97) + [SH + L.vers(1, -20 - 12 * i) * .33 + V((x * .12, 0, -.12 - .02 * i))], [.05, .085, .095, .065], .015, .5, nd(T) + [V((0, -1, 0))])
+        for i in range(6): t = 7.35 - .20 * i; T = [(t, x * 174), (t - .05 * i, x * 150), (t - .06 * i - .1, x * 122)]; C.corde(pt(T, .97) + [SH + L.vers(1, -20 - 12 * i) * .33 + V((x * .12, 0, -.12 - .02 * i))], [.05, .085, .095, .065], .032, .5, nd(T) + [V((0, -1, 0))])
         C.corde([S(7.6, x * 178, .98), S(7.35, x * 140, 1.0), SH + V((-x * .10, -.24, .22))], [.055, .07, .085], .03)      # collar bone
         # ribs: from the spine, down and around the flank, to the breast bone
         for i, (t, fin) in enumerate(((2.95, 128), (3.32, 140), (3.70, 152), (4.08, 160), (4.46, 166), (4.84, 168), (5.22, 169), (5.60, 169), (6.0, 169))):
@@ -128,11 +131,11 @@ def pied(c):
 def crane():
     """Carved around the origin, then put in the cage by finir_crane."""
     C = Champ((-.62, -.80, -.85), (.62, .80, .80), .0075, 41); R3 = np.eye(3); p = lambda x, y, z: V((x, y, z))
-    C.boule(p(0, .02, .17), (.345, .40, .37), .03, R3); C.boule(p(0, -.06, -.12), (.255, .27, .32), .08, R3); C.boule(p(0, -.17, -.40), (.165, .17, .13), .06, R3); C.corde([p(0, .22, -.10), p(0, .38, -.30), p(0, .52, -.42)], [.24, .24, .25], .05)
+    C.boule(p(0, .02, .17), (.345, .40, .37), .03, R3); C.boule(p(0, -.06, -.12), (.255, .27, .32), .08, R3); C.boule(p(0, -.17, -.40), (.165, .17, .13), .06, R3); q = (M.TETE @ M.CRANE).inverted(); a, b = q @ V(M.J['tete']), q @ V(M.J['cou2']); C.corde([p(0, .12, -.06), a.lerp(p(0, .12, -.06), .4), a.lerp(b, .55)], [.25, .24, .23], .05)      # stump that goes into the neck
     for s in (-1, 1):
         C.corde([p(s * .30, -.02, .00), p(s * .255, -.21, -.045), p(s * .13, -.30, -.10)], [.045, .062, .045], .025); C.corde([p(s * .04, -.375, .185), p(s * .17, -.375, .205), p(s * .285, -.22, .16)], [.045, .055, .04], .03)      # cheek bone, brow
         C.corde([p(s * .25, .05, -.12), p(s * .22, -.06, -.42), p(s * .08, -.24, -.50)], [.055, .06, .055], .03)      # jaw
-        C.boule(p(s * .150, -.34, .070), (.098, .13, .082), .02, R3, True); C.boule(p(s * .235, -.20, -.20), (.09, .16, .13), .05, R3, True)      # socket, hollow cheek
+        C.boule(p(s * .150, -.345, .070), (.132, .13, .064), .02, np.array(M.Matrix.Rotation(-s * .23, 3, 'Y')), True); C.boule(p(s * .235, -.20, -.20), (.09, .16, .13), .05, R3, True)      # socket, hollow cheek
         for i in range(5): C.corde([p(s * (.27 - .02 * i), -.10 - .03 * i, .02), p(s * (.24 - .03 * i), -.17 - .025 * i, -.18), p(s * (.19 - .025 * i), -.18 - .02 * i, -.42)], [.012, .018, .012], .008)      # dry fibres of the cheek
     C.corde([p(0, -.385, .15), p(0, -.42, .05), p(0, -.40, -.02)], [.035, .038, .02], .02); C.boule(p(0, -.40, -.055), (.050, .10, .062), .012, R3, True)
     C.boule(p(0, -.36, -.265), (.155, .13, .075), .015, R3, True)                 # mouth pulled open by the drying
@@ -171,20 +174,22 @@ def garde(P, Q):
         if (f == e).all(): break
         e = f
     k = np.bincount(e).argmax(); g = e == k; ou = np.cumsum(g) - 1; q = Q[g[Q[:, 0]]]; return P[g], ou[q]
-def finir(C, nom, fibre, relief=1., genre=None, place=None):
-    g = C.g; P, Q = g.maille(C.d); P, Q = garde(P, Q); v = voisins(Q, len(P)); P = moyenne(P, v, 1); N = normales(P, Q); print(nom, len(P), 'points', '%.0f s' % (time.time() - t0), flush=True)
+def finir(C, nom, fibre, relief=1., genre=None, place=None, lisses=()):
+    g = C.g; P, Q = g.maille(C.d); P, Q = garde(P, Q); v = voisins(Q, len(P)); P = moyenne(P, v, 1)
+    for c, r_, k in lisses: w = pas(r_, r_ * .55, np.linalg.norm(P - np.array(tuple(c)), axis=1))[:, None]; P = P + (moyenne(P, v, k) - P) * w      # where many sheets cross, melted: a knot of ropes bunches up when the arm moves
+    N = normales(P, Q); print(nom, len(P), 'points', '%.0f s' % (time.time() - t0), flush=True)
     F = moyenne(fibre(P), v, 30); f = F; r = relief      # smoothed: the nearest point of a bent line jumps, and the folds would climb like stairs
     # fibres along the limb, folds across it, dents, torn places
     w_ = f + .16 * np.stack([bruit(P, 1.6, 50 + i) for i in range(3)], 1); st = bruits(w_, (6.5, 6.5, 1.5), 1, 3); st2 = bruits(w_, (17, 17, 4.5), 2, 2); pli = bruits(f + .10 * bruit(f, 3, 9)[:, None], (2.2, 2.2, 13), 3, 2); ou = pas(.05, .45, bruit(f, (.9, .9, 1.3), 4)); gros = bruits(P, 3.2, 5, 3)
     creuse = lambda x: -np.abs(x) ** .7                                          # ridges between narrow valleys
-    d = .014 * creuse(st) + .005 * st2 + .012 * creuse(pli) * ou + .016 * gros
-    tr = bruits(f + .06 * np.stack([bruit(P, 7, 20 + i) for i in range(3)], 1), (4.2, 4.2, 1.7), 6, 3); trou = pas(.43, .47, tr); bord = np.exp(-((tr - .425) / .022) ** 2); d = d - .020 * trou + .009 * bord
+    d = .0105 * creuse(st) + .005 * st2 + .012 * creuse(pli) * (.35 + .65 * ou) + .016 * gros
+    tr = bruits(f + .06 * np.stack([bruit(P, 7, 20 + i) for i in range(3)], 1), (4.2, 4.2, 1.7), 6, 3); trou = pas(.60, .64, tr); bord = np.exp(-((tr - .595) / .022) ** 2); d = d - .020 * trou + .009 * bord
     P = P + N * (d * r)[:, None]; N = normales(P, Q); lap = ((moyenne(P, v, 2) - P) * N).sum(1) / g.h; creux = np.clip(moyenne(lap, v, 2) * 2.6 + .35, 0, 1)      # hollow: the neighbours stand higher
     lu = np.zeros(len(P))
     if place is not None:                                                        # light of the eyes on the bottom of the sockets
         for s in (-1, 1): lu = np.maximum(lu, np.exp(-(np.linalg.norm((P - (s * .150, -.335, .070)) * (.75, 1, 1.15), axis=1) / .060) ** 2))
         m = np.array(place); P = P @ m[:3, :3].T + m[:3, 3]; N = normales(P, Q)
-    ton = np.clip(.5 + .5 * bruits(P, (1.3, 1.3, .8), 7, 3) + .25 * bruit(f, (6, 6, .5), 8), 0, 1); c = np.stack([np.clip(creux * .75 + trou * .55, 0, 1), np.zeros(len(P)) if genre is None else genre(P, N), lu, ton], 1); np.savez(os.path.join(M.TR, nom + '.npz'), P=P.astype(np.float32), Q=Q.astype(np.int32), C=c.astype(np.float32), F=F.astype(np.float32), N=N.astype(np.float32)); print('ECRIT', nom, P.min(0).round(2), P.max(0).round(2), '%.0f s' % (time.time() - t0), flush=True)
+    ton = np.clip(.5 + .5 * bruits(P, (1.3, 1.3, .8), 7, 3) + .25 * bruit(f, (6, 6, .5), 8), 0, 1); c = np.stack([np.clip(creux * .48 + trou * .60, 0, 1), np.zeros(len(P)) if genre is None else genre(P, N), lu, ton], 1); np.savez(os.path.join(M.TR, nom + '.npz'), P=P.astype(np.float32), Q=Q.astype(np.int32), C=c.astype(np.float32), F=F.astype(np.float32), N=N.astype(np.float32)); print('ECRIT', nom, P.min(0).round(2), P.max(0).round(2), '%.0f s' % (time.time() - t0), flush=True)
 def genre_tronc(P, N):
     """0 skin, .5 dark skin of the neck and of the belly under the ribs, 1 rib laid bare."""
     X = np.array([tuple(M.corps(t)[0]) for t in np.linspace(0, 9, 91)]); H = np.array([tuple(M.corps(t)[1]) for t in np.linspace(0, 9, 91)]); i = np.empty(len(P), int)
@@ -195,7 +200,7 @@ def fibre_repere(T): R3 = np.array(T.to_3x3()); o = np.array(tuple(T.translation
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; h = float(a[1]) if len(a) > 1 else .013
     for x in a[0].split(','):
-        if x == 'tronc': C = Champ((-3.95, -3.65, .55), (3.95, 1.25, 10.35), h, 7); tronc(C); [f(C, c) for c in 'LR' for f in (bras, jambe)]; print('champ', C.g.n, '%.0f s' % (time.time() - t0), flush=True); finir(C, 'tronc', lambda P: lignes_fibre(P)[1], 1., genre_tronc)
+        if x == 'tronc': C = Champ((-3.95, -3.65, .55), (3.95, 1.25, 10.35), h, 7); tronc(C); [f(C, c) for c in 'LR' for f in (bras, jambe)]; print('champ', C.g.n, '%.0f s' % (time.time() - t0), flush=True); finir(C, 'tronc', lambda P: lignes_fibre(P)[1], 1., genre_tronc, lisses=[(M.J['bras_' + c] + V((M.cote(c) * -.05, -.05, .0)), .95, 26) for c in 'LR'])
         if x == 'mains': [finir(main(c), 'main_' + c, fibre_repere(M.main_repere(c)), .45) for c in 'LR']
         if x == 'pieds':
             for c in 'LR':
