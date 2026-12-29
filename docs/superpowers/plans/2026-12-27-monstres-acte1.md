@@ -149,9 +149,21 @@ La cage est le seul rayon : il s'élargit en avançant, ses bords sont déchiré
 
 ### Technique
 
-- 130 000 triangles au plus, 220 os au plus, 4 os par sommet. Deux atlas de 4096 permis : corps d'un côté, fer et pierre de l'autre.
+- 150 000 triangles au plus (un seul boss à l'écran), 220 os au plus, 4 os par sommet. Deux atlas de 4096 permis : corps d'un côté, fer et pierre de l'autre.
 - Les effets (dalles, barreaux, poussière, rayon) sont des objets à part, animés par script, avec leurs temps écrits en tête de fichier pour être refaits dans Unity.
 - Mesures en plus : longueur de chaque maillon constante, blocs et chaînes contre jambes, corps et sol, place des blocs à chaque impact.
+
+### Caméra de boss (contrôle de l'étape A, 2026-12-29)
+
+Avec la caméra du joueur (16° de plongée, 9 m), on ne voit que les jambes du Gardien, à 6 m comme à 16 m : ni la tête, ni le bloc levé. Le jeu aura besoin d'un cadrage propre au boss. À régler dans Blender pendant l'étape B, puis à refaire dans Unity : caméra plus reculée et plus basse (point de départ : 14 m, 4 à 6° de plongée, visée entre l'orc et la poitrine du boss), l'orc toujours visible et assez grand pour qu'on le dirige. Chaque sort se juge avec ce cadrage ; l'annonce au sol, elle, doit aussi se lire avec la caméra normale.
+
+### Refusé au contrôle de l'étape A
+
+- Peau en écorce de bouleau : presque blanche, avec de longues fentes noires. Une peau momifiée est d'un beige-gris moyen, son relief vient des tendons et des plis, pas de fentes noires.
+- Cage en couronne : cylindre ouvert avec de très longues pointes. Elle doit se refermer sur le crâne, sinon on le confond avec le Roi des vaincus.
+- Blocs ficelés comme des colis : une grille de fer régulière sur un cube posé droit.
+- Pagne en tablier : un seul pan lisse.
+- Pas trop courts pour des jambes de 5 m.
 
 ### Deux étapes, avec un contrôle entre les deux
 
