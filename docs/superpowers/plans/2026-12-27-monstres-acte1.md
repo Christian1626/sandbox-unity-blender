@@ -165,6 +165,17 @@ Avec la caméra du joueur (16° de plongée, 9 m), on ne voit que les jambes du 
 - Pagne en tablier : un seul pan lisse.
 - Pas trop courts pour des jambes de 5 m.
 
+### Refusé au contrôle des effets et du `Moulinet` (2026-12-29)
+
+`Moulinet` est accepté : poids, chaînes tendues, chute sur le genou, abri lisible. À corriger dans les effets communs avant les autres sorts :
+
+- Dalles cassées en carton : faces grises et lisses à côté d'un bloc très détaillé, et morceaux presque tous de la même taille. Il faut le grain du sol sur le dessus, une pierre scannée sur la tranche, quelques grandes dalles basculées et beaucoup de petits morceaux.
+- Ombre du bloc levé : une ellipse noire et floue se lit comme un trou. Elle doit avoir la forme du bloc, laisser voir les joints, et durcir quand il tombe.
+- Bout de chaîne libre au poignet, droit comme un bâton, même après l'arrêt. Il doit onduler puis retomber.
+- Pagne en vol : un grand panneau raide. Il faut des lambeaux séparés qui se courbent.
+- Étincelles en bâtonnets d'épaisseur constante. Elles doivent s'effiler et varier.
+- Le bloc lancé vite ne déplace pas la brume : il doit la déchirer derrière lui.
+
 ### Deux étapes, avec un contrôle entre les deux
 
 - **A** : modèle, squelette, `Repos`, `Marche`, `Attaque`, `Pietinement`. Rapport, puis contrôle par la session principale.
