@@ -36,3 +36,8 @@ Regardé pour comprendre le geste et le rythme. Aucune image gardée dans le dé
 | https://mobalytics.gg/gamebase/guides/phantom-blade-zero-the-crusher-and-the-saw | refusée par le site (403) | rien |
 
 - Aucune image ni courbe reprise. Pas de nouvelle texture.
+
+## Étape B : `Herse`
+
+- Aucun article trouvé sur une cage qui se resserre ; seulement des résumés de recherche sur l'annonce des attaques, consultés. Le sort vient de la conception du contrat.
+- Barreaux dessinés à la main par script (`scripts/herse.py`) avec les outils et le fer rouillé de ses fers. Pas de nouvelle texture.

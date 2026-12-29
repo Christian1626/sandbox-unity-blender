@@ -1,6 +1,6 @@
 """The clips of the Gardien, 60 images per second. A giant of ten metres: about 2.2 times the time of a man for the same gesture, nothing starts nor stops at once, and the blocks weigh more than he does: his arms follow them as much as they lead them.
 A gesture gives the body, the wrists and the two blocks. bloc_: (x, y, height of its lowest point above the ground, < 0 when it digs in); blocR_: its tilt; pend_: 0 it keeps this tilt, 1 it hangs from its chain; tendu_: 1 the chain is tight and holds the block at its length. place() works out the rest, then the chains are simulated (rig.Lien)."""
-import os, numpy as np, rig as G, modele as M, fer; from modele import *; from squelette import *
+import os, numpy as np, rig as G, modele as M, fer, herse; from modele import *; from squelette import *
 S = math.sin; tau = math.tau; d_ = 1 / 60
 def plus(P, **k):
     o = dict(P)
@@ -286,13 +286,55 @@ def fleau(t):
     return P
 def coeur_fleau(t): h = lisse(t, .6, 2.) * (1 - lisse(t, 5.2, 6.4)) + lisse(t, 7.6, 8.4) * (1 - lisse(t, 10., 11.)); return battement(t, FLEAU / 5) + .13 * h + .10 * h * S(tau * 3 * t)
 
+# ------------------------------------------------------------ Herse: he drives both blocks into the ground, sits back and pulls. The bars of the gate come out around the player and close in at every pull; he is braced, head low, all that time
+HERSE = 13.0; FICHE = 1.80                                                        # second when the blocks go in
+FICHES = dict(L=(3.35, -6.3), R=(-3.35, -6.2)); PROFOND = -.95; RECUL = .42       # where they stand; how deep; how far each pull drags them
+H_ = Pistes({
+    'leve': [(.45, 0.), (1.05, 1.)], 'bras': [(2.35, 0.), (3.15, 1.), (9.15, 1.), (9.7, 0.)], 'mou': [(1.8, 0.), (2.05, 1.6), (2.7, .7), (3.2, .15), (9.0, .15), (9.5, 2.2), (10.1, .6), (10.5, 0.)],
+    'bassin': [(0, GARDE['bassin']), (.45, (.02, .02, -1.05)), (1.05, (.02, .06, -.36)), (1.36, (.0, .00, -.30)), (1.62, (.0, -.38, -.82)), (1.84, (.0, -.80, -1.45)), (2.15, (.0, -.72, -1.75)), (2.9, (.0, .10, -1.95)), (9.0, (.0, .20, -1.95)), (9.35, (.0, .05, -2.15)), (9.9, (.0, -.10, -2.05)), (10.6, (.0, .30, -1.45)), (11.6, (.05, .15, -.75)), (12.4, GARDE['bassin'])],
+    'bassinR': [(0, (3, 0, -5)), (.45, (12, 0, -3)), (1.30, (-4, 0, 0)), (1.84, (20, 0, 0)), (2.9, (13, 0, 0)), (9.0, (13, 0, 0)), (9.4, (17, 0, 0)), (10.6, (8, 0, -3)), (12.4, (3, 0, -5))], 'dosR': [(0, (2, 0, 2)), (.45, (24, 0, 0)), (1.05, (-4, 0, 0)), (1.36, (-17, 0, 0)), (1.60, (6, 0, 0)), (1.84, (34, 0, 0)), (2.2, (30, 0, 0)), (2.9, (27, 0, 0)), (9.0, (28, 0, 0)), (9.45, (37, 0, 0)), (10.1, (32, 0, 2)), (10.8, (12, 0, -4)), (12.4, (2, 0, 2))],
+    'couR': [(0, (4, 0, 2)), (.45, (2, 0, 0)), (1.36, (12, 0, 0)), (1.86, (-14, 0, 0)), (2.5, (-10, 0, 0)), (3.2, (8, 0, 0)), (9.0, (10, 0, 0)), (9.5, (14, 0, 0)), (10.3, (-4, 0, 0)), (12.4, (4, 0, 2))], 'teteR': [(0, (14, 0, 0)), (.45, (4, 0, 0)), (1.36, (22, 0, 0)), (1.88, (-16, 0, 0)), (2.5, (-20, 0, 0)), (3.15, (14, 0, 0)), (9.0, (18, 0, 0)), (9.5, (26, 4, 0)), (10.4, (-6, 0, 0)), (12.4, (14, 0, 0))],
+    'pied_L': [(0, GARDE['pied_L']), (.62, GARDE['pied_L']), (.88, (.56, -1.15, .55)), (1.12, (.60, -1.75, .60)), (1.34, (.62, -2.02, 0.)), (10.55, (.62, -2.02, 0.)), (10.80, (.58, -1.70, .50)), (11.1, (.52, -1.05, .40)), (11.32, GARDE['pied_L'])], 'tilt_L': [(.62, 0.), (.88, 14.), (1.2, -9.), (1.34, 0.), (10.55, 0.), (10.80, 13.), (11.18, -7.), (11.32, 0.)], 'tilt_R': [(1.45, 0.), (1.84, 15.), (2.7, 5.), (3.1, 0.)],
+    'main_L': [(0, GARDE['main_L']), (.45, (3.75, -2.60, 4.55)), (.95, (3.70, -2.55, 7.3)), (1.36, (2.75, -2.7, 9.6)), (1.58, (2.75, -3.9, 8.2)), (1.82, (2.7, -4.6, 4.9)), (2.2, (2.6, -4.1, 3.9)), (3.0, (2.6, -3.3, 3.8)), (9.1, (2.5, -3.0, 3.7)), (9.55, (2.7, -3.5, 2.9)), (10.1, (2.9, -3.1, 3.4)), (10.8, (3.5, -2.2, 4.8)), (12.0, GARDE['main_L']), (12.4, GARDE['main_L'])], 'main_R': [(0, GARDE['main_R']), (.45, (-3.80, -1.75, 4.50)), (.95, (-3.55, -1.95, 7.2)), (1.36, (-2.85, -2.6, 9.5)), (1.58, (-2.8, -3.8, 8.1)), (1.82, (-2.7, -4.55, 4.9)), (2.2, (-2.6, -4.0, 3.9)), (3.0, (-2.6, -3.2, 3.8)), (9.1, (-2.5, -2.9, 3.7)), (9.55, (-2.7, -3.4, 2.9)), (10.1, (-2.9, -2.9, 3.4)), (10.8, (-3.6, -1.6, 4.8)), (12.0, GARDE['main_R']), (12.4, GARDE['main_R'])],
+    'poing': [(0, 0.), (.30, 1.), (9.2, 1.), (9.5, .1), (9.95, .15), (10.2, 1.), (11.4, .9), (12.4, 0.)], 'epaule': [(0, 0.), (.45, -8.), (1.36, 22.), (1.84, -4.), (2.9, -4.), (9.4, -9.), (10.6, 4.), (12.2, 0.)], 'avance': [(0, 0.), (.45, 8.), (1.36, -6.), (1.84, 24.), (3.0, 16.), (9.4, 18.), (10.6, 0.), (12.2, 0.)],
+    'retour': [(10.05, 0.), (10.35, .08), (10.8, .55), (11.2, .92), (11.45, 1.)], 'h_b': [(10.05, PROFOND), (10.4, -.45), (10.9, -.20), (11.5, -.06)], 'couche': [(10.6, 0.), (11.4, 1.)]})
+def tirees(t):
+    """How hard he pulls, 0 to 1, and how far he goes forward to take his run before each pull; how many pulls are done."""
+    a = b = n = 0.
+    for i, t0 in enumerate([herse.SORTENT] + [x[0] for x in herse.TRACTIONS]): a = max(a, lisse(t, t0 - .10, t0 + .30) * (1 - (.72 if i < 3 else .45) * lisse(t, t0 + .55, t0 + 1.10)) * (1 - lisse(t, 9.0, 9.35)) * (t < (t0 + 1.45 if i < 3 else 99))); b += lisse(t, t0 - .55, t0 - .16) * (1 - lisse(t, t0 - .14, t0 + .16)); n += lisse(t, t0 - .02, t0 + .32)
+    return a, b, n
+def herse_(t):
+    if not hasattr(moulinet, 'garde'): moulinet.garde = place(dict(GARDE))
+    g_ = moulinet.garde; k = H_(t); P = {**G.NEUTRE, **GARDE}; ti, av, n = tirees(t); f = (S(tau * 5.3 * t) * .6 + S(tau * 7.9 * t + 1) * .4) * ti; q = S(tau * (t - 9.3) / 1.1) * lisse(t, 9.2, 9.5) * (1 - lisse(t, 10.2, 10.6)); rec = .10 * n
+    P['bassin'] = plus(dict(z=k['bassin']), z=(.02 * f, 1.35 * ti - .30 * av + rec, .30 * ti - .25 * av + .03 * q))['z']; P['bassinR'] = plus(dict(z=k['bassinR']), z=(-11 * ti + 5 * av, 0, 0))['z']; P['dosR'] = plus(dict(z=k['dosR']), z=(-19 * ti + 9 * av + .6 * f - 3 * q, 0, .8 * f))['z']; P['couR'] = plus(dict(z=k['couR']), z=(9 * ti - 6 * av, 0, 0))['z']; P['teteR'] = plus(dict(z=k['teteR']), z=(12 * ti - 8 * av + 2 * q, 1.5 * f, 0))['z']
+    x, y, h = k['pied_L']; P['pied_L'] = (x, y, h + relev(k['tilt_L'])); P['piedR_L'] = (k['tilt_L'] - 0 * ti, 0, 10); P['orteil_L'] = max(k['tilt_L'], 0) * (h < .02); P['piedR_R'] = (k['tilt_R'], 0, 20); P['orteil_R'] = k['tilt_R']; P['genou_L'] = P['genou_R'] = .60 + .25 * lisse(t, 1.6, 2.6) * (1 - lisse(t, 10., 11.5)); fin = 1 - lisse(t, .1, .5) * (1 - lisse(t, 11.4, 12.2)); P['tenu'] = True; P['vmax'] = 40. if .5 < t < 2.2 else 14.
+    for c in 'LR':
+        s = cote(c); P['epaule_' + c] = (GARDE['epaule_' + c][0] + k['epaule'] + 3 * q, GARDE['epaule_' + c][1] + k['avance'] - 12 * ti, 0); P['poing_' + c] = GARDE['poing_' + c] * (1 - k['poing']) + k['poing']; P['coude_' + c] = tuple(a + b * lisse(t, .4, 1.2) * (1 - lisse(t, 10.6, 11.8)) for a, b in zip(GARDE['coude_' + c], (.75, .15, .15))); P['mainR_' + c] = tuple(a * (1 - lisse(t, .3, .9) * (1 - lisse(t, 11., 12.))) for a in GARDE['mainR_' + c]); P['main_' + c] = tuple(V(k['main_' + c]) + (V(g_['main_' + c]) - V(GARDE['main_' + c])) * fin)
+        R0 = rot(*GARDE['blocR_' + c]); x, y, h = GARDE['bloc_' + c]; O0 = V((x, y, h - bas(c, R0))); X, Y = FICHES[c]; Rp = vers(V((-.10 * s, .24 + .06 * n + .10 * ti, 1.)), s * .35); O_p = V((X - .06 * s * n, Y + RECUL * n + .10 * ti, PROFOND + .05 * n - bas(c, Rp)))
+        def pendu(P=P):
+            b = G.bouche(G.poser({**P, 'tour': None}), c)[0]; h_ = (V(ANCRES[0]) - V(ANCRES[1])).length / 2; l = G.portee(0.) + math.sqrt(G.L_BRIDE ** 2 - h_ * h_) - .03 + .22; u = V((.04 * s, .10 * S(3.1 * t), -1.)).normalized(); return b + u * l, vers(-u, s * .35)
+        if t <= 1.40:
+            O1, R1 = pendu(); w = k['leve']; qa, qb = R0.to_quaternion(), R1.to_quaternion(); R = qa.slerp(qb if qa.dot(qb) > 0 else -qb, w).to_matrix(); O_ = O0.lerp(O1, w); O_.z = max(O_.z, GARDE['bloc_' + c][2] - bas(c, R))
+        elif t < FICHE:
+            J_ = herse_.__dict__.setdefault('jet', {})
+            if c not in J_: z1, z0 = (herse_(1.40 - x) for x in (0., d_)); J_[c] = V(z1['bloc_' + c]), (V(z1['bloc_' + c]) - V(z0['bloc_' + c])) / d_, z1['blocM_' + c].to_quaternion()
+            p, v, qa = J_[c]; T = FICHE - 1.40; z = (t - 1.40) / T; qb = Rp.to_quaternion(); R = qa.slerp(qb if qa.dot(qb) > 0 else -qb, lisse(z, 0, .8)).to_matrix(); v1 = V((0, -3., -26.)); H = (2 * z ** 3 - 3 * z * z + 1, (z ** 3 - 2 * z * z + z) * T, 3 * z * z - 2 * z ** 3, (z ** 3 - z * z) * T); O_ = p * H[0] + v * H[1] + O_p * H[2] + v1 * H[3]
+        else:
+            w = k['couche']; qa, qb = Rp.to_quaternion(), R0.to_quaternion(); R = qa.slerp(qb if qa.dot(qb) > 0 else -qb, w).to_matrix(); O_ = O_p.copy()
+            if t > 10.05: xy = V((O_p.x, O_p.y, 0)).lerp(V((x, y, 0)), k['retour']); O_ = V((xy.x, xy.y, min(k['h_b'], h) - bas(c, R)))
+        P['bloc_' + c] = tuple(O_); P['blocM_' + c] = R; A_ = [O_ + R @ (V(q_) + V((0, 0, .12))) for q_ in ANCRES]; mi = (A_[0] + A_[1]) / 2; w = k['bras']
+        if w: ep = G.poser({**P, 'tour': None})['bras_' + c][0]; u = mi - ep; P['main_' + c] = tuple(V(P['main_' + c]).lerp(ep + u.normalized() * min(4.85, max(u.length - 3.15, 2.6)), w))
+        b = G.bouche(G.poser({**P, 'tour': None}), c)[0]; P['sort_' + c] = min(tendre(A_, b, 0.) + k['mou'] * (1 - ti), 22.)
+    return P
+def coeur_herse(t): a, *_ = tirees(t); h = lisse(t, .8, 2.) * (1 - lisse(t, 9., 10.5)); return battement(t, HERSE / 5) + .10 * h + .12 * a * S(tau * 3 * t)
+
 def battement(t, T): u = t % T / T; return 1 + .10 * math.exp(-((u - .12) / .07) ** 2) + .06 * math.exp(-((u - .34) / .07) ** 2)
 def coeur_attaque(t): h = lisse(t, .3, 1.2) * (1 - lisse(t, 2.25, 3.1)); return battement(t, ATTAQUE / 2) + .14 * h + (.10 * h) * S(tau * 3 * t) * lisse(t, .3, .6)
 def coeur_pied(t): h = lisse(t, .15, .8) * (1 - lisse(t, 1.4, 2.2)); return battement(t, 3.4) + .10 * h + .07 * h * S(tau * 3 * t)
-CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied), Moulinet=(moulinet, MOULINET, False, 0., coeur_moulinet), Fleau=(fleau, FLEAU, False, 0., coeur_fleau))
+CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied), Moulinet=(moulinet, MOULINET, False, 0., coeur_moulinet), Fleau=(fleau, FLEAU, False, 0., coeur_fleau), Herse=(herse_, HERSE, False, 0., coeur_herse))
 def avance(t): return 0.
 SOL = dict(Attaque=(-1.1, -6.85, 1.9, .55, IMPACT), Pietinement=(1.48, -2.45, 1.7, .30, ECRASE), Fleau=(PLANT[0], PLANT[1] + .5, 1.9, JET - .55, PLANTE))      # warning on the ground, for the game: x, y in front of the creature, radius, start and end in seconds
-PLACE = {}; ABRI = dict(Moulinet=(AXE[0], AXE[1] - 4.3), Fleau=(3.2, -8.4)); TRAJET = dict(Moulinet=[(5.10, AXE[0], AXE[1] - 9.6), (6.10, AXE[0], AXE[1] - 4.3)], Fleau=[(3.75, -.3, -14.4), (4.60, -4.6, -13.6), (6.00, -4.6, -13.6), (7.00, -2.8, -8.6), (7.78, -2.8, -8.6), (8.60, 3.2, -8.4)])      # ABRI: where one is safe. TRAJET: (second, x, y), the way of the player; he runs from one point to the next, and faces the giant when he waits. Moulinet: the first turn scrapes at the shelter, the way opens when the blocks take off. Fleau: aside when the line opens on the ground, then under the chain, close to the giant where it is high, before he hauls it back
+PLACE = {}; ABRI = dict(Moulinet=(AXE[0], AXE[1] - 4.3), Fleau=(3.2, -8.4), Herse=(5.9, -7.9)); TRAJET = dict(Moulinet=[(5.10, AXE[0], AXE[1] - 9.6), (6.10, AXE[0], AXE[1] - 4.3)], Fleau=[(3.75, -.3, -14.4), (4.60, -4.6, -13.6), (6.00, -4.6, -13.6), (7.00, -2.8, -8.6), (7.78, -2.8, -8.6), (8.60, 3.2, -8.4)], Herse=[(5.10, .3, -13.1), (5.78, 2.8, -16.7), (6.24, 5.4, -15.1), (6.60, 5.4, -15.1), (7.80, 5.9, -7.9)])      # ABRI: where one is safe. TRAJET: (second, x, y), the way of the player; he runs from one point to the next, and faces the giant when he waits. Moulinet: the first turn scrapes at the shelter, the way opens when the blocks take off. Fleau: aside when the line opens on the ground, then under the chain, close to the giant where it is high, before he hauls it back. Herse: out through the gap of the broken bar, between the second pull and the third
 def calculer(noms=None):
     """{clip: poses of every image}, chains of the blocks included, cloth not yet."""
     out = {}; dep = None

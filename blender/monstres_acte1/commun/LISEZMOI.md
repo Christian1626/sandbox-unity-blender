@@ -147,3 +147,8 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Dalles touchées deux fois (la fente, puis le choc) : deux jeux de morceaux, le premier visible jusqu'au second coup (`FX_Levres`). Sinon la fente s'arrête au bord du futur cratère, juste là où est le joueur.
 - Gravier d'annonce posé au sol dès la première image : il trahit l'endroit avant le geste. Le faire sortir de la fente (`NAIT`).
 - Dans la caméra de boss, le joueur attend à la distance où le coup arrive. Placé plus près, il a l'impact dans le dos, au bord de l'image.
+- Anneau de barreaux et sortie à repérer : sur les côtés de l'écran les barreaux se masquent les uns les autres, un trou n'y paraît pas. Le mettre face à la caméra (`BRISE = 157`), 2,4 fois plus large que les autres places. Le sol nu, le moignon de 2,1 m et le morceau tombé à côté suffisent, sans couleur.
+- Les traverses de la grille sont basses et hautes du côté de la caméra, à mi-hauteur au fond : le joueur reste visible entre elles.
+- Traverses qui glissent quand l'anneau se resserre : devant pour un barreau, derrière pour le suivant.
+- Objets animés par script (aucun os libre) : une seule fonction `barre(j, t)` donne la pose, et sert à l'image, à la mesure et plus tard au jeu.
+- Mesurer un abri avec les objets d'effet compris : les barreaux frôlaient un bloc (3 cm) alors que l'image ne le montrait pas.

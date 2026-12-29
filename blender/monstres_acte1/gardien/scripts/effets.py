@@ -9,7 +9,8 @@ The slabs are the cells of the floor itself, cut along its own joints: a piece k
 import bpy, math, os, sys, numpy as np
 from mathutils import Vector as V, Matrix, noise
 ICI = os.path.dirname(os.path.abspath(__file__)); G_ = 9.8; sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'commun')]
-import modele as M, clips as C
+import modele as M, clips as C, herse as H
+PIEDS = [(H.CENTRE[0] + H.TRACTIONS[0][1] * math.sin(math.radians(a)), H.CENTRE[1] + H.TRACTIONS[0][1] * math.cos(math.radians(a))) for a in H.AZ]; DEDANS = [(H.CENTRE[0] + H.TRACTIONS[-1][2] * math.sin(math.radians(a)), H.CENTRE[1] + H.TRACTIONS[-1][2] * math.cos(math.radians(a))) for a in H.AZ]      # Herse: where each bar comes out, where it ends
 # ------------------------------------------------------------ numbers for Unity
 EPAIS = .34                                                                       # thickness of a slab
 ONDE = 26.                                                                        # m/s: the shock runs through the paving, the slabs do not all jump at once
@@ -18,20 +19,24 @@ CRATERES = dict(                                                                
     Pietinement=[dict(t=C.ECRASE, x=1.48, y=-2.45, r=2.45, prof=.52, saut=1.7, eclats=190, poussiere=.50)],
     Moulinet=[dict(t=1.22, de='patte_L', r=1.15, prof=.24, saut=.45, eclats=40, poussiere=.30), *(dict(t=C.quand(a), de='patte_R', r=.80, prof=.14, saut=.26, eclats=14, poussiere=.14) for a, _ in C.APPUIS[1:]),
         dict(t=9.70, de='bloc_R', r=2.7, prof=.85, saut=2.2, eclats=240, poussiere=1.), dict(t=9.86, de='bloc_L', r=2.1, prof=.55, saut=1.3, eclats=130, poussiere=.7), dict(t=C.GENOU_M, de='jambe_R', r=1.25, prof=.26, saut=.7, eclats=60, poussiere=.5)],
-    Fleau=[dict(t=C.TAPE, de='patte_L', r=1.35, prof=.28, saut=.55, eclats=50, poussiere=.35), dict(t=C.PLANTE - .02, de='bloc_R', r=3.1, prof=1.05, saut=2.8, eclats=320, poussiere=1.1), *(dict(t=t, de='bloc_R', r=1.2, prof=.1, saut=.25, eclats=24, poussiere=.22) for t in (6.12, 6.92, 8.85))])      # de: the place is read in the clip, under this bone
+    Fleau=[dict(t=C.TAPE, de='patte_L', r=1.35, prof=.28, saut=.55, eclats=50, poussiere=.35), dict(t=C.PLANTE - .02, de='bloc_R', r=3.1, prof=1.05, saut=2.8, eclats=320, poussiere=1.1), *(dict(t=t, de='bloc_R', r=1.2, prof=.1, saut=.25, eclats=24, poussiere=.22) for t in (6.12, 6.92, 8.85))],
+    Herse=[dict(t=C.FICHE - .02, de='bloc_R', r=2.0, prof=.60, saut=1.5, eclats=130, poussiere=.6), dict(t=C.FICHE + .05, de='bloc_L', r=1.9, prof=.55, saut=1.4, eclats=120, poussiere=.55), *(dict(t=H.SORTENT + r + .03, x=x, y=y, r=1.0, prof=.34, saut=1.1, eclats=14, poussiere=.13) for r, (x, y) in zip(H.RETARD, PIEDS)), dict(t=H.TOMBENT + .85, x=H.CENTRE[0], y=H.CENTRE[1], r=2.1, prof=.14, saut=.22, eclats=40, poussiere=.45)])      # de: the place is read in the clip, under this bone
 SILLONS = dict(                                                                   # block, from, to (s), share of the block that bites, depth (m)
     Attaque=[dict(c='R', t0=4.05, t1=5.50, large=.72, prof=.20)],
     Moulinet=[dict(c=c, t0=1.0, t1=9.9, large=.86, vers=-1) for c in 'RL'] + [dict(c=c, t0=a, t1=15.0, large=.72, prof=.20) for c, a in (('R', 12.95), ('L', 13.1))],
-    Fleau=[dict(c='R', t0=C.ARRACHE + .04, t1=11.3, large=.86)])      # without prof: as deep as the block really is in the clip. vers: the side that gets most of the dust, -1 to the right of its way
+    Fleau=[dict(c='R', t0=C.ARRACHE + .04, t1=11.3, large=.86)],
+    Herse=[dict(c=c, t0=H.SORTENT - .1, t1=8.3, large=.80) for c in 'RL'] + [dict(c=c, t0=10.4, t1=11.45, large=.70, prof=.18) for c in 'RL'])      # without prof: as deep as the block really is in the clip. vers: the side that gets most of the dust, -1 to the right of its way
 FISSURES = dict(                                                                  # a crack that runs through the paving and opens it: second, from, to, metres a second, half width, depth
-    Fleau=[dict(t=C.TAPE + .02, de=(1.75, -4.6), a=(-.2, -18.0), v=14., w=.38, pr=.95), *(dict(t=C.TAPE + .06 + r / 14., de=p, a=q, v=11., w=.17, pr=.55) for r, p, q in ((3.0, (1.15, -7.6), (2.9, -9.1)), (5.6, (.75, -10.2), (-1.3, -11.7)), (7.6, (.45, -12.2), (2.3, -14.0))))])
+    Fleau=[dict(t=C.TAPE + .02, de=(1.75, -4.6), a=(-.2, -18.0), v=14., w=.38, pr=.95), *(dict(t=C.TAPE + .06 + r / 14., de=p, a=q, v=11., w=.17, pr=.55) for r, p, q in ((3.0, (1.15, -7.6), (2.9, -9.1)), (5.6, (.75, -10.2), (-1.3, -11.7)), (7.6, (.45, -12.2), (2.3, -14.0))))],
+    Herse=[dict(t=C.FICHE + .04 + .03 * (s > 0), de=(s * 3.35, -7.3), a=(s * 3.0, -7.9), v=9., w=.17, pr=.5) for s in (-1, 1)] + [dict(t=C.FICHE + .12, g=9. * s + e, arc=(*H.CENTRE, H.TRACTIONS[0][1], s * 34., e), v=14., w=.24, pr=.70) for s, e in ((-1, -178.), (1, 178.), (-1, 0.), (1, 0.))] + [dict(t=0., g=p[0] * 5, quand=H.quand, de=p, a=q, v=9., w=.19, pr=.50) for p, q in zip(PIEDS, DEDANS)])
 ETINCELLES = dict(                                                                # time, x, y, how many, speed; a blow of iron on stone, white blue
-    Attaque=[(C.IMPACT - .02, -1.1, -6.85, 130, 9.)], Pietinement=[(C.ECRASE + .03, 2.1, -1.9, 26, 4.5)], Moulinet=[(9.70, None, 'bloc_R', 110, 9.), (9.86, None, 'bloc_L', 50, 7.)], Fleau=[(C.PLANTE - .02, None, 'bloc_R', 140, 10.)])
+    Attaque=[(C.IMPACT - .02, -1.1, -6.85, 130, 9.)], Pietinement=[(C.ECRASE + .03, 2.1, -1.9, 26, 4.5)], Moulinet=[(9.70, None, 'bloc_R', 110, 9.), (9.86, None, 'bloc_L', 50, 7.)], Fleau=[(C.PLANTE - .02, None, 'bloc_R', 140, 10.)],
+    Herse=[(C.FICHE - .02, None, 'bloc_R', 60, 8.), (C.FICHE + .05, None, 'bloc_L', 60, 8.)] + [(H.SORTENT + r + .02, x, y, 7, 5.) for r, (x, y) in zip(H.RETARD, PIEDS)])
 GRAVIER = dict(                                                                   # loose gravel that jumps while the blow is coming: x, y, inner and outer radius, from, to (s)
-    Attaque=(-1.1, -6.85, 0., 3.4, .7, C.IMPACT), Pietinement=(1.48, -2.45, .6, 2.8, .4, C.ECRASE), Moulinet=(*C.AXE, 3.2, 7.4, .55, 2.6), Fleau=(C.PLANT[0], C.PLANT[1] + .5, 0., 3.4, C.TAPE + .68, C.PLANTE))
+    Attaque=(-1.1, -6.85, 0., 3.4, .7, C.IMPACT), Pietinement=(1.48, -2.45, .6, 2.8, .4, C.ECRASE), Moulinet=(*C.AXE, 3.2, 7.4, .55, 2.6), Fleau=(C.PLANT[0], C.PLANT[1] + .5, 0., 3.4, C.TAPE + .68, C.PLANTE), Herse=(*H.CENTRE, 4.2, 6.5, H.POINTENT - .2, H.SORTENT + .2))
 NAIT = ('Fleau', 'Herse')                                                         # here the gravel is not there before: the crack throws it up
-SECOUSSE = dict(Moulinet=(1.24, 4.0, 6.9, .17, 5.2))                                  # his foot comes down: a ring of paving jumps, there where the blocks are about to pass, and shakes until they come. Second, inner and outer radius, height of the jump, the slabs broken after this second do not move
-CENTRE = dict(Fleau=(-2., -9.5, 14.5))                                            # middle and half side of the paving that can break, when the mean of the blows does not do
+SECOUSSE = dict(Moulinet=(1.24, 4.0, 6.9, .17, 5.2), Herse=(H.POINTENT, 4.2, 6.4, .14, H.SORTENT + 1.))                                  # his foot comes down: a ring of paving jumps, there where the blocks are about to pass, and shakes until they come. Second, inner and outer radius, height of the jump, the slabs broken after this second do not move
+CENTRE = dict(Fleau=(-2., -9.5, 14.5), Herse=(*H.CENTRE, 11.5))                                            # middle and half side of the paving that can break, when the mean of the blows does not do
 SIGNE = dict(Attaque='bloc_R', Pietinement='patte_R', Fleau='bloc_R')                               # whose shadow warns; clips.SOL says where and when
 PLAQUES = 2.1                                                                     # metres between two of the great plates that come up in one piece
 SILLAGE = dict(v=(8., 17.), h=(1.6, 4.2), n=62)                                   # torn mist behind a block: from which speed to which one it grows (m/s), up to which height, rags in a second
@@ -232,8 +237,10 @@ class Effets:
         p = np.array(p); d = np.gradient(p, axis=0) * 60; v = np.linalg.norm(d, axis=1); d /= np.maximum(v, 1e-6)[:, None]; n = np.c_[-d[:, 1], d[:, 0]]; w = np.array([np.ptp((b[:, :2] @ s.R0.T) @ n[i]) * .5 for i, b in enumerate(w)]); h = np.array(h); return dict(z, p=p, d=d, n=n, v=v, w=w * z['large'], h=h, T=T, sol=v * np.clip(1 - np.clip(h, 0, 9) / .85, 0, 1), mord=v * (h < .03), pr=np.full(len(T), z['prof']) if 'prof' in z else np.clip(-h, 0, 1.))
     def fissure(s, z):
         """The way of a crack: it wanders, thins out at its far end. Same table as a trench."""
-        a, b = (s.monde(*z[k]) for k in ('de', 'a')); l = np.linalg.norm(b - a); n = int(l / .12); u = np.linspace(0, 1, n); d0 = (b - a) / l; n0 = np.array((-d0[1], d0[0])); g = z['t'] * 7.; k = np.array([noise.noise(V((x * l * .55, g, 1.))) * .75 + noise.noise(V((x * l * 1.9, g, 5.))) * .30 for x in u]) * np.minimum(u * 6, 1); p = a + (b - a) * u[:, None] + n0 * k[:, None]; d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; w = z['w'] * (1.15 - .55 * u) * np.array([1 + .55 * noise.noise(V((x * l * 1.3, g, 9.))) for x in u]); q = np.full(n, 12.)
-        return dict(z, fente=True, p=p, d=d, n=np.c_[-d[:, 1], d[:, 0]], v=np.full(n, 5.), w=w, h=np.full(n, 9.), T=z['t'] + u * l / z['v'], sol=q * .9, mord=q, pr=np.full(n, z['pr']))
+        if 'arc' in z: x, y, r, a0, a1 = z['arc']; l = r * math.radians(abs(a1 - a0)); n = int(l / .12); u = np.linspace(0, 1, n); q = np.radians(a0 + (a1 - a0) * u); n0 = np.c_[np.sin(q), np.cos(q)] @ s.R0.T; a = s.monde(x, y) + r * n0; suit = np.zeros((n, 2))
+        else: a, b = (s.monde(*z[k]) for k in ('de', 'a')); l = np.linalg.norm(b - a); n = max(int(l / .12), 3); u = np.linspace(0, 1, n); suit = (b - a) * u[:, None]; d0 = (b - a) / l; n0 = np.array((-d0[1], d0[0]))
+        g = z.get('g', z['t'] * 7.); k = np.array([noise.noise(V((x * l * .55, g, 1.))) * .75 + noise.noise(V((x * l * 1.9, g, 5.))) * .30 for x in u]) * np.minimum(u * 6, 1); p = a + suit + n0 * (k * (.45 if 'quand' in z else 1))[:, None]; d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; w = z['w'] * (1.15 - .55 * u) * np.array([1 + .55 * noise.noise(V((x * l * 1.3, g, 9.))) for x in u]); q = np.full(n, 12.)
+        return dict(z, fente=True, p=p, d=d, n=np.c_[-d[:, 1], d[:, 0]], v=np.full(n, 5.), w=w, h=np.full(n, 9.), T=np.array([z['quand'](x * l) for x in u]) if 'quand' in z else z['t'] + u * l / z['v'], sol=q * .9, mord=q, pr=np.full(n, z['pr']))
     def champ(s, q, fente=False):
         """For points q (n, 2): depth, moment, kind of a slab there (0 left alone, 1 crushed, 2 heaved, 3 jolted), way out of the hole, height it jumps, level across 0..1."""
         n = len(q); D, T, K, U, Z, L = np.zeros(n), np.full(n, 1e9), np.zeros(n, int), np.zeros((n, 2)), np.zeros(n), np.full(n, 9.)
