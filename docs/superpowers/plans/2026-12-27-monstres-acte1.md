@@ -23,7 +23,7 @@ Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, capt
 | 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | fait, à valider |
 | 4 | `EcorceDure` | `m4-ecorce-dure.png` | 3,0 m | 45 000 | marche sur les poings | à faire |
 | 5 | `Singe` | `r5-singe-couronne.png` | environ 7 m, selon le rocher de `Acte1.Eclat` | 100 000 | marche sur les poings, plus le réveil du rocher | à faire |
-| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 150 000 | marche qui traîne ses blocs | étape A corrigée (passe A2), à contrôler |
+| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 150 000 | marche qui traîne ses blocs | fini dans Blender, neuf clips dont cinq sorts, contrôlé le 2026-12-29, verdict de l'utilisateur attendu |
 | 7 | `Roi` | `b4-roi-des-vaincus.png` | environ 10,5 m | 130 000 | marche lente | à faire |
 
 L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc est une proportion acceptée (`2026-12-25-demesure-design.md`).
@@ -183,6 +183,16 @@ Les deux sorts sont acceptés, avec ces points à reprendre :
 - Coudes repliés à fond quand il lève les blocs (`Herse`, de 1,3 à 2 s) : l'avant-bras se couche sur le bras, et de côté on voit une poutre sciée. Ne jamais fermer un coude ou un genou sous 60°, et le mesurer sur tous les clips. Pour monter une charge plus haut, écarter ou avancer les mains, ou redresser le buste.
 - Caméra de boss : près de la moitié de l'image est du ciel vide quand il est penché. Viser plus bas.
 - Pour Unity : un barreau passe devant le joueur. Estomper ceux qui sont entre la caméra et lui.
+
+### Contrôle final (2026-12-29)
+
+`Cage` et `Chute` acceptés, ainsi que `Moulinet`, `Fleau` et `Herse` refilmés avec l'orc à 4,89 m/s. Rien n'est renvoyé. Connu et laissé :
+
+- `Cage` : on voit mal le géant environ 0,4 s, vers 7,5 s, quand la lumière passe face à la caméra.
+- `Chute` : le masque, les doigts et un genou descendent sous le niveau du sol (67, 48 et 30 cm au plus), dans les creux du dallage cassé. Dans Unity, sans ces creux, ils seraient dans le sol.
+- Chaînes de cheville et de flanc : jusqu'à 18 cm dans une jambe (`Chute`), 14 cm (`Moulinet`).
+- `Fleau` : la tête et le bras droit se touchent vers 9,1 s.
+- Sons et import dans Unity : à faire. Le tableau est à la fin de `blender/monstres_acte1/commun/LISEZMOI.md`.
 
 ### Deux étapes, avec un contrôle entre les deux
 
