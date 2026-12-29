@@ -23,12 +23,14 @@ def place(P):
     """Completes a gesture: tilt and place of the blocks, then the wrists are pulled back if the chain is too short."""
     P = {**G.NEUTRE, **P}; manque = {}
     for c in 'LR':
-        x, y, h = P['bloc_' + c]; R0 = rot(*P['blocR_' + c]); w = P.get('orbite_' + c, 0.); so = P['sort_' + c]; P['bloc_' + c] = (x, y, h - bas(c, R0)); P['blocM_' + c] = R0
-        if w:                                                                     # on its chain: ang_ 0 it hangs, 90 it is level with the wrist behind him, 180 above, 270 in front, 360 back below. It turns with the chain, so it never flips
-            o = G.poser(P); b, _, _ = G.bouche(o, c); a = P['ang_' + c]; rl, lc = P.get('incl_' + c, 0.), P['blocR_' + c][2]; R1 = Rx(a) @ Ry(rl) @ Rz(lc); A_ = [R1 @ bloc_repos(c).to_3x3().transposed() @ (bloc_repos(c).to_3x3() @ (V(q) + V((0, 0, .12)))) for q in ANCRES]; h_ = (A_[0] - A_[1]).length / 2; l = G.portee(so) + math.sqrt(G.L_BRIDE ** 2 - h_ * h_) - .03
-            q = b - (Rx(a) @ Ry(rl) @ V((0, 0, 1))) * l - (A_[0] + A_[1]) / 2; q0, r0 = V(P['bloc_' + c]), R0.to_quaternion(); r1 = R1.to_quaternion(); r1 = r1 if r0.dot(r1) > 0 else -r1; R = r0.slerp(r1, w).to_matrix(); q = q0.lerp(q, w); q.z = max(q.z, min(h, 0) - bas(c, R)); P['bloc_' + c] = tuple(q); P['blocM_' + c] = R
+        so = P['sort_' + c]
+        if not P.get('tenu'):                                                     # Moulinet has already hung them
+            x, y, h = P['bloc_' + c]; R0 = rot(*P['blocR_' + c]); w = P.get('orbite_' + c, 0.); P['bloc_' + c] = (x, y, h - bas(c, R0)); P['blocM_' + c] = R0
+            if w:                                                                     # on its chain: ang_ 0 it hangs, 90 it is level with the wrist behind him, 180 above, 270 in front, 360 back below. It turns with the chain, so it never flips
+                o = G.poser(P); b, _, _ = G.bouche(o, c); a = P['ang_' + c]; rl, lc = P.get('incl_' + c, 0.), P['blocR_' + c][2]; R1 = Rx(a) @ Ry(rl) @ Rz(lc); A_ = [R1 @ bloc_repos(c).to_3x3().transposed() @ (bloc_repos(c).to_3x3() @ (V(q) + V((0, 0, .12)))) for q in ANCRES]; h_ = (A_[0] - A_[1]).length / 2; l = G.portee(so) + math.sqrt(G.L_BRIDE ** 2 - h_ * h_) - .03
+                q = b - (Rx(a) @ Ry(rl) @ V((0, 0, 1))) * l - (A_[0] + A_[1]) / 2; q0, r0 = V(P['bloc_' + c]), R0.to_quaternion(); r1 = R1.to_quaternion(); r1 = r1 if r0.dot(r1) > 0 else -r1; R = r0.slerp(r1, w).to_matrix(); q = q0.lerp(q, w); q.z = max(q.z, min(h, 0) - bas(c, R)); P['bloc_' + c] = tuple(q); P['blocM_' + c] = R
         for i in range(5):
-            o = G.poser(P); b, _, _ = G.bouche(o, c); A_ = G.ancres(o, c); m = max((a - b).length for a in A_) - G.portee(so) - G.L_BRIDE + .02
+            o = G.poser({**P, 'tour': None}); b, _, _ = G.bouche(o, c); A_ = G.ancres(o, c); m = max((a - b).length for a in A_) - G.portee(so) - G.L_BRIDE + .02
             if m <= 0: break
             P['main_' + c] = tuple(V(P['main_' + c]) + ((A_[0] + A_[1]) / 2 - b).normalized() * m); P['suit_' + c] = 0.
         manque[c] = m
@@ -51,10 +53,11 @@ def simuler(f, n, boucle, v, depart=None, amorce=2):
         j = i % n if boucle else max(i, 0)
         if j not in poses: P = place(f(j * d_)); poses[j] = (P, G.poser(P)); pire[0] = max(pire[0], max(place.manque.values()))
         P, o = poses[j]; ob = obstacles(o)
+        for c in 'LR': L[c].vmax = P.get('vmax', 14.)
         if depart and i == 0:
             for k, z in K.items(): z.x, z.v, z.f = [p.copy() for p in depart[k][0]], [V() for _ in depart[k][0]], depart[k][1]
             for c in 'LR': L[c].pas(o, P['sort_' + c], d_, tours=1, sous=1); L[c].x = [p.copy() for p in depart[c][0]]; L[c].v = [V() for _ in L[c].x]; L[c].f = depart[c][1]
-        s = {c: L[c].pas(o, P['sort_' + c], d_, obst=ob, tours=26, sous=4, vsol=vs) for c in 'LR'}; s.update({k: z.pas(o, d_, G.flancs(o)) if k == 'K' else z.pas(o, d_, jambes(o, k), vsol=vs) for k, z in K.items()}); X[i] = s; X[i, 'x'] = {**{c: ([p.copy() for p in L[c].x], dict(L[c].f)) for c in 'LR'}, **{k: ([p.copy() for p in z.x], z.f) for k, z in K.items()}}
+        s = {c: L[c].pas(o, P['sort_' + c], d_, obst=ob, tours=26, sous=4, vsol=vs, droit=bool(P.get('tenu'))) for c in 'LR'}; s.update({k: z.pas(o, d_, G.flancs(o)) if k == 'K' else z.pas(o, d_, jambes(o, k), vsol=vs, **(dict(but=depart[k][0], vers=5 * lisse(i, n - 200, n - 80)) if P.get('tenu') else {})) for k, z in K.items()}); X[i] = s; X[i, 'x'] = {**{c: ([p.copy() for p in L[c].x], dict(L[c].f)) for c in 'LR'}, **{k: ([p.copy() for p in z.x], z.f) for k, z in K.items()}}
         if i >= 0: e = max(L[c].ecart for c in 'LR'); pire = [pire[0], *max((pire[1], pire[2]), (e, i))]
     def file(x, bouts):
         """Joints put back one link apart after two shapes were mixed; the ends that are held do not move."""
@@ -83,7 +86,7 @@ def simuler(f, n, boucle, v, depart=None, amorce=2):
         for k in TOUT:
             A = X[i][k]; ob = jambes(poses[i % n if boucle else i][1], k) if k.startswith('cheville') else ()
             if boucle: w = lisse(i, n * .55, n); A = lerp(A, X[i - n][k], w, ob) if w and i - n in X else A
-            elif depart: w = lisse(i, n - 60, n); A = lerp(A, depart['s'][k], w, ob) if w else A
+            elif depart: w = lisse(i, n - (84 if poses[i][0].get('tenu') else 60), n); A = lerp(A, depart['s'][k], w, ob) if w else A
             s[k] = A
         seq.append([x for k in TOUT for x in s[k]])
     # turns: carried from one image to the next, then the twist left over at the end is spread along the clip
@@ -166,13 +169,71 @@ B_ = Pistes({
 def pietinement(t):
     k = B_(t); P = dict(GARDE); P.update({n: v for n, v in k.items() if not n.startswith(('tilt', 'yaw'))}); P['piedR_L'] = (k['tilt_L'], 0, k['yaw_L']); x, y, h = k['pied_L']; P['pied_L'] = (x, y, h + relev(k['tilt_L']) * (h < .3)); w = lisse(t, 1.36, 1.40) * (1 - lisse(t, 1.45, 1.9)); f = S(tau * 9 * t) * w; return plus(P, dosR=(.9 * f, 0, 0), teteR=(1.4 * f, 0, 0))
 
+# ------------------------------------------------------------ Moulinet: he turns on his left foot, the blocks scrape close by, take off, and the last turn is fourteen metres wide. Then they pull him down on one knee
+# Everything is said in a space that turns with him around the ball of his left foot, AXE: `tour` degrees, counterclockwise from above. Blocks and right foot: (azimuth from his front, distance to AXE). He pushes with the right foot like a hammer thrower, the left one bores into the ground
+AXE = (J['patte_L'].x + GARDE['pied_L'][0], J['patte_L'].y - 1.0 + GARDE['pied_L'][1]); MOULINET = 16.7; GENOU_M = 9.92      # second when his knee hits the ground
+polaire = lambda x, y: (math.degrees(math.atan2(x - AXE[0], AXE[1] - y)), math.hypot(x - AXE[0], y - AXE[1])); autour = lambda a, r: (AXE[0] + r * S(rad(a)), AXE[1] - r * math.cos(rad(a)))
+(aL, rL), (aR, rR), (aP, rP) = polaire(*GARDE['bloc_L'][:2]), polaire(*GARDE['bloc_R'][:2]), polaire(J['patte_R'].x + GARDE['pied_R'][0], J['patte_R'].y - 1.0 + GARDE['pied_R'][1])
+APPUIS = [(-99., 13.), (123., 193.), (303., 373.), (603., 683.), (953., 1023.)]; POSE_R = 2.55      # turn of the body when the right foot comes down, and when it leaves
+Z_ = Pistes({
+    'tour': [(0, 0.), (.45, 3.), (1.30, -30.), (1.62, -34.), (2.35, -8.), (3.0, 45.), (3.9, 150.), (4.9, 290.), (5.9, 447.), (6.9, 616.), (7.9, 795.), (8.9, 977.), (9.25, 1036.), (9.6, 1075.), (9.95, 1088.), (10.7, 1083.), (12.6, 1083.), (14.2, 1078.), (15.4, 1080.)],
+    'a_R': [(0, aR), (.75, aR + 1), (1.35, -93.), (1.75, -93.), (2.5, -114.), (3.4, -112.), (4.5, -102.), (5.6, -88.), (6.8, -77.), (8.2, -72.), (9.2, -73.), (9.5, -76.), (9.8, -82.), (12.7, -80.), (14.95, aR)], 'r_R': [(0, rR), (.80, rR), (1.45, 6.3), (2.2, 6.3), (3.4, 5.95), (4.3, 5.8), (5.0, 6.4), (5.8, 8.3), (6.8, 11.5), (7.5, 13.6), (8.2, 14.), (9.2, 14.), (9.5, 13.6), (9.72, 13.1), (12.95, 13.1), (13.65, 9.7), (14.15, 9.3), (14.95, rR)],
+    'a_L': [(0, aL), (.80, aL), (1.45, 104.), (1.75, 102.), (2.5, 46.), (3.4, 42.), (4.5, 48.), (5.6, 58.), (6.8, 66.), (8.2, 70.), (9.2, 69.), (9.6, 72.), (9.9, 78.), (12.7, 78.), (14.95, aL)], 'r_L': [(0, rL), (.80, rL), (1.45, 4.9), (2.2, 5.6), (4.2, 5.6), (5.0, 6.7), (5.8, 8.5), (6.8, 11.), (7.5, 12.5), (9.2, 12.8), (9.55, 12.3), (9.85, 11.8), (13.1, 11.8), (13.75, 8.2), (14.2, 7.8), (14.95, rL)],
+    'h_R': [(0, -.06), (.8, -.06), (1.5, -.22), (2.2, -.42), (4.4, -.46), (4.9, -.22), (5.25, .18), (5.8, .38), (6.6, .66), (7.4, .76), (9.0, .74), (9.24, .30), (9.42, -.46), (9.56, -.60), (9.80, -.52), (13.0, -.52), (13.35, -.20), (14.9, -.12), (15.2, -.06)], 'arc_R': [(0, 0.), (5.7, 0.), (6.4, .62), (7.3, 1.08), (9.0, 1.08), (9.3, 0.)],
+    'h_L': [(0, -.06), (.8, -.06), (1.5, -.20), (2.2, -.40), (4.2, -.42), (4.9, -.36), (5.8, -.28), (6.5, -.20), (6.9, .06), (7.45, .72), (9.2, .60), (9.40, .20), (9.56, -.34), (9.70, .02), (9.86, -.26), (13.1, -.26), (13.4, -.16), (14.9, -.12), (15.2, -.06)], 'arc_L': [(0, 0.), (6.9, 0.), (7.5, 1.04), (9.0, 1.0), (9.3, 0.)],
+    'roul_R': [(1.4, 0.), (2.4, -14.), (5.0, 8.), (6.8, 40.), (9.3, 96.), (9.7, 104.), (13.0, 104.), (14.9, 0.)], 'roul_L': [(1.4, 0.), (2.4, 12.), (5.0, -8.), (6.8, -34.), (9.3, -78.), (9.8, -88.), (13.0, -88.), (14.9, 0.)],
+    'tient': [(0, 0.), (.62, 0.), (1.45, 1.), (14.4, 1.), (15.25, 0.)], 'suit_R': [(1.3, 1.), (9.30, 1.), (9.55, 0.), (13.0, 0.), (13.5, 1.), (14.9, 1.)], 'suit_L': [(1.3, 1.), (9.40, 1.), (9.70, 0.), (13.1, 0.), (13.6, 1.), (14.9, 1.)], 'el_R': [(9.2, 26.), (9.6, 12.), (9.9, 17.), (13.2, 17.)], 'el_L': [(9.3, 28.), (9.6, 40.), (9.9, 31.), (13.2, 31.)],
+    'bras': [(0, 0.), (.60, 0.), (1.35, 1.), (9.66, 1.), (10.25, 0.), (12.55, 0.), (13.15, 1.), (14.5, 1.), (15.4, 0.)], 'reste_R': [(9.5, 0.), (9.80, 9.5), (10.15, 12.), (10.9, 16.2), (12.9, 16.2), (13.5, 11.), (14.0, 6.), (14.8, 0.)], 'reste_L': [(9.5, 0.), (9.90, 11.5), (10.7, 17.4), (13.0, 17.4), (13.6, 10.), (14.1, 5.), (14.95, 0.)], 'tend': [(0, 4.4), (1.4, 4.75), (2.4, 4.95), (4.5, 4.9), (7.0, 5.08), (12.6, 5.0), (14.0, 4.7), (15.4, 4.5)],
+    # body. penche: how far he sits back against the blocks; lourd: bent over them, they do not want to come
+    'penche': [(1.8, 0.), (3.6, .12), (5.0, .45), (6.6, .88), (7.6, 1.), (9.1, 1.05), (9.45, .3), (9.7, 0.)], 'lourd': [(0, 0.), (.9, .55), (1.6, .8), (2.4, .95), (3.4, .9), (4.6, .5), (6.0, 0.)], 'dans': [(.35, 0.), (1.5, 1.), (9.35, 1.), (9.90, 0.)],
+    'bassin': [(0, GARDE['bassin']), (.55, (.10, .16, -.55)), (1.35, (-.20, .30, -.95)), (9.35, (.55, -.60, -.75)), (9.66, (.50, .30, -1.9)), (9.92, (.45, 1.10, -3.32)), (10.10, (.44, 1.12, -3.24)), (10.4, (.44, 1.10, -3.33)), (12.55, (.42, 1.08, -3.30)), (13.05, (.42, .75, -2.55)), (13.32, (.42, .72, -2.45)), (13.62, (.42, .92, -2.92)), (14.0, (.40, .70, -2.35)), (14.6, (.15, .25, -1.15)), (15.2, (.04, .08, -.66)), (16.0, GARDE['bassin'])],
+    'bassinR': [(0, (3, 0, -5)), (1.35, (9, 0, -9)), (2.4, (10, 0, 10)), (4.6, (2, 0, 4)), (9.3, (0, 0, 6)), (9.92, (12, 0, -3)), (10.6, (7, 0, -5)), (12.5, (6, 0, -5)), (13.1, (20, 0, 2)), (13.62, (17, 0, -2)), (14.2, (18, 0, 0)), (15.2, (7, 0, -4)), (16.0, (3, 0, -5))],
+    'dosR': [(0, (2, 0, 2)), (.6, (6, 0, 4)), (1.35, (14, 2, -30)), (1.65, (15, 2, -31)), (2.4, (13, -3, -6)), (3.4, (8, -2, -16)), (5.0, (0, 0, -10)), (7.0, (0, 0, 4)), (9.2, (0, 0, 12)), (9.60, (4, 0, 24)), (9.94, (22, 0, -6)), (10.2, (15, 0, -10)), (10.6, (12, 0, -9)), (12.3, (9, 0, -7)), (12.85, (30, 0, 0)), (13.25, (10, 2, -6)), (13.62, (27, 0, 3)), (13.9, (30, -2, 8)), (14.35, (8, 0, 5)), (15.2, (7, 0, 2)), (16.1, (2, 0, 2))],
+    'couR': [(0, (4, 0, 2)), (1.4, (-6, 0, 16)), (2.4, (-8, 0, 14)), (5.0, (-4, 0, 10)), (7.6, (8, 0, 4)), (9.2, (10, 0, -6)), (9.7, (-12, 0, -8)), (9.98, (8, 0, 0)), (10.5, (9, 0, 0)), (11.2, (10, 3, -5)), (12.2, (-6, -2, 3)), (13.2, (-14, 0, 0)), (13.65, (8, 0, 0)), (14.3, (-10, 0, 0)), (16.0, (4, 0, 2))], 'teteR': [(0, (14, 0, 0)), (.7, (2, 0, -4)), (1.4, (-10, 0, 18)), (2.5, (-6, 0, 16)), (5.0, (0, 0, 14)), (7.4, (20, 0, 2)), (9.2, (26, 4, -12)), (9.7, (-14, 0, -10)), (10.02, (14, 3, 4)), (10.6, (18, 4, 2)), (11.3, (22, 6, -5)), (12.1, (-8, -4, 5)), (12.6, (-14, 0, 0)), (13.2, (-22, 0, 0)), (13.65, (16, 0, 0)), (14.3, (-14, 0, 0)), (15.2, (6, 0, 0)), (16.1, (14, 0, 0))],
+    'hop_L': [(0, 0.), (.42, 0.), (.70, .55), (.92, .72), (1.10, .40), (1.22, -.05), (1.5, -.09), (9.3, -.10), (9.9, 0.), (16, 0.)], 'tilt_L': [(.40, 0.), (.70, 16.), (1.05, -10.), (1.22, 0.)], 'genou_L': [(0, .60), (1.5, .75), (9.4, .55), (9.92, .30), (14., .45), (16, .60)], 'genou_R': [(0, .60), (1.5, .60), (9.4, .55), (9.92, .22), (14., .45), (16, .60)],
+    'main_L': [(0, GARDE['main_L']), (9.6, (4.2, -1.6, 4.6)), (10.0, (4.25, -.55, 2.35)), (10.35, (4.15, -.70, 1.95)), (12.4, (4.10, -.75, 2.05)), (13.0, (4.0, -.6, 2.9)), (14.6, (3.9, -2.2, 4.4)), (15.7, GARDE['main_L']), (16.3, GARDE['main_L'])], 'main_R': [(0, GARDE['main_R']), (9.6, (-3.6, -1.4, 4.6)), (10.0, (-3.55, -.45, 2.3)), (10.35, (-3.45, -.60, 1.90)), (12.4, (-3.40, -.65, 2.0)), (13.0, (-3.4, -.5, 2.9)), (14.6, (-3.6, -1.4, 4.5)), (15.7, GARDE['main_R']), (16.3, GARDE['main_R'])],
+    'poing': [(0, 0.), (.9, .8), (9.6, .9), (10.2, -.15), (12.3, 0.), (12.9, .9), (14.8, .8), (15.9, 0.)], 'epaule': [(0, 0.), (1.4, 2.), (3.0, 8.), (7.0, 14.), (9.3, 16.), (9.95, -6.), (12.5, -8.), (13.2, 12.), (14.6, 6.), (15.8, 0.)]})
+_t = [i / 240 for i in range(int(1.62 * 240), int(9.95 * 240))]; _a = [pchip(*zip(*Z_.d['tour']), t) for t in _t]; quand = lambda a: float(np.interp(a, _a, _t))      # second when the body has turned by so much
+LACET_L = [(-99., 10.), (13., 10.)] + [x for a, b in APPUIS[1:] for x in ((a, a + .35 * (b - a)), (b, b - .35 * (b - a)))] + [(1080., 1090.), (1200., 1090.)]      # the left foot holds while the right one pushes, and turns, grinding, while the right one flies
+BAS = dict(R=-88., L=94.)                                                        # azimuth, from where the creature looked at first, where each orbit is at its lowest: the block bites the ground there at every turn
+def pied_droit(t, tour):
+    """Right foot in the space that turns: azimuth, distance, height, yaw, tilt, toes."""
+    mise = lambda k: (aP, rP, -20.) if k == 0 else (APPUIS[k][0] - 62, POSE_R, APPUIS[k][0] + 38)
+    for k, (a, b) in enumerate(APPUIS):
+        if tour <= b or t < 1.62:
+            p, r, l = mise(k); u = 0 if k == 0 else lisse(tour, b - 26, b); return p - tour, r, 0., l - tour, (13 * lisse(tour, b - 30, b)) * (t > 1.62), 0.
+        if k + 1 < len(APPUIS) and tour < APPUIS[k + 1][0]:
+            c = APPUIS[k + 1][0]; s = (tour - b) / (c - b); p, r, l = mise(k); p2, r2, l2 = mise(k + 1); u = min(max((s - .05) / .85, 0), 1); g = lisse(u, 0, 1)      # it leaves and comes down straight: it is already still above the slab where it lands
+            return p + (p2 - p) * g - tour, r + (r2 - r) * g - .55 * S(math.pi * u), 1.0 * S(math.pi * s ** .8), l + (l2 - l) * g - tour, pchip((0, .25, .75, 1), (13, 26, -6, 0), s), 0.
+    return None
+def moulinet(t):
+    if not hasattr(moulinet, 'garde'): moulinet.garde = place(dict(GARDE))        # the wrists of the guard once its chains have pulled them, as in the other clips
+    k = Z_(t); P = {**G.NEUTRE, **GARDE}; tour = k['tour']; P['tour'] = (tour, *AXE); w = k['dans']; pe, lo = k['penche'], k['lourd']; ds = max([0.] + [lisse(tour, a - 14, a + 12) * (1 - lisse(tour, b - 16, b + 16)) for a, b in APPUIS[1:]]) if t > 1.62 else 0.; f = S(tau * 3.1 * t) * .6 + S(tau * 5.3 * t + 1) * .4; racle = lisse(t, 1.8, 2.4) * (1 - lisse(t, 4.4, 5.2)); q = S(tau * (t - 10.2) / 1.25) * lisse(t, 10.1, 10.6) * (1 - lisse(t, 12.2, 12.6))
+    libre_ = lisse(t, 1.62, 2.5) * w; dedans = (.62 - .42 * ds, -1.02 + .30 * ds - .55 * pe, -.60 - .34 * ds - .16 * lo)      # over the foot that turns while the other one flies, lower and between the two when both push
+    P['bassin'] = tuple(a * (1 - libre_) + b * libre_ for a, b in zip(k['bassin'], dedans)); P['bassinR'] = plus(dict(z=k['bassinR']), z=(-15 * pe * w, 2.5 * (1 - 2 * ds) * libre_, 0))['z']; P['dosR'] = plus(dict(z=k['dosR']), z=((-34 * pe + 15 * lo) * w + .7 * f * racle - 3 * q, 3.5 * ds * libre_, 0))['z']; P['couR'] = k['couR']; P['teteR'] = plus(dict(z=k['teteR']), z=(2.5 * q, 1.2 * f * racle, 0))['z']
+    # feet
+    la = pchip(*zip(*LACET_L), tour) - tour; P['pied_L'] = (*GARDE['pied_L'][:2], k['hop_L'] + relev(k['tilt_L'])); P['piedR_L'] = (k['tilt_L'] + 7 * libre_ * (1 - ds), 0, la if t > 1.62 else 10 - tour * lisse(t, .3, .5)); P['orteil_L'] = 7 * libre_ * (1 - ds); P['genou_L'], P['genou_R'] = k['genou_L'], k['genou_R']; e = pied_droit(t, tour) if t < GENOU_M else None; b0 = (J['patte_R'].x, J['patte_R'].y - 1.0); fin = (.25, 4.55, 0.)
+    if e: x, y = autour(e[0], e[1]); P['pied_R'] = (x - b0[0], y - b0[1], e[2]); P['piedR_R'] = (e[4], 0, -e[3]); P['orteil_R'] = max(e[4], 0) * (e[2] < .02)
+    else:                                                                         # thrown behind him, on its toes; it comes back under him when he gets up
+        t0 = quand(APPUIS[-1][1]); a = pied_droit(t0, APPUIS[-1][1]); x, y = autour(a[0], a[1]); s = lisse(t, t0, GENOU_M - .10); g = lisse(t, 14.12, 14.86); de = (x - b0[0], y - b0[1]); z = [(u + (v - u) * s) * (1 - g) + r * g for u, v, r in zip(de, fin, GARDE['pied_R'])]; P['pied_R'] = (*z, .55 * S(math.pi * s) + 1.05 * S(math.pi * lisse(t, 13.98, 15.02))); ti = (13 + 53 * s) * (1 - g); P['piedR_R'] = (ti, 0, (-a[3] * (1 - s) + 4 * s) * (1 - g) + 20 * g); P['orteil_R'] = min(ti, 52) * (1 - lisse(g, .05, .7))
+    # arms, chains, blocks
+    P['tenu'] = True; P['vmax'] = 60. if t < 9.45 else 12.; o = G.poser({**P, 'tour': None})
+    for c in 'LR':
+        s = cote(c); z = lambda n: k[n + '_' + c]; az = z('a'); ecart = (az + tour - BAS[c] + 180) % 360 - 180; arc = max(math.cos(rad(ecart * .75)), 0) ** 1.3; saute = .05 * racle * (S(tau * 2.7 * t + s) + S(tau * 6.1 * t)); h = z('h') - z('arc') * arc + saute; bx, by = autour(az, z('r')); R0 = rot(*GARDE['blocR_' + c]); w = k['tient']; ep = o['bras_' + c][0]; P['epaule_' + c] = (GARDE['epaule_' + c][0] + k['epaule'] + 3 * q, GARDE['epaule_' + c][1] - 4 * pe, 0); P['poing_' + c] = GARDE['poing_' + c] * (1 - abs(k['poing'])) + k['poing']; P['coude_' + c] = GARDE['coude_' + c]; m0 = V(k['main_' + c]) + (V(moulinet.garde['main_' + c]) - V(GARDE['main_' + c])) * (1 if t < 9 else lisse(t, 14.6, 15.7)); O_ = V((bx, by, h + 1.6)); R1 = R0; b = V(m0)
+        for i in range(4):
+            u = O_ - ep; W = ep + u.normalized() * min(k['tend'], u.length - 2.95); P['main_' + c] = tuple(m0.lerp(W, k['bras'])); b, _, _ = G.bouche(G.poser({**P, 'tour': None}), c); au = (b - O_).normalized(); el = rad(z('el')) if 9.2 < t < 13.6 else 0.; sol = V((-S(rad(az)) * math.cos(el), math.cos(rad(az)) * math.cos(el), S(el))); d = sol.lerp(au, z('suit')).normalized(); X = V((0, 0, 1)).cross(d).normalized()
+            R1 = Matrix((X, d.cross(X), d)).transposed() @ Rz(z('roul')); R1 = R0.to_quaternion().slerp(R1.to_quaternion() if R0.to_quaternion().dot(R1.to_quaternion()) > 0 else -R1.to_quaternion(), w).to_matrix(); dec = V((d.x, d.y, 0)) * 1.15 * w; O_ = V((bx + dec[0], by + dec[1], h - bas(c, R1)))
+        P['bloc_' + c] = tuple(O_); P['blocM_' + c] = R1; A_ = [O_ + R1 @ (V(q_) + V((0, 0, .12))) for q_ in ANCRES]; mi = (A_[0] + A_[1]) / 2; h_ = (A_[0] - A_[1]).length / 2; P['sort_' + c] = min(max(((b - mi).length - G.L_ANNEAU - math.sqrt(G.L_BRIDE ** 2 - h_ * h_) + .03) / G.PAS, (max((b - q_).length for q_ in A_) - G.L_ANNEAU - G.L_BRIDE + .03) / G.PAS, z('reste'), 0.), 22.)
+    return P
+def coeur_moulinet(t): h = lisse(t, .5, 2.2) * (1 - lisse(t, 9.3, 10.6)); return battement(t, MOULINET / 6) + .13 * h + .10 * h * S(tau * 3 * t)
+
 def battement(t, T): u = t % T / T; return 1 + .10 * math.exp(-((u - .12) / .07) ** 2) + .06 * math.exp(-((u - .34) / .07) ** 2)
 def coeur_attaque(t): h = lisse(t, .3, 1.2) * (1 - lisse(t, 2.25, 3.1)); return battement(t, ATTAQUE / 2) + .14 * h + (.10 * h) * S(tau * 3 * t) * lisse(t, .3, .6)
 def coeur_pied(t): h = lisse(t, .15, .8) * (1 - lisse(t, 1.4, 2.2)); return battement(t, 3.4) + .10 * h + .07 * h * S(tau * 3 * t)
-CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied))
+CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied), Moulinet=(moulinet, MOULINET, False, 0., coeur_moulinet))
 def avance(t): return 0.
 SOL = dict(Attaque=(-1.1, -6.85, 1.9, .55, IMPACT), Pietinement=(.5, -2.3, 1.7, .30, ECRASE))      # warning on the ground, for the game: x, y in front of the creature, radius, start and end in seconds
-PLACE = {}
+PLACE = {}; ABRI = dict(Moulinet=(AXE[0], AXE[1] - 4.3)); ENTREE = dict(Moulinet=(5.10, 1.0, 5.3))      # where one is safe, under the chains, and when one gets in: the first turn scrapes there, the way opens when the blocks take off. ENTREE: second, how long the run lasts, metres run
 def calculer(noms=None):
     """{clip: poses of every image}, chains of the blocks included, cloth not yet."""
     out = {}; dep = None

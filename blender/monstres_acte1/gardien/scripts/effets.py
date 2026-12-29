@@ -1,0 +1,254 @@
+"""effets.py : what the ground does under a giant. Used by scene.py: Effets(S, clip, sens, depart) once, then .image(t) before every picture.
+    cratere     slabs broken, sunk, heaved and tilted around a blow; the hole is real
+    sillon      trench ploughed by a dragged block, slabs pushed on both sides
+    poussiere   low, heavy, rolls outwards, falls back slowly
+    eclats      stones of very unequal sizes, they bounce and stay
+    etincelles  cold, where iron scrapes stone
+No simulation: every piece is a function of the time and of a fixed seed. The numbers to take to Unity are all below; metres, seconds, and the space of the creature (it looks towards -y).
+The slabs are the cells of the floor itself, cut along its own joints: a piece keeps, as texture coordinate, the place it had before it broke (attribute `repos`). In Unity: same trick with the world position given to Sol.shader."""
+import bpy, math, os, sys, numpy as np
+from mathutils import Vector as V, Matrix, noise
+ICI = os.path.dirname(os.path.abspath(__file__)); G_ = 9.8; sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'commun')]
+import modele as M, clips as C
+# ------------------------------------------------------------ numbers for Unity
+EPAIS = .34                                                                       # thickness of a slab
+ONDE = 26.                                                                        # m/s: the shock runs through the paving, the slabs do not all jump at once
+CRATERES = dict(                                                                  # time, x, y, radius, depth, height the slabs jump (m), stones thrown, dust (1: a block falls from fifteen metres)
+    Attaque=[dict(t=C.IMPACT - .02, x=-1.1, y=-6.85, r=2.75, prof=.80, saut=2.4, eclats=260, poussiere=1.)],
+    Pietinement=[dict(t=C.ECRASE, x=1.48, y=-2.45, r=2.45, prof=.52, saut=1.7, eclats=190, poussiere=.50)],
+    Moulinet=[dict(t=1.22, de='patte_L', r=1.15, prof=.24, saut=.45, eclats=40, poussiere=.30), *(dict(t=C.quand(a), de='patte_R', r=.80, prof=.14, saut=.26, eclats=14, poussiere=.14) for a, _ in C.APPUIS[1:]),
+        dict(t=9.70, de='bloc_R', r=2.7, prof=.85, saut=2.2, eclats=240, poussiere=1.), dict(t=9.86, de='bloc_L', r=2.1, prof=.55, saut=1.3, eclats=130, poussiere=.7), dict(t=C.GENOU_M, de='jambe_R', r=1.25, prof=.26, saut=.7, eclats=60, poussiere=.5)])      # de: the place is read in the clip, under this bone
+SILLONS = dict(                                                                   # block, from, to (s), share of the block that bites, depth (m)
+    Attaque=[dict(c='R', t0=4.05, t1=5.50, large=.72, prof=.20)],
+    Moulinet=[dict(c=c, t0=1.0, t1=9.9, large=.86, vers=-1) for c in 'RL'] + [dict(c=c, t0=a, t1=15.0, large=.72, prof=.20) for c, a in (('R', 12.95), ('L', 13.1))])      # without prof: as deep as the block really is in the clip. vers: the side that gets most of the dust, -1 to the right of its way
+ETINCELLES = dict(                                                                # time, x, y, how many, speed; a blow of iron on stone, white blue
+    Attaque=[(C.IMPACT - .02, -1.1, -6.85, 130, 9.)], Pietinement=[(C.ECRASE + .03, 2.1, -1.9, 26, 4.5)], Moulinet=[(9.70, None, 'bloc_R', 110, 9.), (9.86, None, 'bloc_L', 50, 7.)])
+GRAVIER = dict(                                                                   # loose gravel that jumps while the blow is coming: x, y, inner and outer radius, from, to (s)
+    Attaque=(-1.1, -6.85, 0., 3.4, .7, C.IMPACT), Pietinement=(1.48, -2.45, .6, 2.8, .4, C.ECRASE), Moulinet=(*C.AXE, 3.2, 7.4, .55, 2.6))
+SECOUSSE = dict(Moulinet=(1.24, 4.0, 6.9, .17, 5.2))                                  # his foot comes down: a ring of paving jumps, there where the blocks are about to pass, and shakes until they come. Second, inner and outer radius, height of the jump, the slabs broken after this second do not move
+P_VIE, P_LARGE, P_HAUT = (1.5, 2.9), (.7, 1.9), .40                              # dust: life (s), size when born and when it dies (m), height it climbs to (m)
+# ------------------------------------------------------------ small tools
+lis = lambda x, a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+def rotations(axe, angle):
+    """(n, 3) unit axes, (n) angles -> (n, 3, 3)."""
+    a = axe / np.maximum(np.linalg.norm(axe, axis=1, keepdims=True), 1e-9); s, c = np.sin(angle), np.cos(angle); K = np.zeros((len(a), 3, 3)); K[:, 0, 1], K[:, 0, 2], K[:, 1, 2] = -a[:, 2], a[:, 1], -a[:, 0]; K -= K.transpose(0, 2, 1); return np.eye(3) + s[:, None, None] * K + (1 - c)[:, None, None] * (K @ K)
+def coupe(P, n, d):
+    """Convex polygon P kept where p.n <= d."""
+    out = []; h = P @ n - d
+    for i in range(len(P)):
+        j = (i + 1) % len(P)
+        if h[i] <= 0: out.append(P[i])
+        if (h[i] < 0) != (h[j] < 0) and h[i] != h[j]: out.append(P[i] + (P[j] - P[i]) * (h[i] / (h[i] - h[j])))
+    return np.array(out)
+aire = lambda P: .5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
+def graines(cx, cy, w, ech=.95):
+    """Seeds of the slabs drawn by the floor of decor.py, read through the same Voronoi node."""
+    nt = bpy.data.node_groups.new('graines', 'GeometryNodeTree'); [nt.interface.new_socket('Geometry', in_out=x, socket_type='NodeSocketGeometry') for x in ('INPUT', 'OUTPUT')]; N, L = nt.nodes, nt.links; a, b = N.new('NodeGroupInput'), N.new('NodeGroupOutput'); v = N.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = ech; L.new(N.new('GeometryNodeInputPosition').outputs[0], v.inputs['Vector'])
+    s = N.new('GeometryNodeStoreNamedAttribute'); s.data_type = 'FLOAT_VECTOR'; s.inputs['Name'].default_value = 'graine'; L.new(a.outputs[0], s.inputs['Geometry']); L.new(v.outputs['Position'], s.inputs['Value']); L.new(s.outputs[0], b.inputs[0]); g = np.arange(-w - 1, w + 1, .10); X = np.stack(np.meshgrid(cx + g, cy + g), -1).reshape(-1, 2)
+    me = bpy.data.meshes.new('graines'); me.vertices.add(len(X)); me.vertices.foreach_set('co', np.c_[X, np.zeros(len(X))].astype('f').ravel()); o = bpy.data.objects.new('graines', me); bpy.context.scene.collection.objects.link(o); o.modifiers.new('g', 'NODES').node_group = nt; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); A = np.empty(len(X) * 3, 'f'); e.data.attributes['graine'].data.foreach_get('vector', A); bpy.data.objects.remove(o); return np.unique(A.reshape(-1, 3).astype(float).round(4), axis=0)
+def cellules(cx, cy, w):
+    """The slabs, as polygons, in a square of half side w."""
+    S = graines(cx, cy, w); carre = np.array([(cx - w, cy - w), (cx + w, cy - w), (cx + w, cy + w), (cx - w, cy + w)], float); out = []
+    for s in S:
+        P = carre; d = np.linalg.norm(S - s, axis=1);
+        for q in S[np.argsort(d)[1:46]]:
+            n = 2 * (q - s)[:2]; P = coupe(P, n, float(q @ q - s @ s)) if len(P) > 2 else P
+        if len(P) > 2 and aire(P) > .02: out.append(P)
+    return out
+# ------------------------------------------------------------ pieces: many small solids in one mesh, each with its own turn and place
+class Pieces:
+    """formes: [(vertices, faces, materials, texture place)] around their own centre, in the order of the pieces."""
+    def __init__(s, nom, formes, mats, lisse=False):
+        nv = [len(f[0]) for f in formes]; s.v = np.concatenate([f[0] for f in formes]); s.p = np.repeat(np.arange(len(formes)), nv); de = np.cumsum([0] + nv); F = [tuple(int(i) + int(de[k]) for i in q) for k, f in enumerate(formes) for q in f[1]]; me = bpy.data.meshes.new(nom); me.from_pydata([(0, 0, 0)] * len(s.v), [], F); me.polygons.foreach_set('material_index', np.concatenate([f[2] for f in formes]).astype('i')); me.polygons.foreach_set('use_smooth', [lisse] * len(F)); [me.materials.append(m) for m in mats]
+        me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.concatenate([f[3] for f in formes]).astype('f').ravel()); s.me = me; s.o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(s.o)
+    def poser(s, R, T, vu):
+        x = np.einsum('nij,nj->ni', R[s.p], s.v) + T[s.p]; x[~vu[s.p]] = (0, 0, -6.); s.me.vertices.foreach_set('co', x.astype('f').ravel()); s.me.update()
+def dalle(P, r, ep, casse):
+    """A slab from its outline: walked face flat, edges chipped, sides broken. casse 0: still whole and in its place."""
+    c = P.mean(0); Q = []; pas = .13
+    for a, b in zip(P, np.roll(P, -1, 0)):
+        n = max(int(np.linalg.norm(b - a) / pas), 1) if casse else 1; Q += [a + (b - a) * k / n for k in range(n)]
+    Q = np.array(Q) - c; n = len(Q); L = np.maximum(np.linalg.norm(Q, axis=1), .05); u = Q / L[:, None]; g = r.uniform(0, 50)
+    if not casse: z = [(Q - u * .008, 0.), (Q - u * .012, -ep)]
+    else:
+        f = lambda k, a: a * np.array([.5 + .9 * noise.noise(V((*(q * 3.1), g + k))) + .5 * noise.noise(V((*(q * 9.), g + k))) for q in Q]); e0 = np.clip(f(0, .075), .008, L * .5); e1, e2, e3 = f(3, .05), f(6, .10), f(9, .13); hz = lambda k, a: a * np.array([noise.noise(V((*(q * 4.), g + k))) for q in Q])
+        z = [(Q - u * (e0 + .02)[:, None], 0.), (Q - u * np.minimum(e1, L * .4)[:, None], -.05 + hz(1, .04)), (Q - u * np.minimum(e2 - .03, L * .4)[:, None], -ep * .5 + hz(2, .07)), (Q - u * np.minimum(e3 + .05, L * .6)[:, None], -ep + hz(4, .09))]
+    v = np.concatenate([np.c_[q, np.broadcast_to(h, n)] for q, h in z]); m = len(z); F = [tuple(range(n)), tuple(range(m * n - 1, (m - 1) * n - 1, -1))] + [((k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n, k * n + i) for k in range(m - 1) for i in range(n)]
+    t = v + (*c, 0.); t[:n, 2] = 0; return v, F, [0] + [1] * (len(F) - 1), t, c
+def brise(P, r, n):
+    """A slab broken into n pieces by cuts that do not cross in the middle."""
+    L = [P]
+    while len(L) < n:
+        L.sort(key=aire); q = L.pop(); a = r.uniform(0, math.pi); d = np.array((math.cos(a), math.sin(a))); c = q.mean(0) + r.uniform(-.16, .16, 2); x = [y for y in (coupe(q, d, float(c @ d)), coupe(q, -d, float(-c @ d))) if len(y) > 2 and aire(y) > .012]
+        if len(x) < 2: L.append(q); break
+        L += x
+    return L
+def pierre(r):
+    """A stone: a hull cut by large planes, a few chips, no soft noise."""
+    import bmesh; bm = bmesh.new(); bmesh.ops.convex_hull(bm, input=[bm.verts.new(V(r.normal(0, 1, 3) * (1.2, .85, .7)).normalized() * r.uniform(.75, 1.05)) for _ in range(13)]); [bm.verts.remove(v) for v in list(bm.verts) if not v.link_faces]
+    for _ in range(3):
+        d = V(r.normal(0, 1, 3)).normalized(); g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=d * r.uniform(.45, .7), plane_no=d, clear_outer=True); e = [x for x in g['geom_cut'] if isinstance(x, bmesh.types.BMEdge)]; e and bmesh.ops.contextual_create(bm, geom=e)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=.045, segments=1, affect='EDGES'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.verts.index_update(); v = np.array([x.co[:] for x in bm.verts]); F = [tuple(x.index for x in f.verts) for f in bm.faces]; bm.free(); return v - v.mean(0), F
+# ------------------------------------------------------------ materials
+def arbre(nom, methode='DITHERED'): m = bpy.data.materials.new(nom); m.use_nodes = True; m.surface_render_method = methode; return m, m.node_tree.nodes, m.node_tree.links
+def nd(N, L, t, e={}, **k):
+    n = N.new(t); [setattr(n, a, v) for a, v in k.items()]
+    for a, v in e.items(): L.new(v, n.inputs[a]) if hasattr(v, 'links') else setattr(n.inputs[a], 'default_value', v)
+    return n
+def mat_sol():
+    """The floor of the game scene, but its drawing follows the slab."""
+    m = bpy.data.materials['Sol'].copy(); N, L = m.node_tree.nodes, m.node_tree.links; a = nd(N, L, 'ShaderNodeAttribute', attribute_name='repos'); tc = next(n for n in N if n.type == 'TEX_COORD')
+    for l in [l for l in L if l.from_node == tc]: L.new(a.outputs['Vector'], l.to_socket)
+    p = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); bu = next(n for n in N if n.type == 'BUMP'); f, h = (nd(N, L, 'ShaderNodeTexImage', {'Vector': nd(N, L, 'ShaderNodeVectorMath', {0: a.outputs['Vector'], 'Scale': e}, operation='SCALE').outputs[0]}, image=scan(k)).outputs[0] for k, e in (('Diffuse', .23), ('Displacement', .31)))      # the walked face has its grain and its wear too
+    g = nd(N, L, 'ShaderNodeMapRange', {0: f, 1: .03, 2: .20, 3: .70, 4: 2.1}).outputs[0]; co = p.inputs['Base Color'].links[0].from_socket; L.new(nd(N, L, 'ShaderNodeVectorMath', {0: co, 'Scale': g}, operation='SCALE').outputs[0], p.inputs['Base Color']); L.new(nd(N, L, 'ShaderNodeBump', {'Height': h, 'Distance': .07, 'Strength': .8, 'Normal': bu.outputs[0]}).outputs[0], p.inputs['Normal']); return m
+def scan(k): im = bpy.data.images.load(os.path.join(ICI, '..', 'ref', 'tex', f'dark_rock_02_{k}_2k.png'), check_existing=True); im.colorspace_settings.name = 'sRGB' if k == 'Diffuse' else 'Non-Color'; return im
+def mat_pierre(nom, c1, c2, ech, relief):
+    """Fresh break: the scanned rock already on the blocks (dark_rock_02, CC0), laid from three sides."""
+    m, N, L = arbre(nom); p = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); a = nd(N, L, 'ShaderNodeAttribute', attribute_name='repos').outputs['Vector']; T = {}
+    for k, f in (('d', 'Diffuse'), ('h', 'Displacement'), ('r', 'Rough')):
+        im = scan(f)
+        for j, e in ((0, ech), (1, ech * 3.7)): T[k, j] = nd(N, L, 'ShaderNodeTexImage', {'Vector': nd(N, L, 'ShaderNodeVectorMath', {0: a, 'Scale': e}, operation='SCALE').outputs[0]}, image=im, projection='BOX', projection_blend=.25).outputs[0]
+    ma = lambda op, x, y, z=0.: nd(N, L, 'ShaderNodeMath', {0: x, 1: y, 2: z}, operation=op).outputs[0]; g = ma('MULTIPLY_ADD', T['d', 0], .65, ma('MULTIPLY', T['d', 1], .35)); r = nd(N, L, 'ShaderNodeValToRGB', {0: g}); r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = .04, .30; r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*c1, 1), (*c2, 1)
+    L.new(r.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .82; p.inputs['Specular IOR Level'].default_value = .25; L.new(nd(N, L, 'ShaderNodeBump', {'Height': ma('MULTIPLY_ADD', T['h', 0], 1., ma('MULTIPLY', T['h', 1], .30)), 'Distance': relief, 'Strength': .9}).outputs[0], p.inputs['Normal']); return m
+def mat_poussiere():
+    """One puff: torn by a noise that rolls, lit by the moon on its own round normal, never a smooth ball. Attributes: age 0..1, graine, force, sens (stretch)."""
+    m, N, L = arbre('FX_Poussiere', 'BLENDED'); N.clear(); n_ = lambda t, e={}, **k: nd(N, L, 'ShaderNode' + t, e, **k); ma = lambda op, x, y=0., z=0.: n_('Math', {0: x, 1: y, 2: z}, operation=op).outputs[0]; at = lambda s: n_('Attribute', attribute_name=s).outputs['Fac']; mr = lambda v, a, b, c=0., d=1.: n_('MapRange', {0: v, 1: a, 2: b, 3: c, 4: d}, interpolation_type='SMOOTHSTEP').outputs[0]
+    uv = n_('Attribute', attribute_name='uvp').outputs['Vector']; ag, gr, fo = at('age'), at('graine'), at('force'); r = n_('VectorMath', {0: uv}, operation='LENGTH').outputs['Value']; dec = n_('CombineXYZ', {0: ma('MULTIPLY', gr, 17.), 1: ma('MULTIPLY_ADD', ag, -1.1, ma('MULTIPLY', gr, 9.)), 2: ma('MULTIPLY_ADD', ag, .7, ma('MULTIPLY', gr, 5.))}).outputs[0]
+    q = n_('VectorMath', {0: uv, 1: dec}, operation='ADD').outputs[0]; w = n_('TexNoise', {'Vector': q, 'Scale': 1.5, 'Detail': 2.}).outputs['Color']; q2 = n_('VectorMath', {0: q, 1: n_('VectorMath', {0: n_('VectorMath', {0: w, 1: (.5, .5, .5)}, operation='SUBTRACT').outputs[0], 'Scale': .42}, operation='SCALE').outputs[0]}, operation='ADD').outputs[0]
+    n1 = n_('TexNoise', {'Vector': q2, 'Scale': 1.25, 'Detail': 5., 'Roughness': .58}).outputs[0]; d = ma('SUBTRACT', ma('SUBTRACT', ma('ADD', mr(n1, .30, .70), .34), ma('MULTIPLY', r, 1.16)), ma('MULTIPLY', ma('POWER', ag, 1.4), .74)); z = n_('SeparateXYZ', {0: n_('NewGeometry').outputs['Position']}).outputs[2]
+    al = ma('MULTIPLY', ma('MULTIPLY', mr(d, 0., .62), fo), ma('MULTIPLY', ma('MULTIPLY', mr(ag, 0., .05), mr(ag, 1., .30)), mr(z, -.05, .45))); s = n_('SeparateXYZ', {0: uv}); prof = ma('POWER', ma('MAXIMUM', ma('SUBTRACT', 1., ma('MULTIPLY', r, r)), .02), .5)
+    no = n_('VectorTransform', {0: n_('CombineXYZ', {0: s.outputs[0], 1: s.outputs[1], 2: ma('MULTIPLY', prof, -.8)}).outputs[0]}, vector_type='NORMAL', convert_from='CAMERA', convert_to='WORLD').outputs[0]; bu = n_('Bump', {'Height': n1, 'Distance': .55, 'Strength': .34, 'Normal': no}).outputs[0]
+    co = n_('Mix', {0: mr(n1, .32, .66), 6: (.030, .032, .036, 1), 7: (.125, .128, .132, 1)}, data_type='RGBA').outputs[2]; di = n_('BsdfDiffuse', {'Color': co, 'Normal': bu}).outputs[0]; em = n_('Emission', {'Color': co, 'Strength': .030}).outputs[0]; su = n_('AddShader', {0: di, 1: em}).outputs[0]; L.new(n_('MixShader', {0: al, 1: n_('BsdfTransparent').outputs[0], 2: su}).outputs[0], n_('OutputMaterial').inputs[0]); return m
+def mat_etincelle():
+    m, N, L = arbre('FX_Etincelle', 'BLENDED'); N.clear(); n_ = lambda t, e={}, **k: nd(N, L, 'ShaderNode' + t, e, **k); at = lambda s: n_('Attribute', attribute_name=s).outputs['Fac']; r = n_('ValToRGB', {0: at('age')}); e = r.color_ramp.elements; e[0].color, e[1].color = (.80, .93, 1, 1), (.04, .12, .42, 1); x = e.new(.35); x.color = (.30, .60, 1., 1); u = n_('SeparateXYZ', {0: n_('Attribute', attribute_name='uvp').outputs['Vector']}); ma = lambda op, x, y: n_('Math', {0: x, 1: y}, operation=op).outputs[0]
+    f = ma('MULTIPLY', ma('SUBTRACT', 1., ma('POWER', ma('ABSOLUTE', u.outputs[0], 0.), 2.)), ma('MULTIPLY', at('force'), ma('MULTIPLY_ADD', u.outputs[1], .5))); f = n_('Math', {0: f, 1: 0.}, operation='MAXIMUM').outputs[0]; L.new(n_('AddShader', {0: n_('Emission', {'Color': r.outputs[0], 'Strength': f}).outputs[0], 1: n_('BsdfTransparent').outputs[0]}).outputs[0], n_('OutputMaterial').inputs[0]); return m
+class Cartes:
+    """n flat cards that face the lens; sorted from far to near at every image."""
+    def __init__(s, nom, n, mat):
+        s.n = n; me = bpy.data.meshes.new(nom); me.from_pydata([(0, 0, -6)] * (4 * n), [], [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(n)]); me.materials.append(mat); s.uv = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float); [me.attributes.new(k, 'FLOAT', 'POINT') for k in ('age', 'graine', 'force')]; me.attributes.new('uvp', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile(np.c_[s.uv, np.zeros(4)], (n, 1)).astype('f').ravel()); s.me = me; s.o = bpy.data.objects.new(nom, me); s.o.visible_shadow = False; bpy.context.scene.collection.objects.link(s.o)
+    def poser(s, P, X, Y, cam, vu, **a):
+        """P: centres; X, Y: half sides (n, 3)."""
+        o = np.argsort(-np.linalg.norm(P - cam, axis=1)); P, X, Y, vu = P[o], X[o], Y[o], vu[o]; c = (P[:, None] + X[:, None] * s.uv[None, :, :1] + Y[:, None] * s.uv[None, :, 1:]); c[~vu] = (0, 0, -6.); s.me.vertices.foreach_set('co', c.astype('f').ravel())
+        for k, v in a.items(): s.me.attributes[k].data.foreach_set('value', np.repeat(v[o], 4).astype('f'))
+        s.me.update(); s.o.hide_render = not vu.any()
+# ------------------------------------------------------------ the whole ground of a clip
+def rebonds(z0, vz, t, sol, n=4, e=.34):
+    """Height of a thrown thing and the share of its flat speed it still has, after up to n bounces. All in arrays."""
+    z = np.zeros_like(t); d = np.zeros_like(t); reste = t.copy(); h, v = z0 - sol, vz.copy(); f = np.ones_like(t); fini = np.zeros(t.shape, bool)
+    for k in range(n):
+        T = (v + np.sqrt(np.maximum(v * v + 2 * G_ * h, 0))) / G_; dans = ~fini & (reste < T); z = np.where(dans, h + v * reste - .5 * G_ * reste ** 2, z); d = np.where(dans, d + f * reste, np.where(fini, d, d + f * T)); fini |= dans; reste = np.where(fini, reste, reste - T); v = np.where(fini, v, np.abs(v - G_ * T) * e); h = np.where(fini, h, 0.); f = np.where(fini, f, f * .55)
+    return sol + np.maximum(z, 0), d, fini                                        # height, seconds of flight that carried it, still moving
+class Effets:
+    def __init__(s, S, nom, sens, depart, champ=16.):
+        s.S, s.nom, r = S, nom, np.random.default_rng(7); s.R0 = np.array(sens)[:2, :2]; s.d0 = np.array(depart)[:2]; monde = lambda x, y: (s.R0 @ np.array((x, y), float)) + s.d0; s.nom = nom; s.monde = monde; s.cr = [dict(c, p=monde(*(s.sous(c['de'], c['t']) if 'de' in c else (c['x'], c['y'])))) for c in CRATERES.get(nom, [])]; s.si = [s.trace(z, monde) for z in SILLONS.get(nom, [])]
+        ctr = monde(*C.AXE) if nom == 'Moulinet' else np.mean([c['p'] for c in s.cr] + [z['p'].mean(0) for z in s.si], 0); W = 18. if nom == 'Moulinet' else champ; s.ctr = ctr; CE = cellules(*ctr, W); dedans = np.array([np.abs(c.mean(0) - ctr).max() < W - 1.2 for c in CE]); mi = np.array([c.mean(0) for c in CE]); D, t0, k, u, z_, l_ = s.champ(mi);
+        # --- floor: every slab whole, and a frame of plain floor around
+        ms, mp = mat_sol(), mat_pierre('FX_Cassure', (.045, .048, .056), (.24, .25, .27), .42, .10); mf = mat_pierre('FX_Fond', (.010, .011, .013), (.080, .084, .094), .36, .20); sol = S.objects['Sol']; sol.hide_render = True
+        F = [dalle(c, r, EPAIS, 0) for c in CE]; s.entier = Pieces('FX_Dalles', F, (ms, mp)); s.ce = np.array([np.r_[f[4], 0.] for f in F]); s.hz = np.random.default_rng(3).random(len(CE)); B = 110.; x0, y0 = ctr; q = [(x0 - B, y0 - B, x0 + B, y0 - W), (x0 - B, y0 + W, x0 + B, y0 + B), (x0 - B, y0 - W, x0 - W, y0 + W), (x0 + W, y0 - W, x0 + B, y0 + W)]; v = np.array([(x, y, 0.) for a, b, c, d in q for x, y in ((a, b), (c, b), (c, d), (a, d))]); Pieces('FX_Cadre', [(v, [(0, 1, 2, 3), (4, 5, 6, 7), (8, 9, 10, 11), (12, 13, 14, 15)], [0] * 4, v)], (ms,)).poser(np.eye(3)[None], np.zeros((1, 3)), np.array([True]))
+        # --- the slabs that break: pieces with a last place, a jump, a moment
+        s.casse = np.where((k > 0) & dedans, t0, 1e9); f, X = [], []
+        for i in np.nonzero(s.casse < 1e8)[0]:
+            n = int(r.integers(2, 5)) if k[i] == 1 else int(r.integers(1, 3)) if k[i] == 2 else 1
+            for P in brise(CE[i], r, n): e = dalle(P, r, EPAIS * r.uniform(.75, 1.15), 1 if k[i] < 3 else 0); f.append(e); X.append((*e[4], i))
+        X = np.array(X); s.f = f; s.pc = X[:, :2]; s.morceaux(r, X[:, 2].astype(int), k); s.brise_ = Pieces('FX_Morceaux', f, (ms, mp))
+        # --- bottom of the holes and banks of crushed stone: one sheet
+        s.nappe(r, mf); s.pierres(r, mp); s.voiles(r); s.feu(r)
+    # ........................................ where the ground is hurt
+    def sous(s, os_, t):
+        o = C.G.OS or C.G.squelette(); o = C.G.poser(C.place(C.CLIPS[s.nom][0](t)))
+        if os_[:4] == 'bloc': q = C.coque_bloc(os_[-1]) @ np.array(o[os_][1] @ C.bloc_repos(os_[-1]).to_3x3()).T + np.array(o[os_][0]); return q[q[:, 2] < q[:, 2].min() + .7][:, :2].mean(0)
+        return (o[os_][0] + (o[os_][1] @ V((0, -1., -.8)) if os_[:5] == 'patte' else V()))[:2]
+    def trace(s, z, monde):
+        """Track of a dragged block, read in the clip: place, speed, half width, how deep it bites."""
+        C.G.OS or C.G.squelette(); f = C.CLIPS[s.nom][0]; T = np.arange(z['t0'], z['t1'], 1 / 60); c = z['c']; p, w, h = [], [], []
+        for t in T: o, m = C.G.poser(C.place(f(t)))['bloc_' + c]; R = np.array(m @ C.bloc_repos(c).to_3x3()); q = C.coque_bloc(c) @ R.T + np.array(o); b = q[q[:, 2] < q[:, 2].min() + .55]; p.append(monde(*b[:, :2].mean(0))); w.append(b); h.append(q[:, 2].min())
+        p = np.array(p); d = np.gradient(p, axis=0) * 60; v = np.linalg.norm(d, axis=1); d /= np.maximum(v, 1e-6)[:, None]; n = np.c_[-d[:, 1], d[:, 0]]; w = np.array([np.ptp((b[:, :2] @ s.R0.T) @ n[i]) * .5 for i, b in enumerate(w)]); h = np.array(h); return dict(z, p=p, d=d, n=n, v=v, w=w * z['large'], h=h, T=T, sol=v * np.clip(1 - np.clip(h, 0, 9) / .85, 0, 1), mord=v * (h < .03), pr=np.full(len(T), z['prof']) if 'prof' in z else np.clip(-h, 0, 1.))
+    def champ(s, q):
+        """For points q (n, 2): depth, moment, kind of a slab there (0 left alone, 1 crushed, 2 heaved, 3 jolted), way out of the hole, height it jumps, level across 0..1."""
+        n = len(q); D, T, K, U, Z, L = np.zeros(n), np.full(n, 1e9), np.zeros(n, int), np.zeros((n, 2)), np.zeros(n), np.full(n, 9.)
+        def pose(m, d, t, k, u, z, l): m = m & ((K == 0) | (k < K) | ((k == K) & (t < T))); D[m], T[m], K[m], U[m], Z[m], L[m] = np.maximum(d, D)[m], t[m], k[m], u[m], z[m], l[m]
+        for c in s.cr:
+            e = q - c['p']; a = np.linalg.norm(e, axis=1); on = np.array([noise.noise(V((x * 1.4 / max(b, .2), y * 1.4 / max(b, .2), 3.7))) * .30 + noise.noise(V((x * 1.1, y * 1.1, 8.))) * .22 for (x, y), b in zip(e, a)]); l = a / (c['r'] * (1 + on)); k = np.where(l < .80, 1, np.where(l < 1.22, 2, np.where(l < 1.85, 3, 0))); pose(k > 0, c['prof'] * np.clip(1 - l ** 2.2, 0, 1) ** .75, c['t'] + a / ONDE, k, e / np.maximum(a, .05)[:, None], c['saut'] * np.clip(1.35 - l * .72, .05, 1), l)
+        for z in s.si:
+            for a in range(0, len(q), 4000):
+                b = slice(a, a + 4000); e = q[b][:, None] - z['p'][None]; g_ = np.linalg.norm(e, axis=2) + 9. * (z['pr'] < .05); i = (g_ <= g_.min(1)[:, None] + .30 * z['w']).argmax(1); m = np.arange(len(i)); lat = np.einsum('ij,ij->i', e[m, i], z['n'][i]); lo = np.einsum('ij,ij->i', e[m, i], z['d'][i]); on = np.array([noise.noise(V((x * .8, y * .8, 21.))) for x, y in q[b]]); l = np.abs(lat) / np.maximum(z['w'][i] * (1 + .32 * on), .1); bout = np.abs(lo) < .45; pr = z['pr'][i]; k = np.where((pr < .05) | ~bout, 0, np.where(l < .92, 1, np.where(l < 1.40, 2, np.where(l < 1.75, 3, 0)))); u = z['n'][i] * np.sign(lat)[:, None] * .80 + z['d'][i] * .60
+                g = [np.zeros(n) for _ in range(4)]; kk, uu = np.zeros(n, int), np.zeros((n, 2)); kk[b], uu[b] = k, u; g[0][b] = pr * np.clip(1 - l ** 3, 0, 1) ** .6 * (1 + .25 * on); g[1][b] = z['T'][i]; g[2][b] = np.clip(z['v'][i] * .055, .05, .9) * np.clip(1.4 - l * .7, .1, 1); g[3][b] = l; pose(kk > 0, g[0], g[1], kk, uu, g[2], g[3])
+        return D, T, K, U, Z, L
+    def morceaux(s, r, i, kc):
+        """Last place of every broken piece, and its jump."""
+        n = len(i); s.dans = i; D, T, K, U, Z, L = s.champ(s.pc); T = np.where(T > 1e8, s.casse[i], T); k = kc[i]; K = np.where(K == 0, k, K); s.t0 = np.maximum(T, s.casse[i] - .02); s.t0 = np.where(k == 3, s.casse[i], s.t0); ax = np.c_[-U[:, 1], U[:, 0], np.zeros(n)]
+        if s.nom == 'Moulinet': e = s.pc - s.ctr; e /= np.maximum(np.linalg.norm(e, axis=1), .1)[:, None]; q = np.einsum('ij,ij->i', U, e); f_ = (k == 1) & (q < 0) & (r.random(n) < .85); U[f_] -= 2 * (q[f_, None] * e[f_])      # thrown outwards: the ground near him stays whole
+        # crushed: sunk in the hole, thrown about; heaved: the edge near the hole stands up; jolted: barely out of true
+        trou = np.min([np.linalg.norm(s.pc - c['p'], axis=1) - c['r'] for c in s.cr] or [np.full(n, 9.)], 0) < 0; jet = (k == 1) & (r.random(n) < np.where(trou, .30, .58))      # a dragged block pushes the pieces aside, the trench stays open
+        ang = np.where(k == 1, r.normal(.0, .42, n), np.where(k == 2, r.uniform(.20, .62, n) * np.clip(1.75 - L * .75, .4, 1), r.normal(0, .045, n))); ang[jet] = r.uniform(-.9, 1.1, jet.sum()); R = rotations(ax + r.normal(0, .32, (n, 3)) * np.where(k == 3, 1.5, 1)[:, None], ang); la = rotations(np.tile((0, 0, 1.), (n, 1)), np.where(k == 1, r.normal(0, .7, n), r.normal(0, .10, n) * (k == 2))); s.Rf = R @ la
+        dep = np.where(jet, np.where(trou, r.uniform(.9, 2.2, n), 1.35 * (1 - L) + r.uniform(.1, .8, n)), np.where(k == 1, r.uniform(-.1, .35, n), np.where(k == 2, r.uniform(.10, .38, n), 0.))); xy = s.pc + U * dep[:, None]; fond = s.champ(xy)[0]; bas = np.array([(f[0] @ a.T)[:, 2].min() for f, a in zip(s.f, s.Rf)]); haut = np.array([(f[0] @ a.T)[:, 2].max() for f, a in zip(s.f, s.Rf)]); z = np.where(k == 3, r.normal(0, .022, n), np.where(k == 2, -EPAIS * r.uniform(.55, .95, n) - bas * 1., -fond - bas - r.uniform(.05, .22, n))); z = np.where(jet, -fond - bas - .05, z); s.Tf = np.c_[xy, z]
+        s.saut = np.where(jet, 1.25, 1.) * Z * r.uniform(.45, 1.15, n) * np.where(k == 3, .10, np.where(k == 2, .55, 1.)); s.duree = np.maximum(2 * np.sqrt(2 * np.maximum(s.saut, .01) / G_), .12); s.vrille = ang * 0 + r.normal(0, 1.1, n) * (k == 1) * np.minimum(s.saut, 1.2); s.axe = r.normal(0, 1, (n, 3)); s.reste = ~((k == 1) & (L < .80) & (r.random(n) < np.where(trou, .62, .90)) & (trou | ~jet))      # crushed to dust: they leave the bottom of the hole in sight
+    def nappe(s, r, mat):
+        """The sheet under the slabs: a hole where they broke, banks of rubble on its sides. Kept under the paving everywhere else."""
+        pas = .11; P = []
+        for q, m in [(c['p'][None], c['r'] * 1.7) for c in s.cr] + [(z['p'], z['w'].max() * 1.9 + .6) for z in s.si]: P.append((q, m))
+        a = np.min([q.min(0) - m for q, m in P], 0); b = np.max([q.max(0) + m for q, m in P], 0); nx, ny = np.ceil((b - a) / pas).astype(int) + 1; X = np.stack(np.meshgrid(a[0] + pas * np.arange(nx), a[1] + pas * np.arange(ny)), -1).reshape(-1, 2); pres = np.zeros(len(X), bool)
+        for q, m in P:
+            for j in range(0, len(X), 8000): pres[j:j + 8000] |= (np.linalg.norm(X[j:j + 8000, None] - q[None, ::4], axis=2).min(1) < m)
+        num = np.cumsum(pres) - 1; g = np.arange(nx * ny).reshape(ny, nx); Q = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 4); Q = num[Q[pres[Q].all(1)]]; X = X[pres]; D, T, K, U, Z, L = s.champ(X); gros = np.array([noise.fractal(V((*(x * 1.9), 4.)), 1., 2.1, 3) for x in X]); fin = np.array([noise.noise(V((*(x * 6.1), 11.))) for x in X])
+        crete = np.exp(-((L - 1.12) / .20) ** 2) * (K > 0); prm = np.where(D > 0, D, 0); ep = max([c['prof'] for c in s.cr] + [float(z['pr'].max()) * 1.3 for z in s.si]); z = np.where(L < 1., -np.maximum(D * (1 + .30 * gros) + .05 * fin, .02) - .04 * (L > .85), -.16) + crete * (.13 + .30 * ep * (.45 + 1.1 * gros) + .06 * fin); s.nz = np.where(K > 0, z, -.30); s.nT = np.where(T > 1e8, 0., T); s.nX = X
+        me = bpy.data.meshes.new('FX_Fond'); me.vertices.add(len(X)); me.loops.add(Q.size); me.polygons.add(len(Q)); me.loops.foreach_set('vertex_index', Q.ravel().astype('i')); me.polygons.foreach_set('loop_start', np.arange(0, Q.size, 4)); me.polygons.foreach_set('use_smooth', [True] * len(Q)); me.materials.append(mat); me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.c_[X, s.nz].astype('f').ravel()); me.update(calc_edges=True); s.nme = me; S = bpy.data.objects.new('FX_Fond', me); s.S.collection.objects.link(S)
+    # ........................................ stones
+    def pierres(s, r, mat):
+        F = [pierre(r) for _ in range(9)]; N = []
+        for c in s.cr:
+            n = c['eclats']; a = r.uniform(0, math.tau, n); ta = np.clip(.045 * (1 - r.random(n)) ** -.62, .045, .62); v = r.uniform(.35, 1., n) ** .7 * (3.2 + 5.2 * c['saut'] ** .5) / (1 + ta * 2.2); el = r.uniform(.55, 1.28, n); d = c['r'] * r.uniform(.25, .95, n); N.append(np.c_[c['p'] + np.c_[np.cos(a), np.sin(a)] * d[:, None], np.zeros(n), np.cos(a) * v * np.cos(el), np.sin(a) * v * np.cos(el), v * np.sin(el), np.full(n, c['t']) + d / ONDE, ta])
+        for z in s.si:
+            n = int(np.sum(z['mord']) / 60 * 4.); i = r.choice(len(z['T']), n, p=z['mord'] / z['mord'].sum()); sg = r.choice((-1, 1), n, p=(lambda q: (q, 1 - q))({-1: .85, 0: .5, 1: .15}[z.get('vers', 0)])); ta = np.clip(.04 * (1 - r.random(n)) ** -.6, .04, .42); v = np.minimum(z['v'][i], 16) * r.uniform(.15, .55, n) / (1 + ta * 2); e = z['n'][i] * (sg * v * r.uniform(.3, .9, n))[:, None] + z['d'][i] * (v * r.uniform(.2, 1., n))[:, None]; N.append(np.c_[z['p'][i] + z['n'][i] * (sg * z['w'][i] * r.uniform(.5, 1.1, n))[:, None], np.zeros(n), e, v * r.uniform(.35, .9, n), z['T'][i], ta])
+        N = np.concatenate(N); n = len(N); s.g = N; w = r.integers(0, len(F), n); f = []
+        for i in range(n): v, q = F[w[i]]; v = v * N[i, 7]; f.append((v, q, [0] * len(q), v + r.uniform(-20, 20, 3)))
+        s.gR = rotations(r.normal(0, 1, (n, 3)), r.uniform(0, 6, n)); s.gb = np.array([(a[0] @ R.T)[:, 2].min() for a, R in zip(f, s.gR)]); s.gw = r.normal(0, 1, (n, 3)); s.gp = Pieces('FX_Eclats', f, (mat,))
+        s.gv = GRAVIER.get(s.nom)
+        if s.gv:                                                                  # loose gravel, always there, that hops
+            x, y, r0, r1, *_ = s.gv; m = int(40 * (r1 * r1 - r0 * r0) ** .72); a, d = r.uniform(0, math.tau, m), np.sqrt(r.uniform(r0 * r0, r1 * r1, m)); s.vp = np.array([s.monde(x + u, y + v) for u, v in zip(d * np.cos(a), d * np.sin(a))]); ta = np.clip(.035 * (1 - r.random(m)) ** -.6, .035, .20); w2 = r.integers(0, len(F), m); s.vR = rotations(r.normal(0, 1, (m, 3)), r.uniform(0, 6, m)); fv = [(F[j][0] * e, F[j][1], [0] * len(F[j][1]), F[j][0] * e + r.uniform(-20, 20, 3)) for j, e in zip(w2, ta)]; s.vb = np.array([(q[0] @ R.T)[:, 2].min() for q, R in zip(fv, s.vR)]); s.vh = r.uniform(.25, 1., m) * .42 / (1 + ta * 7); s.vf = r.random(m); s.vw = r.normal(0, 1, (m, 3)); s.vq = Pieces('FX_Gravier', fv, (mat,)); s.vc = s.champ(s.vp)[1]
+        x = N[:, :2].copy(); _, dd, _ = rebonds(np.zeros(n), N[:, 5], np.full(n, 30.), 0.); s.gs = -s.champ(x + N[:, 3:5] * dd[:, None])[0]      # it comes to rest on the ground, or on the bottom of the hole
+    # ........................................ dust
+    def voiles(s, r):
+        """Three layers round a blow: jets thrown at once, a low roll that runs along the ground, a slow plume over the hole. Along a trench: the roll only."""
+        A = []
+        for c in s.cr:
+            f = c['poussiere']; p = np.r_[c['p'], 0.]
+            for n, vie, ta, course, haut, tau, fo, r0, el in ((int(26 * f + 8), (.55, 1.0), (.7, 2.3), (3.6, 6.8), (.5, 2.2), .16, .75, .7, 0), (int(120 * f + 16), P_VIE, P_LARGE, (3.0, 7.2), (.05, P_HAUT), .80, .60, .85, 0), (int(16 * f + 5), (1.2, 2.3), (.9, 2.5), (.4, 1.6), (.8, 2.3), .42, .42, .55, 0)):
+                a = (np.arange(n) + r.uniform(-.5, .5, n)) * math.tau * .618034; k = math.sqrt(f); A.append(np.c_[p + np.c_[np.cos(a), np.sin(a), np.zeros(n)] * (c['r'] * r0 * r.uniform(.6, 1.1, n))[:, None], np.cos(a), np.sin(a), r.uniform(*course, n) * k, r.uniform(*haut, n) * k, np.full(n, tau) * r.uniform(.8, 1.3, n), c['t'] + r.uniform(0, .10, n), r.uniform(*vie, n), ta[0] * k * r.uniform(.7, 1.3, n), ta[1] * k * r.uniform(.7, 1.3, n), fo * r.uniform(.6, 1.1, n), r.random(n)])
+        for z in s.si:
+            n = int(np.sum(z['sol']) / 60 * 2.8); i = r.choice(len(z['T']), n, p=z['sol'] / z['sol'].sum()); sg = r.choice((-1, 1), n, p=(lambda q: (q, 1 - q))({-1: .85, 0: .5, 1: .15}[z.get('vers', 0)])); e = z['n'][i] * sg[:, None] * r.uniform(.5, 1., n)[:, None] + z['d'][i] * r.uniform(-.1, .5, n)[:, None]; k = np.clip(z['v'][i] / 9, .35, 1.2); A.append(np.c_[z['p'][i] + z['n'][i] * (sg * z['w'][i] * r.uniform(.2, 1., n))[:, None], np.zeros(n), e, r.uniform(.8, 2.6, n) * k, r.uniform(.25, 1.0, n) * k, np.full(n, .7), z['T'][i] + r.uniform(0, .12, n), r.uniform(1.6, 3.2, n), .8 * k, r.uniform(1.6, 2.9, n) * k, r.uniform(.30, .60, n) * k * (.45 if z.get('vers') else 1.) ** (sg == -z.get('vers', 1)), r.random(n)])
+        if s.nom in SECOUSSE:                                                    # and dust comes out of its joints
+            t1, r0, r1, *_ = SECOUSSE[s.nom]; n = 90; a = r.uniform(0, math.tau, n); d = r.uniform(r0, r1, n); A.append(np.c_[s.ctr + np.c_[np.cos(a), np.sin(a)] * d[:, None], np.zeros(n), np.cos(a), np.sin(a), r.uniform(.1, .7, n), r.uniform(.15, .75, n), np.full(n, .35), t1 + d / ONDE + r.uniform(0, .25, n), r.uniform(.9, 1.7, n), r.uniform(.35, .6, n), r.uniform(1., 1.9, n), r.uniform(.25, .55, n), r.random(n)])
+        s.p = np.concatenate(A); s.pp = Cartes('FX_Poussiere', len(s.p), mat_poussiere())
+    def feu(s, r):
+        A = []; K = []
+        for t, x, y, n, v in ETINCELLES.get(s.nom, []): K.append(n); a = r.uniform(0, math.tau, n); el = r.uniform(.08, .95, n); w = v * r.uniform(.35, 1.2, n); p = s.monde(*(s.sous(y, t) if x is None else (x, y))); A.append(np.c_[p + np.c_[np.cos(a), np.sin(a)] * r.uniform(.8, 1.35, n)[:, None], np.full(n, .08), np.cos(a) * w * np.cos(el), np.sin(a) * w * np.cos(el), w * np.sin(el), t + r.uniform(0, .05, n), r.uniform(.15, .75, n), r.uniform(.25, 1.2, n)])
+        for z in s.si:
+            f_ = np.clip(z['mord'] - 2, 0, 40); n = int(np.sum(f_) / 60 * 7.)
+            if not n: continue
+            K.append(n)
+            i = r.choice(len(z['T']), n, p=f_ / f_.sum()); sg = r.choice((-1, 1), n); w = np.minimum(z['v'][i], 15) * r.uniform(.25, .7, n); e = -z['d'][i] * (w * r.uniform(-.7, .6, n))[:, None] + z['n'][i] * (sg * w * r.uniform(.2, .8, n))[:, None]; A.append(np.c_[z['p'][i] + z['n'][i] * (sg * z['w'][i])[:, None], np.full(n, .06), e, w * r.uniform(.15, .7, n), z['T'][i], r.uniform(.10, .38, n), r.uniform(.4, 1.1, n)])
+        s.e = np.concatenate(A) if A else None; s.src = np.repeat(np.arange(len(K)), K); s.ep = Cartes('FX_Etincelles', len(s.e), mat_etincelle()) if A else None; s.lu = []
+        for _ in range(2): l = bpy.data.lights.new('FX_Lueur', 'POINT'); l.color = (.45, .72, 1.); l.shadow_soft_size = .5; l.use_shadow = False; l.energy = 0; s.lu.append(bpy.data.objects.new('FX_Lueur', l)); s.S.collection.objects.link(s.lu[-1])      # one for each block that scrapes
+    # ........................................ one picture
+    def image(s, t):
+        cam = s.S.camera; co = np.array(cam.location); m = np.array(cam.rotation_euler.to_matrix()); X, Y, Zc = m[:, 0], m[:, 1], m[:, 2]; n = len(s.ce); q = s.ce
+        if s.nom in SECOUSSE:
+            t1, r0, r1, h, fin = SECOUSSE[s.nom]; d = np.linalg.norm(q[:, :2] - s.ctr, axis=1); k = (d > r0) & (d < r1) & (s.casse < fin); a = t - t1 - d / ONDE; u = np.clip(a / .42, 0, 1); q = q + np.c_[np.zeros((n, 2)), k * (h * (.5 + s.hz) * 4 * u * (1 - u) + (a > .42) * .035 * np.abs(np.sin(17 * t + 40 * s.hz)))]; A = rotations(np.c_[np.sin(s.hz * 40), np.cos(s.hz * 40), np.zeros(n)], k * (.13 * np.sin(math.pi * u) + .02 * (a > .42) * np.sin(21 * t + 30 * s.hz)))
+        s.entier.poser(A if s.nom in SECOUSSE else np.tile(np.eye(3), (n, 1, 1)), q, t < s.casse)
+        # pieces: thrown up, they turn, they settle with one small knock
+        a = np.clip(t - s.t0, 0, None); u = np.clip(a / s.duree, 0, 1); v2 = np.clip((a - s.duree) / (s.duree * .42), 0, 1); w = 1 - (1 - u) ** 1.7; de = np.c_[s.pc, np.zeros(len(u))]; T = de + (s.Tf - de) * w[:, None]; T[:, 2] += s.saut * 4 * u * (1 - u) + s.saut * .10 * 4 * v2 * (1 - v2)
+        tr = np.arccos(np.clip((np.einsum('nii->n', s.Rf) - 1) / 2, -1, 1)); ax = np.c_[s.Rf[:, 2, 1] - s.Rf[:, 1, 2], s.Rf[:, 0, 2] - s.Rf[:, 2, 0], s.Rf[:, 1, 0] - s.Rf[:, 0, 1]]; R = rotations(ax, tr * w) @ rotations(s.axe, s.vrille * np.sin(math.pi * u)); s.brise_.poser(R, T, (t >= s.casse[s.dans]) & (s.reste | (a < s.duree * .5)))
+        z = np.where(s.nz < -.29, s.nz, -.30 + (s.nz + .30) * lis(t - s.nT, 0., .09)); s.nme.vertices.foreach_set('co', np.c_[s.nX, z].astype('f').ravel()); s.nme.update()
+        # stones
+        g = s.g; a = np.clip(t - g[:, 6], 0, None); z, d, vol = rebonds(np.zeros(len(g)), g[:, 5], a, 0.); xy = g[:, :2] + g[:, 3:5] * d[:, None]; fin = lis(d, .0, .5); T = np.c_[xy, z - s.gb * .92 + s.gs * lis(a, .2, .9)]; tour = np.linalg.norm(g[:, 3:6], axis=1) * .9 / np.maximum(g[:, 7] * 6, .5); dm = rebonds(np.zeros(len(g)), g[:, 5], np.full(len(g), 30.), 0.)[1]; s.gp.poser(rotations(s.gw, (d - dm) * tour) @ s.gR, T, a > 0)
+        if s.gv:                                                                  # it jumps in short parabolas, higher and higher, and leaves with the slab it lies on
+            *_, a, b = s.gv; f = lis(t, a, a + (b - a) * .7) * (1 - lis(t, b, b + .25)); per = 2 * np.sqrt(2 * s.vh / G_) + .02; u = ((t - a) / per + s.vf) % 1; s.vq.poser(rotations(s.vw, np.floor((t - a) / per + s.vf) * 2.1 * (f > 0)) @ s.vR, np.c_[s.vp, s.vh * f * 4 * u * (1 - u) - s.vb * .9], t < s.vc)
+        # dust: runs out and slows down, climbs, then falls back
+        p = s.p; a = t - p[:, 8]; vu = (a > 0) & (a < p[:, 9]); ag = np.clip(a / p[:, 9], 0, 1); q = p[:, :3] + 0; q[:, :2] += p[:, 3:5] * (p[:, 5] * (1 - np.exp(-np.clip(a, 0, None) / p[:, 7])))[:, None]; hm = np.clip(a, 0, None) / (p[:, 7] * 1.5); ta = p[:, 10] + (p[:, 11] - p[:, 10]) * (1 - np.exp(-np.clip(a, 0, None) / .75)); q[:, 2] = ta * .30 + p[:, 6] * hm * np.exp(1 - hm); s.pp.poser(q, X * ta[:, None] * 1.10, Y * ta[:, None] * .90, co, vu, age=ag, graine=p[:, 13], force=p[:, 12])
+        if s.ep:
+            e = s.e; a = np.clip(t - e[:, 6], 0, None); z, d, _ = rebonds(e[:, 2], e[:, 5], a, .02, 3, .45); q = np.c_[e[:, :2] + e[:, 3:5] * d[:, None], z]; z2, d2, _ = rebonds(e[:, 2], e[:, 5], np.clip(a - .05, 0, None), .02, 3, .45); q2 = np.c_[e[:, :2] + e[:, 3:5] * d2[:, None], z2]; ax = (q - q2) / 2; vue = q - co; di = np.linalg.norm(vue, axis=1) * math.tan(cam.data.angle_y / 2) * 2 / s.S.render.resolution_y; la = np.cross(ax, vue); la /= np.maximum(np.linalg.norm(la, axis=1), 1e-6)[:, None]; px = di * .75; vu = (t > e[:, 6]) & (a < e[:, 7]); ax += ax / np.maximum(np.linalg.norm(ax, axis=1), 1e-6)[:, None] * .02; s.ep.poser((q + q2) / 2, la * (np.maximum(px, .007) * (.55 + .75 * e[:, 8] ** 2))[:, None], ax, co, vu, age=np.clip(a / e[:, 7], 0, 1), force=9. * e[:, 8] * (1 - np.clip(a / e[:, 7], 0, 1)) ** .7, graine=a)
+            k = vu & (a < .16); f = np.bincount(s.src[k], e[k, 8], minlength=2)
+            for l, j in zip(s.lu, np.argsort(-f)[:2]): m = k & (s.src == j); l.data.energy = 5. * min(float(f[j]), 45.) * (.8 + .2 * math.sin(t * 190 + j)); l.location = (*(q[m].mean(0)[:2] if m.any() else (0, 0)), .55)
+if __name__ == '__main__':                                                        # a stone thrown up comes back down on the ground, and stays there
+    z, d, vol = rebonds(np.zeros(3), np.array((3., 5., 7.)), np.array((.1, 1., 30.)), 0.); assert z[0] > 0 and z[2] == 0 and not vol[2] and (d <= (.1, 1., 30.)).all(); R = rotations(np.array(((0, 0, 1.),)), np.array((math.pi / 2,))); assert np.allclose(R[0] @ (1, 0, 0), (0, 1, 0)); P = np.array(((0, 0), (2, 0), (2, 2), (0, 2.))); assert abs(sum(map(aire, brise(P, np.random.default_rng(1), 4))) - 4) < 1e-6; print('effets : ok')

@@ -13,3 +13,16 @@ Fichiers de `ref/tex/` (non copiés dans le dépôt) :
 - Forme : sculptée par script en champs de distance avec `blender/acte1_pierre/scripts/champ.py` (numpy et OpenVDB de Blender).
 - Modèle, squelette, chaînes, animations : faits par script, aucune capture ni vidéo de référence, aucune courbe reprise.
 - Aperçus regardés puis écartés : `rust_coarse_01`, `rusty_metal_02`, `rusty_metal_05`, `fever_tree_bark` (Poly Haven, CC0).
+
+## Étape B : effets de sol et `Moulinet`
+
+Regardé pour comprendre le geste et le rythme. Aucune image gardée dans le dépôt, aucune courbe reprise.
+
+| Page ou clip | Statut | Ce qui en a été retenu |
+|---|---|---|
+| Deux clips de Lost Ark donnés plus tôt par l'utilisateur (Slayer « Final Blow », Berserker « Crime Hazard »), en planches d'images hors dépôt | regardés image par image | éclair d'une à deux images ; poussière pâle qui part en rond en 0,1 à 0,2 s ; bord de cratère sombre et déchiré ; morceaux qui restent |
+| https://www.gamedeveloper.com/game-platforms/anatomy-of-an-enemy-attack-in-dark-souls-3 | lue | silhouette d'annonce reconnaissable, coup actif très court, le retour est la phase la plus longue et c'est là qu'on frappe |
+| https://www.frontiersin.org/journals/bioengineering-and-biotechnology/articles/10.3389/fbioe.2024.1449465/full et https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9008721/ (lancer du marteau) | consultées par le résumé du moteur de recherche seulement | élans, puis trois ou quatre tours ; un pied pivote, l'autre pousse et se repose à chaque tour ; point bas de la masse en double appui |
+| https://gamevfxdb.com | inaccessible depuis cette machine (connexion refusée, deux essais) | rien |
+
+- Dalles cassées, pierres, poussière et étincelles : faites par script dans `scripts/effets.py`. La pierre reprend `dark_rock_02` (Poly Haven, CC0) ci-dessus ; la poussière est du bruit calculé, sans image.

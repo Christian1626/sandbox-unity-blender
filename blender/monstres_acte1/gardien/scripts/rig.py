@@ -26,19 +26,20 @@ def squelette():
     if not fer.CHAINES: fer.points_chaines()
     for nom, (noms, P, par) in fer.CHAINES.items():
         libre = nom in ('cassee',) or nom.startswith('cheville')
-        for k, n in enumerate(noms): OS[n] = ((noms[k - 1] if k else par) if libre else 'racine', P[k], P[k + 1])
+        for k, n in enumerate(noms): OS[n] = ((noms[k - 1] if k else par) if libre else 'racine', *((P[0], P[-1]) if nom.startswith('longue') else (P[k], P[k + 1])))      # the spare links all wait at one place: each has the direction of the last one, or a link that comes out would stand across its chain
     for noms, P, par in fer.TOILES:
         for k, n in enumerate(noms): OS[n] = (noms[k - 1] if k else par, P[k], P[k + 1])
     assert len(OS) <= 220, len(OS)
 def chaines():
     """What hangs: the rags; every iron chain is worked out below. (bones, rest points, parent, stiffness, damping, weight). The rags are held back: at the blow they flew over the shoulder and stood there for a second"""
-    return [(noms, P, par, 0., 5. if noms[0].startswith('lambeau') else 2.2 if noms[0].startswith(('pagne', 'traine')) else 1.6, 9.8) for noms, P, par in fer.TOILES]
+    bout = lambda noms, P: [*P[:-1], P[-1] + (P[-1] - P[-2]).normalized() * .92] if noms[0].startswith('traine') else P      # its plates end in a point .92 m further than its last bone: the point is what must stay above the ground
+    return [(noms, bout(noms, P), par, 0., 5. if noms[0].startswith('lambeau') else 2.2 if noms[0].startswith(('pagne', 'traine')) else 1.6, 9.8) for noms, P, par in fer.TOILES]
 def durs(p):
     """What the cloth does not go through: thighs, shins, hips."""
     b, r = p['bassin']; o = [(b + r @ V((.25, 0, .10)), b + r @ V((-.25, 0, .10)), .56)]
     for c in 'LR':
         a, k, d = p['cuisse_' + c][0], p['jambe_' + c][0], p['patte_' + c][0]; g = (k - a).normalized(); lat = r @ V((1, 0, 0)); av = lat.cross(g).normalized(); av = av if av.dot(r @ V((0, -1, 0))) > 0 else -av; o += [(a, k, .60), (k - g * .15, k + g * .15, .56), (k, d, .46)] + [(a + av * .26 + lat * x, k + av * .20 + lat * x, .44) for x in (-.28, .28)]
-    return o
+    return [(a, k, min(r, max(min(a.z, k.z) - .14, .05))) for a, k, r in o]      # a knee on the ground does not push the cloth under it
 
 NEUTRE = dict(bassin=(0, 0, 0), bassinR=(0, 0, 0), dosR=(0, 0, 0), couR=(0, 0, 0), teteR=(0, 0, 0), ouvre=0.)
 for c in 'LR': NEUTRE.update({'main_' + c: tuple(J['main_' + c]), 'mainR_' + c: (0, 0, 0), 'suit_' + c: 0., 'coude_' + c: (0, 0, 0), 'poing_' + c: 0., 'epaule_' + c: (0, 0, 0), 'pied_' + c: (0, 0, 0), 'piedR_' + c: (0, 0, 0), 'orteil_' + c: 0., 'genou_' + c: 0., 'bloc_' + c: tuple(bloc_repos(c).translation), 'blocR_' + c: (0, 0, cote(c) * 12.), 'sort_' + c: 0.})
@@ -69,6 +70,8 @@ def poser(P):
         t = P['orteil_' + c]; t = (t,) * 3 if not isinstance(t, tuple) else t
         for k in (1, 2, 3): o[f'orteil{k}_{c}'] = D(f'orteil{k}_{c}', Rx(-t[k - 1]))
         o['bloc_' + c] = (V(P['bloc_' + c]), (P['blocM_' + c] if 'blocM_' + c in P else rot(*P['blocR_' + c])) @ bloc_repos(c).to_3x3().transposed())
+    if P.get('tour'):                                                             # the whole creature turned around a point of the ground: (degrees, x, y)
+        z, x, y = P['tour']; T = Rz(z); a = V((x, y, 0)); o = {n: (p, q) if n == 'racine' else (a + T @ (p - a), T @ q) for n, (p, q) in o.items()}
     poser.reste, poser.angle = reste, angle; return o
 poser.reste, poser.angle = {}, {}
 
@@ -79,12 +82,13 @@ def ancres(o, c): p, r = o['bloc_' + c]; R3 = r @ bloc_repos(c).to_3x3(); return
 def portee(sort): return sort * PAS + L_ANNEAU
 class Lien:
     """One wrist chain, simulated: mouth of the iron - `sort` links - ring - two legs - two lugs of the block. Links never stretch: after each step the lengths are put right from both ends."""
+    vmax = 14.                                                                    # m/s
     def __init__(s, c): s.c, s.x, s.v, s.n = c, None, None, 0
     def tension(s, o, sort):
         """How many metres are missing (> 0) or left (< 0) between the mouth and the lugs."""
         b, _, _ = bouche(o, s.c); A_ = ancres(o, s.c); mi = (A_[0] + A_[1]) / 2; h = (A_[0] - A_[1]).length / 2; return (b - mi).length - portee(sort) - math.sqrt(max(L_BRIDE ** 2 - h * h, .01))
-    def pas(s, o, sort, dt, sol=EPAIS, obst=(), tours=60, sous=6, vsol=V()):
-        b, r, y = bouche(o, s.c); A_ = ancres(o, s.c); n = math.ceil(sort - 1e-6); 
+    def pas(s, o, sort, dt, sol=EPAIS, obst=(), tours=60, sous=6, vsol=V(), droit=False):
+        b, r, y = bouche(o, s.c); A_ = ancres(o, s.c); n = math.ceil(sort - 1e-6); s.sorti = sort - (n - 1); 
         # nodes: 0 mouth, 1..n main chain (the first piece is the shortest: the link that is coming out), n + 1 end of the ring, then the two legs down to the lugs
         lon = [PAS * (sort - (n - 1)) if n else 0.] + [PAS] * (n - 1) if n else []; T = [(i, i + 1, l) for i, l in enumerate(lon + [L_ANNEAU])]; j = n + 1; k = j + 1; fixe = {0: b}
         for q in (0, 1):
@@ -120,16 +124,28 @@ class Lien:
                         if -2.6 < q.z < .10 and abs(q.x) < 1.24 and abs(q.y) < 1.06:
                             e = [(.10 - q.z, 2, .10), (1.24 - abs(q.x), 0, math.copysign(1.24, q.x)), (1.06 - abs(q.y), 1, math.copysign(1.06, q.y))]; _, k_, g_ = min(e); q[k_] = g_; x[i] = Bp + Br @ q
                         for a, c, q in obst: e = c - a; g = a + e * min(max((x[i] - a).dot(e) / e.length_squared, 0), 1); u = x[i] - g; (x.__setitem__(i, g + u * (q / u.length)) if 1e-6 < u.length < q else None)
-            for i in range(k): v[i] = (x[i] - av[i]) / h if i not in f else V(); v[i] = v[i] * (min(1, 14 / max(v[i].length, 1e-6)))
+            for i in range(k): v[i] = (x[i] - av[i]) / h if i not in f else V(); v[i] = v[i] * (min(1, s.vmax / max(v[i].length, 1e-6)))
             for i in range(k):
                 if x[i].z < sol + .01 and i not in f: v[i].x = vsol.x + (v[i].x - vsol.x) * .6; v[i].y = vsol.y + (v[i].y - vsol.y) * .6      # rubs on the ground, which moves under a creature that walks on the spot
+        w = lisse(s.tension(o, sort), -.50, -.08) if droit else 0.
+        if w:                                                                     # tight, at forty metres a second: a straight line, without waiting for the steps to find it
+            mi = (A_[0] + A_[1]) / 2; e = b - mi; J_ = mi + e.normalized() * math.sqrt(max(L_BRIDE ** 2 - ((A_[0] - A_[1]).length / 2) ** 2, .01))
+            for _ in range(24): J_ = [J_ := q + (J_ - q) * (min(1, g_ / (J_ - q).length) if q is not b else g_ / (J_ - q).length) for q, g_ in ((A_[0], L_BRIDE), (A_[1], L_BRIDE), (b, portee(sort)))][-1]      # the ring: as far from the iron as its links allow, no further from a lug than a leg is long
+            l = [0.]; [l.append(l[-1] + q) for *_, q in T[:n + 1]]; but = [b.lerp(J_, q / l[-1]) for q in l] + [J_.lerp(A_[q], (i + 1) / N_BRIDE) for q in (0, 1) for i in range(N_BRIDE)]
+            for i in range(k): p = x[i].lerp(but[i], w); v[i] = (v[i] + (p - x[i]) / dt) * (1 - .7 * w); x[i] = p
+            for z in range(60):                                                   # the links keep their length whatever the mix
+                for a, c, l in (T if z % 2 else T[::-1]):
+                    d = x[c] - x[a]; q = max(d.length, 1e-9); d *= (q - l) / q; ma, mc = a not in fixe, c not in fixe
+                    if ma: x[a] += d * (.5 if mc else 1)
+                    if mc: x[c] -= d * (.5 if ma else 1)
         s.f = {i: p.copy() for i, p in fixe.items()}; s.T, s.n, s.j = T, n, j; s.ecart = max(abs((x[a] - x[c]).length - l) for a, c, l in T); return s.lire(o)
     def lire(s, o):
         """Joints of every link, for the bones: [(name, head, tail)]."""
         b, r, y = bouche(o, s.c); x, n, j, c = s.x, s.n, s.j, s.c; out = [(f'anneau_{c}', x[n], x[j])]; dehors_ = x[:n + 1]                                    # dehors_[0] is the mouth
         for i in range(N_LONG):                                                   # link 0 is next to the ring
             if i < n - 1: out.append((f'long{i:02d}_{c}', x[n - i - 1], x[n - i]))
-            elif i == n - 1: d = (x[1] - x[0]); d = d.normalized() if d.length > .02 else y; out.append((f'long{i:02d}_{c}', x[1] - d * PAS, x[1]))
+            elif i == n - 1:                                                      # the link that is coming out turns from the axis of the iron to the line of the chain
+                d = x[1] - x[0]; q = y.rotation_difference(d.normalized()) if d.length > .02 else Quaternion(); d = Quaternion().slerp(q, lisse(s.sorti, 0., 1.)) @ y; out.append((f'long{i:02d}_{c}', x[1] - d * PAS, x[1]))
             else: out.append((f'long{i:02d}_{c}', r, r + y * PAS))
         for q in (0, 1):
             p = [x[j]] + x[j + 1 + q * N_BRIDE: j + 1 + (q + 1) * N_BRIDE]; out += [(f'bride{q}{i}_{c}', p[i], p[i + 1]) for i in range(N_BRIDE)]
@@ -157,7 +173,7 @@ class Flanc(Lien):
 class Libre:
     """A chain held by one end: ankles, broken chain of the left wrist. It drags on the ground, and goes round the legs."""
     def __init__(s, nom): s.nom, s.x = nom, None
-    def pas(s, o, dt, obst=(), sol=EPAIS + .05, vsol=V(), sous=4, tours=30):
+    def pas(s, o, dt, obst=(), sol=EPAIS + .05, vsol=V(), sous=4, tours=30, but=None, vers=0.):
         noms, P, par = fer.CHAINES[s.nom]; loc = lambda p: o[par][0] + o[par][1] @ (p - OS[par][1]); a = loc(P[0]); n = len(P)
         if s.x is None:
             s.x = [loc(p) for p in P]; s.v = [V() for _ in P]; s.f = a
@@ -166,7 +182,7 @@ class Libre:
         h = dt / sous; x, v = s.x, s.v
         for z in range(1, sous + 1):
             f = s.f.lerp(a, z / sous); av = [p.copy() for p in x]; x[0] = f.copy()
-            for i in range(1, n): x[i] = x[i] + (v[i] * (1 - .8 * h) + V((0, 0, -9.8)) * h) * h
+            for i in range(1, n): x[i] = x[i] + (v[i] * (1 - .8 * h) + V((0, 0, -9.8)) * h) * h + ((but[i] - x[i]) * vers * h if vers else V())      # but, vers: drawn little by little to the shape it must end in
             for w in range(tours):
                 for i in range(n - 1):
                     d = x[i + 1] - x[i]; e = max(d.length, 1e-9); d *= (e - PAS) / e; m = .5 if i else 1
@@ -183,7 +199,7 @@ class Libre:
         s.f = a; return [(noms[i], x[i], x[i + 1]) for i in range(n - 1)]
 def flancs(o):
     """The trunk and the right thigh, for the chain of the flank."""
-    a = lambda n, p: o[n][0] + o[n][1] @ (V(p) - OS[n][1]); return [(a('dos3', (0, -.35, 8.25)), a('thorax', (0, -1.6, 8.95)), 1.02), (a('bassin', (0, .05, 6.9)), a('dos1', (0, 0, 7.5)), .72), (a('bassin', (0, .05, 6.9)), a('dos3', (0, -.35, 8.25)), .80), (o['cuisse_R'][0], o['jambe_R'][0], .58), (o['bras_R'][0], o['avant_R'][0], .42)]
+    a = lambda n, p: o[n][0] + o[n][1] @ (V(p) - OS[n][1]); return [(a('dos3', (0, -.35, 8.25)), a('thorax', (0, -1.6, 8.95)), 1.02), (a('bassin', (0, .05, 6.9)), a('dos1', (0, 0, 7.5)), .72), (a('bassin', (0, .05, 6.9)), a('dos3', (0, -.35, 8.25)), .80), (o['cuisse_R'][0], o['jambe_R'][0], .66), (o['bras_R'][0], o['avant_R'][0], .42)]
 class Tourne:
     """Turns the segment of a link into the rotation of its bone, without spinning: from the last image, and slowly back to its natural side."""
     def __init__(s): s.q = {}
