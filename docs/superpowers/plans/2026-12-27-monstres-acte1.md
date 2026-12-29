@@ -176,6 +176,14 @@ Avec la caméra du joueur (16° de plongée, 9 m), on ne voit que les jambes du 
 - Étincelles en bâtonnets d'épaisseur constante. Elles doivent s'effiler et varier.
 - Le bloc lancé vite ne déplace pas la brume : il doit la déchirer derrière lui.
 
+### Refusé au contrôle de `Fleau` et de `Herse` (2026-12-29)
+
+Les deux sorts sont acceptés, avec ces points à reprendre :
+
+- Coudes repliés à fond quand il lève les blocs (`Herse`, de 1,3 à 2 s) : l'avant-bras se couche sur le bras, et de côté on voit une poutre sciée. Ne jamais fermer un coude ou un genou sous 60°, et le mesurer sur tous les clips. Pour monter une charge plus haut, écarter ou avancer les mains, ou redresser le buste.
+- Caméra de boss : près de la moitié de l'image est du ciel vide quand il est penché. Viser plus bas.
+- Pour Unity : un barreau passe devant le joueur. Estomper ceux qui sont entre la caméra et lui.
+
 ### Deux étapes, avec un contrôle entre les deux
 
 - **A** : modèle, squelette, `Repos`, `Marche`, `Attaque`, `Pietinement`. Rapport, puis contrôle par la session principale.
