@@ -1,13 +1,14 @@
 // The gate of antlers, its rampart and the pillars of the forecourt. Default: cut stone; _P_CHENE: blackened oak; _P_FER: forged iron; _P_OS: skulls and antlers.
 // Vertex colour, baked by blender/porte_ramures/scripts/porte.py: wear (.5 none, above: worn edge, below: hollow), sky seen, which piece, share of the fill light that gets there. uv: place on the scanned plank; for stone, x is the share of the moon, because the walls throw no shadow.
 // The moon is behind: the face that looks at the player only has the night sky and a soft cool fill, _Appoint, set by Porte.cs.
+// _Tranche: only what stands between these two heights is drawn, for the pillars that the guardian breaks; the inside is closed by painting the back faces as the break. Needs _P_FONDU.
 // _P_FONDU: a pillar between the camera and the orc, or what stands so far that the mist takes it before the camera stops drawing, at 90 m.
 Shader "Orc/Porte"
 {
     Properties
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}  [NoScaleOffset] _Grain ("Grain : pente (RG), clarte (B), rugosite (A)", 2D) = "grey" {}
-        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)
+        _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  [Enum(UnityEngine.Rendering.CullMode)] _Face ("Cull", Float) = 2
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Orc/Porte"
         #include "Lune.hlsl"
         #include "Crevasse.hlsl"
         #include "Sillon.hlsl"
-        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01; float4 _Appoint;
+        TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Fondu01; float4 _Appoint, _Tranche;
         struct A { float4 pos : POSITION; float3 n : NORMAL; float4 c : COLOR; float2 uv : TEXCOORD0; };
         struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float3 obj : TEXCOORD3; float3 no : TEXCOORD4; float2 uv : TEXCOORD5; };
         V Sommet(A i) { V o; o.ws = TransformObjectToWorld(i.pos.xyz); o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.obj = i.pos.xyz; o.no = i.n; o.uv = i.uv; o.cs = TransformWorldToHClip(o.ws); return o; }
@@ -32,10 +33,18 @@ Shader "Orc/Porte"
             clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
+        /// Height of the break, uneven.
+        float Cassure(float2 p) { return .16 * LIRE(float3(p * 1.3, 2.), 0).x + .05 * LIRE(float3(p * 5., 7.), 0).y; }
+        void Trancher(float3 p)
+        {
+        #if defined(_P_FONDU)
+            if (_Tranche.y > 0.) { float y = p.y - Cassure(p.xz); clip(min(y - _Tranche.x, _Tranche.y - y)); }
+        #endif
+        }
         ENDHLSL
         Pass
         {
-            Tags { "LightMode" = "UniversalForward" }
+            Tags { "LightMode" = "UniversalForward" }  Cull [_Face]
             HLSLPROGRAM
             #pragma vertex Sommet
             #pragma fragment frag
@@ -53,9 +62,13 @@ Shader "Orc/Porte"
                 float3 w = pow(abs(n), 4.); w /= w.x + w.y + w.z; float4 a = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.zy) * 2. - 1., b = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xz) * 2. - 1., c = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, p.xy) * 2. - 1.;
                 return float4(float3(0, a.g, a.r) * w.x + float3(b.r, 0, b.g) * w.y + float3(c.r, c.g, 0) * w.z, a.b * w.x + b.b * w.y + c.b * w.z);
             }
-            float4 frag(V i) : SV_Target
+            float4 frag(V i, bool devant : SV_IsFrontFace) : SV_Target
             {
-                Fondre(i.cs, i.ws); float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no), p = i.obj + frac(UNITY_MATRIX_M._m03_m13_m23 * .137) * 9.; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, lune = 0., use = i.c.r - .5, id = i.c.b;
+                Fondre(i.cs, i.ws); Trancher(i.obj);
+            #if defined(_P_FONDU)
+                if (!devant) { float3 o = TransformWorldToObject(_WorldSpaceCameraPos), d = i.obj - o; float haut = d.y < 0. ? 1. : -1., y = haut > 0. ? _Tranche.y : _Tranche.x; i.obj = o + d * ((y - o.y) / d.y); float2 e = float2(.05, 0.); i.no = normalize(float3(Cassure(i.obj.xz - e.xy) - Cassure(i.obj.xz + e.xy), .10 * haut, Cassure(i.obj.xz - e.yx) - Cassure(i.obj.xz + e.yx)) * float3(haut, 1., haut)); i.ws = TransformObjectToWorld(i.obj); i.n = TransformObjectToWorldNormal(i.no); i.c = float4(.62, .9, i.c.b, 1.); }
+            #endif
+                float3 v = _WorldSpaceCameraPos - i.ws; float loin = length(v); v /= loin; float3 no = normalize(i.no), p = i.obj + frac(UNITY_MATRIX_M._m03_m13_m23 * .137) * 9.; SurfaceData s = (SurfaceData)0; s.alpha = 1.; s.normalTS = float3(0, 0, 1); float lis, lune = 0., use = i.c.r - .5, id = i.c.b;
             #if defined(_P_CHENE)
                 // oak black with age and smoke: the scan gives the fibre, the edges of the planks are a little paler, the foot is wet
                 float4 g = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, i.uv) * 2. - 1.; float b = Bruit(p, .7, 3, .6), pied = Lis(i.ws.y + (b - .5) * 1.2, .1, 1.9);
@@ -96,16 +109,16 @@ Shader "Orc/Porte"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             V vs(A i) { V o = Sommet(i); o.cs = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.ws, o.n, _LightDirection))); return o; }
-            float4 fs(V i) : SV_Target { return 0; }
+            float4 fs(V i) : SV_Target { Trancher(i.obj); return 0; }
             ENDHLSL
         }
         Pass
         {
-            Tags { "LightMode" = "DepthOnly" }  ColorMask R
+            Tags { "LightMode" = "DepthOnly" }  ColorMask R  Cull [_Face]
             HLSLPROGRAM
             #pragma vertex Sommet
             #pragma fragment fd
-            float4 fd(V i) : SV_Target { Fondre(i.cs, i.ws); return i.cs.z; }
+            float4 fd(V i) : SV_Target { Fondre(i.cs, i.ws); Trancher(i.obj); return i.cs.z; }
             ENDHLSL
         }
     }

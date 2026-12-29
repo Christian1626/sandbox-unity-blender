@@ -16,6 +16,7 @@ Shader "Orc/Sol"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "OrcLumiere.hlsl"
         #include "Lune.hlsl"
+            float4 _Herse; float _HerseAz[19];                                            // ring of bars of the guardian: middle, radius now, strength; the heading of each. See GardienSorts.cs
         #include "Crevasse.hlsl"
         #include "Acte1_Eclat.hlsl"
         #include "Sillon.hlsl"
@@ -248,6 +249,16 @@ Shader "Orc/Sol"
                     [branch] if (z.y > .01) {
                     float br = Lis(LIRE(float3(p * 1.7, _Time.y * .22), 0).x * .55 + LIRE(float3(p * 6.3, _Time.y * .35), 0).y * .45 + LIRE(float3(p * 23., _Time.y * .5), 0).z * .60 + .30 * joint, .22, .85); z.y = saturate(z.y);
                     feu += (Incandescence(.92 * br * z.y) + d.alb * float3(1., .24, .045) * z.z * 5. * (.7 + .5 * br)) * (1. - .7 * eau) * loin; d.alb *= 1. - .72 * z.y * (1. - eau); }
+                }
+                [branch] if (_Herse.w > .004)
+                {
+                    // the bars of the guardian come out of the paving and plough it towards the middle of their ring
+                    float2 e = p - _Herse.xy; float r = length(e); [branch] if (r > _Herse.z - .7 && r < 6.1)
+                    {
+                        float a = atan2(e.x, e.y), pres = 9.; [loop] for (int m = 0; m < 19; m++) { float w = a - _HerseAz[m]; w -= TWO_PI * round(w / TWO_PI); if (abs(w) < abs(pres)) pres = w; }
+                        float bord = LIRE(float3(p * 1.9, 3.), 0).x * .16 + LIRE(float3(p * 6.5, 8.), 0).y * .07, x = pres * r, hors = max(max(_Herse.z - r, r - 5.4), 0.), s = length(float2(x, hors)) + bord, trou = (1. - Lis(s, .17, .27)) * _Herse.w, levre = Gauss(s - .36, .12) * _Herse.w * loin;
+                        float2 cote = float2(e.y, -e.x) / max(r, .01) * sign(x); float3 g = LIRE(float3(p * 7., 4.), 0).xyz * .5 + LIRE(float3(p * 21., 6.), 0).xyz * .35; d.alb = lerp(d.alb, lerp(float3(.012, .012, .014), float3(.06, .058, .06), saturate(.4 + g.x)), trou); d.alb = lerp(d.alb, float3(.12, .118, .12) * (.75 + g.y), levre * .55); d.n = normalize(d.n + float3(cote.x, 0, cote.y) * (levre * .55 - trou * .8) + float3(g.x, 0, g.y) * max(trou, levre) * .9); d.lisse = lerp(d.lisse, .15, max(trou, levre)); eau *= 1. - max(trou, levre); creux *= 1. - .6 * trou;
+                    }
                 }
                 float3 ride = float3(0, 1, 0); [branch] if (eau > .01) ride = normalize(float3(LIRE(float3(p * 2.6, _Time.y * .5), 0).xy * .022 + LIRE(float3(p * 7.3, _Time.y * .9), 0).zw * .010 + Pente(p), 1.).xzy);
                 SurfaceData s = (SurfaceData)0; s.occlusion = creux; s.alpha = 1.; s.albedo = d.alb * (1. - .75 * eau); s.specular = lerp(.04, .02, eau); s.smoothness = lerp(d.lisse, .90, eau);

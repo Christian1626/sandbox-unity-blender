@@ -4,6 +4,7 @@
 #ifdef ORC_FX_COMMUN                                                              // the hair has its own light and no noise
 #include "Tornade.hlsl"
 #include "Salve.hlsl"
+#include "Phare.hlsl"
 #endif
 #include "Rayon.hlsl"
 /// Light left on the ground by the clouds: see Trouee in Ciel.hlsl.
@@ -20,7 +21,7 @@ float3 Eclairage(InputData inputData, SurfaceData s, bool spec, float lune, out 
     Light m = GetMainLight(inputData.shadowCoord, ws, 1.); ombre = m.shadowAttenuation; m.color *= lune;
     float3 c = (inputData.bakedGI + LueurRayon(ws, n)) * b.diffuse * s.occlusion + s.emission + LightingPhysicallyBased(b, m, n, v, true, false);
 #ifdef ORC_TORNADE
-    c += b.diffuse * s.occlusion * (LueurTornade(ws, n) + LueurSalve(ws, n));
+    c += b.diffuse * s.occlusion * (LueurTornade(ws, n) + LueurSalve(ws, n)); [branch] if (_PhareOu.w > 0.) c += LightingPhysicallyBased(b, LumierePhare(ws), n, v, false, false);
 #endif
 #if defined(_ADDITIONAL_LIGHTS)
     uint nb = GetAdditionalLightsCount();

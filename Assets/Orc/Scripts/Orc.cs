@@ -102,7 +102,7 @@ public class Orc : MonoBehaviour
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
         if (k != null && k.lKey.wasPressedThisFrame) Agir("L"); if (k != null && k.kKey.wasPressedThisFrame) { Agir("K"); return; }
         if (!Partie.En && Raccourcis.Appuyee(Raccourcis.SOIN)) { Voile.Soigner(veuve ? veuve.transform : transform); Vie = Mathf.Min(1, Vie + SOIN); }      // to try the heal, until the second hero can cast it
-        if (k != null && k.pKey.wasPressedThisFrame && !Raccourcis.Prend(Key.P)) Agir("P"); if (k != null && k.jKey.wasPressedThisFrame && !Raccourcis.Prend(Key.J)) Agir("J"); if (k != null && k.tKey.wasPressedThisFrame && !Raccourcis.Prend(Key.T)) Agir("T"); if (k != null && k.gKey.wasPressedThisFrame) Gueule.Vent = !Gueule.Vent; if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
+        if (k != null && k.pKey.wasPressedThisFrame && !Raccourcis.Prend(Key.P)) Agir("P"); if (k != null && k.cKey.wasPressedThisFrame && !Raccourcis.Prend(Key.C)) Agir("C"); if (k != null && k.jKey.wasPressedThisFrame && !Raccourcis.Prend(Key.J)) Agir("J"); if (k != null && k.tKey.wasPressedThisFrame && !Raccourcis.Prend(Key.T)) Agir("T"); if (k != null && k.gKey.wasPressedThisFrame) Gueule.Vent = !Gueule.Vent; if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed && !Raccourcis.Prend(Key.E) || k.rightArrowKey.isPressed, k.qKey.isPressed && !Raccourcis.Prend(Key.Q) || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -160,15 +160,15 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "P", "Gardien enchaîné, à l'essai : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "J", "Partie de l'acte 1 : ", "T", "Taille, à l'essai : ", "G", "Souffle de la gueule : ", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
-    const int MENU = 6; bool aide = true;                                             // the first lines are clicked as well
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "P", "Gardien enchaîné, à l'essai : ", "C", "Caméra du gardien : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "J", "Partie de l'acte 1 : ", "T", "Taille, à l'essai : ", "G", "Souffle de la gueule : ", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
+    const int MENU = 7; bool aide = true;                                             // the first lines are clicked as well
     /// What the menu does, by its key or by a click on its line.
     void Agir(string t)
     {
-        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger(); else if (t == "T") { if (!Partie.En) Changer(); } else if (t == "J") { if (Partie.I && !sorts.Occupe) Partie.Basculer(); } else if (t == "P") { if (Partie.I && !sorts.Occupe && !veuve) Partie.Affronter(); }
+        if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger(); else if (t == "T") { if (!Partie.En) Changer(); } else if (t == "J") { if (Partie.I && !sorts.Occupe) Partie.Basculer(); } else if (t == "C") Options.Regler("boss", Options.Reculee ? 0 : 1); else if (t == "P") { if (Partie.I && !sorts.Occupe && !veuve) Partie.Affronter(); }
     }
     void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * Options.Haut / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
-    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "J" => Partie.En ? "oui" : "non", "P" => Partie.Boss ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, "T" => $"{Grandeur * HAUT:0.0#} m", "G" => Gueule.Vent ? "oui" : "non", _ => "" };
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "J" => Partie.En ? "oui" : "non", "P" => Partie.Boss ? "oui" : "non", "C" => Options.Reculee ? "reculée" : "libre", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, "T" => $"{Grandeur * HAUT:0.0#} m", "G" => Gueule.Vent ? "oui" : "non", _ => "" };
     bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen Options.Haut high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(Options.Haut * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -192,7 +192,7 @@ public class Orc : MonoBehaviour
     void Commencer(float debut = 0) { vieux = V; reste = 1; frappe = true; suite = false; coup = 0; V = debut; vitesse = 0; ancre = transform.position; ancreR = transform.rotation; Elan(); }
     void Elan()
     {
-        passe = Partie.Passe(); elan = Effet.Lancer(elans[coup], V, ancre, ancreR); elan.transform.localScale = Vector3.one * Taille; calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
+        entaille = default; mord = 0; if (Gardien.La) recul += Gardien.I.Appeler(this); passe = Partie.Passe(); elan = Effet.Lancer(elans[coup], V, ancre, ancreR); elan.transform.localScale = Vector3.one * Taille; calcule = explose = false; prevus.Clear(); if (coup == 2) Arene.I.slam = elan; outre.Clear();
         // layers of the video that "demesure" replaces: from behind the orc they were cut short or stayed hanging in the sky. The floor itself opens now, so the flat cracks and their slabs go too
         elan.Taire(coup == 0 ? new[] { "Arc_" } : coup == 2 ? new[] { "Arc_", "Fil_", "Sillage", "Flammes", "Lame_Feu", "Filaments", "Froid_", "Choc", "Couronne", "Suie", "C3_Lave", "Fissures", "Dalle_", "Pic_" } : new string[0]);
         Effet Outre(int i) { var e = Effet.Lancer(donnees.demesure[i], V, ancre, ancreR); e.transform.localScale = Vector3.one * Taille; e.Taire(Options.Flashs ? new[] { "X4_Choc" } : new string[0]); outre.Add(e); return e; }      // its black rays are drawn for the white picture
@@ -227,11 +227,11 @@ public class Orc : MonoBehaviour
         }
     }
     void Gerbe(Vector3 p, Quaternion q) => Effet.Lancer(donnees.demesure[5], 0, p, q);
-    float contre; Coeur coeur;      // when this blow meets the roots that close the way, 0 for never; the heart it is about to cut
+    float contre, mord; Coeur coeur; Gardien.Touche entaille;      // mord: seconds the blade is still held in the flesh of the giant, entaille: where it will meet him; when this blow meets the roots that close the way, 0 for never; the heart it is about to cut
     void Combattre(float dt)
     {
         float avant = V;
-        V = Mathf.Min(V + dt * 30, FIN);
+        V = Mathf.Min(V + dt * (mord > 0 ? 4 : 30), FIN); mord -= Time.unscaledDeltaTime;      // it drags in him, it never stops
         if (coup < 2 && V >= CHOIX[coup]) { if (!suite && !tenu || coup + 1 >= Partie.Coups) { frappe = false; return; } suite = false; coup++; Elan(); }
         if (V < VISEE_FIN[coup])                                                                // turn the whole attack around the orc, towards its heading
         {
@@ -240,10 +240,10 @@ public class Orc : MonoBehaviour
         Vector3 cible = ancre + ancreR * (donnees.racine.Vec(V, .25f) * Taille); transform.rotation = ancreR * Quaternion.Euler(0, donnees.racine.Lire(V, 3, .25f), 0); Deplacer(cible - transform.position); ancre += transform.position - cible; var c = donnees.coups[coup];
         if (V < c.v1) { elan.transform.SetPositionAndRotation(ancre, ancreR); foreach (var e in outre) e.transform.SetPositionAndRotation(ancre, ancreR); }
         if (coup == 2 && avant < VISEE_FIN[2] && V >= VISEE_FIN[2]) sons.Effort();
-        if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); contre = Racines.Atteint(this) ? (c.v0 + c.v1) / 2 : 0; coeur = Coeur.Devant(this); } if (coeur && V >= (c.v0 + c.v1) / 2) { coeur.Blesser(coup == 2 ? 2 : 1, passe); coeur = null; } if (contre > 0 && V >= contre) { contre = 0; if (!Racines.I.Frapper(this)) { Rompre(); vitesse = 0; recul = transform.forward * (-7 * Allure); return; } }
+        if (!calcule && V >= c.v0) { calcule = true; sons.Balayer(coup); Prevoir(c); contre = Racines.Atteint(this) ? (c.v0 + c.v1) / 2 : 0; coeur = Coeur.Devant(this); entaille = Gardien.La ? Gardien.I.Rencontrer(chemin, c.v0, coup == 1 ? 1.15f : 1.05f) : default; } if (entaille.membre != null && V >= entaille.v) { mord = Gardien.I.Entailler(entaille, coup, passe); entaille = default; } if (coeur && V >= (c.v0 + c.v1) / 2) { coeur.Blesser(coup == 2 ? 2 : 1, passe); coeur = null; } if (contre > 0 && V >= contre) { contre = 0; if (!Racines.I.Frapper(this)) { Rompre(); vitesse = 0; recul = transform.forward * (-7 * Allure); return; } }
         for (int i = prevus.Count - 1; i >= 0; i--) if (V >= prevus[i].v) { Toucher(prevus[i]); prevus.RemoveAt(i); }
         if (coup == 2 && (avant < 49.5f && V >= 49.5f || avant < 57.6f && V >= 57.6f)) Arene.I.Ralentir(.35f, .26f);   // hangs at the top of the jump, then on the blast
-        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f * Taille && !m.Deja(passe)) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p, 2); } }
+        if (coup == 2 && !explose && V >= 56.5f) { explose = true; sons.FrapperSol(); Vector3 p = ancre + ancreR * (donnees.impact * Taille); Arene.I.Secouer(56, 71); foreach (var m in Ecorce.Tous) if (m.Debout && Vector3.Distance(m.transform.position, p) < 5.2f * Taille && !m.Deja(passe)) { Gerbe(m.Buste, Quaternion.identity); m.Souffler(p, 2); } if (Gardien.La) Gardien.I.Souffler(p, 3.4f * Taille, passe); }
     }
     /// Blade against the monsters over the whole strike, on the recorded blade path: no hit is missed at a low frame rate. They keep walking meanwhile: each is met where it will be. A body is .6 m around the chest, from the shins to the skull: measured on the model, shoulders, arms and width of the blade included.
     static readonly Unity.Profiling.ProfilerMarker PREVOIR = new("Orc.Prevoir"); readonly System.Collections.Generic.List<(Vector3 a, Vector3 b)> chemin = new();
@@ -260,12 +260,13 @@ public class Orc : MonoBehaviour
         }
     }
     void Lame(float v, out Vector3 a, out Vector3 b) { var L = donnees.lame; a = ancre + ancreR * (L.Vec(v, .125f) * Taille); b = ancre + ancreR * (new Vector3(L.Lire(v, 3, .125f), L.Lire(v, 4, .125f), L.Lire(v, 5, .125f)) * Taille); }
+    /// The sparks of this blow where the blade meets something, turned the way it goes.
+    public Quaternion Etinceler(Vector3 p, Vector3 d) { var c = donnees.contacts[coup]; var q = Quaternion.AngleAxis(Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(d, Vector3.up), Vector3.up), Vector3.up); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, p - q * c.p * Base, q); return q; }
     void Toucher((float v, Ecorce m, Vector3 p, Vector3 n, Vector3 d) t)
     {
         if (t.m.Condamne) return; sons.Toucher(); Gerbe(t.p, Quaternion.LookRotation(Vector3.ProjectOnPlane(t.d, Vector3.up) + Vector3.up * .01f)); if (coup < 2) { Arene.I.Ralentir(.40f, .11f); Arene.I.Percuter(t.p, coup == 0 ? .022f : .034f); }
         bool neuf = !t.m.Deja(passe); if (coup == 2) { if (neuf) t.m.Trancher(2, t.p, t.n, ancreR, 2); return; }
-        var c = donnees.contacts[coup]; float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(c.d, Vector3.up), Vector3.ProjectOnPlane(t.d, Vector3.up), Vector3.up); var q = Quaternion.AngleAxis(a, Vector3.up);
-        if (neuf) t.m.Trancher(coup, t.p, t.n, q); Effet.Lancer(contacts[coup], Mathf.Ceil(c.v * 2) / 2, t.p - q * c.p * Base, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
+        var q = Etinceler(t.p, t.d); if (neuf) t.m.Trancher(coup, t.p, t.n, q); Arene.I.Secouer(coup == 0 ? 9 : 26, coup == 0 ? 14 : 33);
     }
 
     // ------------------------------------------------------------------ claws

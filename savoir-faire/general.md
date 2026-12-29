@@ -33,6 +33,8 @@ Chemins : `../blender/` est le dossier de travail Blender, à côté de ce dép�
 | Mode de jeu fluide : pas d'arrêt sur image, pas d'attente inutile avant de reprendre la main. | combat, animation, caméra | combo « saccadé », reprise après attaque |
 | La fenêtre du jeu se redimensionne, et le jeu peut se mettre en plein écran. | tout jeu livré | « je ne peux pas changer la taille de la fenêtre », 2026-12-26 |
 | La caméra ne bouge pas toute seule : ni zoom, ni hauteur, ni inclinaison selon le lieu, les murs, les arbres ou le temps. Référence : la caméra de `main`, effets des coups et des sorts compris. | caméra, tout nouveau lieu | « elle n'arrête pas de bouger tout seule », « on avait pas le problème sur main », 2026-12-26 |
+| Devant un boss géant, le joueur garde la caméra de partout ailleurs : il la tourne, l'incline et la recule lui-même. Un cadrage imposé n'est qu'une option à côté, à comparer (touche C). | tout boss, tout lieu | « je voudrais pouvoir bouger la caméra comme avant », 2026-12-29 |
+| Un boss enchaîne : peu de temps mort entre deux gestes, plusieurs sorts différents, et de plus en plus vite quand sa vie baisse. La lourdeur vient du poids de l'impact, pas de l'attente. | tout boss, tout gros monstre | « un peu lent vu qu'il ne fait pas beaucoup de sorts », 2026-12-29 |
 | Échap met le jeu en pause et ouvre les options ; il ne quitte jamais le jeu d'un coup. Menu discret et sobre : un bandeau sombre à droite, le jeu reste visible à côté. | tout menu, tout écran posé sur le jeu | choix du « voile » parmi cinq maquettes, 2026-12-26 |
 
 ## Règles posées par les agents, non contestées

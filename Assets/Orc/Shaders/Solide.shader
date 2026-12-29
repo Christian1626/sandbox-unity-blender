@@ -78,7 +78,7 @@ Shader "Orc/Solide"
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
         TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres); TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Scan;
-        float _PlaieN; float4 _PlaieOu[6], _PlaieSens[6];                             // gashes of a husk that is hurt: place, age in seconds; across the cut, size of the husk. See Ecorce.Saigner
+        float _PlaieN; float4 _PlaieOu[16], _PlaieSens[16];                           // gashes of a husk that is hurt, or of the guardian: place, age in seconds; across the cut, size of the husk. See Ecorce.Saigner
         float _Ardent;                                                                // 1: on fire and still running, see Ecorce.Embraser
         float _Lune;                                                                  // 1: the strong one of act 1, dead white wood and bones of moonstone
         float _Cendre;                                                                // set piece by piece: 1, killed by the moon beam, burns silver instead of red

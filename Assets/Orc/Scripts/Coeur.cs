@@ -16,8 +16,8 @@ public class Coeur : MonoBehaviour
     /// As if they had never been there.
     public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) if (c is not (Attache or Prise)) Destroy(c.gameObject); Tous.RemoveAll(c => c is not (Attache or Prise)); Barrer(); }
     static void Barrer() { var d = new List<Vector3>(); foreach (var c in Tous) { var p = c.transform.position; d.Add(new(p.x, p.z, RAYON)); foreach (var x in PIEDS) { p = c.transform.TransformPoint(x); d.Add(new(p.x, p.z, .28f)); } } Acte1.I.Barrer(typeof(Coeur), d.ToArray()); }
-    /// The one a blow of his would reach from where he stands, null for none. LARGE: its trunks count, or he would strike in vain from behind one.
-    public static Coeur Devant(Orc o) { foreach (var c in Tous) { var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < LARGE + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
+    /// The one a blow of his would reach from where he stands, null for none. Not the guardian: the blade has to meet him, see Gardien.Rencontrer. LARGE: its trunks count, or he would strike in vain from behind one.
+    public static Coeur Devant(Orc o) { foreach (var c in Tous) { if (c is Prise) continue; var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < LARGE + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
     /// force: how many blows of the sword it is worth. n: the number of this blow, 0 for what bites again and again.
     public virtual void Blesser(float force, int n = 0)
     {

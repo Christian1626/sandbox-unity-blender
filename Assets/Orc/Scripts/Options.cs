@@ -47,6 +47,7 @@ public static class Options
             Force("effets", "Coups et sorts", "Lame, sorts, impacts, voix et pas."), Force("ambiance", "Ambiance des lieux", "Eau, vent, bois : un fond par lieu.") }),
         ("Confort", new[] {
             R(Genre.Curseur, "secousses", "Secousses de caméra", 2, "Force du tremblement sur les gros coups.", "Non", "Faibles", "Normales"),
+            R(Genre.Fleches, "boss", "Caméra du gardien (C)", 0, "Libre : la même que partout. Reculée : de loin, tout son corps dans l'image.", "Libre", "Reculée"),
             Coche("flashs", "Flashs réduits", false, "Retire l'éclair blanc qui remplit l'écran au troisième coup."),
             Coche("ralentis", "Ralentis des coups", true, "Le temps qui se retient un instant à l'impact."),
             R(Genre.Curseur, "texte", "Taille des textes", 1, "Menu, touches, vie et sorts.", "Petite", "Normale", "Grande"),
@@ -60,7 +61,7 @@ public static class Options
 
     // ------------------------------------------------------------------ what the game reads
     /// Flashs: true when they are held back.
-    public static bool Fps { get; private set; } public static bool Rappel { get; private set; } public static bool Flashs { get; private set; } public static bool Ralentis { get; private set; } = true; public static bool Inverse { get; private set; }
+    public static bool Fps { get; private set; } public static bool Rappel { get; private set; } public static bool Flashs { get; private set; } public static bool Ralentis { get; private set; } = true; public static bool Inverse { get; private set; } public static bool Reculee { get; private set; }
     public static float Secousses { get; private set; } = 1; public static float Souris { get; private set; } = 1; public static float Texte { get; private set; } = 1; public static float Musique { get; private set; } = 1; public static float Effets { get; private set; } = 1; public static float Ambiance { get; private set; } = 1;
     /// Share of the grass, leaves and dust; how much sooner the husks lose triangles; how many copies of the same effect may shed light at once.
     public static float Vegetation { get; private set; } = 1; public static float Monstres { get; private set; } public static int Lumieres { get; private set; } = 999;
@@ -107,7 +108,7 @@ public static class Options
     public static void Appliquer()
     {
         bool B(string id) => Lire(id) > 0; float Dose(string id) { float x = Lire(id) / 10f; return x * x; }      // the ear hears half of it at a quarter
-        Fps = B("fps"); Rappel = B("rappel"); Flashs = B("flashs"); Ralentis = B("ralentis"); Inverse = B("inverse"); Secousses = Lire("secousses") / 2f; Souris = new[] { .6f, 1, 1.6f }[Lire("souris")]; Texte = new[] { .85f, 1, 1.2f }[Lire("texte")];
+        Fps = B("fps"); Rappel = B("rappel"); Flashs = B("flashs"); Ralentis = B("ralentis"); Inverse = B("inverse"); Reculee = B("boss"); Secousses = Lire("secousses") / 2f; Souris = new[] { .6f, 1, 1.6f }[Lire("souris")]; Texte = new[] { .85f, 1, 1.2f }[Lire("texte")];
         Musique = Dose("musique"); Effets = Dose("effets"); Ambiance = Dose("ambiance"); AudioListener.volume = Son ? Dose("general") : 0;
         Vegetation = new[] { .35f, .6f, .8f, 1 }[Lire("vegetation")]; Monstres = new[] { .9f, .6f, .3f, 0 }[Lire("monstres")]; Lumieres = new[] { 1, 2, 4, 999 }[Lire("lumieres")]; if (Arene.I) Arene.I.Affiner();
         BrumeVolume.finesse = new[] { .5f, 2 / 3f, 5 / 6f, 1 }[Lire("brume")]; Reflet.lignes = new[] { 240, 360, 540, 720 }[Lire("reflets")];

@@ -14,6 +14,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Pas de marque au sol sous le coup 2 (cercle de lave, rayures noires). | coup 2 | refusée le 2026-12-22 |
 | Les dégâts suivent les effets : ce que le croissant, l'explosion ou la faille touchent meurt. | attaques à effet étendu | combat démesuré, 2026-12-22 |
 | La lame ne traverse jamais un monstre sans le toucher : la zone de touche suit la taille visible de l'arme et du corps. | tout combat | 2026-12-22 |
+| Un coup sur un très grand corps doit s'arrêter dedans : la touche part à l'instant et au point où la lame rencontre la surface, la lame est freinée, le membre frappé recule, une entaille reste. Tout ce que la lame peut croiser répond, bloc et chaîne compris. Une touche comptée à distance donne l'impression de passer au travers. | boss, gros monstres, tout ce qui est plus grand que l'orc | « on a l'impression que nos attaques passent à travers », 2026-12-29 |
 | Quand la lame touche le sol, on doit le sentir : traînée, étincelles, poussière. | armes traînées | course, 2026-12-22 |
 | Se déplacer dans la brume laisse un effet visible. | personnages et monstres | sillage, 2026-12-22 |
 | Un effet au sol creuse le sol : vraie profondeur, parois de pierre, dalles cassées. Une image posée à plat fait « low quality ». | fissures, cratères, impacts au sol | failles de lave, 2026-12-23 |

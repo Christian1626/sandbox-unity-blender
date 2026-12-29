@@ -21,7 +21,7 @@ using UnityEngine.Rendering;
     void Awake()
     {
         I = this; Arene.I.cam.farClipPlane = 90;                                                     // it was 60: from the start of the game the gate would have been cut in two
-        bloc = new(); Shader.SetGlobalFloat(FONDU, 1); vus = new float[piliers.Length]; System.Array.Fill(vus, 1); pleins = System.Array.ConvertAll(fixes, r => r.sharedMaterials);
+        bloc = new(); Shader.SetGlobalFloat(FONDU, 1); vus = new float[piliers.Length]; System.Array.Fill(vus, 1); casse = new bool[piliers.Length]; pleins = System.Array.ConvertAll(fixes, r => r.sharedMaterials);
         // same stone, oak, iron and bone, but able to melt away: only where it is needed, a pixel that may be dropped costs more
         var faits = new System.Collections.Generic.Dictionary<Material, Material>(); Material Fondre(Material m) { if (!faits.TryGetValue(m, out var x)) { faits[m] = x = new Material(m); x.EnableKeyword("_P_FONDU"); } return x; }
         fondus = System.Array.ConvertAll(pleins, l => System.Array.ConvertAll(l, Fondre)); pierre = piliers[0].sharedMaterial; pierreFondue = Fondre(pierre);
@@ -54,6 +54,35 @@ using UnityEngine.Rendering;
         pente = Mathf.Clamp(Mathf.Acos(Mathf.Min(place / dist, 1)) * Mathf.Rad2Deg, pente, 80); q = Quaternion.Euler(pente, lacet, 0); dist = Mathf.Min(dist, place / Mathf.Cos(pente * Mathf.Deg2Rad));
     }
 
+    // ------------------------------------------------------------------ the guardian breaks the pillars
+    bool[] casse; Material pierreCoupee; static readonly int TRANCHE = Shader.PropertyToID("_Tranche"); const float SOUCHE = 1.5f, TAMBOUR = 1.65f;      // what stays up; how tall each piece is
+    /// The pieces on the floor.
+    public Transform Gravats { get; private set; }
+    void Trancher(MeshRenderer r, float de, float a) { if (!pierreCoupee) { pierreCoupee = new Material(pierreFondue); pierreCoupee.SetFloat("_Face", 0); } r.sharedMaterial = pierreCoupee; r.shadowCastingMode = ShadowCastingMode.On; bloc.Clear(); bloc.SetFloat(FONDU, 1); bloc.SetVector(TRANCHE, new(de, a)); r.SetPropertyBlock(bloc); }
+    /// Something of this radius goes through p at speed v. The pillar it meets breaks: a stump stays, the rest falls outwards in pieces. True if there was one.
+    public bool Casser(Vector3 p, float rayon, Vector3 v)
+    {
+        bool un = false; for (int i = 0; i < piliers.Length; i++)
+        {
+            var r = piliers[i]; var d = p - r.transform.position; d.y = 0; if (casse[i] || d.magnitude > rayon + .95f) continue; casse[i] = un = true; var forme = r.GetComponent<MeshFilter>().sharedMesh; Trancher(r, -1, SOUCHE); var b = r.GetComponent<BoxCollider>(); b.size = new(1.95f, SOUCHE, 1.95f); b.center = Vector3.up * (SOUCHE / 2);
+            if (!Gravats) { Gravats = new GameObject("Gravats").transform; Gravats.position = r.transform.position; var sol = Gravats.gameObject.AddComponent<BoxCollider>(); sol.size = new(90, 2, 90); sol.center = Vector3.down; Physics.IgnoreCollision(sol, Orc.I.GetComponent<CharacterController>()); }
+            v.y = 0; v = Vector3.ClampMagnitude(v, 9) * .45f + transform.right * (Mathf.Sign(transform.InverseTransformPoint(r.transform.position).x) * 2.2f); float h = forme.bounds.max.y;
+            for (float y = SOUCHE; y < h - .5f; y += TAMBOUR)
+            {
+                float a = y + TAMBOUR > h - .5f ? h + 1 : y + TAMBOUR, m = (y + Mathf.Min(a, h)) / 2; var g = new GameObject("Tambour"); g.transform.SetParent(Gravats); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.AddComponent<MeshFilter>().sharedMesh = forme; var q = g.AddComponent<MeshRenderer>(); q.reflectionProbeUsage = ReflectionProbeUsage.Off; q.lightProbeUsage = LightProbeUsage.Off; Trancher(q, y, a);
+                var c = g.AddComponent<BoxCollider>(); c.center = Vector3.up * m; c.size = new(1.75f, Mathf.Min(a, h) - y - .1f, 1.75f); var k = g.AddComponent<Rigidbody>(); k.mass = 9000; k.interpolation = RigidbodyInterpolation.Interpolate; k.linearVelocity = v * (.7f + m * .14f); k.angularVelocity = Vector3.Cross(Vector3.up, v.normalized) * Random.Range(.8f, 1.9f) + Random.insideUnitSphere * .5f;
+            }
+        }
+        return un;
+    }
+    /// All of them stand again.
+    public void Relever()
+    {
+        if (Gravats) { Destroy(Gravats.gameObject); Gravats = null; } for (int i = 0; i < piliers.Length; i++) if (casse[i]) { casse[i] = false; vus[i] = 1; var r = piliers[i]; r.sharedMaterial = pierre; r.SetPropertyBlock(null); var b = r.GetComponent<BoxCollider>(); b.size = new(1.95f, 7, 1.95f); b.center = Vector3.up * 3.4f; }
+    }
+    /// One drawn broken, for the picture taken while the game loads.
+    public void Couper(Camera cam) { var r = piliers[0]; var p = r.transform.position; r.transform.position = cam.transform.position + cam.transform.forward * 14 + Vector3.down * 2; Trancher(r, 1, 3); cam.Render(); r.transform.position = p; r.sharedMaterial = pierre; r.SetPropertyBlock(null); }
+
     void LateUpdate()
     {
         var ar = Arene.I; bool choc = ar.cam.clearFlags == CameraClearFlags.SolidColor; Vector3 o = ar.cible.position, c = ar.cam.transform.position;                     // the white flash of the slam shows nothing of the arena
@@ -63,7 +92,7 @@ using UnityEngine.Rendering;
         bool l = Vector3.Distance(transform.position, c) > 60; if (l != loin) { loin = l; for (int i = 0; i < fixes.Length; i++) fixes[i].sharedMaterials = (l ? fondus : pleins)[i]; } foreach (var r in fixes) r.enabled = !choc;
         for (int i = 0; i < piliers.Length; i++)
         {
-            var r = piliers[i]; r.enabled = !choc; float veut = Nature.Gene(r.transform.position, c, o) ? 0 : 1; if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool plein = vus[i] >= 1;
+            var r = piliers[i]; r.enabled = !choc; if (casse[i]) continue; float veut = Nature.Gene(r.transform.position, c, o) ? 0 : 1; if (vus[i] == veut) continue; vus[i] = Mathf.MoveTowards(vus[i], veut, Time.deltaTime * 3); bool plein = vus[i] >= 1;
             r.shadowCastingMode = vus[i] <= 0 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; r.sharedMaterial = plein ? pierre : pierreFondue; bloc.SetFloat(FONDU, vus[i]); r.SetPropertyBlock(plein ? null : bloc);
         }
     }

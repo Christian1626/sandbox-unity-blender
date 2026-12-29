@@ -74,7 +74,7 @@ public class Salve : MonoBehaviour
     void Faucher(int i, Croissant c)
     {
         var F = FORME[i]; float g = Taille(i, c.t), z1 = Vol(i, c.t) + .35f, z0 = Vol(i, c.avant) - 1.3f; int n = 0; if (c.avant <= 0) z0 = -.6f; var q = Quaternion.LookRotation(c.av);
-        foreach (var x in Coeur.Tous) { var l = Quaternion.Inverse(q) * (x.transform.position - c.p) / Ech; float u = l.x / (F.x * g + .8f / Ech); if (Mathf.Abs(u) > 1 || l.z < z0 - .8f / Ech || l.z > z1 + .8f / Ech) continue; x.Blesser(2, c.passe); break; }
+        foreach (var x in Coeur.Tous) { var l = Quaternion.Inverse(q) * (x.transform.position - c.p) / Ech; float u = l.x / (F.x * g + .8f / Ech); if (Mathf.Abs(u) > 1 || l.z < z0 - .8f / Ech || l.z > z1 + .8f / Ech) continue; x.Blesser(2, c.passe); if (x is Prise) { float t = VIE[i] * .84f; c.p += c.av * ((Vol(i, c.t) - Vol(i, t)) * Ech); c.t = t; } break; }      // it breaks on the guardian instead of flying through him: it is at once at the end of its life, where it stands
         for (int k = Ecorce.Tous.Count - 1; k >= 0; k--)
         {
             var e = Ecorce.Tous[k]; if (!e.Debout || c.vus.Contains(e)) continue; var l = Quaternion.Inverse(q) * (e.transform.position - c.p) / Ech; float u = l.x / (F.x * g); if (Mathf.Abs(u) > 1.05f) continue; float z = l.z + Bord(u) * F.y * g; if (z < z0 || z > z1) continue;
