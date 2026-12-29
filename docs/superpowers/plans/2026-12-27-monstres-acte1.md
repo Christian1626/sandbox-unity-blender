@@ -99,11 +99,64 @@ Règles : le sort s'annonce par le geste, l'effet touche ce qu'il montre, un eff
 3. *Lame reforgée* : les débris d'armes du champ de bataille volent vers l'épée brisée et la complètent ; trois grands coups, puis elle éclate.
 4. *Chute du roi* : il se dissout dans la brume, sa cape retombe vide, puis il tombe du ciel, épée en avant.
 
-**Gardien enchaîné**
-1. *Moulinet* : ses deux blocs tournent de plus en plus large ; on est à l'abri tout près de lui.
-2. *Fléau* : un bloc écrase le sol au loin, la chaîne reste tendue, puis il la ramène et balaie tout le passage.
-3. *Herse* : il tire sur ses chaînes, les barreaux de la porte sortent du sol en cercle autour de l'orc et se resserrent, avec une seule ouverture.
-4. *Cage ouverte* : il écarte les barreaux de son masque, la lumière froide balaie l'arène ; on s'abrite derrière ses propres blocs.
+**Gardien enchaîné** : voir la section suivante.
+
+## Gardien enchaîné : conception (2026-12-29)
+
+Demande de l'utilisateur : ses animations et 4 ou 5 sorts qui vont bien avec lui, logiques pour un boss beaucoup plus grand que l'orc, inspirés des jeux du même genre. Choix laissés à l'agent directeur. Il passe avant l'Écorce dure et le Singe.
+
+**Idée** : on a enchaîné ce titan à la porte et on lui a scellé des morceaux de mur aux poignets. Ses blocs sont à la fois son arme et son boulet. Tous ses coups viennent de là : il ne lance pas de magie, il tire, traîne, fait tourner et laisse tomber du poids. Le seul moment sans poids est celui où il ouvre sa cage.
+
+### Lecture de la maquette `b5-gardien-enchaine.png`
+
+- Titan momifié, environ 10,5 m, très voûté : la tête est devant les épaules et plus basse qu'elles. Bras très longs. Peau sèche beige-gris tendue sur l'os, tendons en cordes. Côtes ouvertes sur le flanc, lueur cyan dedans.
+- Tête dans une cage de fer rivetée en tonneau, pointes en haut et en bas, deux yeux cyan coupés par les barreaux.
+- Grosses chaînes croisées sur le dos, les épaules et la taille. Tissu en lambeaux jusqu'aux genoux. Fers aux poignets et aux chevilles. Pieds en racines étalées.
+- Deux blocs : morceaux de mur du château (plusieurs pierres, mortier), cerclés de fer riveté, cassés en dessous, plus gros que l'orc.
+- Contradiction : de trois quarts, les mains ne se voient pas ; de profil, si. Choix : deux vraies mains, la chaîne part du fer du poignet. Il lui faut ses mains pour ouvrir sa cage.
+- Rouille brune et sombre, jamais orangée.
+
+### Règles d'un géant
+
+- **Le poids** : tout prend environ 2,2 fois le temps d'un homme (racine carrée du rapport de taille). Un pas dure 2,4 s ou plus. Le corps part avant le bloc, le bloc arrive après le corps, et il tire le bras en fin de course. Jamais de départ ni d'arrêt sec.
+- **La chaîne** : les maillons ne s'étirent pas. Tendue quand elle tire, en courbe quand elle pend, posée au sol quand elle est molle. La longueur en plus pour les coups lointains vient des tours enroulés sur le bras et le dos, qui se déroulent.
+- **L'annonce** dure 1,2 à 1,8 s et se lit à deux hauteurs : par la silhouette, et au sol, parce que le joueur collé aux pieds ne voit pas le haut du corps (ombre qui s'étend, gravier qui saute, chaîne qui se tend).
+- **La fin d'un coup** : le bloc reste dangereux tant qu'il bouge, puis une ouverture claire de 1,5 à 3 s où il est coincé, déséquilibré ou à terre.
+- **Un abri par sort**, toujours différent, qu'on comprend en regardant : près de lui, loin de lui, entre ses jambes, derrière un bloc, par l'ouverture.
+- Un impact creuse le sol : dalles cassées et soulevées, vraie profondeur, poussière basse, éclats. Pas de cercle peint au sol.
+- Tout se juge avec la caméra du joueur (16° de plongée, 9 m derrière l'orc), à 6 m et à 16 m du boss.
+
+### Clips de base
+
+| Clip | Contenu |
+|---|---|
+| `Repos` | 8 s, voûté, respiration lente, les blocs traînent au sol et les chaînes se tendent à peine |
+| `Marche` | il traîne ses blocs : chaque pas tire un bloc, qui résiste puis racle et laisse un sillon |
+| `Attaque` | un bloc levé par-dessus l'épaule et abattu devant lui |
+| `Pietinement` | court, pour le joueur collé à ses pieds : il lève un pied, l'écrase, la chaîne de la cheville fouette autour |
+
+### Cinq sorts
+
+| Sort | Geste et effet | Abri | Ouverture |
+|---|---|---|---|
+| 1. `Moulinet` | Il tourne sur lui-même, les blocs raclent d'abord le sol tout près, puis décollent et s'écartent de 5 à 14 m en trois tours. Pas de tornade : on voit deux blocs, deux chaînes tendues et le sol labouré en spirale. | se coller à lui quand le cercle s'élargit | les blocs retombent, l'élan le fait tomber sur un genou |
+| 2. `Fleau` | Il fait tourner un bloc au-dessus de sa tête et le jette à 15 m, droit devant. Le bloc se plante. La chaîne reste tendue à hauteur de poitrine de l'orc, puis il la ramène : elle balaie tout un côté et le bloc revient en creusant une tranchée. | de côté au jet, puis de l'autre côté de la chaîne | entre le jet et le retour, le bloc est coincé |
+| 3. `Herse` | Il plante ses deux blocs et tire. Les barreaux de la porte percent les dalles en cercle autour de l'orc, hauts de 4 à 5 m, et se resserrent par à-coups, à chaque traction. | la seule ouverture, un barreau cassé | il est arc-bouté, tête basse, pendant toute la traction |
+| 4. `Cage` | Il laisse tomber ses blocs, à droite et à gauche, prend les barreaux de son masque à deux mains et les écarte. Une lumière froide en sort et balaie l'arène comme un phare ; la pierre qu'elle touche blanchit et s'effrite. Les barreaux se referment sur lui. | derrière l'un de ses propres blocs | il est ébloui et cherche ses chaînes à tâtons |
+| 5. `Chute` | Il hisse ses deux blocs au-dessus de sa tête, trop lourds, penche en arrière, puis tombe de tout son long. Son ombre grandit sur le sol avant lui. Une onde de dalles soulevées part du corps. | passer entre ses jambes et courir derrière lui | le plus grand : sa tête est enfin à hauteur de l'orc ; il se relève en 3 s |
+
+La cage est le seul rayon : il s'élargit en avançant, ses bords sont déchirés par les barreaux, et il ne ressemble ni au rayon de la Veuve ni à un tube.
+
+### Technique
+
+- 130 000 triangles au plus, 220 os au plus, 4 os par sommet. Deux atlas de 4096 permis : corps d'un côté, fer et pierre de l'autre.
+- Les effets (dalles, barreaux, poussière, rayon) sont des objets à part, animés par script, avec leurs temps écrits en tête de fichier pour être refaits dans Unity.
+- Mesures en plus : longueur de chaque maillon constante, blocs et chaînes contre jambes, corps et sol, place des blocs à chaque impact.
+
+### Deux étapes, avec un contrôle entre les deux
+
+- **A** : modèle, squelette, `Repos`, `Marche`, `Attaque`, `Pietinement`. Rapport, puis contrôle par la session principale.
+- **B** : les cinq sorts avec leurs effets, un par un, chacun livré et commité avant le suivant.
 
 ## Rapport attendu
 
