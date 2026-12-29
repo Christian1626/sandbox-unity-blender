@@ -41,3 +41,20 @@ Regardé pour comprendre le geste et le rythme. Aucune image gardée dans le dé
 
 - Aucun article trouvé sur une cage qui se resserre ; seulement des résumés de recherche sur l'annonce des attaques, consultés. Le sort vient de la conception du contrat.
 - Barreaux dessinés à la main par script (`scripts/herse.py`) avec les outils et le fer rouillé de ses fers. Pas de nouvelle texture.
+
+## Étape B : `Cage`
+
+| Page | Statut | Ce qui en a été retenu |
+|---|---|---|
+| Résumés de recherche sur les rayons qui balaient et les piliers qui abritent (Returnal, Path of Exile 2, Gunfire Reborn, Guild Wars 2) | résumés du moteur de recherche seulement | un rayon se lit quand il va dans un seul sens ; un abri qui n'est pas clairement un abri trompe le joueur ; un effet qui cache la zone de danger gêne |
+
+- Lumière, brume, poussière de craie et écailles : calculées par script (`scripts/phare.py`, `scripts/effets.py`). La pierre blanchie reprend `dark_rock_02` (Poly Haven, CC0). Pas de nouvelle texture.
+
+## Étape B : `Chute`
+
+| Page | Statut | Ce qui en a été retenu |
+|---|---|---|
+| Résumés de recherche sur les géants qui tombent (Dark Souls 2, The Last Giant ; Dark Souls 3, Yhorm ; Dragon's Dogma 2 ; Dragon Quest Heroes) | résumés du moteur de recherche seulement | on passe entre les jambes ; une fois à terre, c'est la tête qu'on frappe |
+
+- La vitesse de la chute n'est pas dessinée : c'est celle d'une barre de 11 m qui bascule sous son poids (`tombe` dans `scripts/clips.py`).
+- Aucune image ni courbe reprise. Pas de nouvelle texture.

@@ -12,7 +12,7 @@ def squelette():
     for i, n in enumerate(X): OS[n] = (X[i - 1] if i else 'racine', J[n], J[X[i + 1]] if i < 7 else TETE @ V((0, 0, .5)))
     OS['coeur'] = ('thorax', J['coeur'], J['coeur'] + V((0, 0, .3)))
     for s, c in ((1, 'L'), (-1, 'R')): p = TETE @ V((s * OEIL.x, OEIL.y, OEIL.z)); OS['oeil_' + c] = ('tete', p, p + TETE.to_3x3() @ V((s * REGARD.x, REGARD.y, REGARD.z)) * .2)
-    for k in range(7): a, b, d = (TETE @ barre(k - 3, h) for h in (.27, -.31, -.91)); OS[f'barreau{k}_h'] = ('tete', a, b); OS[f'barreau{k}_b'] = (f'barreau{k}_h', b, d)
+    for k in range(7): a, b, d = (TETE @ barre(k - 3, h) for h in (.30, -.18, -.93)); OS[f'barreau{k}_h'] = ('tete', a, b); OS[f'barreau{k}_b'] = (f'barreau{k}_h', b, d)
     for c in 'LR':
         m2 = J['avant_' + c].lerp(J['main_' + c], .45)
         for n, p, a, b in (('omoplate', 'thorax', J['omoplate_' + c], J['bras_' + c]), ('bras', 'omoplate_' + c, J['bras_' + c], J['avant_' + c]), ('avant', 'bras_' + c, J['avant_' + c], m2), ('avant2', 'avant_' + c, m2, J['main_' + c]), ('main', 'avant2_' + c, J['main_' + c], J['paume_' + c]), ('fer', 'avant2_' + c, LB[c].p(FER_U), LB[c].p(FER_U) + (J['main_' + c] - J['avant_' + c]).normalized() * .4)): OS[f'{n}_{c}'] = (p, a, b)
@@ -43,6 +43,18 @@ def durs(p):
 
 NEUTRE = dict(bassin=(0, 0, 0), bassinR=(0, 0, 0), dosR=(0, 0, 0), couR=(0, 0, 0), teteR=(0, 0, 0), ouvre=0.)
 for c in 'LR': NEUTRE.update({'main_' + c: tuple(J['main_' + c]), 'mainR_' + c: (0, 0, 0), 'suit_' + c: 0., 'coude_' + c: (0, 0, 0), 'poing_' + c: 0., 'epaule_' + c: (0, 0, 0), 'pied_' + c: (0, 0, 0), 'piedR_' + c: (0, 0, 0), 'orteil_' + c: 0., 'genou_' + c: 0., 'bloc_' + c: tuple(bloc_repos(c).translation), 'blocR_' + c: (0, 0, cote(c) * 12.), 'sort_' + c: 0.})
+ECARTE = ((-.14, .02), (-.23, -.03), (-.35, -.07), (.60, -.05), (.46, .0), (.30, .03), (.17, .05))      # mask torn open: metres that the middle of each of the seven bars goes sideways and forwards (y); they bunch up on both sides
+AGRIPPE = dict(L=(3, -.06), R=(2, -.56))                                       # bar of the mask each hand tears aside, height of the middle of the grip (-1 to 1): both hold the two edges of the same gap, the left one above
+LEVEE = dict(cote=.49, avant=.34, vise=24., tourne=22.)                         # knuckles: metres aside from the edge, and in front of it; how far the hand points into the cage, degrees; how much it turns with the bar
+def prise(o, c, w):
+    """The hand on its bar: place of the wrist, turn of the hand, and for each finger where its last joint lies (on the edge of the bar) and where its tip goes (behind it). It follows the bar when the bar bends."""
+    k, h0 = AGRIPPE[c]; s = cote(c); T3 = TETE.to_3x3(); t = o['tete']; tw = lambda d: t[1] @ (T3 @ V(d))
+    def sur(p, h): n = f'barreau{k}_' + ('h' if h > -.18 else 'b'); return o[n][0] + o[n][1] @ (TETE @ p - OS[n][1])
+    def bord(h, recul=0.): b = barre(k - 3, h); return sur(b + V((-s * .125, -.095 + recul, 0)), h)
+    H = [h0 + (x - .05) / CAGE_H for x, *_ in DOIGTS[:4]]; B = [bord(h) for h in H]; m = sum(B, V()) / 4; ve = (B[0] - B[3]).normalized(); a = rad(LEVEE['vise'] - LEVEE['tourne'] * w); d = tw((-s * math.cos(a), math.sin(a), 0)); d = (d - ve * d.dot(ve)).normalized(); g = main_repere(c).to_3x3().determinant(); M_ = Matrix((ve, d, ve.cross(d) * g)).transposed(); Rm = M_ @ main_repere(c).to_3x3().transposed()
+    K0 = sum((OS[f'd{i}0_{c}'][1] for i in range(4)), V()) / 4; W = m + tw((s * LEVEE['cote'], -LEVEE['avant'], 0)) - Rm @ (K0 - J['main_' + c]); return W, Rm, B, tw((s * .55, .84, 0))
+COUDE, SOUPLE = 62., .30                                                          # an elbow never closes further than this, degrees: the forearm would lie on the arm. The hand is pushed away from the shoulder instead, softly over the last 30 cm
+def plie(s, e, w): a, b = (e - s).length, (w - e).length; return math.sqrt(a * a + b * b - 2 * a * b * math.cos(rad(COUDE)))
 def poser(P):
     """bassin, pied_: away from rest; ...R: (pitch > 0 forwards, roll, yaw) in degrees; dosR is shared by the four bones of the back, couR by the two of the neck.
     main_: place of the wrist in the space of the creature; suit_: share of the motion of the chest that it follows; coude_: added to the direction of the elbow; mainR_: (bent towards the palm, sideways, twist) of the hand against the forearm; poing_: 0 at rest, 1 closed, -.6 spread.
@@ -54,17 +66,25 @@ def poser(P):
     for n in ('coeur', 'oeil_L', 'oeil_R'): o[n] = D(n)
     T3 = TETE.to_3x3(); w = P['ouvre']
     for k in range(7):
-        s = 1 if k >= 3 else -1; f = (1.25, .95, .60)[abs(k - 3) - 1 if k != 3 else 0] * w; r = T3 @ (Ry(24 * s * f) @ Rx(-13 * w)) @ T3.transposed(); r2 = T3 @ (Rx(24 * w) @ Ry(-46 * s * f)) @ T3.transposed(); o[f'barreau{k}_h'] = D(f'barreau{k}_h', r); o[f'barreau{k}_b'] = D(f'barreau{k}_b', r2)
+        nh, nb = f'barreau{k}_h', f'barreau{k}_b'; e = T3 @ V((*ECARTE[k], 0)) * w; a, b, d = OS[nh][1], OS[nb][1], OS[nb][2]; tt = o['tete']; pl = lambda p: tt[0] + tt[1] @ (p - OS['tete'][1]); vire = lambda p, q, r_: tt[1] @ (q - p).rotation_difference(r_).to_matrix()      # wrenched at the rivets of the upper hoop, then bowed; the lower end stays held
+        h_ = a + e * .42; m_ = b + e; o[nh] = (pl(h_), vire(a, b, m_ - h_)); o[nb] = (pl(m_), vire(b, d, d - m_))
     reste = {}; th = o['thorax']; angle = {}
     for c in 'LR':
-        s = cote(c); h, a, _ = P['epaule_' + c]; o['omoplate_' + c] = D('omoplate_' + c, Rz(-a * s) @ Ry(-h * s)); S = D('bras_' + c)[0]; s0, e0, w0 = J['bras_' + c], J['avant_' + c], J['main_' + c]; W = V(P['main_' + c]); k = P['suit_' + c]; W = (th[0] + th[1] @ (W - J['thorax'])) * k + W * (1 - k)
-        q0 = V((s * .55, .75, -.15)); q = th[1] @ (q0 + V((s * P['coude_' + c][0], P['coude_' + c][1], P['coude_' + c][2]))); E, W1, a_, b_ = membre(S, W, s0, e0, w0, q, q0); o['bras_' + c] = (S, a_); o['avant_' + c] = (E, b_); reste['main_' + c] = (W - W1).length; angle['coude_' + c] = math.degrees((S - E).angle(W1 - E))
+        s = cote(c); h, a, _ = P['epaule_' + c]; o['omoplate_' + c] = D('omoplate_' + c, Rz(-a * s) @ Ry(-h * s)); S = D('bras_' + c)[0]; s0, e0, w0 = J['bras_' + c], J['avant_' + c], J['main_' + c]; W = V(P['main_' + c]); k = P['suit_' + c]; W = (th[0] + th[1] @ (W - J['thorax'])) * k + W * (1 - k); tient = P.get('prise_' + c, 0.); G_ = prise(o, c, P['ouvre']) if tient else None; W = W.lerp(G_[0], tient) if tient else W
+        q0 = V((s * .55, .75, -.15)); q = th[1] @ (q0 + V((s * P['coude_' + c][0], P['coude_' + c][1], P['coude_' + c][2]))); u = W - S; l = max(u.length, 1e-6); x = l - plie(s0, e0, w0); W = W if x > SOUPLE else S + u * ((l - x + max(x + SOUPLE, 0) ** 2 / (4 * SOUPLE)) / l); E, W1, a_, b_ = membre(S, W, s0, e0, w0, q, q0); o['bras_' + c] = (S, a_); o['avant_' + c] = (E, b_); reste['main_' + c] = (W - W1).length; angle['coude_' + c] = math.degrees((S - E).angle(W1 - E))
         f, l, t = P['mainR_' + c]; f0 = (w0 - e0).normalized(); m = main_repere(c).to_3x3(); g = m.determinant(); X, Y, Z = (m @ V(x) for x in ((1, 0, 0), (0, 1, 0), (0, 0, 1))); tw = Matrix.Rotation(rad(t * s), 3, f0); fl = tw @ Matrix.Rotation(rad(-f * g), 3, X) @ Matrix.Rotation(rad(l * g), 3, Z)
-        moit = Matrix.Rotation(rad(t * s * .6), 3, f0); n = 'avant2_' + c; o[n] = D(n, moit); o['main_' + c] = (W1, b_ @ fl); o['fer_' + c] = D('fer_' + c)
+        moit = Matrix.Rotation(rad(t * s * .6), 3, f0); n = 'avant2_' + c; Rm = b_ @ fl
+        if tient: q = Rm.to_quaternion(); q2 = G_[1].to_quaternion(); Rm = q.slerp(q2 if q.dot(q2) > 0 else -q2, tient).to_matrix(); q = (b_.transposed() @ Rm).to_quaternion(); a = 2 * math.atan2(V(q[1:]).dot(f0), q[0]); a = (a + math.pi) % math.tau - math.pi; moit = Matrix.Rotation(a * .6, 3, f0); angle['poignet_' + c] = 180 - math.degrees((Rm @ (J['paume_' + c] - w0)).angle(W1 - E))      # the forearm takes its share of the twist
+        o[n] = D(n, moit); o['main_' + c] = (W1, Rm); o['fer_' + c] = D('fer_' + c)
         z = P['poing_' + c]
         for i in range(5):
             for j in range(3):
                 n = f'd{i}{j}_{c}'; b = ((62, 74, 48) if i < 4 else (22, 38, 44))[j] * z * (1 if z > 0 else .55 if j == 0 else .5); r = Matrix.Rotation(rad(b), 3, AXES[n]); r = r @ Matrix.Rotation(rad(-min(z, 0) * (i - 1.5) * -9 * g), 3, Z) if j == 0 and i < 4 else r; o[n] = D(n, r)
+        if tient:                                                                 # the fingers go round the edge of the bar, each on its own
+            for i in range(4):
+                n0, n1, n2 = (f'd{i}{j}_{c}' for j in range(3)); B = G_[0] + G_[1] @ (OS[n0][1] - w0); p0 = G_[1] @ (m @ V((0, 0, 1))); E1, C1, r0, r1 = membre(B, G_[2][i], OS[n0][1], OS[n1][1], OS[n2][1], p0, m @ V((0, 0, 1))); d2 = (OS[n2][2] - OS[n2][1]).normalized(); r2 = (r1 @ d2).rotation_difference(G_[3]).to_matrix() @ r1; r0, r1, r2 = (Rm @ G_[1].transposed() @ z for z in (r0, r1, r2))      # worked out for the hand in its place on the bar, then carried by the hand: no finger flips while it takes hold or lets go
+                mix = lambda A, B_: (lambda x, y: x.slerp(y if x.dot(y) > 0 else -y, tient).to_matrix())(A.to_quaternion(), B_.to_quaternion())
+                o[n0] = (D(n0)[0], mix(o[n0][1], r0)); o[n1] = (D(n1)[0], mix(o[n1][1], r1)); o[n2] = (D(n2)[0], mix(o[n2][1], r2)); reste[f'doigt{i}_{c}'] = (o[n2][0] - G_[2][i]).length * (tient > .999)
         pi_, ro, la = P['piedR_' + c]; Q = Rz(la * s) @ Rx(pi_) @ Ry(ro * s); h0 = J['patte_' + c]; B_ = V((h0.x, h0.y - 1.0, 0)); base_ = B_ + V(P['pied_' + c]); W = base_ + Q @ (h0 - B_); S = D('cuisse_' + c)[0]; s0, e0 = J['cuisse_' + c], J['jambe_' + c]; q0 = V((s * .16, -1, 0)); q = o['bassin'][1] @ q0; q = Rz(la * s * .5) @ (q0 + V((s * P['genou_' + c], 0, 0))) * .5 + q * .5
         E, W1, a_, b_ = membre(S, W, s0, e0, h0, q, q0); o['cuisse_' + c] = (S, a_); o['jambe_' + c] = (E, b_); o['patte_' + c] = (W1, Q); reste['pied_' + c] = (W - W1).length; angle['genou_' + c] = math.degrees((S - E).angle(W1 - E)); o['ferp_' + c] = D('ferp_' + c)
         t = P['orteil_' + c]; t = (t,) * 3 if not isinstance(t, tuple) else t

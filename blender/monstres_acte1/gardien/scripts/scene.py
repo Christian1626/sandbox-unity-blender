@@ -1,12 +1,14 @@
 """scene.py -- gardien <jeu6 | jeu16 | boss6 | boss16 | suivi | profil | contre> <clip> <output prefix> <first> <last> <step> [width] [samples; 0: EEVEE] : commun/scene.py for a giant. The orc stands in every shot, the ground and the mist are wider, the cameras further; jeu6 and jeu16: the player's camera with the boss 6 and 16 metres in front of the orc; boss6 and boss16: the same with the framing made for a giant, BOSS.
 The shadow that hardens on the ground is the warning of the game: clips.SOL says where and when, effets.Signe draws it."""
 import os, sys, math; ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'commun')]
-import clips as C, effets as E, herse as H
+import clips as C, effets as E, herse as H, phare as F
 BOSS = dict(recul=16., haut=5.5, champ=(58., 47.), leve=(7.5, 2.))                 # metres behind the orc, height of the lens; vertical field and how far it looks up, in degrees, with the boss 6 then 16 metres away, straight in between. Worked out from the clip: the raised block goes up to 18.2 m, three metres in front of the boss
-CADRE = dict(Moulinet=dict(recul=16., haut=6.5, champ=54., leve=-1.), Fleau=dict(recul=15., haut=6.5, champ=56., leve=0.), Herse=dict(recul=16., haut=7.4, champ=54., leve=-8.))              # a spell may ask for its own: here nothing goes higher than his head, but the blocks go fourteen metres to each side and the ground tells the story
+CADRE = dict(Moulinet=dict(recul=16., haut=6.5, champ=54., leve=-1.), Fleau=dict(recul=15., haut=6.5, champ=56., leve=0.), Herse=dict(recul=16., haut=7.4, champ=46., leve=-13.5), Cage=dict(recul=16., haut=7.4, champ=46., leve=-13.), Chute=dict(recul=16., haut=7.4, champ=46., leve=-9.5))              # a spell may ask for its own: here nothing goes higher than his head, but the blocks go fourteen metres to each side and the ground tells the story
 i = sys.argv.index('--') + 2; plan = sys.argv[i]; nom = sys.argv[i + 1]; sx, sy, sr, s0, s1 = C.SOL.get(nom, (0, 0, 0, 0, 0))
 boss = plan.startswith('boss')
-LARGE = dict(Fleau=((-17., -19.5, 6.5), (-.6, -7.2, 4.0), 42.), Herse=((-18., -20., 8.5), (.4, -7.2, 3.4), 42.))                    # wide view of a spell that goes far: place of the camera, what it looks at (space of the giant), vertical field. VUE=x,y,z,x,y,z,field tries another one
+BUTEE = dict(Chute=-27.5)                                                         # the camera of the player does not follow him further than this: he runs between the legs, the giant falls towards the lens
+SUIT = dict(Chute=[(5.25, 0.), (6.25, -7.5), (13.2, -7.5), (16.0, -1.5), (17.5, 0.)])                    # second, degrees: the camera of the boss tilts with his head when he falls, or half of the picture is sky
+LARGE = dict(Chute=((-22.5, -18.5, 7.5), (0., -8.2, 4.3), 45.), Cage=((-18., -20., 8.5), (.6, -7.4, 3.6), 42.), Fleau=((-17., -19.5, 6.5), (-.6, -7.2, 4.0), 42.), Herse=((-18., -20., 8.5), (.4, -7.2, 3.4), 42.))                    # wide view of a spell that goes far: place of the camera, what it looks at (space of the giant), vertical field. VUE=x,y,z,x,y,z,field tries another one
 if os.environ.get('VUE'): v = list(map(float, os.environ['VUE'].split(','))); LARGE[nom] = (v[:3], v[3:6], v[6])
 if boss: k = min(max((float(plan[4:]) - 6) / 10, 0), 1); BOSS.update({n: BOSS[n][0] * (1 - k) + BOSS[n][1] * k for n in ('champ', 'leve')}); BOSS.update(zip(BOSS, map(float, os.environ['BOSS'].split(',')))) if os.environ.get('BOSS') else BOSS.update(CADRE.get(nom, {}))      # BOSS=16,5.5,58,7.5 tries another setting
 if plan.startswith(('jeu', 'boss')): d = float(plan[4 if boss else 3:]); sys.argv[i] = 'jeu'; C.PLACE = {n: (C.SOL[n][0] if n in C.SOL and d < 9 else 0, -d, 0) for n in C.CLIPS}; C.PLACE.update({n: (*(q[0], q[1]), 0) for n, q in C.ABRI.items()}); C.PLACE.update({nom: tuple(map(float, os.environ['PLACE'].split(',')))} if os.environ.get('PLACE') else {})      # PLACE=x,y,angle: the orc has stepped aside
@@ -32,11 +34,13 @@ def avant(S, i, r, sens, depart, plan):
         p, w, cap = ou(t); k = t * 30 % 20; a_, b_ = avant.course[int(k)], avant.course[int(k) + 1]
         for b, m, x, y in zip(q.pose.bones, avant.garde, a_, b_): b.matrix_basis = m.lerp(x.lerp(y, k % 1), w)
         o = base.translation.copy(); recul = sens @ (p - ref); suite = sens @ (sum((ou(t - .06 * j)[0] for j in range(9)), V()) / 9 - ref)      # the camera comes a little late
-        if plan == 'jeu': q.matrix_world = Matrix.Translation(o + recul) @ Matrix.Rotation(cap, 4, 'Z') @ Matrix.Translation(-o) @ base; cam.location = c0 + suite
+        if plan == 'jeu': q.matrix_world = Matrix.Translation(o + recul) @ Matrix.Rotation(cap, 4, 'Z') @ Matrix.Translation(-o) @ base; cam.location = c0 + suite; y = (sens.transposed() @ (cam.location - depart)).y; cam.location += sens @ V((0, min(BUTEE.get(nom, 99.) - y, 0.), 0)); r0 = avant.__dict__.setdefault('camr', cam.matrix_world.to_3x3().normalized()); cam.rotation_euler = (r0 @ Matrix.Rotation(math.radians(C.pchip([a for a, _ in SUIT[nom]], [b for _, b in SUIT[nom]], t, None)), 3, 'X')).to_euler() if nom in SUIT else cam.rotation_euler
         else: q.matrix_world = Matrix.Translation(depart + sens @ p) @ Matrix.Rotation(sens.to_euler().z + math.pi + cap, 4, 'Z') @ base
     elif plan != 'jeu': q.matrix_world = Matrix.Translation(depart + sens @ ref) @ Matrix.Rotation(sens.to_euler().z + math.pi, 4, 'Z') @ base
     if plan == 'suivi' and nom in LARGE: p, v, champ = LARGE[nom]; p, v = (depart + sens @ V(x) for x in (p, v)); cam.matrix_world = Matrix.Translation(p) @ (v - p).to_track_quat('-Z', 'Y').to_matrix().to_4x4(); cam.data.angle = math.radians(champ)
     if nom in E.CRATERES or nom in E.SILLONS: avant.__dict__.get('sol') or setattr(avant, 'sol', E.Effets(S, nom, sens, depart)); avant.sol.image(i / 60)
     if nom == 'Herse': avant.__dict__.get('herse') or setattr(avant, 'herse', H.Herse(S, sens, depart)); avant.herse.image(i / 60)
-    if nom in E.SIGNE: avant.__dict__.get('signe') or setattr(avant, 'signe', E.Signe(S, nom, sens, depart)); avant.signe.image(i / 60)
+    if nom == 'Cage': avant.__dict__.get('phare') or setattr(avant, 'phare', F.Phare(S, sens, depart)); avant.phare.image(i / 60)
+    if nom in E.SIGNE: avant.__dict__.get('signe') or setattr(avant, 'signe', [E.Signe(S, nom, sens, depart, k) for k in range(len(E.SIGNE[nom]))]); [s_.image(i / 60) for s_ in avant.signe]
+    if nom in E.OMBRE: avant.__dict__.get('ombre') or setattr(avant, 'ombre', E.Ombre(S, nom, sens, depart)); avant.ombre.image(i / 60)
 exec(compile(s, f, 'exec'), {'__file__': f, '__name__': '__main__', 'elargir': elargir, 'avant': avant})

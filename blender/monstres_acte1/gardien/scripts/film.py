@@ -13,13 +13,14 @@ for x in ('orc',):                                                              
     bpy.ops.mesh.primitive_cylinder_add(radius=.42, depth=2.18, location=(0, -8 if nom != 'Pietinement' else -3.2, 1.09)); q = bpy.context.active_object; mt = bpy.data.materials.new('orc'); mt.use_nodes = True; next(z for z in mt.node_tree.nodes if z.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.5, .05, .02, 1); q.data.materials.append(mt)
 o = C.calculer([nom])[nom]; f, du, boucle, v, *_ = C.CLIPS[nom]; n = round(du * 60); K = Chaines(G.chaines(), G.OS, G.durs); A.decor(1, 1.5); P16 = lambda d: dict(p=V((.45, -(d + 9 * math.cos(rad(16))), 1.25 + 9 * math.sin(rad(16)))), but=V((.45, -d, 1.25)), focale=None)
 VUES = dict(trois=((-15, -21, 5.5), (0, -1.6, 5.4), dict(focale=48), 1.), cote=((-40, -2.4, 5.6), (0, -2.4, 5.6), dict(largeur=15.5), .88), droite=((40, -2.4, 5.6), (0, -2.4, 5.6), dict(largeur=15.5), .88), face=((0, -34, 5.), (0, 0, 5.4), dict(focale=78), .95), dos=((9, 24, 9), (0, -1, 5.2), dict(focale=56), 1.), pieds=((-5.5, -9, 2.6), (.4, -.8, 1.8), dict(focale=40), .8), dessus=((0, -2.5, 40), (0, -2.501, 0), dict(largeur=17), 1.), large=((-25, -30, 11), (0, -2, 3.4), dict(focale=40), .5625), haut=((1.5, -1.7, 60), (1.5, -1.701, 0), dict(largeur=33), 1.))
+if clip_ := [u for u in vues if u.startswith('tete')]: VUES.update({u: (None, None, dict(focale=50), .75) for u in clip_})      # tete, tete2: close to the mask, from in front and from the side; follows it
 cams = {}
 for u in vues:
     if u.startswith('joueur'): d = float(u[6:]); k = P16(d); c = A.camera(k['p'], k['but'], focale=50); c.data.sensor_fit = 'VERTICAL'; c.data.angle = rad(50); cams[u] = (c, 9 / 16)
-    else: p, b, k, h = VUES[u]; cams[u] = (A.camera(p, b, **k), h)
+    else: p, b, k, h = VUES[u]; cams[u] = (A.camera(p or (0, -20, 8), b or (0, 0, 8), **k), h)
 VU = [int(x) for x in os.environ['IMAGES'].split(',')] if os.environ.get('IMAGES') else None      # IMAGES=12,40: only these
 for i in range(-(n if boucle else 60), (max(VU) if VU else f1) + 1):
     j = i % n if boucle else min(max(i, 0), n); p = K.pas(dict(o[j]), V((0, -v * i / 60, 0)), 1 / 60, {}, .09)
     if i in VU if VU else i >= f0 and (i - f0) % pas == 0:
         ecrire(r, G.OS, p, 1); S.frame_set(1)
-        for u, (c, h) in cams.items(): S.camera = c; A.rendre(f'{pre}_{u}_{i:03d}.png', w, int(w * h), 8, True)
+        for u, (c, h) in cams.items(): S.camera = c; (lambda q, R_: (setattr(c, 'location', q + R_ @ TETE.to_3x3() @ V(dict(tete=(.9, -4.6, .3), tete2=(3.6, -3.2, .9)).get(u, (0, -5, 0)))), setattr(c, 'rotation_euler', (q - c.location).to_track_quat('-Z', 'Y').to_euler())))(p['tete'][0] + p['tete'][1] @ (TETE.translation - G.OS['tete'][1]), p['tete'][1]) if u.startswith('tete') else None; A.rendre(f'{pre}_{u}_{i:03d}.png', w, int(w * h), 8, True)

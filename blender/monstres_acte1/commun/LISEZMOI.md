@@ -152,3 +152,16 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Traverses qui glissent quand l'anneau se resserre : devant pour un barreau, derrière pour le suivant.
 - Objets animés par script (aucun os libre) : une seule fonction `barre(j, t)` donne la pose, et sert à l'image, à la mesure et plus tard au jeu.
 - Mesurer un abri avec les objets d'effet compris : les barreaux frôlaient un bloc (3 cm) alors que l'image ne le montrait pas.
+- Coudes et genoux : jamais sous 60°, mesurés sur tous les clips (`gardien/scripts/angles.py`). En dessous, l'avant-bras se couche sur le bras et la peau fait une poutre sciée. La limite est dans `rig.py` (`COUDE`) : la main s'écarte de l'épaule, en douceur sur les 30 derniers centimètres.
+- Prendre des barreaux à deux mains (`prise` de `gardien/scripts/rig.py`) : les doigts se calculent dans la main une fois en place sur le barreau, puis la vraie main les emporte. La base du doigt doit suivre la vraie main : placée sur la main idéale, les doigts s'étiraient de deux mètres pendant l'approche. Aucune mesure ne le montrait, il a fallu regarder de près.
+- Barreaux qui plient : pivots sous le cercle du haut et du bas, et chaque barreau se tasse vers le côté. Écartés seulement en leur milieu, ils laissaient 30 cm et cachaient encore les yeux.
+- Lumière forte qui sort d'une tête : trois lampes. Le projecteur ignore le corps (liens de lumière) et une copie des barreaux et des mains l'arrête ; une seconde lampe, cent fois plus faible, éclaire le masque ; un point sans ombre montre le visage. Avec une seule, les barreaux à 50 cm brûlent en blanc et le visage disparaît.
+- Montrer le visage : la lumière se retire une demi-seconde quand les barreaux sont ouverts, puis jaillit de côté. Tournée vers la caméra, elle le cache toujours.
+- Brume éclairée : des fils qui suivent les rayons et des remous qui les croisent. La densité seule fait un cône lisse.
+- Pierre qui blanchit : une image du sol donne la seconde où la lumière touche chaque point (`carte` de `phare.py`). Elle sert à la couleur, aux éclats et à la mesure de l'abri. Filtrer les points seuls (majorité sur 5 × 5), sinon la lumière rasante laisse des rayures.
+- Tomber de tout son long : la vitesse est celle d'une barre de 11 m qui bascule (`tombe` de `clips.py`), rien n'est dessiné. Il touche dans l'ordre bassin, torse, avant-bras, blocs, tête, en 0,3 s.
+- Bras d'un corps couché : les mains loin devant et les coudes tournés vers le dehors. Mains près des épaules, les coudes restaient dressés à 2,5 m du sol.
+- Chaîne qui se retourne pendant qu'on la ramène : essayer des clés au hasard autour des bonnes et garder celles où aucun os ne tourne de plus de 54° par image. Cinq essais, une minute.
+- Le joueur ne court pas plus vite que dans le jeu : 4,89 m/s (`vCourse` de `Orc.cs`). Les premiers chemins allaient jusqu'à 9,7 m/s et montraient des fuites impossibles.
+- Pierre projetée : la coucher sur sa plus grande face (`pose_plat` de `effets.py`). Posée sur une pointe, elle a l'air de flotter.
+- Faisceau qui passe face à la caméra : amincir la brume à ce moment-là seulement (`FACE` de `phare.py`), sinon l'image se noie. Une brume qui renvoie la lumière en arrière a été essayée : la lune la rend laiteuse, refusé.

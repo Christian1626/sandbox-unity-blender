@@ -64,7 +64,7 @@ def cage():
         H = [hb, -.93, -.62, -.31, -.05, .15, .30, .44]; q = [barre(j, h, 1.0 if not (h in (-.93, .30)) else 1.01) for h in H]; q = [p + V((R(-.007, .007), R(-.007, .007), 0)) for p in q]
         if av:
             hz, ma, ba = (f'barreau{j + 3}_h', CAGE_H * -.31, None)
-            def os_(p, j=j): z = (TETE.inverted() @ p).z / CAGE_H; b = f'barreau{j + 3}'; return {t: 1.} if z > .27 or z < -.90 else ({b + '_h': 1.} if z > -.20 else {b + '_b': 1.} if z < -.42 else {b + '_h': (z + .42) / .22, b + '_b': 1 - (z + .42) / .22})
+            def os_(p, j=j): z = (TETE.inverted() @ p).z / CAGE_H; b = f'barreau{j + 3}'; return {t: 1.} if z > .27 or z < -.90 else ({b + '_h': 1.} if z > -.08 else {b + '_b': 1.} if z < -.28 else {b + '_h': (z + .28) / .20, b + '_b': 1 - (z + .28) / .20})
         else: os_ = t
         n_ = [dehors_(p) for p in q]; bande([crochet(p) for p in q], n_, w, e, os_, use=.003, mince=[1, 1, 1, .92, .55, .50, .85, 1] if abs(j) == 1 else None)      # those in front of the eyes are eaten thin at that height
         d = T3 @ V((q[0].x * .10, q[0].y * .10, -1)); pointe(crochet(q[0]) + n_[0] * e * .5, d, R(.17, .26) if gros else R(.10, .17), w * .80, t, haut=tuple(n_[0]), plat=.42, pied=.02, ventre=1.1)      # points under the lower hoop
