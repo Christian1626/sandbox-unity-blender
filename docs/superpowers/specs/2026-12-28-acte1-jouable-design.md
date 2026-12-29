@@ -70,7 +70,7 @@ Une carte se choisit parmi trois : nouveau sort au niveau I, ou niveau suivant. 
 | Acier géant | 1 secousse | 2 | 3, puis fend le sol |
 | Colosse | rien ne le repousse | brûle ceux qui le griffent | explose à la fin |
 | Lien | attrape 3 monstres | 8 | chaque coup sur un lié touche tous les autres, et ils prennent 50 % de dégâts en plus |
-| Cri | attire les monstres proches | attire de très loin | les petits (1 m et moins) éclatent, *nouveau* |
+| Cri | attire de loin et fait taire : plus aucun sort pendant 5 s | embrase aussi tous ceux qui l'entendent | grosse déflagration : ce qui est proche vole en éclats ; un grand plie et recule, sans mourir s'il lui reste beaucoup de vie |
 
 - Le Surf est là dès le départ. La Bande rouge reste hors des cartes.
 - Tant que l'attaque est au niveau I, son niveau II est toujours parmi les trois cartes (proposé).
@@ -124,7 +124,7 @@ Départ : `acte-1` avec `acte-1-retouches` fusionnée (sans conflit), sur une br
 
 1. **Taille.** Une touche d'essai passe l'orc à 0,75, 1,1, 1,5 et 2,2 m dans tout l'acte. Réussi si : la porte paraît immense à 1,5 m, les pieds ne glissent pas, coups et sorts touchent ce qu'ils montrent, l'orc se voit au lac.
 2. **Lac jouable.** Points de vie, petits Écorcés, barre, croissance, racines, élite, mort, cartes. Les sorts y sont encore entiers. Réussi si : une partie au lac dure environ 1 minute et donne envie de recommencer.
-3. **Sorts** en trois niveaux. Fait le 2026-12-28, sauf le Cri III, dont l'aspect reste à choisir. Voir `../plans/2026-12-28-acte1-jouable-3-sorts.md`.
+3. **Sorts** en trois niveaux. Fait le 2026-12-28, et le Cri redéfini par l'utilisateur le 2026-12-29. Voir `../plans/2026-12-28-acte1-jouable-3-sorts.md`.
 4. **Monstres** : import du Rôdeur, du Noyé et du Vaincu, après validation de leurs modèles.
 5. **Grands espaces**, avec leurs racines et leurs élites.
 6. **Fin provisoire** devant la porte.

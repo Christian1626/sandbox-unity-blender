@@ -25,7 +25,7 @@ using UnityEngine;
     /// Three of what he may learn: a new spell, or the next level of one he has. Level III only comes from an elite, which then always offers it. The second blow is always among them until he has it, and one of his spells at I if there is any, or nothing would ever grow.
     public List<(int quoi, int niveau)> Tirer(bool elite)
     {
-        var tout = CARTES.Append(ATTAQUE).Select(i => (quoi: i, niveau: niveaux[i] + 1)).Where(c => c.niveau <= (c.quoi == 0 ? 2 : 3) && (c.niveau < 3 || elite)).OrderBy(_ => Random.value).ToList(); int suite = tout.FindIndex(c => c.niveau == 2 && c.quoi != ATTAQUE);      // ponytail: the shout stops at II until the look of its third level is chosen
+        var tout = CARTES.Append(ATTAQUE).Select(i => (quoi: i, niveau: niveaux[i] + 1)).Where(c => c.niveau <= 3 && (c.niveau < 3 || elite)).OrderBy(_ => Random.value).ToList(); int suite = tout.FindIndex(c => c.niveau == 2 && c.quoi != ATTAQUE);
         return tout.Select((c, k) => (c, rang: c == (ATTAQUE, 2) ? 0 : c.niveau == 3 ? 1 : k == suite ? 2 : 3)).OrderBy(x => x.rang).Take(3).Select(x => x.c).OrderBy(_ => Random.value).ToList();
     }
     public void Apprendre((int quoi, int niveau) c) => niveaux[c.quoi] = c.niveau;

@@ -19,7 +19,7 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 | Un effet au sol creuse le sol : vraie profondeur, parois de pierre, dalles cassées. Une image posée à plat fait « low quality ». | fissures, cratères, impacts au sol | failles de lave, 2026-12-23 |
 | La lave reste bien lumineuse, vue de la caméra du jeu. | lave, braises, sol en feu | failles de lave, 2026-12-23 |
 | Des bords nets, sans crénelage. | découpes et effets au sol | failles de lave, 2026-12-23 |
-| Un sort qui vise un monstre doit marcher et se lire sur des monstres très différents. | interruption, marques, étourdissement | crâne coincé dans la gueule, propre à l'Écorcé, 2026-12-23 |
+| Un sort qui touche un monstre doit marcher et se lire sur des monstres très différents : partir de leur corps et de leurs couleurs, jamais d'une matière qu'un seul possède. À vérifier avant de dessiner des propositions. | interruption, marques, étourdissement, mises à mort | crâne coincé dans la gueule, propre à l'Écorcé, 2026-12-23 ; écorce arrachée par le Cri : « il faut que ça marche sur toute créature », 2026-12-29 |
 | Un sort qui monte en puissance commence banal (la lame, sa traînée, un peu de poussière) et finit énorme. L'écart entre les deux fait l'effet. | tout sort tenu ou chargé, tout effet qui grandit | tornade de l'orc : « au début c'est un truc passique et après c'est énorme et wtf », 2026-12-24 |
 | Entre le début banal et la fin énorme, une vraie étape de transition qu'on a le temps de voir (ici, l'épée en feu). Mieux vaut un sort plus long qu'un saut trop rapide. | tout sort qui monte en puissance | tornade : « il manque une transition avec l'épée en feu », 2026-12-24 |
 | La forme grandiose d'un sort se gagne. Au premier niveau, le joueur reçoit la petite forme, avec un nom qui le dit (Tourbillon I, Tourbillon II, puis Tornade III). Cette petite forme dure quand même assez pour servir : 3,5 s pour le Tourbillon I, 2 s étaient trop courtes. | tout sort appris pendant une partie | tornade reçue entière dès la première carte : « je pensais que c'était plutôt le troisième niveau du tourbillon », 2026-12-28 ; « il ne dure pas assez longtemps », 2026-12-29 |
@@ -158,7 +158,16 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Principe** : aucun nouvel effet. Un sort déjà construit en montée se coupe à une étape plus tôt : la fin de chaque niveau est une borne de temps (`Tornade.BUTE`, `Salve.FINS`, `Acier.Bute`). `Partie.Palier(i)` donne 1 à 3, et toujours 3 en jeu libre.
 - **Recharge** : 45 %, 70 % puis 100 % du temps pour la Tornade, la Salve et l'Acier. Un petit sort revient plus vite.
 - **Corrigé en route** : à 0,75 m, la tornade géante arrêtait les monstres à 2,2 m alors que la lame touche à 1,3 m ; la distance suit la taille de l'orc. À l'inverse, le saut du Lien d'un monstre à l'autre ne doit pas rétrécir : les monstres gardent leur taille.
-- **Essais** : `lac_niv_<sort>_<niveau>`, avec 4 pour des gros autour et 5 pour des gros seuls.
+- **Essais** : `lac_niv_<sort>_<niveau>`, avec 4 pour des gros autour et 5 pour des gros seuls, 6 pour des gros dont la moitié affaiblis.
+
+### Cri en trois rangs (demandé le 2026-12-29, verdict en jeu attendu)
+- **Skills** : aucun nouveau. Choix de l'utilisateur sur dessins : le souffle arrache la créature en morceaux de sa propre matière.
+- **Fabrication** : `Sorts.Crier` et `Detoner`, `Ecorce.Taire`, `Embraser`, `Dechirer`. Les morceaux sont faits par la carte graphique (`_ECLATE` dans `Solide.shader`) : le corps est découpé en cellules tordues par le bruit, chacune part et tourne sur elle-même. Aucune coupe de maillage, et n'importe quel corps convient.
+- **Ce qui marche** : un corps en feu est noir avec des braises dans ses fissures (`Incandescence`, pas `Pal`) ; un seul mur de flammes continu autour de l'orc ; la flamme froide des lanceurs soufflée, qui revient à la fin du silence ; des morts étalées sur 2 s.
+- **Écarté avant d'être montré** : peau jaune citron couverte de taches ; petites flammes séparées autour de l'orc, comme des bougies ; morceaux trop fins et trop clairs, un nuage de confettis ; cadavre qui reprend sa couleur d'origine en tombant.
+- **Piège** : la première déflagration figeait le jeu 409 ms, le temps de préparer son programme. Toute nouvelle variante de shader se dessine une fois dans `Ecorce.Preparer`, et un matériau de `Resources` la garde dans l'appli.
+- **Coût** : 80 monstres en 1080p, 1 à 5 ms de plus par image pendant 2,5 s ; pire image 32 ms pour la déflagration, 43 ms pour le feu.
+- **Sons** : empruntés (`Embraser`, `FrapperSol`).
 
 ### Voile de soin de la Veuve (validé le 2026-12-24)
 - **Skills** : aucun skill de VFX chargé.

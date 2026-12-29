@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 {
     enum S { Cri, Armure, Bande, Surf, Tornade, Salve, Lien, Acier } public static readonly string[] NOMS = { "Cri", "Colosse", "Bande", "Surf", "Tornade", "Salve", "Lien", "Acier", "Lune", "Soin" }; static readonly float[] RECHARGE = { 8, 14, 6, 2.6f, 18, 14, 12, 16, global::Rayon.TOTAL, 1 };
     public const float DUREE_SURF = .50f; const float DUREE_RAGE = 7, DUREE_MUET = 5, PORTEE_BANDE = 16, TENIR = .10f;
-    Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
+    Orc orc; Donnees d; readonly float[] pret = new float[8]; readonly List<Bande> bandes = new(); readonly List<Orbe> orbes = new(); ParticleSystem flammes, froides, escarbilles; Light lumiere; SkinnedMeshRenderer sabre; MeshRenderer anneau, mur; Rideau sillage; MaterialPropertyBlock bloc; Transform[] os; Traine traine; public Tornade tornade; public Salve salve; public Colosse colosse; public Acier acier; public Lien lien;
     static readonly int FEU = Shader.PropertyToID("_OrcFeu"), BRAISE = Shader.PropertyToID("_OrcBraise"), GRAINE = Shader.PropertyToID("_Graine"), FORCE = Shader.PropertyToID("_Force"), CHALEUR = Shader.PropertyToID("_Chaleur"), ECH = Shader.PropertyToID("_SortT"), COUPE = Shader.PropertyToID("_Coupe"), ONDE = Shader.PropertyToID("_OrcOnde"), FOYER = Shader.PropertyToID("_OrcFoyer");
     /// Input of a test: 1 to 8, 5 is the tornado, 6 the salvo, 7 the link, 8 the giant steel, held as long as tenir.
     [System.NonSerialized] public bool tenir; [System.NonSerialized] public int touche; [System.NonSerialized] public Vector2? souris;
@@ -18,7 +18,7 @@ using UnityEngine.InputSystem;
     {
         orc = o; d = o.donnees; traine = FindAnyObjectByType<Traine>(); var T = o.animator.GetComponentsInChildren<Transform>(); os = System.Array.ConvertAll(OS, n => System.Array.Find(T, t => t.name == n));
         flammes = Feu("Flammes", d.flamme, 700); froides = Feu("Flammes froides", d.flammeFroide, 400); escarbilles = Feu("Escarbilles", d.escarbille, 900); var bruit = escarbilles.noise; bruit.enabled = true; bruit.strength = .9f; bruit.frequency = .7f; bruit.quality = ParticleSystemNoiseQuality.Medium; var vue = escarbilles.GetComponent<ParticleSystemRenderer>(); vue.minParticleSize = .0009f; vue.renderMode = ParticleSystemRenderMode.Stretch; vue.lengthScale = 1.4f; vue.velocityScale = .030f;
-        bloc = new(); sabre = System.Array.Find(o.animator.GetComponentsInChildren<SkinnedMeshRenderer>(), r => r.name.StartsWith("Orc_Sabre")); anneau = Rideau.Anneau("Anneau du cri", d.mur); sillage = Rideau.Trace(d.mur); lumiere = new GameObject("Lumiere du feu").AddComponent<Light>(); lumiere.type = LightType.Point; lumiere.color = new Color(1, .42f, .14f); lumiere.range = 9; lumiere.enabled = false;
+        bloc = new(); sabre = System.Array.Find(o.animator.GetComponentsInChildren<SkinnedMeshRenderer>(), r => r.name.StartsWith("Orc_Sabre")); anneau = Rideau.Anneau("Anneau du cri", d.mur); mur = Rideau.Anneau("Mur du souffle", d.mur); mur.enabled = false; sillage = Rideau.Trace(d.mur); lumiere = new GameObject("Lumiere du feu").AddComponent<Light>(); lumiere.type = LightType.Point; lumiere.color = new Color(1, .42f, .14f); lumiere.range = 9; lumiere.enabled = false;
         for (int i = 0; i < 2; i++) bandes.Add(global::Bande.Creer(d.bande)); for (int i = 0; i < 9; i++) orbes.Add(global::Orbe.Creer(d.carte, d.orbe));
         // everything is drawn once now: the graphics card builds its programs, not in the middle of a fight
         for (int i = 0; i < d.sorts.Length; i++) { Effet.Preparer(d.sorts[i], i == 1 ? 22 : i == 9 ? 14 : i is 4 or 5 or 6 ? 5 : 2, cam); yield return null; } tornade = gameObject.AddComponent<Tornade>(); tornade.Preparer(o, this, cam); yield return null; salve = gameObject.AddComponent<Salve>(); salve.Preparer(o, this, cam); yield return null; colosse = gameObject.AddComponent<Colosse>(); colosse.Preparer(o, this, cam); yield return null; acier = gameObject.AddComponent<Acier>(); acier.Preparer(o, this, cam); yield return null; lien = gameObject.AddComponent<Lien>(); lien.Preparer(o, this, cam); yield return null;
@@ -80,6 +80,7 @@ using UnityEngine.InputSystem;
     }
 
     // ------------------------------------------------------------------ 1. the shout: a ring runs along the floor, the ones it reaches turn red and rush
+    int rang; const float SILENCE = 5, SOUFFLE = 12;                                              // its level in a run of act 1, 0 in the free game; seconds without a spell for those who hear it; reach of the blast, for an orc of full size
     float tCri = 9, tOnde = 9; Vector3 centre; readonly HashSet<Ecorce> touches = new(); float porte = 1; float Rayon(float t) => 14.5f * porte * Ech * (1 - Mathf.Exp(-t * 3.3f));
     /// Ring in the mist. ts: age of the one of the slam, the younger wins.
     public bool Vague(out Vector4 v, float ts) { float t = tOnde; v = new Vector4(centre.x, centre.z, Rayon(t), Mathf.Exp(-t * 1.6f)); return t > 0 && t < Mathf.Min(ts, 4); }
@@ -87,10 +88,21 @@ using UnityEngine.InputSystem;
     public void Balayer(Vector3 p) { centre = p; tOnde = .02f; porte = 1; }
     void Crier(float dt)
     {
-        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; porte = Partie.En && Partie.Palier(0) > 1 ? 4 : 1; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * (1.6f * Ech), .05f); }
+        float t0 = tCri; tCri += dt; tOnde += dt; if (t0 < TENIR && tCri >= TENIR) { tOnde = tCri - TENIR; rang = Partie.En ? Partie.Palier(0) : 0; porte = rang > 0 ? 4 : 1; centre = orc.transform.position; touches.Clear(); Effet.Lancer(d.sorts[0], 0, centre, orc.transform.rotation); Arene.I.Secouer(26, 40); Arene.I.Percuter(centre + Vector3.up * (1.6f * Ech), .05f); if (rang > 1) orc.sons.Embraser(); if (rang > 2) Detoner(); }
         float w = tOnde; bool vif = w is > 0 and < 1.25f; anneau.enabled = vif; Shader.SetGlobalVector(ONDE, w is > 0 and < 5 ? new Vector4(centre.x, centre.z, Rayon(w), Mathf.Exp(-w * 1.05f)) : Vector4.zero);
         if (vif) { float ray = Rayon(w); anneau.transform.SetPositionAndRotation(centre, Quaternion.identity); anneau.transform.localScale = new Vector3(ray, Mathf.Lerp(.7f, 1.45f, w * 5) * Ech, ray); Attiser(anneau, Mathf.Min(w * 14, 1) * (1 - .85f * Mathf.InverseLerp(.35f, 1.25f, w))); }
-        if (tCri < TENIR || t0 > 1.4f) return; float r = Rayon(tCri - TENIR); foreach (var e in Ecorce.Tous) if (e.Vivant && Vector3.Distance(e.transform.position, centre) < r && touches.Add(e)) { e.Provoquer(DUREE_RAGE); Souffler(e.Buste, (e.Buste - centre).normalized * 1.5f, 5, false, .5f); }
+        w = tCri - TENIR; if (mur.enabled = rang > 2 && w is > 0 and < .75f) { float ray = SOUFFLE * Ech * (1 - Mathf.Exp(-w * 9)); mur.transform.SetPositionAndRotation(centre, Quaternion.Euler(0, 70, 0)); mur.transform.localScale = new Vector3(ray, Mathf.Lerp(1.2f, 4.2f, w * 4) * Ech, ray); Attiser(mur, Mathf.Min(w * 25, 1) * (1 - Mathf.InverseLerp(.22f, .75f, w))); }
+        if (tCri < TENIR || t0 > 1.4f) return; float r = Rayon(tCri - TENIR); foreach (var e in Ecorce.Tous) if (e.Vivant && Vector3.Distance(e.transform.position, centre) < r && !(rang > 0 && e.Dort) && touches.Add(e))
+        {
+            Vector3 v = (e.Buste - centre).normalized; if (rang == 0) { e.Provoquer(DUREE_RAGE); Souffler(e.Buste, v * 1.5f, 5, false, .5f); continue; }
+            if (e.Mage) Souffler(e.Bois(0), v * 4 + Vector3.up, 9, true, .34f * e.Ech + .12f, .2f * e.Ech, 1, 1.5f); e.Provoquer(SILENCE * .9f); e.Taire(SILENCE); if (rang > 1) e.Embraser(); if (rang > 2 && Vector3.Distance(e.transform.position, centre) < SOUFFLE * Ech) e.Dechirer(centre, 3);      // the cold fire of those who cast is blown out
+        }
+    }
+    /// Third level: what is close to him is blown apart, or bends and is thrown back. A wall of fire leaves with the ring.
+    void Detoner()
+    {
+        orc.sons.FrapperSol(); Effet.Lancer(d.sorts[10], 0, centre, orc.transform.rotation).Taire("Pierres"); Arene.I.Secouer(56, 71); Arene.I.Ralentir(.35f, .22f); Ondes.Percer(centre, SOUFFLE * .6f * Ech, .5f * Ech);
+        for (int i = 0; i < 40; i++) { var v = Quaternion.Euler(0, i * 9 + Random.Range(-5f, 5f), 0) * Vector3.forward; Escarbiller(centre + (v * 1.2f + Vector3.up * .8f) * Ech, v * (Random.Range(8f, 26f) * Ech), 2, .4f); }
     }
 
     /// Strength of a curtain.
@@ -179,11 +191,11 @@ using UnityEngine.InputSystem;
     void LateUpdate()
     {
         float dt = Time.deltaTime; if (dt <= 0 || !orc) return; salve.Dessiner(dt); acier.Dessiner(dt); colosse.Dessiner(dt); Bruler(dt); tornade.Dessiner(dt); lien.Dessiner(dt);
-        foreach (var e in Ecorce.Tous) if (e.Mage && Random.value < dt * 26) Souffler(e.Bois(Random.Range(-1f, 1f)), e.Vitesse * .85f, 1, !e.Provoque, .26f, .03f, .28f, .6f);   // cold fire in the antlers: this one casts
+        foreach (var e in Ecorce.Tous) if (e.Mage && !e.Tu && Random.value < dt * 26) Souffler(e.Bois(Random.Range(-1f, 1f)), e.Vitesse * .85f, 1, !e.Provoque, .26f, .03f, .28f, .6f);   // cold fire in the antlers: this one casts
     }
 
     // ------------------------------------------------------------------ what Fil.cs shows
     /// Seconds before a spell of the hero on stage is ready again.
     public float Attente(int i) => i < Raccourcis.ORC ? Mathf.Max(0, pret[i] - Time.time) : i == Raccourcis.RAYON && orc.veuve ? orc.veuve.rayon.Attente : 0;
-    public static float Recharge(int i) => RECHARGE[i] * (i is (int)S.Tornade or (int)S.Salve or (int)S.Acier ? new[] { .45f, .7f, 1 }[Partie.Palier(i) - 1] : 1);      // a small one comes back sooner
+    public static float Recharge(int i) => RECHARGE[i] * (i == (int)S.Cri && Partie.En ? 1 + .5f * (Partie.Palier(i) - 1) : i is (int)S.Tornade or (int)S.Salve or (int)S.Acier ? new[] { .45f, .7f, 1 }[Partie.Palier(i) - 1] : 1);      // a small one comes back sooner
 }

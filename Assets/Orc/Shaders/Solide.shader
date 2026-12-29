@@ -5,7 +5,7 @@ Shader "Orc/Solide"
     {
         [NoScaleOffset] _Bruit ("Bruit", 3D) = "" {}
         [NoScaleOffset] _Couleur ("Couleur cuite", 2D) = "white" {}  [NoScaleOffset] _Metal ("Metal (R), creux (G), hauteur (B), lissage (A)", 2D) = "black" {}  [NoScaleOffset] _Matieres ("Grain des matieres : pente (RG), clarte (B), rugosite (A)", 2DArray) = "" {}
-        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0  [NoScaleOffset] _Collier ("Perles du collier, sur l'atlas", 2D) = "black" {}
+        [NoScaleOffset][Normal] _Normale ("Relief cuit (ecorce)", 2D) = "bump" {}  _Coeur ("Lueur du coeur et des yeux", Float) = 1  _Rage ("Provoque : rouge", Float) = 0  _Vise ("Sous la souris", Float) = 0  _Ardent ("En feu, vivant", Float) = 0  _Eclat ("Secondes depuis la deflagration", Float) = 0  _EclatSens ("", Vector) = (0,0,0,1)  [NoScaleOffset] _Collier ("Perles du collier, sur l'atlas", 2D) = "black" {}
         [NoScaleOffset] _Grain ("Grain de roche : pente (RG), clarte (B), rugosite (A)", 2D) = "grey" {}  _Scan ("Force du grain", Float) = 0
         _C1 ("Couleur 1", Vector) = (0,0,0,0)  _C2 ("Couleur 2", Vector) = (1,1,1,1)  _Etire ("Etirement du bruit", Vector) = (4,4,4,0)
         _Chaude ("0 rien, 1 cratere, 2 age", Float) = 0  _Coupe ("", Float) = 0  _Chaleur ("", Float) = 0  _Brulure ("", Float) = 0  _Flash ("", Float) = 0  _Lueur ("", Float) = 0  _Imp ("", Vector) = (0,0,0,0)
@@ -20,6 +20,7 @@ Shader "Orc/Solide"
         #pragma target 4.5
         #pragma shader_feature_local _ _V_GRAIN
         #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE _S_COLOSSE
+        #pragma shader_feature_local _ _ECLATE                                          // torn into flakes by the shout. MAT_Ecorce_Eclat only exists for this version to be in the game
         #pragma shader_feature_local_fragment _ _ENTIER _DEVANT                          // cannot burn: a living husk, the roots and skulls of the floor
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -34,7 +35,23 @@ Shader "Orc/Solide"
         #if defined(_S_COLOSSE)
             nointerpolation float ton : TEXCOORD6;                               // no two stones have the same shade
         #endif
+        #if defined(_ECLATE)
+            nointerpolation float seule : TEXCOORD6; float mele : TEXCOORD7;     // its flake: a triangle between two of them is not drawn
+        #endif
         };
+        #if defined(_ECLATE)
+        float _Eclat; float4 _EclatSens; static const float ECAILLES = 3.;       // seconds since the blast; where it pushes, in metres per second, w: root of the size of the body; flakes per metre of a full-size one
+        /// Which flake p belongs to, and how deep in it. Bent by the noise, or they would be cubes.
+        float3 Ecaille(float3 p) { return p * ECAILLES + LIRE(p * 5., 0).yzw * .9; }
+        /// Each flake leaves on its own way and turns about its own centre. Works on any body: only the place of its points is used.
+        float Arracher(float3 p, inout float3 ws, inout float3 n, inout float3 tan)
+        {
+            float3 c = floor(Ecaille(p)), h = frac(sin(float3(dot(c, float3(127.1, 311.7, 74.7)), dot(c, float3(269.5, 183.3, 246.1)), dot(c, float3(113.5, 271.9, 124.6)))) * 43758.55), o = TransformObjectToWorld(EnUnity((c + .5) / ECAILLES)), a = normalize(h.yzx - .5);
+            float T = max(0., _Eclat - .07 * h.x), l = (1. - exp(-2.4 * T)) / 2.4, s, k; float3 d = (_EclatSens.xyz * (.45 + 1.1 * h.y * h.y) + ((h - .5) * 5. + float3(0., 1.2 + 3.2 * h.z, 0.)) * _EclatSens.w) * l; d.y -= 4.2 * T * T; sincos((5. + 9. * h.z) * l * 1.6, s, k);
+            #define TOUR(x) ((x) * k + cross(a, x) * s + a * (dot(a, x) * (1. - k)))
+            ws = o + TOUR(ws - o) * (1. + 2.2 * l) + d; n = TOUR(n); tan = TOUR(tan); return dot(c, float3(1., 37., 1009.));
+        }
+        #endif
         TEXTURE2D(_Collier); float4 _Collier_TexelSize; float _SansCollier;           // the necklace leaves his neck while he uses it as a whip, see Lien.cs
         V Sommet(A i)
         {
@@ -52,12 +69,16 @@ Shader "Orc/Solide"
             int bloc = (int)round(i.u0.z); o.obj = i.u1.xyz; o.mat = float3(i.u0.xy, _ColChaud[bloc]); o.age = i.u1.w; o.tan = _ColTour[bloc]; o.ton = lerp(.72, 1.45, i.u0.w);      // place in the pose the blocks were cut on, atlas, heat, way out of the body
         #elif defined(_S_ECORCE)
             o.mat = float3(i.u0.xy, 0.); o.tan = float4(TransformObjectToWorldDir(i.tan.xyz), i.tan.w * GetOddNegativeScale());
+        #if defined(_ECLATE)
+            o.seule = o.mele = Arracher(o.obj, o.ws, o.n, o.tan.xyz);
+        #endif
         #endif
         #endif
             o.cs = TransformWorldToHClip(o.ws); return o;
         }
         TEXTURE2D(_Couleur); TEXTURE2D(_Metal); TEXTURE2D(_Normale); SAMPLER(sampler_Couleur); float4 _Metal_TexelSize; TEXTURE2D_ARRAY(_Matieres); SAMPLER(sampler_Matieres); TEXTURE2D(_Grain); SAMPLER(sampler_Grain); float _Scan;
         float _PlaieN; float4 _PlaieOu[6], _PlaieSens[6];                             // gashes of a husk that is hurt: place, age in seconds; across the cut, size of the husk. See Ecorce.Saigner
+        float _Ardent;                                                                // 1: on fire and still running, see Ecorce.Embraser
         float _Lune;                                                                  // 1: the strong one of act 1, dead white wood and bones of moonstone
         float _Cendre;                                                                // set piece by piece: 1, killed by the moon beam, burns silver instead of red
         float3 Feu(float t) { return lerp(Pal(t), float3(.30, .29, .60) * (.55 + t), _Cendre); }
@@ -119,6 +140,9 @@ Shader "Orc/Solide"
         #endif
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
+            #if defined(_ECLATE)
+                clip(.01 - abs(i.mele - i.seule));
+            #endif
                 float3 p = i.obj, v = normalize(_WorldSpaceCameraPos - i.ws), n = normalize(i.n);
             #if defined(_S_ORC) || defined(_S_ECORCE)
                 n = face ? n : -n;                                                            // some plates and the hair are modelled inside out: Blender lights both sides
@@ -138,6 +162,11 @@ Shader "Orc/Solide"
                 float3 pierre = 0.; [branch] if (_Lune > 0.) { float l = dot(s.albedo, float3(.30, .55, .15)), os = Lis(l, .10, .26); pierre = lerp(0., float3(.80, .87, 1.) * (.05 + .22 * pow(1. - saturate(dot(n, v)), 2.5)), os) * _Lune; s.albedo = lerp(s.albedo, lerp(lerp(float3(.034, .031, .030), float3(.66, .63, .58), Lis(sqrt(l * 7.), .16, .92)), float3(.86, .84, .80) * saturate(l * 1.35), os), _Lune); s.smoothness = lerp(s.smoothness, .46, os * _Lune); }
                 float lis = (1. - Lis(d, 0., .16)) * step(.001, _Brulure), fl = _Flash * (.25 + Facing(n, v, .4)) * lerp(1., .25, _Cendre);
                 s.emission = lerp(float3(.10, .95, .78), float3(.62, .022, .006), _Rage) * m.g * m.g * lerp(12., 40., Lis(distance(i.ws, _WorldSpaceCameraPos), 6., 16.)) * _Coeur + Feu(saturate(.50 + fl * .28)) * (lis * 2.4 + fl * .8) + Pal(.50) * pow(1. - saturate(dot(n, v)), 2.2) * _Vise * (.8 + .3 * sin(_Time.y * 9.)) + pierre;      // the one the red strip will catch
+            #if defined(_ECLATE)
+                float3 f = frac(Ecaille(p)), b3 = min(f, 1. - f); float vif = exp(-_Eclat * 2.2); s.albedo = saturate(s.albedo * (face ? 1.3 : .7)); s.emission += Incandescence(vif * ((1. - Lis(min(b3.x, min(b3.y, b3.z)), .0, .11)) * .80 + (face ? 0. : .34 * vif)));      // torn edges, and what was inside, glow for an instant
+            #else
+                [branch] if (_Ardent > 0.) { float3 q = p * float3(6., 6., 4.) - float3(0., 0., _Time.y * 2.6); float g = LIRE(q, 0).x + .4 * LIRE(q * 3.1, 0).y, f = Lis(LIRE(p * 1.7 - float3(0., 0., _Time.y * .8), 0).z, -.30, .40); s.albedo *= 1. - .82 * _Ardent; s.emission += Incandescence(_Ardent * (exp(-abs(g) * lerp(26., 9., f)) * (.42 + .50 * f) + .20 * f + .34 * pow(1. - saturate(dot(n, v)), 3.))); }      // set ablaze: charred black, embers run up its cracks
+            #endif
                 [branch] if (_PlaieN > .5) { float g = LIRE(p * 30., 0).x + .5 * LIRE(p * 90., 0).y; [loop] for (int k = 0; k < (int)_PlaieN; k++)
                 {
                     // a deep cut: burnt lips, the fire of the heart shows between them, white when it is fresh, then a red ember that breathes
@@ -216,6 +245,9 @@ Shader "Orc/Solide"
             }
             float4 fs(V i) : SV_Target
             {
+            #if defined(_ECLATE)
+                clip(.01 - abs(i.mele - i.seule));
+            #endif
             #if defined(_S_BOIS) || defined(_S_ECORCE)
                 Ronger(i.obj);
             #endif
@@ -231,6 +263,9 @@ Shader "Orc/Solide"
             #pragma fragment fd
             float4 fd(V i) : SV_Target
             {
+            #if defined(_ECLATE)
+                clip(.01 - abs(i.mele - i.seule));
+            #endif
             #if defined(_S_BOIS) || defined(_S_ECORCE)
                 Ronger(i.obj);
             #endif
