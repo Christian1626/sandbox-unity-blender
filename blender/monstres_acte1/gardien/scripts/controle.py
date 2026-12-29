@@ -4,7 +4,7 @@ from mathutils import Vector as V; from mathutils.bvhtree import BVHTree
 import modele as M, rig as G, clips as C
 a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; bpy.ops.wm.open_mainfile(filepath=os.path.join(M.TR, 'anime.blend')); o = bpy.data.objects[M.NOM]; r = o.parent; S = bpy.context.scene; me = o.data; n = len(me.vertices); noms = {g.index: g.name for g in o.vertex_groups}
 chef = np.array([noms[max(v.groups, key=lambda g: g.weight).group] for v in me.vertices]); T = np.array([p.vertices[:] for p in me.polygons]); est = lambda *d: np.array([x.startswith(d) for x in chef]); tri = lambda m: T[m[T].all(1)]
-P = {'jambes': est('cuisse', 'jambe', 'patte', 'orteil', 'ferp'), 'tronc': est('dos', 'thorax', 'bassin', 'cou'), 'tete': est('tete', 'barreau'), 'bras': est('bras', 'avant', 'fer_')}; B = {c: chef == 'bloc_' + c for c in 'LR'}; K = {'chaine_' + c: np.array([x.endswith('_' + c) and x.startswith(('long', 'anneau', 'bride')) for x in chef]) for c in 'LR'}; K['cheville'] = est('cheville'); K['cassee'] = est('cassee'); K['flanc'] = est('flanc')
+P = {'jambes': est('cuisse', 'jambe', 'patte', 'orteil', 'ferp'), 'tronc': est('dos', 'thorax', 'bassin', 'cou'), 'tete': est('tete', 'barreau'), 'bras': est('bras', 'avant', 'fer_')}; B = {c: chef == 'bloc_' + c for c in 'LR'}; K = {'chaine_' + c: np.array([x.endswith('_' + c) and x.startswith(('long', 'anneau', 'bride')) for x in chef]) for c in 'LR'}; K['cheville'] = est('cheville'); K['cassee'] = est('cassee'); K['flanc'] = est('flanc'); MAINS = est('main_', 'd0', 'd1', 'd2', 'd3', 'd4')
 TP = {k: tri(m) for k, m in P.items()}; suites = [[f'bride{q}{i}_{c}' for i in range(7)] for c in 'LR' for q in (0, 1)] + [[f'cheville{i}_{c}' for i in range(7)] for c in 'LR'] + [[f'cassee{i}' for i in range(7)], [f'flanc{i}' for i in range(10)]]; axe = {b.name: b.bone.matrix_local.inverted() @ b.bone.tail_local for b in r.pose.bones}
 def forme(): e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); x = np.empty(n * 3); e.data.vertices.foreach_get('co', x); return x.reshape(-1, 3)
 def dedans(b, x, s):
@@ -29,9 +29,9 @@ for nom, (f, du, boucle, v, *_) in C.CLIPS.items():
         S.frame_set(i); mt = {b.name: b.matrix for b in r.pose.bones}
         for l in suites:
             for p, q in zip(l, l[1:]): u = r.pose.bones[p].bone.length; y = mt[p] @ V((0, G.PAS, 0)); d = (y - mt[q].translation).length; jeu = max(jeu, (d, i, q))
-        if i % 6 and not (nom == 'Attaque' and 108 < i < 150): continue
+        if i % 6 and not (nom == 'Attaque' and 108 < i < 150 or nom == 'Chute' and 345 < i < 400): continue
         x = forme()
-        for k, m in {**{'bloc_' + c: B[c] for c in 'LR'}, **K}.items(): z = float(x[m, 2].min()); sol[k] = min(sol.get(k, (9, 0)), (z, i))
+        for k, m in {**P, 'mains': MAINS, **{'bloc_' + c: B[c] for c in 'LR'}, **K}.items(): z = float(x[m, 2].min()); sol[k] = min(sol.get(k, (9, 0)), (z, i))
         if i % 12 and not (nom == 'Attaque' and 108 < i < 150): continue
         arb = {k: BVHTree.FromPolygons(x.tolist(), t.tolist()) for k, t in TP.items()}
         for c in 'LR':

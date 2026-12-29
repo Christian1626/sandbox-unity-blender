@@ -165,3 +165,6 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Le joueur ne court pas plus vite que dans le jeu : 4,89 m/s (`vCourse` de `Orc.cs`). Les premiers chemins allaient jusqu'à 9,7 m/s et montraient des fuites impossibles.
 - Pierre projetée : la coucher sur sa plus grande face (`pose_plat` de `effets.py`). Posée sur une pointe, elle a l'air de flotter.
 - Faisceau qui passe face à la caméra : amincir la brume à ce moment-là seulement (`FACE` de `phare.py`), sinon l'image se noie. Une brume qui renvoie la lumière en arrière a été essayée : la lune la rend laiteuse, refusé.
+- Corps couché : mesurer le point le plus bas de chaque partie, pas seulement du corps entier. Un genou à 50 cm sous terre et une tête en l'air donnent un « plus bas » qui a l'air juste.
+- Tête d'un géant à plat ventre : la poser sur la joue, yeux du côté du joueur. Face contre terre, on ne lit plus rien.
+- Un abri doit être vrai pour les effets aussi : l'onde s'arrête aux pieds du géant, sinon le joueur à l'abri voit le sol sauter sous lui.
