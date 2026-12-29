@@ -25,7 +25,7 @@ public class Essai : MonoBehaviour
         fixe = Time.fixedDeltaTime; Time.fixedDeltaTime = 1 / 60f;                       // Step() advances by the fixed step
          Orc.I.pilote = !sequence.Contains("reel"); if (cadreVideo) Arene.I.viseeFixe = new Vector3(.15f, 1.66f, 2.05f);
         if (sequence.Contains("reel")) { Time.captureDeltaTime = 1 / 60f; return; }                   // while paused, the devices talk to the editor and not to the game
-        EditorApplication.isPaused = true; for (int i = 0; i < 2700 && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
+        EditorApplication.isPaused = true; for (int i = 0; i < (sequence.StartsWith("lac_boss") ? 7200 : 2700) && courant; i++) EditorApplication.Step(); EditorApplication.isPaused = false;
     }
     void Update()
     {
@@ -121,8 +121,23 @@ public class Essai : MonoBehaviour
     static void Pleine() { while (Coeur.Tous.Count > 0) Coeur.Tous[0].Blesser(99, Partie.Passe()); Partie.I.Gagner(1); }
     int finOs; bool rodait, mortOs; int bonds, touchesRodeur; Coeur premierCoeur; float vieCoeur = 1; int resteCoeurs = 3, attendre; int coupsLac, mortsLac; float vieLac = 1; readonly HashSet<Ecorce> vivantsLac = new();
     static readonly System.Reflection.FieldInfo VIE = typeof(Ecorce).GetField("vie", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+    /// The guardian of the gate. lac_boss_gestes: each of his moves in turn, the orc where it lands, then his death. lac_boss_jeu: a fight by a player who runs out of the shadows and strikes what he can reach; lac_boss_sorts: the same, who casts too.
+    void Boss(Orc o)
+    {
+        if (n == 0) { Partie.Affronter(); vieBoss = 1; coupsBoss = 0; } var b = Gardien.I; Vector3 v = o.transform.position - b.transform.position; float d = v.magnitude; bool vis = sequence == "lac_boss_gestes"; void Devant(float z, float x = 0) { var p = b.transform.position + b.transform.rotation * new Vector3(x, 0, z); Aller(o, p, Quaternion.LookRotation(b.transform.position - p).eulerAngles.y); }
+        if (o.Vie < vieBoss - .005f) notes.Add($"  {n} TOUCHE pendant {b.Geste} a {b.T:0.00} s, d {d:0.0}, vie {vieBoss:0.00} -> {o.Vie:0.00} ({++coupsBoss})"); vieBoss = o.Vie; if (n % 120 == 0) notes.Add($"  {n} {b.Geste} {b.T:0.0} d {d:0.0} vie du boss {b.Vie:0.00}, de l'orc {o.Vie:0.00}, prises {Coeur.Tous.Count}, appuis {Gardien.Appuis.Count}, taille {o.Base * Orc.HAUT:0.00}");
+        if (vis)
+        {
+            o.Reprendre(1); if (n is 60 or 240 or 700 or 940 or 1800) b.Jouer(Gardien.G.Repos, .01f); if (n < 240) { if (n == 2) Devant(22); } else if (n == 242) { Devant(6.9f, 1.1f); b.Jouer(Gardien.G.Attaque); } else if (n == 702) { Devant(3.2f, -1.4f); b.Jouer(Gardien.G.Pietinement); } else if (n == 942) { Devant(16.8f); b.Jouer(Gardien.G.Fleau); } else if (n == 1802) { Devant(12, 9); Coeur.Tous.OfType<Prise>().First().Blesser(999, Partie.Passe()); } return;
+        }
+        if (b.Tombe) { o.axePilote = Vector2.zero; o.tenuPilote = false; return; } var ou = b.ombre; var cible = Coeur.Tous.Where(c => c is Prise).OrderBy(c => Vector3.Distance(c.transform.position, o.transform.position)).FirstOrDefault(); Vector3 vers = cible ? cible.transform.position - o.transform.position : -v; vers.y = 0; o.tenuPilote = cible && vers.magnitude < 1 + 2 * o.Taille;
+        if (ou.enabled) { var x = o.transform.position - ou.transform.position; x.y = 0; if (x.magnitude < ou.transform.localScale.x / 2 + .6f) { vers = x.magnitude > .2f ? x : Vector3.right; o.tenuPilote = false; } } vers.Normalize();
+        o.cap = Mathf.MoveTowardsAngle(o.cap, Mathf.Atan2(vers.x, vers.z) * Mathf.Rad2Deg, 9); o.axePilote = o.tenuPilote ? Vector2.zero : Vector2.up; o.courirPilote = true; o.sorts.touche = sequence == "lac_boss_sorts" && d < 6 && n % 150 == 0 ? new[] { 5, 6, 8, 2 }[n / 150 % 4] : 0;
+    }
+    float vieBoss; int coupsBoss;
     void Lac(Orc o, float t)
     {
+        if (sequence.StartsWith("lac_boss")) { Boss(o); return; }
         if (sequence == "lac_vies")                                             // blows of the sword it takes, by size: 1 then 8, 3, 1 for the big one, twice as long for the strong one
         {
             if (n != 30) return; bool ok = true; foreach (var (h, H, veut) in new[] { (.75f, .9f, 1), (.75f, 2.3f, 8), (1.1f, 2.3f, 3), (1.5f, 2.3f, 1) })

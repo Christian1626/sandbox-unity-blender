@@ -34,7 +34,7 @@ using UnityEngine;
     /// From 0 to 1: how much of the growth of this place he has.
     public float Barre { get; private set; } public bool Pleine => Barre >= 1;
     /// The place he is in, as a number of Acte1.TABLE; his size there, in metres, when he comes in and when he leaves.
-    public int Lieu { get; private set; } const int OSSUAIRE = 2; Vector2 Tailles => Lieu == OSSUAIRE ? new(FIN, 1.10f) : new(DEBUT, FIN);
+    public int Lieu { get; private set; } const int OSSUAIRE = 2, PORTE = 7; public const float BOSS = 1.5f; Vector2 Tailles => Lieu == PORTE ? new(BOSS, BOSS) : Lieu == OSSUAIRE ? new(FIN, 1.10f) : new(DEBUT, FIN);
     /// How many parts of the bar are still held by what he has to cut.
     public int Restent => Lieu == OSSUAIRE ? Gueule.I.Reste : Coeur.Tous.Count;
     /// Does it still grow? Until he has cut the roots.
@@ -51,7 +51,7 @@ using UnityEngine;
     float bons;
     /// May one more come up now? Called by those that wait; the strong one and those of a heart never wait.
     /// The prowlers have their own pace, or the crowd would take every place before them.
-    public bool Place(Ecorce e) { if (Lieu == OSSUAIRE && Gueule.I.Close) return false; if (e.rodeur) return true; if (!chefMort && !chef || renforts.Count > 0) return true; if (bons < 1) return false; bons--; return true; }
+    public bool Place(Ecorce e) { if (Lieu == PORTE || Lieu == OSSUAIRE && Gueule.I.Close) return false; if (e.rodeur) return true; if (!chefMort && !chef || renforts.Count > 0) return true; if (bons < 1) return false; bons--; return true; }
     /// Small ones: enough of them claw already, this one casts and stays away, or they would only be in the way of each other.
     public static bool Lance(Ecorce qui) { int n = 0; foreach (var e in Ecorce.Tous) if (e != qui && e.Vivant && e.Ech < .6f && !e.Mage) n++; return n >= MELEE; }
     void Affluer() { int n = 0; foreach (var e in Ecorce.Tous) if (e.Vivant) n++; bons = Mathf.Min(2, bons + Time.deltaTime * (n < VIDE ? 9 : Lieu == OSSUAIRE && Gueule.I.Beante ? 4 : 1.7f)); }
@@ -86,14 +86,17 @@ using UnityEngine;
     /// A place as if nobody had ever been there.
     void Dresser(int lieu)
     {
-        if (chef) { chef.gameObject.SetActive(false); chef = null; } Lieu = lieu; Barre = 0; renforts.Clear(); chefMort = false; if (lieu == OSSUAIRE) Gueule.I.Veiller(); else Gueule.I.Dormir(); Coeur.Oter(); if (lieu == 0) Coeur.Planter(); Racines.I.Fermer(lieu); Arene.I.Peupler(FOULE, lieu == OSSUAIRE ? RODEURS : 0); for (int i = 0; i < cadeaux; i++) Offrir(i == 3);
+        if (chef) { chef.gameObject.SetActive(false); chef = null; } Lieu = lieu; Barre = 0; renforts.Clear(); chefMort = false; if (lieu == OSSUAIRE) Gueule.I.Veiller(); else Gueule.I.Dormir(); Gardien.Venir(lieu == PORTE); Coeur.Oter(); if (lieu == PORTE) { Racines.I.Oter(); Arene.I.Peupler(10, 0); return; } if (lieu == 0) Coeur.Planter(); Racines.I.Fermer(lieu); Arene.I.Peupler(FOULE, lieu == OSSUAIRE ? RODEURS : 0); for (int i = 0; i < cadeaux; i++) Offrir(i == 3);
     }
     /// He walks into the ossuary. If he jumped there (Page keys) before the roots of the lake were cut, he gets the four cards he would have, one after the other.
     void Entrer(int lieu) { cadeaux = Racines.I.Ferme ? Mathf.Max(0, 4 - (System.Linq.Enumerable.Sum(niveaux) - 2)) : 0; niveaux.CopyTo(acquis, 0); Dresser(lieu); }
+    /// Key P: the boss alone, before the gate, with every spell at its last level and the size he should have by then; again, back to the lake. To try it: nothing leads there yet.
+    public static void Affronter() { bool part = Boss; Voulue = true; if (part) { I.Recommencer(); return; } System.Array.Fill(I.acquis, 3); I.cadeaux = 0; I.Recommencer(PORTE); }
+    public static bool Boss => En && I.Lieu == PORTE;
     /// Key J.
     public static void Basculer()
     {
-        Voulue = !Voulue; if (Voulue) { I.Recommencer(); return; } I.tMort = -1; I.voile = 0; Orc.I.Grandeur = 1; Orc.I.Renaitre(); I.Lieu = 0; Gueule.I.Dormir(); Racines.I.Oter(); Coeur.Oter(); Acte1.I.Revenir(); Arene.I.Peupler(10, 0);
+        Voulue = !Voulue; if (Voulue) { I.Recommencer(); return; } I.tMort = -1; I.voile = 0; Orc.I.Grandeur = 1; Orc.I.Renaitre(); I.Lieu = 0; Gueule.I.Dormir(); Racines.I.Oter(); Gardien.Venir(false); Coeur.Oter(); Acte1.I.Revenir(); Arene.I.Peupler(10, 0);
     }
     void Awake() { I = this; useGUILayout = false; }
     void OnDestroy() { if (I == this) I = null; }

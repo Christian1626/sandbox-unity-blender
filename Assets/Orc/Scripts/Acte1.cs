@@ -96,7 +96,7 @@ using UnityEngine.Rendering;
     {
         if (!I) return p; for (int k = 0; k < 5; k++)
         {
-            bool libre = true; foreach (var o in I.obstacles) { float x = p.x - o.x, z = p.z - o.y, r = o.z + rayon, d = x * x + z * z; if (d >= r * r) continue; d = Mathf.Max(Mathf.Sqrt(d), .01f); p.x = o.x + x / d * r; p.z = o.y + z / d * r; libre = false; }
+            bool libre = true; void Ecarter(Vector3 o) { float x = p.x - o.x, z = p.z - o.y, r = o.z + rayon, d = x * x + z * z; if (d >= r * r) return; d = Mathf.Max(Mathf.Sqrt(d), .01f); p.x = o.x + x / d * r; p.z = o.y + z / d * r; libre = false; } foreach (var o in I.obstacles) Ecarter(o); foreach (var o in Gardien.Appuis) Ecarter(o);
             float b = I.Bord(p) - rayon; if (b < -.001f) { p += I.Dedans(p) * -b; libre = false; } if (libre) break;
         }
         return p;

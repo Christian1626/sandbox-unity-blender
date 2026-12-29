@@ -14,12 +14,12 @@ public class Coeur : MonoBehaviour
     /// All three alive again, at the start of a run. They face the middle of the lake.
     public static void Planter() { Oter(); var l = Acte1.TABLE[0]; foreach (var x in OU) { var c = Instantiate(Resources.Load<Coeur>("Acte1/Coeur")); c.transform.SetPositionAndRotation(l.centre + l.sens * x, l.sens * Quaternion.LookRotation(x)); c.vie = VIE * Partie.DEBUT * Partie.DEBUT * Partie.DEBUT; Tous.Add(c); } Barrer(); }
     /// As if they had never been there.
-    public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) if (c is not Attache) Destroy(c.gameObject); Tous.RemoveAll(c => c is not Attache); Barrer(); }
+    public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) if (c is not (Attache or Prise)) Destroy(c.gameObject); Tous.RemoveAll(c => c is not (Attache or Prise)); Barrer(); }
     static void Barrer() { var d = new List<Vector3>(); foreach (var c in Tous) { var p = c.transform.position; d.Add(new(p.x, p.z, RAYON)); foreach (var x in PIEDS) { p = c.transform.TransformPoint(x); d.Add(new(p.x, p.z, .28f)); } } Acte1.I.Barrer(typeof(Coeur), d.ToArray()); }
     /// The one a blow of his would reach from where he stands, null for none. LARGE: its trunks count, or he would strike in vain from behind one.
     public static Coeur Devant(Orc o) { foreach (var c in Tous) { var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < LARGE + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
     /// force: how many blows of the sword it is worth. n: the number of this blow, 0 for what bites again and again.
-    public void Blesser(float force, int n = 0)
+    public virtual void Blesser(float force, int n = 0)
     {
         if (mort >= 0 || (n == 0 ? Time.time < dernier + .3f : !passes.Add(n))) return; bool coupe = n != 0; dernier = Time.time; vie -= force * Partie.Coup; coup = 1; Vector3 vers = Orc.I.transform.position - transform.position, p; vers.y = 0; vers.Normalize(); p = transform.position + vers * (RAYON * .8f) + Vector3.up * Mathf.Max(.55f * Orc.I.Taille, .7f);
         Effet.Lancer(Orc.I.donnees.demesure[5], 3, p, Quaternion.LookRotation(vers), .6f); Partie.Eclats(p, vers, coupe ? .8f : .5f); if (coupe) { Orc.I.sons.Entamer(); Arene.I.Percuter(p, .030f); Arene.I.Secouer(9, 18); Arene.I.Ralentir(.40f, .10f); } else Orc.I.sons.Toucher();      // time only slows on a blow: a spell that bites on and on would stutter

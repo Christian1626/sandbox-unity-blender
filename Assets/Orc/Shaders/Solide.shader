@@ -21,6 +21,7 @@ Shader "Orc/Solide"
         #pragma shader_feature_local _ _V_GRAIN
         #pragma shader_feature_local _ _S_BOIS _S_ORC _S_ECORCE _S_ROCHE _S_COLOSSE
         #pragma shader_feature_local _ _ECLATE                                          // torn into flakes by the shout. MAT_Ecorce_Eclat only exists for this version to be in the game
+        #pragma shader_feature_local_fragment _ _PERCE                                    // so large that it hides the orc: what stands between him and the camera opens. The guardian
         #pragma shader_feature_local_fragment _ _ENTIER _DEVANT                          // cannot burn: a living husk, the roots and skulls of the floor
         #include "Ciel.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -85,6 +86,13 @@ Shader "Orc/Solide"
         float Brule(float3 p) { return lerp(.02, 1., Lin(Bruit(p, 7., 4, .55), .25, .75)) - _Brulure; }
         /// How far the fire still is from p; cuts out what it has eaten. A pixel that may be cut hides nothing on Apple graphics cards: every layer behind it is lit for nothing, half the picture time with fifty husks.
         /// _DEVANT, the pieces of the dead: their depth is drawn first, cut by the fire (see ProfondeurHorde.cs). The colour then only lights the pixels of that depth and has nothing left to cut: couleur.
+        /// As the heart in Acte1_Bois.shader: a soft window in front of him, and nothing in the first third of the way.
+        void Percer(float4 cs, float3 ws)
+        {
+        #if defined(_PERCE)
+            float3 r = ws - _WorldSpaceCameraPos, o = _OrcVue.xyz - _WorldSpaceCameraPos; float d = length(r), loin = dot(o, r / d); o -= r / d * loin; o.y *= .62; clip(Lis(d / length(_OrcVue.xyz - _WorldSpaceCameraPos), .30, .46) * (1. - .94 * (1. - Lis(length(o) / _OrcT, 1., 2.1)) * Lis(loin - d, .4, .9)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+        #endif
+        }
         float Ronger(float3 p, bool couleur = false)
         {
         #if defined(_ENTIER)
@@ -140,6 +148,7 @@ Shader "Orc/Solide"
         #endif
             float4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
+                Percer(i.cs, i.ws);
             #if defined(_ECLATE)
                 clip(.01 - abs(i.mele - i.seule));
             #endif
@@ -263,6 +272,7 @@ Shader "Orc/Solide"
             #pragma fragment fd
             float4 fd(V i) : SV_Target
             {
+                Percer(i.cs, i.ws);
             #if defined(_ECLATE)
                 clip(.01 - abs(i.mele - i.seule));
             #endif
