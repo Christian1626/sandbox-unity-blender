@@ -65,7 +65,7 @@ ModelImporter:
       takeName: Gardien_Os|Cage
       internalID: 29282127964968394
       firstFrame: 0
-      lastFrame: 1188
+      lastFrame: 1392
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -152,7 +152,7 @@ ModelImporter:
       takeName: Gardien_Os|Moulinet
       internalID: -4426332848263652094
       firstFrame: 0
-      lastFrame: 1002
+      lastFrame: 1104
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

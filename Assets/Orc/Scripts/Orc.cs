@@ -279,6 +279,8 @@ public class Orc : MonoBehaviour
     Vector3 recul, choc; float sonne, abri, tChoc = -9; Transform[] echine;
     /// Nothing can hurt him now: he glides, spins, or has just been hit.
     public bool Abrite => Time.time < abri;
+    /// Nothing protects him any more, neither a glide nor the stone armour, which bursts: the great light of the guardian goes through.
+    public void Decouvrir() { abri = 0; sorts.colosse.Ceder(); }
     /// Clawed: the orc staggers back one step, unless he is striking: then he only flinches. A blow taken never stops an attack, but for that of a giant. d: direction of the blow, on the floor. force: the part of his life that a giant takes, see Gardien.cs.
     public void Encaisser(Vector3 d, Ecorce qui, bool petit = false, float force = 0)
     {

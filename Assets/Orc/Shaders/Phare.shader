@@ -32,7 +32,7 @@ Shader "Orc/Phare"
                 }
                 c *= (tb - ta) / N; float face = saturate(dot(v, normalize(mul(transpose((float3x3)_PhareTete), float3(-.02, -.906, -.305)))) * -1.);        // looking into it: less mist, or it drowns the picture
                 float vue = PhareVu(o + v * max(tc - .9, .1)) * step(tc, fin + 1.4) * step(0., tc); float halo = exp(-h * 2.2) * vue * 1.6 + exp(-h * .55) * .22 * step(tc, fin + 1.4) * step(0., tc);
-                return float4(PHARE * _PhareOu.w * (c * .11 * (1. - .55 * face) + halo * (.35 + .65 * face)), 0.);
+                return float4(PHARE * _PhareOu.w * (1. - .72 * _PhareTout) * (c * .11 * (1. - .55 * face) + halo * (.35 + .65 * face)), 0.);
             }
             ENDHLSL
         }

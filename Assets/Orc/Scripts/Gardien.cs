@@ -12,7 +12,7 @@ using UnityEngine.Playables;
     public Animator animator; public SkinnedMeshRenderer peau; public Light lueur; public MeshRenderer[] yeux; public AnimationClip[] gestes; public Effet cratere, fente, souffle; public MeshRenderer ombre;
     public const float HAUT = 10.54f; const float PAS = 1.5f, EVEIL = 24, TOUR = 56, VISE = 62, VIE = .44f * HAUT * HAUT * HAUT;      // metres; metres a second in Marche; how near he wakes; degrees a second while he walks, while he aims; the husks have .27 for the same rule
 
-    /// Something that lands on the floor. signe: when its shadow shows, negative for none; t: when it lands; ou, or os, whose place is read in the clip: where, in his frame; r: how wide, allonge: how many times longer than wide; force: the part of a life it takes; trou: where the floor breaks, if not in the middle; poids: how much it breaks, no hole under 1, only dust at 0: the wind of the blocks that sweep. eclat: light bursts out of the floor. anneau: in the middle of the ring of bars.
+    /// Something that lands on the floor. signe: when its shadow shows, negative for none; t: when it lands; ou, or os, whose place is read in the clip: where, in his frame; r: how wide, allonge: how many times longer than wide; force: the part of a life it takes, nothing at 0, a warning; trou: where the floor breaks, if not in the middle; poids: how much it breaks, no hole under 1, only dust at 0: the wind of the blocks that sweep. eclat: light bursts out of the floor. anneau: in the middle of the ring of bars.
     class Choc { public float signe = -1, t, r, force, poids = 1, allonge = 1; public Vector3 ou; public Vector3? trou; public string os; public bool anneau, eclat; }
     static readonly Dictionary<G, Choc[]> CHOCS = new()
     {
@@ -20,11 +20,11 @@ using UnityEngine.Playables;
         [G.Pietinement] = new Choc[] { new() { signe = .10f, t = 1.34f, r = 2.9f, force = .20f, ou = new(-.7f, 0, 1.3f), trou = new(-1.48f, 0, 2.45f) } },
         // the foot he plants before the throw, then both when he tears the block out
         [G.Fleau] = new Choc[] { new() { signe = 1.7f, t = TAPE, r = 2.5f, force = .16f, ou = new(-1.6f, 0, 2.9f), poids = .4f }, new() { signe = 7.4f, t = 9.02f, r = 3.6f, force = .18f, ou = new(-.2f, 0, -.5f), poids = .5f }, new() { signe = 3.9f, t = 5.20f, r = 3.1f, force = .34f, ou = new(0, 0, 16.8f) } },
-        // the foot he turns on, then the other one each time it comes down
-        [G.Moulinet] = new Choc[] { new() { signe = .15f, t = 1.24f, r = 3.2f, force = .18f, ou = new(-1.48f, 0, 1.69f), poids = .6f }, new() { signe = 2.5f, t = 3.69f, r = 2.5f, force = .18f, ou = new(-3.71f, 0, 2.93f), poids = .5f }, new() { signe = 3.8f, t = 4.99f, r = 2.6f, force = .18f, ou = new(.75f, 0, .45f), poids = .5f }, new() { signe = 5.6f, t = 6.83f, r = 2.6f, force = .18f, ou = new(-1.44f, 0, -.86f), poids = .5f }, new() { signe = 7.5f, t = 8.76f, r = 2.6f, force = .18f, ou = new(-1.88f, 0, -.83f), poids = .5f }, new() { t = 9.70f, r = 2.9f, force = .30f, os = "bloc_R" }, new() { t = 9.86f, r = 2.4f, force = .26f, os = "bloc_L" } },
+        // all the ground the blocks are about to sweep, while he holds, coiled; the foot he plants, which hurts nobody; then the other one each time it comes down
+        [G.Moulinet] = new Choc[] { new() { signe = .10f, t = 3.4f, r = 7.8f, force = 0, ou = new(-1.48f, 0, 1.69f), poids = 0 }, new() { t = 1.24f, r = 2.4f, force = 0, ou = new(-1.48f, 0, 1.69f), poids = 0 }, new() { signe = 4.2f, t = 5.39f, r = 2.5f, force = .18f, ou = new(-3.71f, 0, 2.93f), poids = .5f }, new() { signe = 5.3f, t = 6.69f, r = 3.6f, force = .18f, ou = new(.75f, 0, .45f), poids = .5f }, new() { signe = 7.3f, t = 8.53f, r = 2.6f, force = .18f, ou = new(-1.44f, 0, -.86f), poids = .5f }, new() { signe = 9.2f, t = 10.46f, r = 2.6f, force = .18f, ou = new(-1.88f, 0, -.83f), poids = .5f }, new() { t = 11.40f, r = 2.9f, force = .30f, os = "bloc_R" }, new() { t = 11.56f, r = 2.4f, force = .26f, os = "bloc_L" } },
         [G.Herse] = new Choc[] { new() { signe = .9f, t = 1.80f, r = 2.0f, force = .20f, os = "bloc_R" }, new() { signe = .9f, t = 1.86f, r = 1.9f, force = .20f, os = "bloc_L", poids = .8f }, new() { signe = 5, t = 8, r = 3.3f, force = .30f, anneau = true, poids = .9f } },
-        // the light bursts at his feet when the mask opens; his hands, when he bends down to look behind him; then it bursts under him before he stands up
-        [G.Cage] = new Choc[] { new() { signe = 3.4f, t = 5.34f, r = 3.5f, force = .20f, ou = new(0, 0, 1.1f), poids = .5f, eclat = true }, new() { signe = 10.3f, t = 12.15f, r = 3.1f, force = .20f, ou = new(0, 0, -.6f), poids = .5f, eclat = true }, new() { signe = 8.5f, t = 9.33f, r = 1.7f, force = .16f, ou = new(-2.9f, 0, 4.9f), poids = .4f }, new() { signe = 8.5f, t = 9.33f, r = 1.7f, force = .16f, ou = new(2.9f, 0, 4.9f), poids = .4f }, new() { signe = 1.2f, t = 2.0f, r = 2.2f, force = .24f, os = "bloc_R" }, new() { signe = 1.3f, t = 2.12f, r = 2.2f, force = .24f, os = "bloc_L" } },
+        // the light bursts at his feet when the mask opens; his hands, when he bends down to look behind him
+        [G.Cage] = new Choc[] { new() { signe = 3.4f, t = 5.34f, r = 3.5f, force = .20f, ou = new(0, 0, 1.1f), poids = .5f, eclat = true }, new() { signe = 8.5f, t = 9.33f, r = 1.7f, force = .16f, ou = new(-2.9f, 0, 4.9f), poids = .4f }, new() { signe = 8.5f, t = 9.33f, r = 1.7f, force = .16f, ou = new(2.9f, 0, 4.9f), poids = .4f }, new() { signe = 1.2f, t = 2.0f, r = 2.2f, force = .24f, os = "bloc_R" }, new() { signe = 1.3f, t = 2.12f, r = 2.2f, force = .24f, os = "bloc_L" } },
         // three heavy steps before he falls, and the blast behind him: the way out is between his legs
         [G.Chute] = new Choc[] { new() { signe = .2f, t = 1.15f, r = 2.5f, force = .16f, ou = new(-1.93f, 0, 1.19f), poids = .4f }, new() { signe = 2.2f, t = 3.34f, r = 2.4f, force = .16f, ou = new(1.73f, 0, -.66f), poids = .5f }, new() { signe = 3.0f, t = 4.02f, r = 2.4f, force = .16f, ou = new(1.93f, 0, .89f), poids = .5f }, new() { signe = 4.4f, t = 6.02f, r = 3.6f, allonge = .85f, force = .20f, ou = new(0, 0, -4.6f), poids = .3f }, new() { signe = 3.2f, t = 6.02f, r = 2.6f, allonge = 2, force = .42f, ou = new(0, 0, 7.4f), poids = .7f }, new() { signe = 4.2f, t = 6.19f, r = 2.5f, force = .30f, os = "bloc_R" }, new() { signe = 4.2f, t = 6.21f, r = 2.5f, force = .30f, os = "bloc_L" } },
         // where he ends, his face to who was behind: first the ground his left block sweeps, then his foot
@@ -32,14 +32,14 @@ using UnityEngine.Playables;
         [G.Assise] = new Choc[] { new() { signe = .15f, t = 2, r = 3, allonge = 1.1f, force = .34f, ou = new(0, 0, -3.4f) }, new() { signe = 1.1f, t = 2.17f, r = 1.7f, force = .18f, ou = new(1.58f, 0, 2.6f), poids = .4f }, new() { signe = 1.1f, t = 2.2f, r = 1.7f, force = .18f, ou = new(-1.6f, 0, 3.2f), poids = .4f } },
     };
     /// Until when he turns to the orc, and which point of his frame he brings over him.
-    internal static readonly Dictionary<G, (float fige, Vector3 vers)> VISEES = new() { [G.Attaque] = (1.2f, new(1.1f, 0, 6.85f)), [G.Pietinement] = (.55f, new(-.7f, 0, 1.3f)), [G.Fleau] = (2.9f, Vector3.forward), [G.Moulinet] = (.4f, Vector3.forward), [G.Herse] = (1.5f, Vector3.forward), [G.Cage] = (1.2f, Vector3.forward), [G.Chute] = (3.2f, Vector3.forward), [G.Volte] = (0, Vector3.forward), [G.Assise] = (.9f, Vector3.back) };
+    internal static readonly Dictionary<G, (float fige, Vector3 vers)> VISEES = new() { [G.Attaque] = (1.2f, new(1.1f, 0, 6.85f)), [G.Pietinement] = (.55f, new(-.7f, 0, 1.3f)), [G.Fleau] = (2.9f, Vector3.forward), [G.Moulinet] = (.8f, Vector3.forward), [G.Herse] = (1.5f, Vector3.forward), [G.Cage] = (1.2f, Vector3.forward), [G.Chute] = (3.2f, Vector3.forward), [G.Volte] = (0, Vector3.forward), [G.Assise] = (.9f, Vector3.back) };
     /// When his blocks scrape the floor or fly low, and hurt on their way: from, to, both of them or the right one, the part of a life.
-    static readonly Dictionary<G, (float de, float a, bool deux, float force)> BALAIS = new() { [G.Attaque] = (4.05f, 5.5f, false, .15f), [G.Fleau] = (9, 11.7f, false, .15f), [G.Moulinet] = (1.7f, 9.9f, true, .24f), [G.Herse] = (10.4f, 11.45f, true, .10f), [G.Chute] = (14.35f, 17.25f, true, .12f), [G.Volte] = (1.35f, 2.75f, true, .24f) };
+    static readonly Dictionary<G, (float de, float a, bool deux, float force)> BALAIS = new() { [G.Attaque] = (4.05f, 5.5f, false, .15f), [G.Fleau] = (9, 11.7f, false, .15f), [G.Moulinet] = (3.45f, 11.6f, true, .24f), [G.Herse] = (10.4f, 11.45f, true, .10f), [G.Chute] = (14.35f, 17.25f, true, .12f), [G.Volte] = (1.35f, 2.75f, true, .24f) };
     /// How fast each clip goes, up to which second: what falls keeps its true speed, waiting and getting up again do not.
     static readonly Dictionary<G, (float a, float vite)[]> RYTHME = new()
     {
         [G.Marche] = new (float, float)[] { (99, 1.4f) }, [G.Attaque] = new (float, float)[] { (1.2f, 1.3f), (2.3f, 1), (4.05f, 1.35f), (99, 1.75f) }, [G.Pietinement] = new (float, float)[] { (.5f, 1.1f), (1.4f, 1), (99, 1.7f) }, [G.Fleau] = new (float, float)[] { (3, 1.45f), (5.3f, 1), (7.8f, 1.25f), (11.7f, 1.35f), (99, 2) },
-        [G.Moulinet] = new (float, float)[] { (1.6f, 1.25f), (6.8f, 1.4f), (9.95f, 1.1f), (12.5f, 1.1f), (99, 2) }, [G.Herse] = new (float, float)[] { (1.8f, 1.35f), (7.9f, 1), (99, 2) }, [G.Cage] = new (float, float)[] { (2.15f, 1.25f), (5.2f, 1.5f), (8.7f, 1.35f), (13.3f, 1), (16.4f, 1.25f), (99, 2) }, [G.Chute] = new (float, float)[] { (3.2f, 1.4f), (6.3f, 1), (12.25f, 1.3f), (99, 2) },
+        [G.Moulinet] = new (float, float)[] { (3.4f, 1), (6, 1.1f), (8.5f, 1.35f), (14.2f, 1.1f), (99, 2) }, [G.Herse] = new (float, float)[] { (1.8f, 1.35f), (7.9f, 1), (99, 2) }, [G.Cage] = new (float, float)[] { (2.15f, 1.25f), (5.2f, 1.5f), (8.7f, 1.35f), (12.9f, 1), (15.4f, .6f), (16.7f, 1), (19.8f, 1.25f), (99, 2) }, [G.Chute] = new (float, float)[] { (3.2f, 1.4f), (6.3f, 1), (12.25f, 1.3f), (99, 2) },
         [G.Volte] = new (float, float)[] { (1.2f, 1.15f), (2.75f, 1), (99, 1.7f) }, [G.Assise] = new (float, float)[] { (1, 1.15f), (4.1f, 1), (99, 1.6f) },
     };
     /// His spells: from how near, from how far he casts each, and the seconds before the same one again.
@@ -49,7 +49,7 @@ using UnityEngine.Playables;
 
     PlayableGraph graphe; AnimationMixerPlayable melange; AnimationClipPlayable[] clips; readonly float[] parts = new float[NB], temps = new float[NB], pret = new float[NB]; float fondu = .4f; public G Geste { get; private set; } public float T => temps[(int)Geste];
     Transform[] pieds, blocs, corps, maillons; readonly Vector3[] avant = new Vector3[2], vitesses = new Vector3[2]; Vector3[] avantMaillons; readonly bool[] leve = new bool[2]; Prise[] prises; MaterialPropertyBlock bloc; Effet ouverte; MeshRenderer[] ombres; readonly Dictionary<Choc, Vector3> reperes = new();
-    float vie, coup, pause, dernier, cire, ecart, dos; int petits; bool eveille; G dernierSort, dernierDos, forcer; readonly HashSet<G> vus = new(); readonly HashSet<int> passes = new(); static readonly int COEUR = Shader.PropertyToID("_Coeur"), FORCE = Shader.PropertyToID("_Force");
+    float vie, coup, pause, dernier, cire, ecart, dos; int petits; bool eveille; G dernierSort, dernierDos, forcer; readonly HashSet<G> vus = new(); readonly HashSet<int> passes = new(); static readonly int COEUR = Shader.PropertyToID("_Coeur"), FORCE = Shader.PropertyToID("_Force"), CERCLE = Shader.PropertyToID("_Cercle");
     /// The shadows on the floor of what is about to land.
     public MeshRenderer[] Ombres => ombres;
     /// What is left of his life, from 1 to 0.
@@ -104,7 +104,7 @@ using UnityEngine.Playables;
     /// His place and a direction in the frame of the forecourt: the gate at 0, the way in towards -50, pillars at 9.2 on both sides.
     static Vector3 Place(Vector3 p) { var l = Acte1.TABLE[^1]; return Quaternion.Inverse(l.sens) * (p - l.centre); } static Vector3 Monde(Vector3 p) { var l = Acte1.TABLE[^1]; return l.centre + l.sens * p; }
     public void Jouer(G g, float f = .35f) { if (Geste == g) return; Geste = g; temps[(int)g] = 0; fondu = f; }
-    float Allure(G g, float t) { if (RYTHME.TryGetValue(g, out var l)) foreach (var (a, v) in l) if (t < a) return v * Ardeur; return 1; }
+    float Allure(G g, float t) { if (RYTHME.TryGetValue(g, out var l)) foreach (var (a, v) in l) if (t < a) return v * (g == G.Cage && t is > 12 and < 16 ? 1 : Ardeur); return 1; }      // however angry he is, the way to his blocks takes as long
     /// Turns so that this point of his frame comes over the orc.
     float Tourner(Vector3 vers, Vector3 ou, float pas) { float a = Mathf.DeltaAngle(transform.eulerAngles.y, (Mathf.Atan2(vers.x, vers.z) - Mathf.Atan2(ou.x, ou.z)) * Mathf.Rad2Deg); transform.Rotate(0, Mathf.Clamp(a, -pas, pas), 0); return Mathf.Abs(a); }
     void Update()
@@ -118,7 +118,7 @@ using UnityEngine.Playables;
             if (Geste == G.Fleau) Fendre(Passe, t); else if (Geste == G.Moulinet) Tournoyer(Passe, t); else if (Geste == G.Herse) Resserrer(Passe, t); else if (Geste == G.Cage) Eclairer(Passe, t); else if (Geste == G.Chute) Choir(Passe, t); else if (Geste == G.Assise) Repousser(t);
             if (t >= gestes[(int)Geste].length - .02f) Finir();
         }
-        Renverser(); Marquer(dt); Rouler(dt); Pleuvoir(dt, Geste == G.Moulinet && t is > 5.2f and < 9.2f);
+        Renverser(); Marquer(dt); Rouler(dt); Pleuvoir(dt, Geste == G.Moulinet && t is > 6.9f and < 10.9f);
     }
     void Finir()
     {
@@ -150,7 +150,7 @@ using UnityEngine.Playables;
     /// For the test bench: told of all that hurts, whoever stands there.
     public static System.Action<System.Func<Vector3, bool>> Temoin; void Dire(Vector3 p, float r, float allonge) { var q = Quaternion.Inverse(transform.rotation); float b = .25f * Orc.I.Taille; Temoin(x => { var l = q * Plat(x - p); l.x /= r + b; l.z /= r * allonge + b; return l.x * l.x + l.z * l.z < 1; }); }
     Vector3 Ou(Choc c) => c.anneau ? anneau : Geste == G.Volte ? pivot + depart * (Quaternion.AngleAxis(-180 * ampleur, Vector3.up) * (c.ou - AXE)) : transform.TransformPoint(c.os != null ? reperes[c] : c.ou);
-    void Abattre(Choc c) { var p = Ou(c); if (c.eclat) { Effet.Lancer(Orc.I.donnees.sorts[5], 0, p, Quaternion.LookRotation(Vector3.up), 1.6f); Orc.I.sorts.Souffler(p, Vector3.up * 2, 26, true, 1.4f, .6f); } if (c.poids <= 0) Poudrer(p, c.r, 40, Vector3.zero); else Briser(transform.TransformPoint(c.trou ?? transform.InverseTransformPoint(p)), Mathf.Min(c.r, 3.1f), c.poids, c.poids >= 1); Frapper(p, c.r, c.force, c.allonge); }
+    void Abattre(Choc c) { var p = Ou(c); if (c.eclat) { Effet.Lancer(Orc.I.donnees.sorts[5], 0, p, Quaternion.LookRotation(Vector3.up), 1.6f); Orc.I.sorts.Souffler(p, Vector3.up * 2, 26, true, 1.4f, .6f); } if (c.poids <= 0) Poudrer(p, c.r, 40, Vector3.zero); else Briser(transform.TransformPoint(c.trou ?? transform.InverseTransformPoint(p)), Mathf.Min(c.r, 3.1f), c.poids, c.poids >= 1); if (c.force > 0) Frapper(p, c.r, c.force, c.allonge); }
     /// The blocks and their chains sweep the floor.
     void Balayer(float dt, bool deux, float force)
     {
@@ -162,7 +162,7 @@ using UnityEngine.Playables;
     /// The shadow of what comes down, tighter as it nears.
     void Signer(MeshRenderer o, Choc c, float t)
     {
-        float f = c.signe < 0 ? 0 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(c.signe, Mathf.Lerp(c.signe, c.t, .6f), t)); o.enabled = f > 0 && t < c.t; if (!o.enabled) return; o.transform.SetPositionAndRotation(Ou(c) + Vector3.up * .06f, transform.rotation * Quaternion.Euler(90, 0, 0)); float l = c.r * 2 * Mathf.Lerp(1.45f, 1.12f, Mathf.InverseLerp(c.signe, c.t, t)); o.transform.localScale = new(l, l * c.allonge, 1); bloc.Clear(); bloc.SetFloat(FORCE, f); o.SetPropertyBlock(bloc);
+        float f = c.signe < 0 ? 0 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(c.signe, Mathf.Lerp(c.signe, c.t, .6f), t)); o.enabled = f > 0 && t < c.t; if (!o.enabled) return; o.transform.SetPositionAndRotation(Ou(c) + Vector3.up * .06f, transform.rotation * Quaternion.Euler(90, 0, 0)); float u = Mathf.InverseLerp(c.signe, c.t, t), l = c.r * 2 * (c.force > 0 ? Mathf.Lerp(1.45f, 1.12f, u) : 1.05f); o.transform.localScale = new(l, l * c.allonge, 1); bloc.Clear(); bloc.SetFloat(FORCE, c.force > 0 ? f : Mathf.Clamp01(u * 8)); if (c.force <= 0) bloc.SetFloat(CERCLE, u); o.SetPropertyBlock(bloc);
     }
     /// His foot opens the paving, and the crack runs towards where the block will land.
     void Fendre(System.Func<float, bool> Passe, float t)
