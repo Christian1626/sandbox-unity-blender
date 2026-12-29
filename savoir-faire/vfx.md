@@ -85,6 +85,8 @@ Réglages détaillés (palette, couches, chronologie, pièges Blender) : skill `
 - **Effet réutilisé qui garde la taille de sa dernière sortie** : remettre l'échelle à chaque lancer.
 - **Or qui vire au citron** : les deux faces d'une étincelle s'ajoutent. Baisser sa force, et garder un vert à 40 % du rouge en couleurs linéaires.
 - **Sort d'un orc qui change de taille** : le calculer en mètres d'un orc adulte, bruit compris, et ne passer au monde qu'à la fin (`Sorts.Ech`, `_SortT` ; `Orc.Taille`, `_OrcT` pour le corps). Taille prise au départ du sort, gardée jusqu'au bout. Le monstre garde ses propres longueurs dans les zones de touche. Preuve : même image qu'avant à la taille 1, même image en petit à 0,75 m.
+- **Écran entier en traînées floues** : l'onde de choc (`Arene.Percuter`) partait d'un point hors champ ; plus son centre est loin, plus les traînées sont longues. Elle s'éteint maintenant hors de l'écran.
+- **Esquive mordue quand même** : un monstre qui bondit suivait sa cible jusqu'au décollage. Figer la visée au début de la préparation, puis compter les touches, immobile puis en marchant (`Essai`, séquence `lac_os_rodeur`).
 - **Monstres tués d'affilée qui figent l'image** : une coupe prend environ 10 ms. La calculer sur un autre fil juste avant, pose tenue, et remplir les listes au chargement.
 
 ## Recettes

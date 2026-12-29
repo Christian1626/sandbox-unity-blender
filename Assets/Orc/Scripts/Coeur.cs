@@ -8,22 +8,27 @@ public class Coeur : MonoBehaviour
 {
     public static readonly List<Coeur> Tous = new(); public const float PART = .15f; public const float HAUT = 1.25f; const int NB = 3, LOURDS = 7; public const float LARGE = 1.35f; const float RAYON = .80f, VIE = 10, SOUFFLE = 5, FIN = 3.2f;      // the living ones; metres; blows of the sword at the size he starts with; seconds the wood takes to fall. LOURDS: no more big husks than that at once, or they hide him
     static readonly Vector3[] OU = { new(-19, 0, -2), new(19, 0, -8), new(3, 0, 21) }, PIEDS = { new(-1.44f, 0, -.74f), new(1.45f, 0, -.84f), new(0, 0, 1.55f) };      // in the frame of the lake; feet of its trunks, same numbers as in coeur.py
-    public float Vie => vie / (VIE * Partie.DEBUT * Partie.DEBUT * Partie.DEBUT); public int Tenue => LIENS - casses; float vie, coup, mort = -1, dernier = -9, temps; readonly HashSet<int> passes = new();
+    public float Vie => vie / Entiere; protected virtual float Entiere => VIE * Partie.DEBUT * Partie.DEBUT * Partie.DEBUT; public int Tenue => LIENS - casses; protected float vie, coup, mort = -1; float dernier = -9, temps; readonly HashSet<int> passes = new();
     const int LIENS = 4, PLAIES = 12; static readonly Vector3 TETE = new(0, 2.35f, .05f), CENTRE = new(0, 1.286f, 0); static readonly Vector3[] CASSE = { new(-.85f, 1.32f, -.33f), new(.80f, 1.46f, -.43f), new(-.39f, 2.03f, -.28f), new(.27f, 2.12f, -.22f) };      // what it hangs from; its middle; where its roots break: printed by coeur.py
     readonly Vector4[] plaies = new Vector4[PLAIES]; int nPlaies, casses, sens; Vector4 liens; Vector2 pente, vPente; float bas, vBas, goutte;      // how it hangs: how far its foot is pushed, in radians, and how low it has come
     /// All three alive again, at the start of a run. They face the middle of the lake.
     public static void Planter() { Oter(); var l = Acte1.TABLE[0]; foreach (var x in OU) { var c = Instantiate(Resources.Load<Coeur>("Acte1/Coeur")); c.transform.SetPositionAndRotation(l.centre + l.sens * x, l.sens * Quaternion.LookRotation(x)); c.vie = VIE * Partie.DEBUT * Partie.DEBUT * Partie.DEBUT; Tous.Add(c); } Barrer(); }
     /// As if they had never been there.
-    public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) Destroy(c.gameObject); Tous.Clear(); Barrer(); }
+    public static void Oter() { foreach (var c in FindObjectsByType<Coeur>()) if (c is not Attache) Destroy(c.gameObject); Tous.RemoveAll(c => c is not Attache); Barrer(); }
     static void Barrer() { var d = new List<Vector3>(); foreach (var c in Tous) { var p = c.transform.position; d.Add(new(p.x, p.z, RAYON)); foreach (var x in PIEDS) { p = c.transform.TransformPoint(x); d.Add(new(p.x, p.z, .28f)); } } Acte1.I.Barrer(typeof(Coeur), d.ToArray()); }
     /// The one a blow of his would reach from where he stands, null for none. LARGE: its trunks count, or he would strike in vain from behind one.
     public static Coeur Devant(Orc o) { foreach (var c in Tous) { var x = c.transform.position - o.transform.position; x.y = 0; if (x.magnitude < LARGE + 2.4f * o.Taille && Vector3.Dot(o.transform.forward, x.normalized) > .4f) return c; } return null; }
     /// force: how many blows of the sword it is worth. n: the number of this blow, 0 for what bites again and again.
     public void Blesser(float force, int n = 0)
     {
-        if (mort >= 0 || (n == 0 ? Time.time < dernier + .3f : !passes.Add(n))) return; bool coupe = n != 0; dernier = Time.time; vie -= force * Partie.Coup; coup = 1; if (nPlaies == 0) sens = Random.Range(0, 2); Vector3 vers = Orc.I.transform.position - transform.position, p; vers.y = 0; vers.Normalize(); p = transform.position + vers * (RAYON * .8f) + Vector3.up * Mathf.Max(.55f * Orc.I.Taille, .7f);
+        if (mort >= 0 || (n == 0 ? Time.time < dernier + .3f : !passes.Add(n))) return; bool coupe = n != 0; dernier = Time.time; vie -= force * Partie.Coup; coup = 1; Vector3 vers = Orc.I.transform.position - transform.position, p; vers.y = 0; vers.Normalize(); p = transform.position + vers * (RAYON * .8f) + Vector3.up * Mathf.Max(.55f * Orc.I.Taille, .7f);
         Effet.Lancer(Orc.I.donnees.demesure[5], 3, p, Quaternion.LookRotation(vers), .6f); Partie.Eclats(p, vers, coupe ? .8f : .5f); if (coupe) { Orc.I.sons.Entamer(); Arene.I.Percuter(p, .030f); Arene.I.Secouer(9, 18); Arene.I.Ralentir(.40f, .10f); } else Orc.I.sons.Toucher();      // time only slows on a blow: a spell that bites on and on would stutter
-        var l = transform.InverseTransformDirection(vers); vPente -= new Vector2(l.x, l.z) * (1.3f * Mathf.Sqrt(Mathf.Clamp(force, .3f, 2.5f))); while (nPlaies < Mathf.Min(PLAIES, Mathf.CeilToInt((1 - Vie) * PLAIES))) Ecorcher(l); while (vie > 0 && casses < LIENS && 1 - Vie > (casses + .99f) / (LIENS + 1)) Casser(casses++); if (vie <= 0) Mourir();
+        Marquer(force, vers); if (vie <= 0) Mourir();
+    }
+    /// What this blow does to its look.
+    protected virtual void Marquer(float force, Vector3 vers)
+    {
+        if (nPlaies == 0) sens = Random.Range(0, 2); var l = transform.InverseTransformDirection(vers); vPente -= new Vector2(l.x, l.z) * (1.3f * Mathf.Sqrt(Mathf.Clamp(force, .3f, 2.5f))); while (nPlaies < Mathf.Min(PLAIES, Mathf.CeilToInt((1 - Vie) * PLAIES))) Ecorcher(l); while (vie > 0 && casses < LIENS && 1 - Vie > (casses + .99f) / (LIENS + 1)) Casser(casses++);
     }
     /// Plates of bark fly off on the side of the blow, where they still are.
     void Ecorcher(Vector3 l)
@@ -36,7 +41,7 @@ public class Coeur : MonoBehaviour
     {
         int k = n / 2 * 2 + (n + sens) % 2; liens[k] = .001f; Vector3 p = transform.TransformPoint(CASSE[k]), v = Vector3.ProjectOnPlane(p - transform.position, Vector3.up).normalized; vBas += 1.1f; Orc.I.sons.Rompre(); Effet.Lancer(Orc.I.donnees.sorts[5], 0, p, Quaternion.LookRotation(Vector3.up, -v), .7f); Partie.Eclats(p, v, 1.5f); Orc.I.sorts.Souffler(p, Vector3.up, 16, true, .34f, .12f); Arene.I.Percuter(p, .045f); Arene.I.Secouer(26, 38); Arene.I.Ralentir(.25f, .20f);
     }
-    void Mourir()
+    protected virtual void Mourir()
     {
         mort = 0; for (int k = 0; k < LIENS; k++) if (liens[k] == 0) liens[k] = .001f; Tous.Remove(this); Barrer(); var p = transform.position; var o = Orc.I; o.sons.Effort(); o.sons.FrapperSol(); Arene.I.Ralentir(.28f, .34f); Arene.I.Secouer(56, 74); Arene.I.Percuter(p + Vector3.up * HAUT, .05f); Effet.Lancer(o.donnees.sorts[5], 0, p + Vector3.up * HAUT, Quaternion.LookRotation(Vector3.up), 1.3f); Ondes.Percer(p, 1.6f, .22f);
         int n = Mathf.Clamp(LOURDS - Ecorce.Tous.FindAll(e => e.Vivant && e.Ech > .6f).Count, 2, NB - Tous.Count + 2); Partie.I.Trancher(p, n); var l = Ecorce.Tous.FindAll(e => e.Vivant); l.Sort((a, b) => (a.transform.position - p).sqrMagnitude.CompareTo((b.transform.position - p).sqrMagnitude));      // those that fall come back as the big ones: enough of them have to

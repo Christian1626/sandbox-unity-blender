@@ -55,6 +55,7 @@ Dix skills officiels de `Unity-Technologies/skills` (Unity Companion License), a
 - Un contrôle trop parfait est suspect : vérifier qu'il échoue sur une version connue mauvaise.
 - Un défaut vu dans un essai peut venir de l'essai. Figer l'image et couper un élément à la fois avant de corriger le jeu : une nappe blanche à 0,75 m venait de huit monstres pas encore nés, posés par l'essai dans l'orc.
 - L'agent n'entend pas les sons et ne voit pas une vidéo en mouvement : le dire, l'œil et l'oreille de l'utilisateur décident.
+- Un prefab fabriqué pendant que le jeu tourne est enregistré avec son script éteint : la créature existe, mais ne vit jamais. Quitter le jeu avant de lancer un menu Orc.
 - Après un nouvel export FBX, Unity garde les anciennes longueurs de clips tant que le menu Orc > « 1 bis Modele » puis « 4 Scene » n'est pas relancé.
 - Modifier la scène ouverte sur le disque affiche une boîte qui bloque l'éditeur. Enregistrer `Arene.unity` depuis l'éditeur ajoute environ 150 lignes de lumière sans rapport : modifier le texte du fichier, puis rouvrir.
 - Sous Windows, les liens de `.claude/skills` arrivent comme de petits fichiers texte et les skills ne se chargent pas : lire directement `.agents/skills/<nom>/SKILL.md`.

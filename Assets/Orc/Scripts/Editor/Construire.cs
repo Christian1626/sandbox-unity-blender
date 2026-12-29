@@ -28,7 +28,7 @@ public static partial class Construire
     static Color Coul(float[] a) => new(a[0], a[1], a[2]);
     static T Sauver<T>(T o, string chemin) where T : UnityEngine.Object { AssetDatabase.DeleteAsset(chemin); AssetDatabase.CreateAsset(o, chemin); return o; }
 
-    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Demesure(); Ecorces(); Sortileges(); Scene(); }
+    [MenuItem("Orc/Tout reconstruire")] public static void Tout() { Importer(); Matieres(); Prefabs(); Demesure(); Ecorces(); Rodeurs(); Sortileges(); Scene(); }
     /// Runs steps and writes the result to a new file, so that a remote caller can time out without losing it.
     public static void Lancer(string etapes, string rapport)
     {
@@ -54,10 +54,10 @@ public static partial class Construire
     /// Alone after a new export: the clips are read again, their lengths may have changed.
     [MenuItem("Orc/1 bis Modele")] public static void Modele()
     {
-        AssetDatabase.Refresh(); foreach (var nom in new[] { "Orc", "Ecorce" })
+        AssetDatabase.Refresh(); foreach (var nom in new[] { "Orc", "Ecorce", "Rodeur" })
         {
         var m = (ModelImporter)AssetImporter.GetAtPath(R + $"Modele/{nom}.fbx"); m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.meshCompression = ModelImporterMeshCompression.Off;
-        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = m.generateMeshLods = nom == "Ecorce"; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
+        m.indexFormat = ModelImporterIndexFormat.Auto; m.animationCompression = ModelImporterAnimationCompression.Off; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.isReadable = m.generateMeshLods = nom != "Orc"; m.globalScale = nom == "Rodeur" ? Ecorce.HAUT / Ecorce.GRAND : 1; m.optimizeGameObjects = false; m.resampleCurves = false; m.maxBonesPerVertex = 4; m.skinWeights = ModelImporterSkinWeights.Standard;
         var cl = m.defaultClipAnimations; foreach (var c in cl) { c.name = c.takeName.Split('|').Last(); c.loopTime = c.name is not ("Combo" or "Attaque" or "Surf"); c.wrapMode = WrapMode.Default; } m.clipAnimations = cl; m.SaveAndReimport();
         }
     }

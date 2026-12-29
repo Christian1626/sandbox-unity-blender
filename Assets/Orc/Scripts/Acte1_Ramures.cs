@@ -15,8 +15,9 @@ using UnityEngine.Rendering;
 
     void Awake()
     {
-        var f = new float[places.bytes.Length / 4]; Buffer.BlockCopy(places.bytes, 0, f, 0, f.Length * 4); int n = f.Length / MOTS; var ordre = new int[n]; var rang = new float[n]; for (int i = 0; i < n; i++) { ordre[i] = i; rang[i] = f[i * MOTS + 2]; } Array.Sort(rang, ordre);      // along the river
-        var d = new float[f.Length]; ou = new Vector3[n]; forme = new byte[n]; taille = new float[n]; enfoui = new bool[n]; var bornes = new System.Collections.Generic.List<int>(); var bo = new System.Collections.Generic.List<Bounds>(); float fin = float.MinValue;
+        var f = new float[places.bytes.Length / 4]; Buffer.BlockCopy(places.bytes, 0, f, 0, f.Length * 4); int n = 0; for (int i = 0; i < f.Length / MOTS; i++) { if (Gueule.Devant(transform.TransformPoint(f[i * MOTS], f[i * MOTS + 1], f[i * MOTS + 2]))) continue; Array.Copy(f, i * MOTS, f, n++ * MOTS, MOTS); }      // one fights in front of the skull
+        var ordre = new int[n]; var rang = new float[n]; for (int i = 0; i < n; i++) { ordre[i] = i; rang[i] = f[i * MOTS + 2]; } Array.Sort(rang, ordre);      // along the river
+        var d = new float[n * MOTS]; ou = new Vector3[n]; forme = new byte[n]; taille = new float[n]; enfoui = new bool[n]; var bornes = new System.Collections.Generic.List<int>(); var bo = new System.Collections.Generic.List<Bounds>(); float fin = float.MinValue;
         for (int i = 0; i < n; i++)
         {
             int a = ordre[i] * MOTS, b = i * MOTS; var q = transform.rotation * new Quaternion(f[a + 4], f[a + 5], f[a + 6], f[a + 7]); ou[i] = transform.TransformPoint(f[a], f[a + 1], f[a + 2]); forme[i] = (byte)f[a + 10]; taille[i] = f[a + 3]; enfoui[i] = f[a + 9] - f[a + 1] > .16f; (d[b], d[b + 1], d[b + 2], d[b + 3], d[b + 4], d[b + 5], d[b + 6], d[b + 7]) = (ou[i].x, ou[i].y, ou[i].z, f[a + 3], q.x, q.y, q.z, q.w); Array.Copy(f, a + 8, d, b + 8, 4);

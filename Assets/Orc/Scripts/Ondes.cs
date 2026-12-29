@@ -38,7 +38,7 @@ using UnityEngine.Rendering;
         var o = Orc.I.transform.position; float taille = Orc.I.Taille, foule = .036f * Mathf.Lerp(1, .5f, debout.Count / 60f); foreach (var p in Orc.I.veuve ? veuve ??= Pieds(Orc.I.veuve.animator) : orc) Fouler(p, .12f * taille, .06f * taille, taille);
         foreach (var e in Ecorce.Tous)              // a crowd treads more softly, or the lake turns into a sea
         {
-            var p = e.transform.position; bool la = e.Vivant && (p - o).sqrMagnitude < 240; if (la && debout.Add(e)) { if (!pieds.ContainsKey(e)) pieds[e] = Pieds(e.peau.bones, "pied_L", "orteils_L", "pied_R", "orteils_R"); foreach (var x in pieds[e]) x.connu = false; }
+            var p = e.transform.position; bool la = e.Vivant && (p - o).sqrMagnitude < 240; if (la && debout.Add(e)) { if (!pieds.ContainsKey(e)) pieds[e] = e.rodeur ? Pieds(e.peau.bones, "main_L", "doigt1_L", "main_R", "doigt1_R") : Pieds(e.peau.bones, "pied_L", "orteils_L", "pied_R", "orteils_R"); foreach (var x in pieds[e]) x.connu = false; }
             if (la) foreach (var x in pieds[e]) Fouler(x, .09f * Mathf.Max(e.Ech, .7f), foule * e.Ech, e.Ech); else if (debout.Remove(e) && !e.Vivant) for (int i = 0; i < 4; i++) futurs.Add((Time.time + .25f + .13f * i, p + new Vector3(Random.Range(-.6f, .6f), 0, Random.Range(-.6f, .6f)) * e.Ech, Random.Range(.12f, .26f) * Mathf.Max(e.Ech, .6f), .035f * e.Ech));      // its pieces, as they come down
         }
         var l = lame.transform.position; float v = (l - lameOu).magnitude / dt; if (lame.isActiveAndEnabled && lame.Bas < .10f && v > .3f && v < 60) Ajouter(lameOu, l, .075f, 0, .02f * Mathf.Clamp01(v / 2) * (1 - Mathf.Clamp01(lame.Bas / .10f)), SILLON); lameOu = l;

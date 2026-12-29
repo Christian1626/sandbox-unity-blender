@@ -24,7 +24,7 @@ using UnityEngine.Rendering;
     {
         new("Lac",      "lac noir",          100,   0, -10, new(1, 0, 0, 0), new(.22f, 5),  P(0, -9, 25), P(0, 0, 30), P(0, 9, 25), P(0, 30, 5)),      // about an ellipse, 30 m to each side, 34 m to each end
         new("Gorge",    "gorge de racines",   93,  58, -12, new(0, 0, .35f, 0), new(1, 6), P(0, -20, 4.5f), P(0, 20, 4.5f)),
-        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(.7f, 6),  P(0, -20, 4.5f), P(0, -11, 11), P(0, 11, 11), P(-.8f, 20, 4.5f)),
+        new("Ossuaire", "ossuaire",           83, 106, -14, new(0, 0, 1, 0), new(.7f, 6),  P(0, -24, 4.5f), P(0, -4, 19), P(0, 4, 19), P(2.5f, 23, 10)),
         new("Riviere",  "rivière de bois",    62, 156, -28, new(0, 0, .45f, 0), new(1, 5), Riviere()),
         new("Vaincus",  "champ des vaincus",  38, 208, -20, new(0, 0, .8f, 0), new(.4f, 3), P(0, -21, 5), P(0, 0, 23), P(0, 21, 5), P(3.5f, 28, 4.5f)),
         new("Cendre",   "forêt de cendre",    14, 264, -14, new(0, 1, 0, 0), new(.45f, 3),  P(0, -23, 5), P(0, 0, 25), P(0, 23, 5)),
@@ -55,11 +55,11 @@ using UnityEngine.Rendering;
         }
         semis = new Semis(this, ob); Ouvrir(); ob.AddRange(semis.obstacles); tous = ob.ToArray();
     }
-    void Start() { Aller(0); foreach (var x in new[] { "Barrage", "Anneau" }) Instantiate(Resources.Load<GameObject>("Acte1/" + x), transform); gameObject.AddComponent<Partie>(); }
+    void Start() { Aller(0); foreach (var x in new[] { "Barrage", "Anneau" }) Instantiate(Resources.Load<GameObject>("Acte1/" + x), transform); gameObject.AddComponent<Gueule>(); gameObject.AddComponent<Partie>(); }
     /// Discs that stop the feet like all the others, and may be taken away: the roots that close the way out of a place, the hearts that feed them. qui: whose; null: none any more.
     public void Barrer(object qui, Vector3[] discs) { fixes ??= tous; poses[qui] = discs; var l = new List<Vector3>(fixes); foreach (var d in poses.Values) if (d != null) l.AddRange(d); tous = l.ToArray(); ici = Vector3.one * 1e6f; compte = -9; Voisiner(Orc.I.transform.position); } Vector3[] fixes; readonly Dictionary<object, Vector3[]> poses = new();
-    /// Back to the start of the act.
-    public void Revenir() => Aller(0);
+    /// Back to the start of the act, or of this place.
+    public void Revenir(int lieu = 0) => Aller(lieu);
     void OnDestroy() { I = null; foreach (var l in TABLE) l.lieu = null; Shader.SetGlobalVector(CARTEV, Vector4.zero); Shader.SetGlobalVector(CHATEAU, Vector4.zero); Shader.SetGlobalVector(AIR, Vector4.zero); }
 
     // ------------------------------------------------------------------ the road

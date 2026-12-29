@@ -9,16 +9,20 @@ public class Racines : MonoBehaviour
     const float RAYON = .9f, HAUT = 2.25f, FIN = 3.2f; static readonly int COUPE = Shader.PropertyToID("_CoupeT"), PHASE = Shader.PropertyToID("_Phase"), SCEAU = Shader.PropertyToID("_Sceau"), PLEIN = Shader.PropertyToID("_SceauPlein"), FONDU = Shader.PropertyToID("_Fondu01");
     void Awake()
     {
-        I = this; var a = Acte1.I; centre = a.Point(Acte1.TABLE[1].s0 + 6.2f, out sens);      // under the first arch of the gorge
-        cote = Vector3.Cross(Vector3.up, sens); large = a.Bord(centre) + 1.2f; transform.SetPositionAndRotation(centre, Quaternion.LookRotation(sens)); bloc = new(); entier = bois.sharedMaterial; fondu = a.Fondre(entier); Montrer(false, false);
+        I = this; bloc = new(); entier = bois.sharedMaterial; fondu = Acte1.I.Fondre(entier); Poser(0); Montrer(false, false);
+    }
+    /// Across the way out of this place: under the first arch of the gorge after the lake, at the head of the dry bed after the ossuary.
+    void Poser(int lieu)
+    {
+        var a = Acte1.I; centre = a.Point(Acte1.TABLE[lieu + 1].s0 + 6.2f, out sens); cote = Vector3.Cross(Vector3.up, sens); large = a.Bord(centre) + 1.2f; transform.SetPositionAndRotation(centre, Quaternion.LookRotation(sens));
     }
     void OnDestroy() { if (I == this) I = null; }
     void Montrer(bool entier, bool tranche) { bois.gameObject.SetActive(entier); coupe.enabled = tranche; sceau.enabled = entier || tranche; lueur.enabled = entier || tranche; }
     /// Does the closed wall stand between the two?
     public static bool Separe(Vector3 a, Vector3 b) => I && I.Ferme && Vector3.Dot(a - I.centre, I.sens) > 0 != Vector3.Dot(b - I.centre, I.sens) > 0;
-    public void Fermer()
+    public void Fermer(int lieu)
     {
-        Oter(); Ferme = true; phase = plein = refus = 0; var l = new List<Vector3>(); for (float x = -large; x <= large; x += RAYON) { var p = centre + cote * x; l.Add(new(p.x, p.z, RAYON)); } Acte1.I.Barrer(this, l.ToArray()); Montrer(true, false); Eclairer();
+        Oter(); Poser(lieu); Ferme = true; phase = plein = refus = 0; var l = new List<Vector3>(); for (float x = -large; x <= large; x += RAYON) { var p = centre + cote * x; l.Add(new(p.x, p.z, RAYON)); } Acte1.I.Barrer(this, l.ToArray()); Montrer(true, false); Eclairer();
     }
     /// As if they had never been there.
     public void Oter() { tCoupe = -1; Montrer(false, false); Ouvrir(); }

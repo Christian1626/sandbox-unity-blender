@@ -44,7 +44,10 @@ Shader "Orc/Acte1 Os"
         void Fondre(float4 cs, float3 ws)
         {
         #if defined(_P_FONDU)
-            clip(_Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.)) - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
+            float vu = _Fondu01 * (1. - Lis(distance(ws.xz, _WorldSpaceCameraPos.xz), 86., 88.));
+            // a root that holds the mouth, _Fondu01 at 2, is always there, like a heart in Acte1_Bois.shader: only what touches the lens goes, and a soft window in front of him when he stands behind it
+            if (_Fondu01 > 1.5) { float3 r = ws - _WorldSpaceCameraPos, o = _OrcVue.xyz - _WorldSpaceCameraPos; float d = length(r), loin = dot(o, r / d); o -= r / d * loin; o.y *= .62; vu = Lis(d, .7, 1.3) * (1. - .94 * (1. - Lis(length(o) / _OrcT, .7, 1.4)) * Lis(loin - d, .25, .6)); }
+            clip(vu - frac(52.9829189 * frac(dot(floor(cs.xy), float2(.06711056, .00583715)))));
         #endif
         }
         ENDHLSL

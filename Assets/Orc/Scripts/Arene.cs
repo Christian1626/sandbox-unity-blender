@@ -14,20 +14,26 @@ using UnityEngine.Rendering.Universal;
     [System.NonSerialized] public Effet slam; [System.NonSerialized] public Vector3? viseeFixe;
     float epaule, epauleVit, secV = 1e9f, secFin, zoomVu, zoomVit; Vector3 point, vit; Color fond; float champ; Quaternion[] poses; static readonly int ECRAN = Shader.PropertyToID("_ChocEcran"), ORC = Shader.PropertyToID("_OrcVue"), FEU = Shader.PropertyToID("_BrumeFeu"), SOUFFLE = Shader.PropertyToID("_BrumeSouffle"), BRUME = Shader.PropertyToID("_BrumeForce"), TAILLE = Shader.PropertyToID("_OrcT");
     Light lune; Color teinteStudio; bool enVideo = true; Sillage sillage;
+    int rodeurs; public Ecorce UnRodeur => System.Array.Find(horde, e => e.rodeur);
     void Awake()
     {
         I = this; cam.GetUniversalAdditionalCameraData().dithering = true; fond = cam.backgroundColor; champ = cam.fieldOfView; point = cible.position; zoomVu = distance;
         poses = System.Array.ConvertAll(studio, l => l.transform.rotation); lune = RenderSettings.sun; teinteStudio = lune.color;
-        sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < Ecorce.MAX; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent); horde = Ecorce.Tous.ToArray(); Peupler(monstres);
+        sillage = new Sillage(poussieres); Semer(); for (int i = Ecorce.Tous.Count; i < Ecorce.MAX; i++) Instantiate(Ecorce.Tous[0], Ecorce.Tous[0].transform.parent); var ro = Acte1.Voulu ? Resources.Load<Ecorce>("Acte1/Rodeur") : null; if (ro) for (int i = 0; i < 8; i++) Instantiate(ro, Ecorce.Tous[0].transform.parent); horde = Ecorce.Tous.ToArray(); Peupler(monstres);
     }
     /// After every other Update: the husks have moved, their poses are worked out all at once, then those that were hit fall apart.
     void Update() { Ecorce.Animer(); Ecorce.Achever(); }
     /// Changes how many monsters there are at the same time. The ones too many leave at once, those still in the mist first, then the furthest.
-    public void Peupler(int n)
+    /// r: how many of them are prowlers; none given, as many as before.
+    public void Peupler(int n, int r = -1)
     {
-        monstres = Mathf.Clamp(n, 10, Ecorce.MAX); float Loin(Ecorce e) => e.Debout ? Vector3.Distance(e.transform.position, cible.position) : 99;
-        while (Ecorce.Tous.Count > monstres) { var x = Ecorce.Tous[0]; foreach (var e in Ecorce.Tous) if (Loin(e) >= Loin(x)) x = e; x.gameObject.SetActive(false); }
-        foreach (var e in horde) if (Ecorce.Tous.Count < monstres) e.gameObject.SetActive(true); Ecorce.Etaler();
+        monstres = Mathf.Clamp(n, 10, Ecorce.MAX); if (r >= 0) rodeurs = r; float Loin(Ecorce e) => e.Debout ? Vector3.Distance(e.transform.position, cible.position) : 99;
+        foreach (bool quatre in new[] { true, false })
+        {
+            int veut = quatre ? rodeurs : monstres - rodeurs, y = Ecorce.Tous.FindAll(e => e.rodeur == quatre).Count; for (; y > veut; y--) { Ecorce x = null; foreach (var e in Ecorce.Tous) if (e.rodeur == quatre && (!x || Loin(e) >= Loin(x))) x = e; x.gameObject.SetActive(false); }
+            foreach (var e in horde) if (y < veut && e.rodeur == quatre && !e.gameObject.activeSelf) { e.gameObject.SetActive(true); y++; }
+        }
+        Ecorce.Etaler();
         Affiner();
     }
     /// The more they are, the sooner the far ones lose triangles; at ten nothing changes, unless the player asks for less.
@@ -144,7 +150,7 @@ using UnityEngine.Rendering.Universal;
         cam.transform.SetPositionAndRotation(vise + arriere * dist, q * Quaternion.Euler(-Mathf.Atan(sy * 36 / f) * Mathf.Rad2Deg, Mathf.Atan(sx * 36 / f) * Mathf.Rad2Deg, 0));
 
         float zoom = V < 56 ? 0 : V < 57 ? .07f * (V - 56) : Mathf.Max(0, .07f * (1 - (V - 57) / 4)), sep = V < 55 ? 0 : V < 57 ? .012f : Mathf.Max(0, .012f * (1 - (V - 57) / 3)); Vector3 c = V < 0 ? Vector3.zero : cam.WorldToViewportPoint(slam.transform.TransformPoint(donnees.impact + Vector3.up * .4f));
-        if (coupForce > zoom) { zoom = coupForce; c = cam.WorldToViewportPoint(coupPoint); }
+        if (coupForce > zoom) { c = cam.WorldToViewportPoint(coupPoint); zoom = c.z <= 0 ? 0 : coupForce * Mathf.Clamp01(1 - (Mathf.Max(Mathf.Abs(c.x - .5f), Mathf.Abs(c.y - .5f)) - .5f) / .3f); }      // a shock out of sight would smear the whole picture: the farther its centre, the longer the streaks
         Shader.SetGlobalVector(ECRAN, new Vector4(c.x, c.y, zoom, V < 0 ? 0 : sep));
     }
 }

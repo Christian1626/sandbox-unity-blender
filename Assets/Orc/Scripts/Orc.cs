@@ -74,7 +74,7 @@ public class Orc : MonoBehaviour
         if (frappe && ((V > SORTIE[coup] && axe.sqrMagnitude > .01f && (coup == 2 || !suite && !tenu)) || V >= FIN)) frappe = false;
         Ravager(); Vector3 depart = transform.position;
         if (sorts.Glisse) Glisser(dt, axe); else if (sorts.tornade.Tourne) Tournoyer(dt, axe); else if (sorts.salve.Tient) Saluer(dt, sorts.salve.Pas, 300); else if (sorts.acier.Tient) Saluer(dt, sorts.acier.Pas, sorts.acier.Vire); else if (frappe) Combattre(dt); else Marcher(dt, axe, courir);
-        if (recul.sqrMagnitude > .01f) { var p = transform.position; Deplacer(recul * dt); recul *= Mathf.Exp(-7 * dt); if (frappe) ancre += transform.position - p; }
+        if (recul.sqrMagnitude > .01f || vent != Vector3.zero) { var p = transform.position; Deplacer((recul + vent) * dt); vent = Vector3.zero; recul *= Mathf.Exp(-7 * dt); if (frappe) ancre += transform.position - p; }
         Vitesse = dt > 0 ? (transform.position - depart) / dt : Vector3.zero;
         poids = Mathf.MoveTowards(poids, frappe ? 1 : 0, dt / (frappe ? .09f : vitesse != 0 ? .22f : .38f)); Poser(dt, transform.position != depart); sorts.Poser(dt); sorts.tornade.Poser(dt); sorts.colosse.Poser(); Flechir(); Aura();
     }
@@ -102,7 +102,7 @@ public class Orc : MonoBehaviour
         if (k != null && (k.FindKeyOnCurrentKeyboardLayout("m") ?? k.mKey).wasPressedThisFrame) Agir("M");   // the letter M, which moves from one layout to the other
         if (k != null && k.lKey.wasPressedThisFrame) Agir("L"); if (k != null && k.kKey.wasPressedThisFrame) { Agir("K"); return; }
         if (!Partie.En && Raccourcis.Appuyee(Raccourcis.SOIN)) { Voile.Soigner(veuve ? veuve.transform : transform); Vie = Mathf.Min(1, Vie + SOIN); }      // to try the heal, until the second hero can cast it
-        if (k != null && k.jKey.wasPressedThisFrame && !Raccourcis.Prend(Key.J)) Agir("J"); if (k != null && k.tKey.wasPressedThisFrame && !Raccourcis.Prend(Key.T)) Agir("T"); if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
+        if (k != null && k.jKey.wasPressedThisFrame && !Raccourcis.Prend(Key.J)) Agir("J"); if (k != null && k.tKey.wasPressedThisFrame && !Raccourcis.Prend(Key.T)) Agir("T"); if (k != null && k.gKey.wasPressedThisFrame) Gueule.Vent = !Gueule.Vent; if (k != null && k.vKey.wasPressedThisFrame) Agir("V"); if (k != null && k.fKey.wasPressedThisFrame && !Raccourcis.Prend(Key.F)) Agir("F");      // a spell may already have F
         if (k != null)                                                                          // keys are named after their place on a US keyboard: wasd is ZQSD, q and e are A and E
         {
             float tour = Axe(k.eKey.isPressed && !Raccourcis.Prend(Key.E) || k.rightArrowKey.isPressed, k.qKey.isPressed && !Raccourcis.Prend(Key.Q) || k.leftArrowKey.isPressed); if (!tourne) cap += tour * rotationClavier * Time.deltaTime;
@@ -160,7 +160,7 @@ public class Orc : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ keys on screen
-    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "J", "Partie de l'acte 1 : ", "T", "Taille, à l'essai : ", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
+    static readonly string[] TOUCHES = { "V", "Personnage : ", "K", "Changer les touches des sorts", "L", "Son : ", "M", "Musique de combat : ", "F", "Rendu allégé : ", "Z  S", "Avancer, reculer", "Q  D", "Pas de côté", "A  E", "Tourner", "Maj", "Marcher", "Clic gauche", "Frapper, maintenir : enchaîner", "J", "Partie de l'acte 1 : ", "T", "Taille, à l'essai : ", "G", "Souffle de la gueule : ", "#0", "Cri : provoquer", "#1", "Colosse de basalte", "#2", "Bande : museler (souris)", "#4", "Tornade, encore : lâcher", "#5", "Salve : trois croissants", "#7", "Acier géant : maintenir, lâcher", "#6", "Lien : attirer (souris)", "#3", "Surf", "Clic droit", "Tourner l'orc et la vue", "Clic molette", "Regarder autour", "Molette", "Zoom", "#9", "Soin, à l'essai", "B  N", "Ennemis, moins ou plus : ", "Page ↑ ↓", "Lieu : ", "Tab", "Revoir les sorts", "Échap", "Pause, options, quitter" };
     const int MENU = 5; bool aide = true;                                             // the first lines are clicked as well
     /// What the menu does, by its key or by a click on its line.
     void Agir(string t)
@@ -168,7 +168,7 @@ public class Orc : MonoBehaviour
         if (t == "V") { if (!frappe && !sorts.Occupe) Veuve.Basculer(this); } else if (t == "K") Raccourcis.Basculer(); else if (t == "L") Options.Son = !Options.Son; else if (t == "M") Musique.I.enabled = !Musique.I.enabled; else if (t == "F") Options.Alleger(); else if (t == "T") { if (!Partie.En) Changer(); } else if (t == "J") { if (Partie.I && !sorts.Occupe) Partie.Basculer(); }
     }
     void Cliquer(Vector2 p) { float y = (Screen.height - p.y) * Options.Haut / Screen.height - Aide.y - 36; int i = Mathf.FloorToInt(y / 26); if (aide && i >= 0 && i < MENU) Agir(TOUCHES[2 * i]); else aide = !aide; }
-    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "J" => Partie.En ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, "T" => $"{Grandeur * HAUT:0.0#} m", _ => "" };
+    string Etat(string t) => t switch { "V" => veuve ? "sorcière" : "guerrier", "L" => Options.Son ? "oui" : "non", "J" => Partie.En ? "oui" : "non", "M" => Musique.I.enabled ? "oui" : "non", "F" => Options.Allege ? Options.Agrandisseur : "non", "B  N" => Arene.I.monstres.ToString(), "Page ↑ ↓" => Acte1.Titre, "T" => $"{Grandeur * HAUT:0.0#} m", "G" => Gueule.Vent ? "oui" : "non", _ => "" };
     bool surAide; GUIStyle texte; string fps = ""; int imageFps; float debutFps;
     /// In units of a screen Options.Haut high. A click folds or unfolds it: IMGUI gets no input event from the Input System, so Lire does the click.
     Rect Aide => new(Options.Haut * Screen.width / Screen.height - 366, 16, 350, aide ? 44 + 13 * TOUCHES.Length : 34);
@@ -273,6 +273,8 @@ public class Orc : MonoBehaviour
     public float Vie { get; private set; } = 1; const float COUP = .10f, RESTE = .04f, CALME = 4, REGAIN = .2f, SOIN = .10f; float chaud;
     /// He has just struck, cast or been hit.
     public bool EnCombat => Time.time < chaud; public void Echauffer() => chaud = Time.time + CALME;
+    /// Pushed at this speed during this picture: the breath of the skull. He goes on with what he was doing.
+    public void Pousser(Vector3 v) => vent = v; Vector3 vent;
     Vector3 recul, choc; float sonne, abri, tChoc = -9; Transform[] echine;
     /// Nothing can hurt him now: he glides, spins, or has just been hit.
     public bool Abrite => Time.time < abri;

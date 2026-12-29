@@ -32,7 +32,7 @@ using UnityEngine.InputSystem;
     /// The crack that fills with embers, its middle at c, in the same units; e: pixels for one unit.
     public static void Crue(Vector2 c, float e, float part, float vis, float t)
     {
-        const float X = LARGE + 40, Y = 30; if (!braise) braise = new Material(Resources.Load<Material>("Hud/Hud_Barre")); braise.SetVector("_Cadre", new(X, Y, 0, 0)); braise.SetFloat("_Part", part); braise.SetFloat("_Vis", vis); braise.SetFloat("_T", t); braise.SetFloat("_Coeurs", Coeur.Tous.Count); Graphics.DrawTexture(new Rect((c.x - X / 2) * e, (c.y - Y / 2) * e, X * e, Y * e), Texture2D.whiteTexture, braise);
+        const float X = LARGE + 40, Y = 30; if (!braise) braise = new Material(Resources.Load<Material>("Hud/Hud_Barre")); braise.SetVector("_Cadre", new(X, Y, 0, 0)); braise.SetFloat("_Part", part); braise.SetFloat("_Vis", vis); braise.SetFloat("_T", t); braise.SetFloat("_Coeurs", Partie.En ? Partie.I.Restent : 0); Graphics.DrawTexture(new Rect((c.x - X / 2) * e, (c.y - Y / 2) * e, X * e, Y * e), Texture2D.whiteTexture, braise);
     }
     void OnGUI()
     {
