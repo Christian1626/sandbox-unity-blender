@@ -1,9 +1,9 @@
 """What the game takes besides Gardien.fbx. b.sh unity.py -- <steps, comma separated> <folder>
-sorts: Gardien_Sorts.fbx, the clips of the four long spells on the skeleton alone. All the clips in one file are over the 100 MB of GitHub.
+sorts: Gardien_Sorts.fbx, the clips of the spells and of what he does to those behind him, on the skeleton alone. All the clips in one file are over the 100 MB of GitHub.
 barreaux: Gardien_Herse.fbx, the bars of herse.py, each one around its own foot, and the piece that fell; one atlas, three textures T_Gardien_Barre_*.png.
 gobo: T_Gardien_Grille.png, what the bars of the mask let through once they are bent (phare.py). Tangents from -1.5 to 1.5, x to the right, z up, in the space of the head."""
 import bpy, os, sys, math, time, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); t0 = time.time(); a = sys.argv[sys.argv.index('--') + 1:]; DOSSIER = a[1]; SORTS = ('Moulinet', 'Herse', 'Cage', 'Chute'); N = 2048
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); t0 = time.time(); a = sys.argv[sys.argv.index('--') + 1:]; DOSSIER = a[1]; SORTS = ('Moulinet', 'Herse', 'Cage', 'Chute', 'Volte', 'Assise'); N = 2048
 FBX = dict(use_selection=True, axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_ALL', add_leaf_bones=False, path_mode='STRIP')
 def propre(f):
     """The repository is public: Blender writes the path of the file inside the FBX."""

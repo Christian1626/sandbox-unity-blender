@@ -193,6 +193,7 @@ class Flanc(Lien):
 class Vent(SQ.Chaines):
     """The rags of commun/, and the air: when what holds them goes fast, a wave runs down each of them, never the same for two. Below 2.5 m/s nothing changes, loops stay loops."""
     def pas(s, pose, monde, dt, formes={}, sol=.012):
+        for _ in range(300 if s.p is None else 0): super().pas(dict(pose), monde, dt, formes, sol)      # they start in the shape they were drawn in: they hang still before the first image
         s.t = getattr(s, 't', 0.) + dt
         for i, (noms, P, par, raide, *_) in enumerate(s.L if s.p else ()):
             q, r = pose[par]; vb = (monde + q + r @ (P[0] - s.OS[par][1]) - s.B[i][0]) / dt; g = vb.length; f = lisse(g, 2.5, 7.) * min(g, 14.) * FLOTTE * (.35 if noms[0].startswith('traine') else 1.)

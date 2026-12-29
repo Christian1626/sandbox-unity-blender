@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// The spells of the guardian that need more than a block on the floor. The whirl: both blocks fly around him and go through the pillars. The gate under the paving: a ring of bars bursts out around the orc and closes in, one of them is broken and that is the way out. The mask: he bends its bars and sweeps the forecourt with a cold light that his own blocks stop. The fall: he lets himself drop, and the shock runs away from his body.
+/// The spells of the guardian that need more than a block on the floor. The whirl: both blocks fly around him and go through the pillars, at his feet he comes down again and again, and what he broke rains. The gate under the paving: a ring of bars bursts out around the orc, or around them both if he is at his feet, closes in, and the floor inside bursts; one of them is broken and that is the way out. The mask: he bends its bars and sweeps the forecourt with a cold light that his own blocks stop, then bends down and looks behind him between his legs. The fall: he lets himself drop, and the shock runs away from his body.
 /// Times are seconds of the clips, places metres; both come from herse.py, phare.py and effets.py in blender/monstres_acte1/gardien/scripts.
 public partial class Gardien
 {
@@ -10,7 +10,7 @@ public partial class Gardien
     // ------------------------------------------------------------------ the whirl
     void Tournoyer(System.Func<float, bool> Passe, float t)
     {
-        if (Passe(1.24f)) { var p = Plat(pieds[0].position + transform.forward * .6f); Briser(p, 1.7f, .6f, false); for (int i = 0; i < 40; i++) { var u = Quaternion.Euler(0, i * 9, 0) * Vector3.forward; Poudrer(p + u * 3, .7f, 1, u * 3); } }
+        if (Passe(1.24f)) { var p = Plat(pieds[0].position + transform.forward * .6f); for (int i = 0; i < 40; i++) { var u = Quaternion.Euler(0, i * 9, 0) * Vector3.forward; Poudrer(p + u * 3, .7f, 1, u * 3); } }
         if (t > 1.7f && t < 9.6f) { Arene.I.Secouer(5, 9); if (Mathf.Repeat(t, .62f) < Time.deltaTime) Orc.I.sons.Fouler(); } if (Passe(9.92f)) { Poudrer(Plat(corps[0].position), 1.4f, 20, Vector3.zero); Arene.I.Secouer(26, 40); }
     }
     /// A block that flies goes through the pillars of the forecourt.
@@ -21,6 +21,30 @@ public partial class Gardien
         if (tGravats > 0 && (tGravats -= Time.deltaTime) <= 0) foreach (Transform x in Porte.I.Gravats) { var p = Plat(x.GetComponent<Rigidbody>().worldCenterOfMass); Poudrer(p, 1, 10, Vector3.zero); Caillasser(p, .8f, 10, 4); }
     }
 
+    // what he broke comes down where the orc stands: nobody rests at his feet while the blocks fly far
+    readonly (Vector3 p, float t)[] averses = new (Vector3, float)[5]; float averse; const float HAUTEUR = 11, TOMBE = .95f;
+    void Pleuvoir(float dt, bool oui)
+    {
+        var o = Orc.I; if (oui && (averse -= dt) < 0) { averse = .55f / Ardeur; int k = System.Array.FindIndex(averses, x => x.t <= 0); if (k >= 0) { var p = Plat(o.transform.position + o.Vitesse * .3f) + Plat(Random.insideUnitSphere) * .7f; averses[k] = (p, TOMBE); if (!pierres) Caillasser(p, .1f, 1, 1); float g = 9.81f * pierres.main.gravityModifierMultiplier; for (int i = 0; i < 9; i++) Rayon.Jeter(pierres, p + Vector3.up * HAUTEUR + Random.insideUnitSphere * (.12f * i), Vector3.down * (HAUTEUR / TOMBE - g * TOMBE / 2), TOMBE + .05f, i == 0 ? .5f : Random.Range(.12f, .32f), Color.white); } }
+        for (int k = 0; k < averses.Length; k++)
+        {
+            var (p, t) = averses[k]; var x = ombres[ombres.Length - 1 - k]; x.enabled = t > 0; if (t <= 0) continue; averses[k].t = t -= dt; x.transform.SetPositionAndRotation(p + Vector3.up * .06f, Quaternion.Euler(90, 0, 0)); x.transform.localScale = Vector3.one * Mathf.Lerp(2.5f, 3.4f, t / TOMBE); bloc.Clear(); bloc.SetFloat(FORCE, Mathf.SmoothStep(0, 1, (TOMBE - t) / .4f)); x.SetPropertyBlock(bloc);
+            if (t <= 0) { x.enabled = false; Frapper(p, 1.1f, .10f); Caillasser(p, .4f, 26, 6); Poudrer(p, .7f, 8, Vector3.zero); Arene.I.Secouer(12, 20); o.sons.Fouler(); }
+        }
+    }
+
+    /// He sits where the orc stood: whoever is caught is pushed out behind him, never towards his legs.
+    void Repousser(float t) { var e = transform.InverseTransformPoint(Orc.I.transform.position); if (t is > 1.98f and < 2.7f && Mathf.Abs(e.x) < 2.4f && e.z is < -.6f and > -6.2f) Orc.I.Pousser(transform.forward * -15); }
+
+    // ------------------------------------------------------------------ the turn about
+    /// His clip is written in the space of his body, the turn is here: degrees every twentieth of a second, from VOLTE_TOUR in clips.py. AXE: the ball of the foot he turns on. ampleur: 1 for half a turn.
+    static readonly float[] TOURS = { 0, 0.1f, 0.3f, 0.5f, 0.8f, 1.2f, 1.5f, 1.7f, 1.9f, 2.0f, 1.6f, 0.5f, -1.2f, -3.2f, -5.5f, -7.9f, -10.1f, -12.2f, -13.9f, -15.0f, -15.8f, -16.5f, -17.0f, -16.7f, -14.9f, -11.7f, -7.7f, -3.0f, 2.0f, 7.3f, 14.2f, 22.5f, 31.5f, 40.9f, 50, 59.3f, 69.1f, 79.2f, 89.4f, 99.2f, 108.5f, 117.2f, 125.8f, 134.3f, 142.3f, 149.6f, 155.8f, 161.1f, 166.0f, 170.6f, 174.7f, 178.0f, 180.4f, 181.8f, 183.1f, 184.1f, 184.7f, 185.0f, 184.7f, 184.0f, 183.0f, 182.0f, 181.0f, 180.3f, 180, 180 }; static readonly Vector3 AXE = new(-1.48f, 0, 1.69f); Vector3 pivot; Quaternion depart; float ampleur;
+    void Pivoter(float t)
+    {
+        if (t < .1f || ampleur == 0) { depart = transform.rotation; pivot = transform.TransformPoint(AXE); ampleur = Mathf.Clamp(Mathf.Repeat(-Vector3.SignedAngle(transform.forward, Plat(Orc.I.transform.position - pivot), Vector3.up), 360) / 180, .8f, 1.2f); }
+        float x = t * 20; int i = Mathf.Min((int)x, TOURS.Length - 2); var q = depart * Quaternion.AngleAxis(-Mathf.Lerp(TOURS[i], TOURS[i + 1], x - i) * ampleur, Vector3.up); transform.SetPositionAndRotation(pivot - q * AXE, q);
+    }
+
     // ------------------------------------------------------------------ the gate under the paving
     // where each bar stands around the ring, degrees from him, the broken one first; how tall; how it leans, sideways and towards the middle; how late it comes
     static readonly float[] AZ = { 157.0f, 186.8f, 204.9f, 223.8f, 239.8f, 257.6f, 275.5f, 291.8f, 310.6f, 328.6f, 346.9f, 362.0f, 380.4f, 397.3f, 417.5f, 434.7f, 450.1f, 471.1f, 488.6f }, HAUTS = { 2.10f, 4.65f, 4.62f, 4.16f, 4.02f, 4.53f, 4.06f, 4.19f, 4.24f, 4.03f, 4.46f, 4.44f, 4.84f, 4.52f, 4.64f, 4.50f, 4.66f, 4.46f, 4.28f },
@@ -28,7 +52,7 @@ public partial class Gardien
     static readonly (float t, float a, float b)[] TRACTIONS = { (4.80f, 5.3f, 4.05f), (6.25f, 4.05f, 2.90f), (7.70f, 2.90f, 1.80f) }; const float POINTENT = 2.45f, SORTENT = 3.35f, TOMBENT = 9.05f, ANNEAU = 5.3f, OUBLI = 26;
     static readonly int HERSE = Shader.PropertyToID("_Herse"), HERSE_AZ = Shader.PropertyToID("_HerseAz");
     Transform racineHerse; Transform[] tiges; MeshRenderer[] fers; Vector3 anneau; Quaternion capHerse; float tHerse = 99;      // tHerse: second of the clip the bars are at; they go on without him if he dies
-    static float Rayon_(float t) { float r = ANNEAU; foreach (var (t0, a, b) in TRACTIONS) r += (b - a) * (1 - Mathf.Pow(1 - Mathf.Clamp01((t - t0) / .34f), 2.2f)); return r; }
+    bool autour; float Rayon_(float t) { float r = ANNEAU; foreach (var (t0, a, b) in TRACTIONS) r += (b - a) * (1 - Mathf.Pow(1 - Mathf.Clamp01((t - t0) / .34f), 2.2f)); return autour ? Mathf.LerpUnclamped(3.2f, ANNEAU, Mathf.InverseLerp(1.8f, ANNEAU, r)) : r; }
     /// Share of its height that is out of the ground.
     static float Sortie(int j, float t)
     {
@@ -37,7 +61,7 @@ public partial class Gardien
     Vector3 Pied(int j, float r) { float a = AZ[j] * Mathf.Deg2Rad; return anneau + capHerse * new Vector3(-r * Mathf.Sin(a), 0, -r * Mathf.Cos(a)); }
     void Resserrer(System.Func<float, bool> Passe, float t)
     {
-        if (Passe(2.2f)) { var l = transform.InverseTransformPoint(Orc.I.transform.position); capHerse = transform.rotation; anneau = Plat(transform.TransformPoint(new(Mathf.Clamp(l.x, -1.8f, 1.8f), 0, Mathf.Clamp(l.z, 10.5f, 15.5f)))); tHerse = t; var az = new float[19]; for (int j = 0; j < 19; j++) { var p = Pied(j, 1) - anneau; az[j] = Mathf.Atan2(p.x, p.z); } Shader.SetGlobalFloatArray(HERSE_AZ, az); }
+        if (Passe(2.2f)) { var o = Plat(Orc.I.transform.position); var l = transform.InverseTransformPoint(o); autour = Plat(l).magnitude < PRES; capHerse = transform.rotation; anneau = Plat(transform.TransformPoint(autour ? new(0, 0, .7f) : new(Mathf.Clamp(l.x, -1.8f, 1.8f), 0, Mathf.Clamp(l.z, 10.5f, 15.5f)))); if (autour) capHerse = Quaternion.LookRotation(o - anneau) * Quaternion.Euler(0, Random.value < .5f ? 105 : -60, 0); CHOCS[G.Herse][2].r = autour ? 3.6f : 2.2f; tHerse = t; var az = new float[19]; for (int j = 0; j < 19; j++) { var p = Pied(j, 1) - anneau; az[j] = Mathf.Atan2(p.x, p.z); } Shader.SetGlobalFloatArray(HERSE_AZ, az); }
         if (Passe(POINTENT + .1f)) { Arene.I.Secouer(8, 14); Orc.I.sons.Fouler(); } if (Passe(SORTENT)) { Arene.I.Secouer(40, 60); Orc.I.sons.FrapperSol(); } float r = Rayon_(t); bool tire = false;
         foreach (var (t0, _, _) in TRACTIONS) { if (Passe(t0)) { Arene.I.Secouer(26, 40); Orc.I.sons.FrapperSol(); Orc.I.sons.Rompre(); } tire |= t > t0 && t < t0 + .40f; }
         for (int j = 0; j < 19; j++)
@@ -58,17 +82,19 @@ public partial class Gardien
         float w = Lisse(SORTENT + RETARDS[0], SORTENT + RETARDS[0] + .55f, t) * (1 - Lisse(14, 16, t)), a = AZ[0] * Mathf.Deg2Rad; if (fers[19].enabled = w > 0) { float d = ANNEAU + .6f + 1.7f * w, b = a - .62f * w; tiges[19].SetPositionAndRotation(anneau + capHerse * new Vector3(-d * Mathf.Sin(b), .10f + 7.6f * w * (1 - w) - (1 - w), -d * Mathf.Cos(b)), capHerse * Quaternion.AngleAxis(-(90 - AZ[0] + (.30f + 1.9f * (1 - w)) * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-1.2f * (1 - w) * Mathf.Rad2Deg, Vector3.forward) * pose); }
         Shader.SetGlobalVector(HERSE, new(anneau.x, anneau.z, r, Lisse(POINTENT, SORTENT, t) * (1 - Lisse(OUBLI - 8, OUBLI, t)))); if (t > OUBLI) tHerse = 99;
     }
+    /// For the test player: the middle of the ring and the way out, while there is one.
+    public (Vector3 ou, Vector3 par)? Breche => tHerse is > SORTENT + .5f and < 8 ? (anneau, Pied(0, Rayon_(tHerse))) : null;
     /// The bars stop the feet: nobody slips between two of them, only through the broken place.
     void Barrer() { if (tHerse > 10) return; float r = Rayon_(tHerse); for (int j = 0; j < 19; j++) if (Sortie(j, tHerse) > .25f) { var p = Pied(j, r); Appuis.Add(new(p.x, p.z, j == 0 ? .06f : j is 1 or 18 ? .22f : Mathf.Max(.2f, r * .1535f - .12f))); } }
 
     // ------------------------------------------------------------------ the mask
-    static readonly Vector2[] FORCES = { new(2.95f, 0), new(3.30f, .10f), new(3.44f, .30f), new(3.90f, .30f), new(4.05f, .24f), new(4.32f, .36f), new(4.47f, .07f), new(5.24f, .07f), new(5.40f, .80f), new(5.48f, .66f), new(5.62f, 1), new(9.06f, 1), new(9.12f, .35f), new(9.17f, 0) }; const float PORTEE = 30;
+    static readonly Vector2[] FORCES = { new(2.95f, 0), new(3.30f, .10f), new(3.44f, .30f), new(3.90f, .30f), new(4.05f, .24f), new(4.32f, .36f), new(4.47f, .07f), new(5.24f, .07f), new(5.40f, .80f), new(5.48f, .66f), new(5.62f, 1), new(8.74f, 1), new(8.95f, .35f), new(9.75f, .35f), new(9.92f, 1), new(12.0f, 1), new(12.2f, .35f), new(13.32f, .35f), new(13.37f, 0) }; const float PORTEE = 30;
     static readonly int OU = Shader.PropertyToID("_PhareOu"), TETE = Shader.PropertyToID("_PhareTete"), GRILLE = Shader.PropertyToID("_PhareGrille"); static readonly int[] BLOCS = { Shader.PropertyToID("_PhareBloc0"), Shader.PropertyToID("_PhareBloc1") };
-    MeshRenderer rayons; Matrix4x4 versTete, dansTete; readonly Matrix4x4[] versBloc = new Matrix4x4[2]; float dose;
+    MeshRenderer rayons; Matrix4x4 versTete, dansTete; readonly Matrix4x4[] versBloc = new Matrix4x4[2]; float dose, eclat;
     /// The light at second t: where it is, what stops it. Everything that is lit reads this, the picture as well as the blows: see Phare.hlsl.
     void Luire(float t)
     {
-        float f = 0; for (int i = 1; i < FORCES.Length; i++) if (t >= FORCES[i - 1].x && t < FORCES[i].x) f = Mathf.Lerp(FORCES[i - 1].y, FORCES[i].y, Mathf.InverseLerp(FORCES[i - 1].x, FORCES[i].x, t)); if (f <= 0) { Eteindre(); return; }
+        float f = 0; for (int i = 1; i < FORCES.Length; i++) if (t >= FORCES[i - 1].x && t < FORCES[i].x) f = Mathf.Lerp(FORCES[i - 1].y, FORCES[i].y, Mathf.InverseLerp(FORCES[i - 1].x, FORCES[i].x, t)); eclat = f; if (f <= 0) { Eteindre(); return; }
         var m = corps[3].localToWorldMatrix * dansTete; versTete = m.inverse; Vector4 o = m.GetColumn(3); o.w = f; Shader.SetGlobalVector(OU, o); Shader.SetGlobalMatrix(TETE, versTete); Shader.SetGlobalTexture(GRILLE, grille); for (int i = 0; i < 2; i++) Shader.SetGlobalMatrix(BLOCS[i], versBloc[i] = (blocs[i].localToWorldMatrix * Matrix4x4.TRS(new(0, 1.40f, 0), Quaternion.identity, new(1.55f, 1.62f, 1.40f))).inverse); rayons.enabled = true; rayons.transform.position = o; rayons.transform.localScale = Vector3.one * (2 * PORTEE);
     }
     void Eteindre() { Shader.SetGlobalVector(OU, Vector4.zero); if (rayons) rayons.enabled = false; dose = 0; }
@@ -80,8 +106,8 @@ public partial class Gardien
     }
     void Eclairer(System.Func<float, bool> Passe, float t)
     {
-        Luire(t); if (Passe(3.42f)) { Orc.I.sons.Rompre(); Arene.I.Secouer(8, 14); } if (Passe(5.32f)) { Orc.I.sons.Rompre(); Orc.I.sons.FrapperSol(); Arene.I.Secouer(26, 44); } if (Passe(9.10f)) { Orc.I.sons.Rompre(); Arene.I.Secouer(12, 20); }
-        var o = Orc.I; dose = t is > 5.32f and < 9.1f && Eclaire(o.transform.position + Vector3.up * (1.1f * o.Taille)) ? dose + Time.deltaTime : 0; if (dose > .14f) { dose = 0; o.Encaisser(Plat(o.transform.position - transform.position).normalized, null, false, .13f); }
+        Luire(t); if (Passe(3.42f)) { Orc.I.sons.Rompre(); Arene.I.Secouer(8, 14); } if (Passe(5.32f)) { Orc.I.sons.Rompre(); Orc.I.sons.FrapperSol(); Arene.I.Secouer(26, 44); } if (Passe(9.80f)) { Orc.I.sons.Rompre(); Arene.I.Secouer(20, 34); } if (Passe(13.30f)) { Orc.I.sons.Rompre(); Arene.I.Secouer(12, 20); }
+        var o = Orc.I; if (eclat > .9f) Temoin?.Invoke(x => Eclaire(x + Vector3.up * (1.1f * o.Taille))); dose = t > 5.32f && eclat > .6f && Eclaire(o.transform.position + Vector3.up * (1.1f * o.Taille)) ? dose + Time.deltaTime : 0; if (dose > .14f) { dose = 0; o.Encaisser(Plat(o.transform.position - transform.position).normalized, null, false, .16f); }
     }
 
     // ------------------------------------------------------------------ the fall
@@ -92,7 +118,7 @@ public partial class Gardien
     {
         if (Passe(5.95f)) Briser(corps[0].position, 1.7f, .35f, false); if (Passe(6.25f)) Briser(corps[3].position, 1.3f, .3f, false); if (t < 6 || t > 7.05f) return; float R = 12 * (t - 5.95f); bool Devant(Vector3 p) => transform.InverseTransformPoint(p).z > 4; var o = Orc.I.transform.position;
         for (int i = 0; i < 60; i++) { Vector3 c = i % 5 < 3 ? Vector3.Lerp(corps[0].position, corps[3].position, Random.value) : Bloc(i % 2), u = Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward, p = Plat(c) + u * (R + 1.1f); if (Loin(p) < R - .4f || !Devant(p)) continue; float k = 1 - R / 15; Poudrer(p, .8f * k, 1, u * 5); Caillasser(p, .3f, 2, 7 * k); }
-        float l = Loin(o); if (l > R - 1 && l < R + .3f && l > .1f && Devant(o)) Orc.I.Encaisser(Plat(o - corps[2].position).normalized, null, false, .24f);
+        Temoin?.Invoke(x => { float m = Loin(x); return m > R - 1 && m < R + .3f && m > .1f && Devant(x); }); float l = Loin(o); if (l > R - 1 && l < R + .3f && l > .1f && Devant(o)) Orc.I.Encaisser(Plat(o - corps[2].position).normalized, null, false, .24f);
     }
 
     // ------------------------------------------------------------------

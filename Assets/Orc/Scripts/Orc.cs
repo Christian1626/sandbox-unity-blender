@@ -66,7 +66,7 @@ public class Orc : MonoBehaviour
     {
         float dt = Time.deltaTime; Vector2 axe; bool courir, clic; Grandir(dt); Lire(out axe, out courir, out clic); if (Partie.Fini) { axe = Vector2.zero; clic = tenu = false; } if (!veuve) sorts.Ecouter(axe); sorts.Avancer(dt);
         if (Time.time < sonne) { axe = Vector2.zero; clic = tenu = false; }
-        if (frappe || veuve && veuve.Incante) Echauffer(); if (Partie.Fini) chaud = Time.time + 1; if (!EnCombat) Vie = Mathf.Min(1, Vie + REGAIN * dt);
+        if (frappe || veuve && veuve.Incante) Echauffer(); if (Partie.Fini) chaud = Time.time + 1; if (!EnCombat && !Gardien.Combat) Vie = Mathf.Min(1, Vie + REGAIN * dt);
         if (veuve) { if (clic || tenu) veuve.Lancer(); clic = tenu = false; if (veuve.Incante) axe = Vector2.zero; }
         if (sorts.salve.Tient && sorts.salve.V > sorts.salve.Sortie && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.salve.Rompre(); if (sorts.acier.Tient && sorts.acier.V > Acier.SORTIE && (clic || tenu || axe.sqrMagnitude > .01f)) sorts.acier.Rompre(); if (sorts.tornade.Tourne || sorts.salve.Tient || sorts.acier.Tient) clic = tenu = false;
         if (sorts.Sauter(clic && sorts.Glisse)) { recul = transform.forward * (sorts.VitesseSurf * .55f * Allure); Commencer(4); }                    // off the blade straight into the first blow, which keeps the speed
