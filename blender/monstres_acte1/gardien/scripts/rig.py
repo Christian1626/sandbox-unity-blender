@@ -1,6 +1,6 @@
 """Skeleton of the Gardien, the pose built from a few parameters, and the chains that hold the blocks (fixed at both ends: commun/squelette.py only knows chains that hang).
 All the free things (blocks, links) are children of `racine`, which never moves: they live in the space of the creature."""
-import modele as M, fer; from modele import *; from squelette import *
+import modele as M, fer, squelette as SQ; from modele import *; from squelette import *
 OS = {}; TOUS_BOUTS = ('tete', 'oeil', 'barreau')
 _c = lambda l: {f'{g}_{c}': tuple(n + '_' + c for n in x) for c in 'LR' for g, x in l}
 GROUPES = {'tete': TOUS_BOUTS, 'tronc': ('dos', 'thorax', 'bassin', 'coeur', 'cou'), **_c((('bras', ('omoplate', 'bras', 'avant', 'avant2', 'fer')), ('main', ('main',)), ('cuisse', ('cuisse', 'jambe', 'ferp')), ('patte', ('patte', 'orteil1', 'orteil2', 'orteil3')), ('bloc', ('bloc',))))}
@@ -170,9 +170,20 @@ class Flanc(Lien):
                         for p, c, q in obst: e = c - p; g = p + e * min(max((x[i] - p).dot(e) / e.length_squared, 0), 1); u = x[i] - g; (x.__setitem__(i, g + u * (q / u.length)) if 1e-6 < u.length < q else None)
             for i in range(n): v[i] = (x[i] - av[i]) / h
         s.f = (a, b); return [(noms[i], x[i], x[i + 1]) for i in range(n - 1)]
+class Vent(SQ.Chaines):
+    """The rags of commun/, and the air: when what holds them goes fast, a wave runs down each of them, never the same for two. Below 2.5 m/s nothing changes, loops stay loops."""
+    def pas(s, pose, monde, dt, formes={}, sol=.012):
+        s.t = getattr(s, 't', 0.) + dt
+        for i, (noms, P, par, raide, *_) in enumerate(s.L if s.p else ()):
+            q, r = pose[par]; vb = (monde + q + r @ (P[0] - s.OS[par][1]) - s.B[i][0]) / dt; g = vb.length; f = lisse(g, 2.5, 7.) * min(g, 14.) * FLOTTE * (.35 if noms[0].startswith('traine') else 1.)
+            if raide or not f: continue
+            for k in range(1, len(P)): d = (s.p[i][k] - s.p[i][k - 1]).normalized(); n = d.cross(vb).normalized(); a = math.tau * (1.7 * s.t - .30 * k) + 2.4 * i; s.v[i][k] += (n * math.sin(a) + d.cross(n) * .7 * math.sin(.63 * a + i)) * (f * k / (len(P) - 1) * dt)
+        return super().pas(pose, monde, dt, formes, sol)
+FLOTTE, FLOT, AIR, PORTE = 5.5, 9., .20, .5                                                  # wave in the rags, wave in the free chain (m/s2 for each m/s), air that holds this chain back
+SQ.Chaines = Vent
 class Libre:
     """A chain held by one end: ankles, broken chain of the left wrist. It drags on the ground, and goes round the legs."""
-    def __init__(s, nom): s.nom, s.x = nom, None
+    def __init__(s, nom): s.nom, s.x, s.t = nom, None, 0.
     def pas(s, o, dt, obst=(), sol=EPAIS + .05, vsol=V(), sous=4, tours=30, but=None, vers=0.):
         noms, P, par = fer.CHAINES[s.nom]; loc = lambda p: o[par][0] + o[par][1] @ (p - OS[par][1]); a = loc(P[0]); n = len(P)
         if s.x is None:
@@ -181,8 +192,14 @@ class Libre:
                 for i in range(1, n): bas = s.x[i - 1].z - PAS > sol; s.x[i] = s.x[i - 1] + (V((0, 0, -PAS)) if bas else V((cote(s.nom[-1]) * .80, .60, 0)) * PAS)
         h = dt / sous; x, v = s.x, s.v
         for z in range(1, sous + 1):
-            f = s.f.lerp(a, z / sous); av = [p.copy() for p in x]; x[0] = f.copy()
-            for i in range(1, n): x[i] = x[i] + (v[i] * (1 - .8 * h) + V((0, 0, -9.8)) * h) * h + ((but[i] - x[i]) * vers * h if vers else V())      # but, vers: drawn little by little to the shape it must end in
+            f = s.f.lerp(a, z / sous)
+            if s.nom == 'cassee': g = (f - x[0]) * PORTE; x[1:] = [p + g for p in x[1:]]      # carried along by half with the wrist: what is left of the whirl no longer irons the chain out
+            av = [p.copy() for p in x]; x[0] = f.copy()
+            s.t += h
+            for i in range(1, n):
+                w = V((0, 0, -9.8)); g = v[i].length
+                if s.nom == 'cassee' and g > 2.: d = (x[i] - x[i - 1]).normalized(); b = d.cross(V((0, 0, 1))).normalized(); u = math.tau * (2.1 * s.t - i / 4.5); w = V((0, 0, -16.)) - v[i] * (AIR * g) + (b * math.sin(u) + b.cross(d) * .8 * math.cos(.7 * u)) * (FLOT * min(g - 2., 14.) * i / n)      # whirled round it would stand straight out like a stick: the air drags it behind the wrist and a wave runs along it
+                x[i] = x[i] + (v[i] * (1 - .8 * h) + w * h) * h + ((but[i] - x[i]) * vers * h if vers else V())      # but, vers: drawn little by little to the shape it must end in
             for w in range(tours):
                 for i in range(n - 1):
                     d = x[i + 1] - x[i]; e = max(d.length, 1e-9); d *= (e - PAS) / e; m = .5 if i else 1

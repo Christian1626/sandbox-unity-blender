@@ -231,6 +231,7 @@ def pagne():
     ang = {n: v[1] for n, v in PAGNE.items()}
     def poids(p, a, t):
         """The two nearest chains by angle, the right bone by height; the top is stuck to the hips."""
+        # a is the middle of the strip, for all its points: each strip follows the chains in its own way and swings apart from its neighbours. Point by point, a strip between two chains was drawn out into one stiff panel
         d = sorted(((abs((a - b + 180) % 360 - 180), n) for n, b in ang.items()))[:2]; s = d[0][0] + d[1][0]; k = d[1][0] / s if s else 1; k = k * k * (3 - 2 * k) if d[1][0] < 70 else 1; o = {}; h = (t * L - .30) / (L * .85 - .30) * N_
         b_ = abs((a + 180) % 360 - 180); c = 'L' if 0 < a % 360 < 180 else 'R'; g = lisse(b_, 40, 58) * (1 - lisse(b_, 152, 172))      # on the front and the side of a thigh it lies on the thigh; between the legs and behind, it hangs
         if g > .02: f = lisse(t * L, .10, 1.0) * .92; o = {'bassin': g * (1 - f), 'cuisse_' + c: g * f}
@@ -240,14 +241,14 @@ def pagne():
             if h <= 0: o['bassin'] = o.get('bassin', 0) + w; continue
             i = min(int(h), N_ - 1); f = h - i; b = f'pagne{n}{i}'; g = min(f * 2, 1) if i == 0 else .5 + min(f, .5); o[b] = o.get(b, 0) + w * g; b = f'pagne{n}{i - 1}' if i else 'bassin'; o[b] = o.get(b, 0) + w * (1 - g)
         o = dict(sorted(o.items(), key=lambda z: -z[1])[:4]); return o
-    def pan(a0, a1, l, n, nv, pointe, k=1., **q): toile('', None, lambda u, s: (lambda p: V((p.x * k, p.y * k, p.z)))(hanche(a0 + (a1 - a0) * u, s)), n, nv, lambda p, u, t: poids(p, a0 + (a1 - a0) * u, t * l / L), l, pointe, hors=lambda u: V((math.sin(rad(a0 + (a1 - a0) * u)), math.cos(rad(a0 + (a1 - a0) * u)), 0)), **q)
+    def pan(a0, a1, l, n, nv, pointe, k=1., **q): toile('', None, lambda u, s: (lambda p: V((p.x * k, p.y * k, p.z)))(hanche(a0 + (a1 - a0) * u, s)), n, nv, lambda p, u, t: poids(p, (a0 + a1) / 2 + .15 * (a1 - a0) * (u - .5), t * l / L), l, pointe, hors=lambda u: V((math.sin(rad(a0 + (a1 - a0) * u)), math.cos(rad(a0 + (a1 - a0) * u)), 0)), **q)
     h = lambda c, p=.6: lambda u: max(1 - p * abs(2 * (u - c)) ** 1.3, .16)
     # under: long dark points all around, to the knees and a few below. angle, width, length (share of L), way out
     for a, w, l in ((128, 20, .60), (141, 18, .78), (153, 17, .70), (164, 18, .96), (176, 17, .84), (187, 18, 1.04), (199, 17, .80), (211, 18, .92), (223, 19, .68), (236, 20, .56), (296, 22, .60), (314, 20, .80), (331, 20, .66), (347, 20, .88), (3, 20, .72), (20, 20, .92), (37, 20, .70), (54, 22, .62)): pan(a - w * .62, a + w * .62, L * l * R(.95, 1.05), 6, 8, h(.5 + R(-.22, .22), .85), R(.95, .99), plis=.9, creux=.05, dents=.16, fils=3, fuseau=.30, trous=((R(3, 6).__int__(), R(1, 3).__int__()),))
     # over: shorter, wider pieces that overlap, torn between two points; on the thighs they follow the thigh
     for a, w, l in ((108, 26, .34), (124, 30, .44), (146, 28, .55), (170, 30, .66), (196, 32, .70), (218, 32, .64), (240, 30, .56), (262, 28, .44), (284, 26, .44), (306, 28, .48), (330, 30, .52), (356, 30, .56), (22, 30, .50), (46, 28, .44), (68, 26, .34), (88, 26, .27)): pan(a - w / 2, a + w / 2, L * l * R(.93, 1.07), 7, 7, h(.5 + R(-.25, .25), .80), R(1.02, 1.07), plis=1.5, creux=.06, dents=.26, fils=3, fuseau=.10, trous=((3, R(1, 5).__int__()), (4, R(1, 5).__int__())))
     # gathered yoke on the belly and on the back, its folds drawn to the left hip
-    pan(140, 226, L * .40, 15, 7, h(.45, .5), 1.09, plis=4.2, creux=.08, trous=((4, 4), (3, 9)), dents=.34, fils=2, fuseau=.06); pan(-44, 40, L * .33, 12, 6, h(.6, .5), 1.09, plis=3.2, creux=.07, dents=.34, fils=2, fuseau=.06)
+    for a, l, c in ((150, .31, .4), (170, .37, .6), (191, .42, .5), (213, .36, .45), (-32, .27, .5), (-12, .33, .4), (8, .35, .6), (28, .29, .5)): pan(a - 13, a + 13, L * l, 5, 7 if a > 90 else 6, h(c, .7), 1.09, plis=1.3, creux=.07, dents=.34, fils=2, fuseau=.12, trous=((4, R(1, 3).__int__()),))
     # belt: a thick roll of rags
     for i in range(4): P = [surf(1.75 - .22 * i + .10 * math.sin(rad(a * 2 + i * 60)), a, 1.12 + .07 * math.sin(rad(a * 3 + 70 * i))) for a in range(0, 360, 30)]; P = P + P[:1]; tube(P, [R(.075, .13) for _ in P], 'bassin', 'LINGE', seg=6, sub=2, aplati=.7, bosses=.22)
     # long strip behind the right leg: rotten strap, then what is left of an iron, pierced, notched, broken into a point

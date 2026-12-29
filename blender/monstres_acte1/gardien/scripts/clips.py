@@ -232,7 +232,7 @@ def coeur_attaque(t): h = lisse(t, .3, 1.2) * (1 - lisse(t, 2.25, 3.1)); return 
 def coeur_pied(t): h = lisse(t, .15, .8) * (1 - lisse(t, 1.4, 2.2)); return battement(t, 3.4) + .10 * h + .07 * h * S(tau * 3 * t)
 CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied), Moulinet=(moulinet, MOULINET, False, 0., coeur_moulinet))
 def avance(t): return 0.
-SOL = dict(Attaque=(-1.1, -6.85, 1.9, .55, IMPACT), Pietinement=(.5, -2.3, 1.7, .30, ECRASE))      # warning on the ground, for the game: x, y in front of the creature, radius, start and end in seconds
+SOL = dict(Attaque=(-1.1, -6.85, 1.9, .55, IMPACT), Pietinement=(1.48, -2.45, 1.7, .30, ECRASE))      # warning on the ground, for the game: x, y in front of the creature, radius, start and end in seconds
 PLACE = {}; ABRI = dict(Moulinet=(AXE[0], AXE[1] - 4.3)); ENTREE = dict(Moulinet=(5.10, 1.0, 5.3))      # where one is safe, under the chains, and when one gets in: the first turn scrapes there, the way opens when the blocks take off. ENTREE: second, how long the run lasts, metres run
 def calculer(noms=None):
     """{clip: poses of every image}, chains of the blocks included, cloth not yet."""
