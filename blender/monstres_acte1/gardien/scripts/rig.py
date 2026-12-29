@@ -1,0 +1,178 @@
+"""Skeleton of the Gardien, the pose built from a few parameters, and the chains that hold the blocks (fixed at both ends: commun/squelette.py only knows chains that hang).
+All the free things (blocks, links) are children of `racine`, which never moves: they live in the space of the creature."""
+import modele as M, fer; from modele import *; from squelette import *
+OS = {}; TOUS_BOUTS = ('tete', 'oeil', 'barreau')
+_c = lambda l: {f'{g}_{c}': tuple(n + '_' + c for n in x) for c in 'LR' for g, x in l}
+GROUPES = {'tete': TOUS_BOUTS, 'tronc': ('dos', 'thorax', 'bassin', 'coeur', 'cou'), **_c((('bras', ('omoplate', 'bras', 'avant', 'avant2', 'fer')), ('main', ('main',)), ('cuisse', ('cuisse', 'jambe', 'ferp')), ('patte', ('patte', 'orteil1', 'orteil2', 'orteil3')), ('bloc', ('bloc',))))}
+for c in 'LR': GROUPES['main_' + c] += tuple(f'd{i}{j}_{c}' for i in range(5) for j in range(3)); GROUPES['chaine_' + c] = tuple(f'bride{j}{i}_{c}' for j in (0, 1) for i in range(N_BRIDE)) + (f'anneau_{c}',) + tuple(f'long{i:02d}_{c}' for i in range(N_LONG))
+VOISINS = [('tete', 'tronc')] + [x for c in 'LR' for x in ((f'bras_{c}', 'tronc'), (f'cuisse_{c}', 'tronc'), (f'bras_{c}', f'main_{c}'), (f'cuisse_{c}', f'patte_{c}'), (f'chaine_{c}', f'bras_{c}'), (f'chaine_{c}', f'bloc_{c}'))]
+AXES = {}
+def squelette():
+    OS.clear(); O = V(); OS['racine'] = (None, O, V((0, 0, .5))); X = ('bassin', 'dos1', 'dos2', 'dos3', 'thorax', 'cou1', 'cou2', 'tete')
+    for i, n in enumerate(X): OS[n] = (X[i - 1] if i else 'racine', J[n], J[X[i + 1]] if i < 7 else TETE @ V((0, 0, .5)))
+    OS['coeur'] = ('thorax', J['coeur'], J['coeur'] + V((0, 0, .3)))
+    for s, c in ((1, 'L'), (-1, 'R')): p = TETE @ V((s * OEIL.x, OEIL.y, OEIL.z)); OS['oeil_' + c] = ('tete', p, p + TETE.to_3x3() @ V((s * REGARD.x, REGARD.y, REGARD.z)) * .2)
+    for k in range(7): a, b, d = (TETE @ barre(k - 3, h) for h in (.27, -.31, -.91)); OS[f'barreau{k}_h'] = ('tete', a, b); OS[f'barreau{k}_b'] = (f'barreau{k}_h', b, d)
+    for c in 'LR':
+        m2 = J['avant_' + c].lerp(J['main_' + c], .45)
+        for n, p, a, b in (('omoplate', 'thorax', J['omoplate_' + c], J['bras_' + c]), ('bras', 'omoplate_' + c, J['bras_' + c], J['avant_' + c]), ('avant', 'bras_' + c, J['avant_' + c], m2), ('avant2', 'avant_' + c, m2, J['main_' + c]), ('main', 'avant2_' + c, J['main_' + c], J['paume_' + c]), ('fer', 'avant2_' + c, LB[c].p(FER_U), LB[c].p(FER_U) + (J['main_' + c] - J['avant_' + c]).normalized() * .4)): OS[f'{n}_{c}'] = (p, a, b)
+        for i in range(5):
+            P, axe, _ = doigt(c, i)
+            for j in range(3): OS[f'd{i}{j}_{c}'] = (f'd{i}{j - 1}_{c}' if j else 'main_' + c, P[j], P[j + 1]); AXES[f'd{i}{j}_{c}'] = axe
+        for n, p, a, b in (('cuisse', 'bassin', J['cuisse_' + c], J['jambe_' + c]), ('jambe', 'cuisse_' + c, J['jambe_' + c], J['patte_' + c]), ('patte', 'jambe_' + c, J['patte_' + c], J['orteil_' + c])): OS[f'{n}_{c}'] = (p, a, b)
+        A_ = J['patte_' + c]
+        for k, a in ((1, -13), (2, 10), (3, 33)): d = V((cote(c) * math.sin(rad(a)), -math.cos(rad(a)), 0)); q = V((A_.x, A_.y, 0)) + d * 1.02; OS[f'orteil{k}_{c}'] = ('patte_' + c, q + V((0, 0, .24)), q + d * .9 + V((0, 0, .10)))
+        m = fer_cheville(c); OS['ferp_' + c] = ('jambe_' + c, m.translation.copy(), m.translation + V((0, 0, .4))); b = bloc_repos(c); OS['bloc_' + c] = ('racine', b.translation.copy(), b @ V((0, 0, -1.)))
+    if not fer.CHAINES: fer.points_chaines()
+    for nom, (noms, P, par) in fer.CHAINES.items():
+        libre = nom in ('cassee',) or nom.startswith('cheville')
+        for k, n in enumerate(noms): OS[n] = ((noms[k - 1] if k else par) if libre else 'racine', P[k], P[k + 1])
+    for noms, P, par in fer.TOILES:
+        for k, n in enumerate(noms): OS[n] = (noms[k - 1] if k else par, P[k], P[k + 1])
+    assert len(OS) <= 220, len(OS)
+def chaines():
+    """What hangs: rags, broken chain of the left wrist, chains of the ankles. (bones, rest points, parent, stiffness, damping, weight)"""
+    return [(noms, P, par, 0., 2.2 if noms[0].startswith('pagne') or noms[0].startswith('traine') else 1.6, 9.8) for noms, P, par in fer.TOILES] + [(*fer.CHAINES[n][:2], fer.CHAINES[n][2], 0., .9, 9.8) for n in ('cassee', 'cheville_L', 'cheville_R')]
+def durs(p):
+    """What the cloth does not go through: thighs, shins, hips."""
+    b, r = p['bassin']; o = [(b + r @ V((.25, 0, .10)), b + r @ V((-.25, 0, .10)), .56)]
+    for c in 'LR':
+        a, k, d = p['cuisse_' + c][0], p['jambe_' + c][0], p['patte_' + c][0]; g = (k - a).normalized(); lat = r @ V((1, 0, 0)); av = lat.cross(g).normalized(); av = av if av.dot(r @ V((0, -1, 0))) > 0 else -av; o += [(a, k, .60), (k - g * .15, k + g * .15, .56), (k, d, .46)] + [(a + av * .26 + lat * x, k + av * .20 + lat * x, .44) for x in (-.28, .28)]
+    return o
+
+NEUTRE = dict(bassin=(0, 0, 0), bassinR=(0, 0, 0), dosR=(0, 0, 0), couR=(0, 0, 0), teteR=(0, 0, 0), ouvre=0.)
+for c in 'LR': NEUTRE.update({'main_' + c: tuple(J['main_' + c]), 'mainR_' + c: (0, 0, 0), 'suit_' + c: 0., 'coude_' + c: (0, 0, 0), 'poing_' + c: 0., 'epaule_' + c: (0, 0, 0), 'pied_' + c: (0, 0, 0), 'piedR_' + c: (0, 0, 0), 'orteil_' + c: 0., 'genou_' + c: 0., 'bloc_' + c: tuple(bloc_repos(c).translation), 'blocR_' + c: (0, 0, cote(c) * 12.), 'sort_' + c: 0.})
+def poser(P):
+    """bassin, pied_: away from rest; ...R: (pitch > 0 forwards, roll, yaw) in degrees; dosR is shared by the four bones of the back, couR by the two of the neck.
+    main_: place of the wrist in the space of the creature; suit_: share of the motion of the chest that it follows; coude_: added to the direction of the elbow; mainR_: (bent towards the palm, sideways, twist) of the hand against the forearm; poing_: 0 at rest, 1 closed, -.6 spread.
+    bloc_: middle of the top of the block, in the space of the creature; blocR_ its rotation; sort_: links of the spare chain that are out (used by lier). ouvre: bars of the mask, 0 shut, 1 torn open."""
+    P = {**NEUTRE, **P}; o = {'racine': (V(), I3)}; D = lambda n, r=I3: (o[OS[n][0]][0] + o[OS[n][0]][1] @ (OS[n][1] - OS[OS[n][0]][1]), o[OS[n][0]][1] @ r)
+    o['bassin'] = (J['bassin'] + V(P['bassin']), rot(*P['bassinR'])); d = P['dosR']
+    for n, k in (('dos1', .22), ('dos2', .26), ('dos3', .28), ('thorax', .24)): o[n] = D(n, rot(*(x * k for x in d)))
+    o['cou1'] = D('cou1', rot(*(x * .5 for x in P['couR']))); o['cou2'] = D('cou2', rot(*(x * .5 for x in P['couR']))); o['tete'] = D('tete', rot(*P['teteR']))
+    for n in ('coeur', 'oeil_L', 'oeil_R'): o[n] = D(n)
+    T3 = TETE.to_3x3(); w = P['ouvre']
+    for k in range(7):
+        s = 1 if k >= 3 else -1; f = (1.25, .95, .60)[abs(k - 3) - 1 if k != 3 else 0] * w; r = T3 @ (Ry(24 * s * f) @ Rx(-13 * w)) @ T3.transposed(); r2 = T3 @ (Rx(24 * w) @ Ry(-46 * s * f)) @ T3.transposed(); o[f'barreau{k}_h'] = D(f'barreau{k}_h', r); o[f'barreau{k}_b'] = D(f'barreau{k}_b', r2)
+    reste = {}; th = o['thorax']; angle = {}
+    for c in 'LR':
+        s = cote(c); h, a, _ = P['epaule_' + c]; o['omoplate_' + c] = D('omoplate_' + c, Rz(-a * s) @ Ry(-h * s)); S = D('bras_' + c)[0]; s0, e0, w0 = J['bras_' + c], J['avant_' + c], J['main_' + c]; W = V(P['main_' + c]); k = P['suit_' + c]; W = (th[0] + th[1] @ (W - J['thorax'])) * k + W * (1 - k)
+        q0 = V((s * .55, .75, -.15)); q = th[1] @ (q0 + V((s * P['coude_' + c][0], P['coude_' + c][1], P['coude_' + c][2]))); E, W1, a_, b_ = membre(S, W, s0, e0, w0, q, q0); o['bras_' + c] = (S, a_); o['avant_' + c] = (E, b_); reste['main_' + c] = (W - W1).length; angle['coude_' + c] = math.degrees((S - E).angle(W1 - E))
+        f, l, t = P['mainR_' + c]; f0 = (w0 - e0).normalized(); m = main_repere(c).to_3x3(); g = m.determinant(); X, Y, Z = (m @ V(x) for x in ((1, 0, 0), (0, 1, 0), (0, 0, 1))); tw = Matrix.Rotation(rad(t * s), 3, f0); fl = tw @ Matrix.Rotation(rad(-f * g), 3, X) @ Matrix.Rotation(rad(l * g), 3, Z)
+        moit = Matrix.Rotation(rad(t * s * .6), 3, f0); n = 'avant2_' + c; o[n] = D(n, moit); o['main_' + c] = (W1, b_ @ fl); o['fer_' + c] = D('fer_' + c)
+        z = P['poing_' + c]
+        for i in range(5):
+            for j in range(3):
+                n = f'd{i}{j}_{c}'; b = ((62, 74, 48) if i < 4 else (22, 38, 44))[j] * z * (1 if z > 0 else .55 if j == 0 else .5); r = Matrix.Rotation(rad(b), 3, AXES[n]); r = r @ Matrix.Rotation(rad(-min(z, 0) * (i - 1.5) * -9 * g), 3, Z) if j == 0 and i < 4 else r; o[n] = D(n, r)
+        pi_, ro, la = P['piedR_' + c]; Q = Rz(la * s) @ Rx(pi_) @ Ry(ro * s); h0 = J['patte_' + c]; B_ = V((h0.x, h0.y - 1.0, 0)); base_ = B_ + V(P['pied_' + c]); W = base_ + Q @ (h0 - B_); S = D('cuisse_' + c)[0]; s0, e0 = J['cuisse_' + c], J['jambe_' + c]; q0 = V((s * .16, -1, 0)); q = o['bassin'][1] @ q0; q = Rz(la * s * .5) @ (q0 + V((s * P['genou_' + c], 0, 0))) * .5 + q * .5
+        E, W1, a_, b_ = membre(S, W, s0, e0, h0, q, q0); o['cuisse_' + c] = (S, a_); o['jambe_' + c] = (E, b_); o['patte_' + c] = (W1, Q); reste['pied_' + c] = (W - W1).length; angle['genou_' + c] = math.degrees((S - E).angle(W1 - E)); o['ferp_' + c] = D('ferp_' + c)
+        t = P['orteil_' + c]; t = (t,) * 3 if not isinstance(t, tuple) else t
+        for k in (1, 2, 3): o[f'orteil{k}_{c}'] = D(f'orteil{k}_{c}', Rx(-t[k - 1]))
+        o['bloc_' + c] = (V(P['bloc_' + c]), rot(*P['blocR_' + c]) @ bloc_repos(c).to_3x3().transposed())
+    poser.reste, poser.angle = reste, angle; return o
+poser.reste, poser.angle = {}, {}
+
+# ------------------------------------------------------------ chains of the blocks
+L_ANNEAU = .30; L_BRIDE = N_BRIDE * PAS; EPAIS = .10                            # EPAIS: a link lying on the ground stands this high
+def bouche(o, c): m = fer_poignet(c); p, r = o['fer_' + c]; f = OS['fer_' + c][1]; g = lambda q: p + r @ (m @ V(q) - f); return g(BOUCHE), g(RESERVE), (r @ (m.to_3x3() @ V((0, 1, 0)))).normalized()
+def ancres(o, c): p, r = o['bloc_' + c]; R3 = r @ bloc_repos(c).to_3x3(); return [p + R3 @ (V(a) + V((0, 0, .12))) for a in ANCRES]
+def portee(sort): return sort * PAS + L_ANNEAU
+class Lien:
+    """One wrist chain, simulated: mouth of the iron - `sort` links - ring - two legs - two lugs of the block. Links never stretch: after each step the lengths are put right from both ends."""
+    def __init__(s, c): s.c, s.x, s.v, s.n = c, None, None, 0
+    def tension(s, o, sort):
+        """How many metres are missing (> 0) or left (< 0) between the mouth and the lugs."""
+        b, _, _ = bouche(o, s.c); A_ = ancres(o, s.c); mi = (A_[0] + A_[1]) / 2; h = (A_[0] - A_[1]).length / 2; return (b - mi).length - portee(sort) - math.sqrt(max(L_BRIDE ** 2 - h * h, .01))
+    def pas(s, o, sort, dt, sol=EPAIS, obst=(), tours=60):
+        b, r, y = bouche(o, s.c); A_ = ancres(o, s.c); n = math.ceil(sort - 1e-6); 
+        # nodes: 0 mouth, 1..n main chain (the first piece is the shortest: the link that is coming out), n + 1 end of the ring, then the two legs down to the lugs
+        lon = [PAS * (sort - (n - 1)) if n else 0.] + [PAS] * (n - 1) if n else []; T = [(i, i + 1, l) for i, l in enumerate(lon + [L_ANNEAU])]; j = n + 1; k = j + 1; fixe = {0: b}
+        for q in (0, 1):
+            p = j
+            for i in range(N_BRIDE): T.append((p, k, PAS)); p = k; k += 1
+            fixe[p] = A_[q]
+        if s.x is None or len(s.x) != k:
+            x = [None] * k; e = b + (A_[0] + A_[1] - b * 2) / 2 * min(1, portee(sort) / max((b - (A_[0] + A_[1]) / 2).length, .1))
+            for i in range(n + 2): x[i] = b.lerp(e, i / (n + 1))
+            for q in (0, 1):
+                for i in range(N_BRIDE): x[j + 1 + q * N_BRIDE + i] = e.lerp(A_[q], (i + 1) / N_BRIDE) + V((.03 * (1 if q else -1), .02, -.05)) * math.sin(math.pi * (i + 1) / N_BRIDE)
+            if s.x is not None:                                                   # a link more or less came out: keep the others where they were
+                m = len(s.x); [x.__setitem__(k - i, s.x[m - i]) for i in range(1, min(m, k))]; v = [V() for _ in x]; [v.__setitem__(k - i, s.v[m - i]) for i in range(1, min(m, k))]; s.v = v
+            else: s.v = [V() for _ in x]
+            s.x, s.f = x, {i: p.copy() for i, p in fixe.items()}
+        sous = 6; h = dt / sous; x, v = s.x, s.v
+        for z in range(1, sous + 1):
+            f = {i: s.f.get(i, p).lerp(p, z / sous) for i, p in fixe.items()}; av = [p.copy() for p in x]
+            for i in range(k): x[i] = f[i].copy() if i in f else x[i] + (v[i] * (1 - 1.1 * h) + V((0, 0, -9.8)) * h) * h
+            for w in range(tours):
+                for a, c, l in (T if w % 2 else T[::-1]):
+                    d = x[c] - x[a]; e = d.length; 
+                    if e < 1e-9: continue
+                    d *= (e - l) / e; ma, mc = a not in f, c not in f
+                    if ma and mc: x[a] += d * .5; x[c] -= d * .5
+                    elif ma: x[a] += d
+                    elif mc: x[c] -= d
+                if w % 8 == 0:
+                    for i in range(k):
+                        if i in f: continue
+                        if x[i].z < sol: x[i].z = sol
+                        for a, c, q in obst: e = c - a; g = a + e * min(max((x[i] - a).dot(e) / e.length_squared, 0), 1); u = x[i] - g; (x.__setitem__(i, g + u * (q / u.length)) if 1e-6 < u.length < q else None)
+            for i in range(k): v[i] = (x[i] - av[i]) / h if i not in f else V(); v[i] = v[i] * (min(1, 14 / max(v[i].length, 1e-6)))
+            for i in range(k):
+                if x[i].z < sol + .01 and i not in f: v[i].x *= .6; v[i].y *= .6      # rubs on the ground
+        s.f = {i: p.copy() for i, p in fixe.items()}; s.T, s.n, s.j = T, n, j; s.ecart = max(abs((x[a] - x[c]).length - l) for a, c, l in T); return s.lire(o)
+    def lire(s, o):
+        """Joints of every link, for the bones: [(name, head, tail)]."""
+        b, r, y = bouche(o, s.c); x, n, j, c = s.x, s.n, s.j, s.c; out = [(f'anneau_{c}', x[n], x[j])]; dehors_ = x[:n + 1]                                    # dehors_[0] is the mouth
+        for i in range(N_LONG):                                                   # link 0 is next to the ring
+            if i < n - 1: out.append((f'long{i:02d}_{c}', x[n - i - 1], x[n - i]))
+            elif i == n - 1: d = (x[1] - x[0]); d = d.normalized() if d.length > .02 else y; out.append((f'long{i:02d}_{c}', x[1] - d * PAS, x[1]))
+            else: out.append((f'long{i:02d}_{c}', r, r + y * PAS))
+        for q in (0, 1):
+            p = [x[j]] + x[j + 1 + q * N_BRIDE: j + 1 + (q + 1) * N_BRIDE]; out += [(f'bride{q}{i}_{c}', p[i], p[i + 1]) for i in range(N_BRIDE)]
+        return out
+class Flanc(Lien):
+    """The chain along the right flank: from the shoulder blade to the belt."""
+    def __init__(s): s.x = None
+    def pas(s, o, dt, obst=()):
+        noms, P, _ = fer.CHAINES['flanc']; loc = lambda p, n: o[n][0] + o[n][1] @ (p - OS[n][1]); a, b = loc(P[0], 'thorax'), loc(P[-1], 'bassin'); n = len(P)
+        if s.x is None: s.x = [a.lerp(b, i / (n - 1)) + (P[i] - P[0].lerp(P[-1], i / (n - 1))) for i in range(n)]; s.v = [V() for _ in P]; s.f = (a, b)
+        h = dt / 4; x, v = s.x, s.v
+        for z in range(1, 5):
+            f = {0: s.f[0].lerp(a, z / 4), n - 1: s.f[1].lerp(b, z / 4)}; av = [p.copy() for p in x]
+            for i in range(n): x[i] = f[i].copy() if i in f else x[i] + (v[i] * (1 - 1.6 * h) + V((0, 0, -9.8)) * h) * h
+            for w in range(40):
+                for i in (range(n - 1) if w % 2 else range(n - 2, -1, -1)):
+                    d = x[i + 1] - x[i]; e = max(d.length, 1e-9); d *= (e - PAS) / e; q, r = i not in f, i + 1 not in f; m = .5 if q and r else 1
+                    if q: x[i] += d * m
+                    if r: x[i + 1] -= d * m
+                if w % 8 == 0:
+                    for i in range(1, n - 1):
+                        for p, c, q in obst: e = c - p; g = p + e * min(max((x[i] - p).dot(e) / e.length_squared, 0), 1); u = x[i] - g; (x.__setitem__(i, g + u * (q / u.length)) if 1e-6 < u.length < q else None)
+            for i in range(n): v[i] = (x[i] - av[i]) / h
+        s.f = (a, b); return [(noms[i], x[i], x[i + 1]) for i in range(n - 1)]
+def flancs(o):
+    """The trunk and the right thigh, for the chain of the flank."""
+    a = lambda n, p: o[n][0] + o[n][1] @ (V(p) - OS[n][1]); return [(a('dos3', (0, -.35, 8.25)), a('thorax', (0, -1.6, 8.95)), 1.02), (a('bassin', (0, .05, 6.9)), a('dos1', (0, 0, 7.5)), .72), (a('bassin', (0, .05, 6.9)), a('dos3', (0, -.35, 8.25)), .80), (o['cuisse_R'][0], o['jambe_R'][0], .58), (o['bras_R'][0], o['avant_R'][0], .42)]
+class Tourne:
+    """Turns the segment of a link into the rotation of its bone, without spinning: from the last image, and slowly back to its natural side."""
+    def __init__(s): s.q = {}
+    def __call__(s, o, L):
+        for n, a, b in L:
+            d0 = OS[n][2] - OS[n][1]; d = b - a; u = s.q.get(n); base_ = d0.rotation_difference(d); q = base_ if u is None else ((u @ d0).rotation_difference(d) @ u); s.q[n] = q; o[n] = (a.copy(), q.to_matrix())
+
+# ------------------------------------------------------------ the two poses of the mock-up (left hand picture, small side view)
+TROIS = dict(bassin=(.05, .10, -.22), bassinR=(0, 0, -4), dosR=(-8, 0, -8), couR=(0, 0, 4), teteR=(8, 0, 4), pied_L=(.40, -1.15, 0), pied_R=(-.85, 1.25, 0), piedR_L=(0, 0, 14), piedR_R=(0, 0, 20), genou_L=.35, genou_R=.25, epaule_R=(16, -10, 0), epaule_L=(0, 6, 0),
+    main_R=(-2.10, 2.45, 7.35), coude_R=(.9, .0, .2), mainR_R=(10, 0, 0), main_L=(3.10, -2.45, 5.35), coude_L=(.6, .2, .1), mainR_L=(12, 0, 0), bloc_R=(-2.50, 2.75, 4.9), blocR_R=(6, 10, -34), bloc_L=(3.85, -3.15, 2.8), blocR_L=(-4, -9, 24), sort_L=0., sort_R=0.)
+PROFIL = dict(bassin=(0, .10, -.10), bassinR=(0, 0, 8), dosR=(-7, 0, -30), couR=(0, 0, 14), teteR=(6, 0, 10), pied_R=(.05, -1.95, 0), pied_L=(-.05, 1.45, 0), piedR_L=(0, 0, 4), piedR_R=(0, 0, 4), epaule_R=(4, -14, 0), epaule_L=(0, 14, 0),
+    main_R=(-2.15, 1.15, 5.10), coude_R=(.2, .5, .3), mainR_R=(4, 0, 0), main_L=(1.95, -4.10, 5.20), coude_L=(.3, .2, -.3), mainR_L=(8, 0, 0), bloc_R=(-2.55, 2.75, 2.95), blocR_R=(-6, 6, 4), bloc_L=(2.4, -5.45, 3.35), blocR_L=(10, 4, -4))
+def fixe(P, n=90, obst=True):
+    """A still pose with everything at rest: springs, chains of the blocks, chain of the flank."""
+    from squelette import Chaines
+    C = Chaines(chaines(), OS, durs); L = {c: Lien(c) for c in 'LR'}; F_ = Flanc(); Q = Tourne(); PP = {**NEUTRE, **P}
+    for c in 'LR':                                                                # the block hangs: pulled down until the chain is tight
+        for i in range(12): o = poser(PP); b, _, _ = bouche(o, c); A_ = ancres(o, c); m = L[c].tension(o, PP['sort_' + c]) + .02; PP['bloc_' + c] = tuple(V(PP['bloc_' + c]) - ((A_[0] + A_[1]) / 2 - b).normalized() * m)
+    P = PP
+    for i in range(n): p = C.pas(poser(P), V(), 1 / 30)
+    for i in range(40): X = [x for c in 'LR' for x in L[c].pas(p, PP['sort_' + c], 1 / 30, tours=40)] + F_.pas(p, 1 / 30, flancs(p))
+    Q(p, X); fixe.info = dict(reste={k: round(v, 3) for k, v in poser.reste.items() if v > .001}, angle={k: round(v) for k, v in poser.angle.items()}, manque={c: round(L[c].tension(p, PP['sort_' + c]), 2) for c in 'LR'}, ecart={c: round(L[c].ecart, 3) for c in 'LR'}); return p
