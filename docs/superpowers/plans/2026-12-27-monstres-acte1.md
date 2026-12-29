@@ -23,7 +23,7 @@ Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, capt
 | 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | fait, à valider |
 | 4 | `EcorceDure` | `m4-ecorce-dure.png` | 3,0 m | 45 000 | marche sur les poings | à faire |
 | 5 | `Singe` | `r5-singe-couronne.png` | environ 7 m, selon le rocher de `Acte1.Eclat` | 100 000 | marche sur les poings, plus le réveil du rocher | à faire |
-| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 130 000 | marche qui traîne ses blocs | à faire |
+| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 150 000 | marche qui traîne ses blocs | fini dans Blender, neuf clips dont cinq sorts, contrôlé le 2026-12-29, verdict de l'utilisateur attendu |
 | 7 | `Roi` | `b4-roi-des-vaincus.png` | environ 10,5 m | 130 000 | marche lente | à faire |
 
 L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc est une proportion acceptée (`2026-12-25-demesure-design.md`).
@@ -99,11 +99,105 @@ Règles : le sort s'annonce par le geste, l'effet touche ce qu'il montre, un eff
 3. *Lame reforgée* : les débris d'armes du champ de bataille volent vers l'épée brisée et la complètent ; trois grands coups, puis elle éclate.
 4. *Chute du roi* : il se dissout dans la brume, sa cape retombe vide, puis il tombe du ciel, épée en avant.
 
-**Gardien enchaîné**
-1. *Moulinet* : ses deux blocs tournent de plus en plus large ; on est à l'abri tout près de lui.
-2. *Fléau* : un bloc écrase le sol au loin, la chaîne reste tendue, puis il la ramène et balaie tout le passage.
-3. *Herse* : il tire sur ses chaînes, les barreaux de la porte sortent du sol en cercle autour de l'orc et se resserrent, avec une seule ouverture.
-4. *Cage ouverte* : il écarte les barreaux de son masque, la lumière froide balaie l'arène ; on s'abrite derrière ses propres blocs.
+**Gardien enchaîné** : voir la section suivante.
+
+## Gardien enchaîné : conception (2026-12-29)
+
+Demande de l'utilisateur : ses animations et 4 ou 5 sorts qui vont bien avec lui, logiques pour un boss beaucoup plus grand que l'orc, inspirés des jeux du même genre. Choix laissés à l'agent directeur. Il passe avant l'Écorce dure et le Singe.
+
+**Idée** : on a enchaîné ce titan à la porte et on lui a scellé des morceaux de mur aux poignets. Ses blocs sont à la fois son arme et son boulet. Tous ses coups viennent de là : il ne lance pas de magie, il tire, traîne, fait tourner et laisse tomber du poids. Le seul moment sans poids est celui où il ouvre sa cage.
+
+### Lecture de la maquette `b5-gardien-enchaine.png`
+
+- Titan momifié, environ 10,5 m, très voûté : la tête est devant les épaules et plus basse qu'elles. Bras très longs. Peau sèche beige-gris tendue sur l'os, tendons en cordes. Côtes ouvertes sur le flanc, lueur cyan dedans.
+- Tête dans une cage de fer rivetée en tonneau, pointes en haut et en bas, deux yeux cyan coupés par les barreaux.
+- Grosses chaînes croisées sur le dos, les épaules et la taille. Tissu en lambeaux jusqu'aux genoux. Fers aux poignets et aux chevilles. Pieds en racines étalées.
+- Deux blocs : morceaux de mur du château (plusieurs pierres, mortier), cerclés de fer riveté, cassés en dessous, plus gros que l'orc.
+- Contradiction : de trois quarts, les mains ne se voient pas ; de profil, si. Choix : deux vraies mains, la chaîne part du fer du poignet. Il lui faut ses mains pour ouvrir sa cage.
+- Rouille brune et sombre, jamais orangée.
+
+### Règles d'un géant
+
+- **Le poids** : tout prend environ 2,2 fois le temps d'un homme (racine carrée du rapport de taille). Un pas dure 2,4 s ou plus. Le corps part avant le bloc, le bloc arrive après le corps, et il tire le bras en fin de course. Jamais de départ ni d'arrêt sec.
+- **La chaîne** : les maillons ne s'étirent pas. Tendue quand elle tire, en courbe quand elle pend, posée au sol quand elle est molle. La longueur en plus pour les coups lointains vient des tours enroulés sur le bras et le dos, qui se déroulent.
+- **L'annonce** dure 1,2 à 1,8 s et se lit à deux hauteurs : par la silhouette, et au sol, parce que le joueur collé aux pieds ne voit pas le haut du corps (ombre qui s'étend, gravier qui saute, chaîne qui se tend).
+- **La fin d'un coup** : le bloc reste dangereux tant qu'il bouge, puis une ouverture claire de 1,5 à 3 s où il est coincé, déséquilibré ou à terre.
+- **Un abri par sort**, toujours différent, qu'on comprend en regardant : près de lui, loin de lui, entre ses jambes, derrière un bloc, par l'ouverture.
+- Un impact creuse le sol : dalles cassées et soulevées, vraie profondeur, poussière basse, éclats. Pas de cercle peint au sol.
+- Tout se juge avec la caméra du joueur (16° de plongée, 9 m derrière l'orc), à 6 m et à 16 m du boss.
+
+### Clips de base
+
+| Clip | Contenu |
+|---|---|
+| `Repos` | 8 s, voûté, respiration lente, les blocs traînent au sol et les chaînes se tendent à peine |
+| `Marche` | il traîne ses blocs : chaque pas tire un bloc, qui résiste puis racle et laisse un sillon |
+| `Attaque` | un bloc levé par-dessus l'épaule et abattu devant lui |
+| `Pietinement` | court, pour le joueur collé à ses pieds : il lève un pied, l'écrase, la chaîne de la cheville fouette autour |
+
+### Cinq sorts
+
+| Sort | Geste et effet | Abri | Ouverture |
+|---|---|---|---|
+| 1. `Moulinet` | Il tourne sur lui-même, les blocs raclent d'abord le sol tout près, puis décollent et s'écartent de 5 à 14 m en trois tours. Pas de tornade : on voit deux blocs, deux chaînes tendues et le sol labouré en spirale. | se coller à lui quand le cercle s'élargit | les blocs retombent, l'élan le fait tomber sur un genou |
+| 2. `Fleau` | Il fait tourner un bloc au-dessus de sa tête et le jette à 15 m, droit devant. Le bloc se plante. La chaîne reste tendue à hauteur de poitrine de l'orc, puis il la ramène : elle balaie tout un côté et le bloc revient en creusant une tranchée. | de côté au jet, puis de l'autre côté de la chaîne | entre le jet et le retour, le bloc est coincé |
+| 3. `Herse` | Il plante ses deux blocs et tire. Les barreaux de la porte percent les dalles en cercle autour de l'orc, hauts de 4 à 5 m, et se resserrent par à-coups, à chaque traction. | la seule ouverture, un barreau cassé | il est arc-bouté, tête basse, pendant toute la traction |
+| 4. `Cage` | Il laisse tomber ses blocs, à droite et à gauche, prend les barreaux de son masque à deux mains et les écarte. Une lumière froide en sort et balaie l'arène comme un phare ; la pierre qu'elle touche blanchit et s'effrite. Les barreaux se referment sur lui. | derrière l'un de ses propres blocs | il est ébloui et cherche ses chaînes à tâtons |
+| 5. `Chute` | Il hisse ses deux blocs au-dessus de sa tête, trop lourds, penche en arrière, puis tombe de tout son long. Son ombre grandit sur le sol avant lui. Une onde de dalles soulevées part du corps. | passer entre ses jambes et courir derrière lui | le plus grand : sa tête est enfin à hauteur de l'orc ; il se relève en 3 s |
+
+La cage est le seul rayon : il s'élargit en avançant, ses bords sont déchirés par les barreaux, et il ne ressemble ni au rayon de la Veuve ni à un tube.
+
+### Technique
+
+- 150 000 triangles au plus (un seul boss à l'écran), 220 os au plus, 4 os par sommet. Deux atlas de 4096 permis : corps d'un côté, fer et pierre de l'autre.
+- Les effets (dalles, barreaux, poussière, rayon) sont des objets à part, animés par script, avec leurs temps écrits en tête de fichier pour être refaits dans Unity.
+- Mesures en plus : longueur de chaque maillon constante, blocs et chaînes contre jambes, corps et sol, place des blocs à chaque impact.
+
+### Caméra de boss (contrôle de l'étape A, 2026-12-29)
+
+Avec la caméra du joueur (16° de plongée, 9 m), on ne voit que les jambes du Gardien, à 6 m comme à 16 m : ni la tête, ni le bloc levé. Le jeu aura besoin d'un cadrage propre au boss. À régler dans Blender pendant l'étape B, puis à refaire dans Unity : caméra plus reculée et plus basse (point de départ : 14 m, 4 à 6° de plongée, visée entre l'orc et la poitrine du boss), l'orc toujours visible et assez grand pour qu'on le dirige. Chaque sort se juge avec ce cadrage ; l'annonce au sol, elle, doit aussi se lire avec la caméra normale.
+
+### Refusé au contrôle de l'étape A
+
+- Peau en écorce de bouleau : presque blanche, avec de longues fentes noires. Une peau momifiée est d'un beige-gris moyen, son relief vient des tendons et des plis, pas de fentes noires.
+- Cage en couronne : cylindre ouvert avec de très longues pointes. Elle doit se refermer sur le crâne, sinon on le confond avec le Roi des vaincus.
+- Blocs ficelés comme des colis : une grille de fer régulière sur un cube posé droit.
+- Pagne en tablier : un seul pan lisse.
+- Pas trop courts pour des jambes de 5 m.
+
+### Refusé au contrôle des effets et du `Moulinet` (2026-12-29)
+
+`Moulinet` est accepté : poids, chaînes tendues, chute sur le genou, abri lisible. À corriger dans les effets communs avant les autres sorts :
+
+- Dalles cassées en carton : faces grises et lisses à côté d'un bloc très détaillé, et morceaux presque tous de la même taille. Il faut le grain du sol sur le dessus, une pierre scannée sur la tranche, quelques grandes dalles basculées et beaucoup de petits morceaux.
+- Ombre du bloc levé : une ellipse noire et floue se lit comme un trou. Elle doit avoir la forme du bloc, laisser voir les joints, et durcir quand il tombe.
+- Bout de chaîne libre au poignet, droit comme un bâton, même après l'arrêt. Il doit onduler puis retomber.
+- Pagne en vol : un grand panneau raide. Il faut des lambeaux séparés qui se courbent.
+- Étincelles en bâtonnets d'épaisseur constante. Elles doivent s'effiler et varier.
+- Le bloc lancé vite ne déplace pas la brume : il doit la déchirer derrière lui.
+
+### Refusé au contrôle de `Fleau` et de `Herse` (2026-12-29)
+
+Les deux sorts sont acceptés, avec ces points à reprendre :
+
+- Coudes repliés à fond quand il lève les blocs (`Herse`, de 1,3 à 2 s) : l'avant-bras se couche sur le bras, et de côté on voit une poutre sciée. Ne jamais fermer un coude ou un genou sous 60°, et le mesurer sur tous les clips. Pour monter une charge plus haut, écarter ou avancer les mains, ou redresser le buste.
+- Caméra de boss : près de la moitié de l'image est du ciel vide quand il est penché. Viser plus bas.
+- Pour Unity : un barreau passe devant le joueur. Estomper ceux qui sont entre la caméra et lui.
+
+### Contrôle final (2026-12-29)
+
+`Cage` et `Chute` acceptés, ainsi que `Moulinet`, `Fleau` et `Herse` refilmés avec l'orc à 4,89 m/s. Rien n'est renvoyé. Connu et laissé :
+
+- `Cage` : on voit mal le géant environ 0,4 s, vers 7,5 s, quand la lumière passe face à la caméra.
+- `Chute` : le masque, les doigts et un genou descendent sous le niveau du sol (67, 48 et 30 cm au plus), dans les creux du dallage cassé. Dans Unity, sans ces creux, ils seraient dans le sol.
+- Chaînes de cheville et de flanc : jusqu'à 18 cm dans une jambe (`Chute`), 14 cm (`Moulinet`).
+- `Fleau` : la tête et le bras droit se touchent vers 9,1 s.
+- Sons et import dans Unity : à faire. Le tableau est à la fin de `blender/monstres_acte1/commun/LISEZMOI.md`.
+
+### Deux étapes, avec un contrôle entre les deux
+
+- **A** : modèle, squelette, `Repos`, `Marche`, `Attaque`, `Pietinement`. Rapport, puis contrôle par la session principale.
+- **B** : les cinq sorts avec leurs effets, un par un, chacun livré et commité avant le suivant.
 
 ## Rapport attendu
 
