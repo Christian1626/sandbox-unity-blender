@@ -1,0 +1,188 @@
+"""The clips of the Gardien, 60 images per second. A giant of ten metres: about 2.2 times the time of a man for the same gesture, nothing starts nor stops at once, and the blocks weigh more than he does: his arms follow them as much as they lead them.
+A gesture gives the body, the wrists and the two blocks. bloc_: (x, y, height of its lowest point above the ground, < 0 when it digs in); blocR_: its tilt; pend_: 0 it keeps this tilt, 1 it hangs from its chain; tendu_: 1 the chain is tight and holds the block at its length. place() works out the rest, then the chains are simulated (rig.Lien)."""
+import os, numpy as np, rig as G, modele as M, fer; from modele import *; from squelette import *
+S = math.sin; tau = math.tau; d_ = 1 / 60
+def plus(P, **k):
+    o = dict(P)
+    for n, v in k.items(): a = o.get(n, G.NEUTRE.get(n, 0)); o[n] = tuple(x + y for x, y in zip(a, v)) if isinstance(v, tuple) else a + v
+    return o
+# ------------------------------------------------------------ blocks: their lowest point for any tilt
+COQUE = {}
+def coque_bloc(c):
+    if c not in COQUE:
+        P = np.load(os.path.join(M.TR, f'bloc_{c}.npz'))['P']; n = 700; i = np.arange(n) + .5; z = 1 - 2 * i / n; a = math.pi * (1 + 5 ** .5) * i; D = np.stack([np.sqrt(1 - z * z) * np.cos(a), np.sqrt(1 - z * z) * np.sin(a), z], 1); COQUE[c] = P[np.unique((P @ D.T).argmax(0))]
+    return COQUE[c]
+PIED = {}
+def relev(ti):
+    """How much a foot that lands on its heel must come up so that its roots do not go into the ground. Tilted the other way it stays on its toes, which bend."""
+    if ti >= 0: return 0.
+    if not PIED: P = np.load(os.path.join(M.TR, 'pied_L.npz'))['P']; P = P[P[:, 2] < .9]; PIED['p'] = P[:: max(len(P) // 6000, 1)] - np.array((0, J['patte_L'].y - 1.0, 0)); PIED['z'] = PIED['p'][:, 2].min()
+    a = rad(ti); return float(max(PIED['z'] - (PIED['p'][:, 1] * math.sin(a) + PIED['p'][:, 2] * math.cos(a)).min(), 0))
+def bas(c, R3): return float((coque_bloc(c) @ np.array(R3)[2]).min())           # height of the lowest point, from the origin of the block
+def place(P):
+    """Completes a gesture: tilt and place of the blocks, then the wrists are pulled back if the chain is too short."""
+    P = {**G.NEUTRE, **P}; manque = {}
+    for c in 'LR':
+        x, y, h = P['bloc_' + c]; R0 = rot(*P['blocR_' + c]); w = P.get('orbite_' + c, 0.); so = P['sort_' + c]; P['bloc_' + c] = (x, y, h - bas(c, R0)); P['blocM_' + c] = R0
+        if w:                                                                     # on its chain: ang_ 0 it hangs, 90 it is level with the wrist behind him, 180 above, 270 in front, 360 back below. It turns with the chain, so it never flips
+            o = G.poser(P); b, _, _ = G.bouche(o, c); a = P['ang_' + c]; rl, lc = P.get('incl_' + c, 0.), P['blocR_' + c][2]; R1 = Rx(a) @ Ry(rl) @ Rz(lc); A_ = [R1 @ bloc_repos(c).to_3x3().transposed() @ (bloc_repos(c).to_3x3() @ (V(q) + V((0, 0, .12)))) for q in ANCRES]; h_ = (A_[0] - A_[1]).length / 2; l = G.portee(so) + math.sqrt(G.L_BRIDE ** 2 - h_ * h_) - .03
+            q = b - (Rx(a) @ Ry(rl) @ V((0, 0, 1))) * l - (A_[0] + A_[1]) / 2; q0, r0 = V(P['bloc_' + c]), R0.to_quaternion(); r1 = R1.to_quaternion(); r1 = r1 if r0.dot(r1) > 0 else -r1; R = r0.slerp(r1, w).to_matrix(); q = q0.lerp(q, w); q.z = max(q.z, min(h, 0) - bas(c, R)); P['bloc_' + c] = tuple(q); P['blocM_' + c] = R
+        for i in range(5):
+            o = G.poser(P); b, _, _ = G.bouche(o, c); A_ = G.ancres(o, c); m = max((a - b).length for a in A_) - G.portee(so) - G.L_BRIDE + .02
+            if m <= 0: break
+            P['main_' + c] = tuple(V(P['main_' + c]) + ((A_[0] + A_[1]) / 2 - b).normalized() * m); P['suit_' + c] = 0.
+        manque[c] = m
+    place.manque = manque; return P
+def obstacles(o):
+    """What the chains do not go through: legs, trunk."""
+    a = lambda n, p: o[n][0] + o[n][1] @ (V(p) - G.OS[n][1]); return [(o['cuisse_' + c][0], o['jambe_' + c][0], .60) for c in 'LR'] + [(o['jambe_' + c][0], o['patte_' + c][0], .50) for c in 'LR'] + [(a('dos3', (0, -.35, 8.3)), a('thorax', (0, -1.6, 9.0)), 1.05), (a('bassin', (0, .05, 6.9)), a('dos3', (0, -.35, 8.3)), .80)]
+
+def jambes(o, nom):
+    """What an ankle chain or the broken one does not go through."""
+    c = nom[-1]; a = lambda n, p: o[n][0] + o[n][1] @ (V(p) - G.OS[n][1])
+    if nom == 'cassee': return [(o['cuisse_L'][0], o['jambe_L'][0], .56), (o['jambe_L'][0], o['patte_L'][0], .45)]
+    h = J['patte_' + c]; return [(o['jambe_' + c][0], o['patte_' + c][0], .34), (o['patte_' + c][0], a('patte_' + c, (h.x, h.y - .9, .22)), .34), (o['jambe_' + autre(c)][0], o['patte_' + autre(c)][0], .45)]
+def autre(c): return 'R' if c == 'L' else 'L'
+# ------------------------------------------------------------ chains worked out before the clip is written
+def simuler(f, n, boucle, v, depart=None, amorce=2):
+    """Bones of the chains for every image: {i: {bone: (place, turn)}}. A loop is run `amorce` times first, its end melts into the run before; a clip played once leaves from `depart` (first image of Repos) and comes back to it."""
+    L = {c: G.Lien(c) for c in 'LR'}; K = {'K': G.Flanc(), **{n: G.Libre(n) for n in ('cassee', 'cheville_L', 'cheville_R')}}; TOUT = ['L', 'R', *K]; vs = V((0, v, 0)); poses = {}; X = {}; out = {}; pire = [0, 0, 0]
+    for i in range(-amorce * n if boucle else (0 if depart else -120), n + 1):
+        j = i % n if boucle else max(i, 0)
+        if j not in poses: P = place(f(j * d_)); poses[j] = (P, G.poser(P)); pire[0] = max(pire[0], max(place.manque.values()))
+        P, o = poses[j]; ob = obstacles(o)
+        if depart and i == 0:
+            for k, z in K.items(): z.x, z.v, z.f = [p.copy() for p in depart[k][0]], [V() for _ in depart[k][0]], depart[k][1]
+            for c in 'LR': L[c].pas(o, P['sort_' + c], d_, tours=1, sous=1); L[c].x = [p.copy() for p in depart[c][0]]; L[c].v = [V() for _ in L[c].x]; L[c].f = depart[c][1]
+        s = {c: L[c].pas(o, P['sort_' + c], d_, obst=ob, tours=26, sous=4, vsol=vs) for c in 'LR'}; s.update({k: z.pas(o, d_, G.flancs(o)) if k == 'K' else z.pas(o, d_, jambes(o, k), vsol=vs) for k, z in K.items()}); X[i] = s; X[i, 'x'] = {**{c: ([p.copy() for p in L[c].x], dict(L[c].f)) for c in 'LR'}, **{k: ([p.copy() for p in z.x], z.f) for k, z in K.items()}}
+        if i >= 0: e = max(L[c].ecart for c in 'LR'); pire = [pire[0], *max((pire[1], pire[2]), (e, i))]
+    def file(x, bouts):
+        """Joints put back one link apart after two shapes were mixed; the ends that are held do not move."""
+        for w in range(60 if bouts else 1):
+            for i in range(len(x) - 1):
+                d = x[i + 1] - x[i]; e = max(d.length, 1e-9); d *= (e - G.PAS) / e; a = 0 if not i else .5 if bouts else 0; b_ = 0 if bouts and i == len(x) - 2 else 1 - a if a or not bouts else 1
+                if bouts and b_ == 0: a = 1
+                x[i] = x[i] + d * a; x[i + 1] = x[i + 1] - d * b_
+                if x[i + 1].z < G.EPAIS and not (bouts and i == len(x) - 2): x[i + 1].z = G.EPAIS
+        return x
+    def lerp(A, B, w):
+        o = [(m, a.lerp(p, w), b.lerp(q, w)) for (m, a, b), (_, p, q) in zip(A, B)]
+        if 0 < w < 1:
+            for l in ([[i for i, y in enumerate(o) if y[0].startswith(f'bride{q}')] for q in (0, 1)] if o[0][0].startswith('anneau') else [range(len(o))]):
+                l = list(l); x = file([o[i][1].copy() for i in l] + [o[l[-1]][2].copy()], o[0][0].startswith(('anneau', 'flanc')))
+                for i, k in enumerate(l): o[k] = (o[k][0], x[i], x[i + 1])
+        return o
+    seq = []
+    for i in range(n + 1):
+        s = {}
+        for k in TOUT:
+            A = X[i][k]
+            if boucle: w = lisse(i, n * .55, n); A = lerp(A, X[i - n][k], w) if w and i - n in X else A
+            elif depart: w = lisse(i, n - 60, n); A = lerp(A, depart['s'][k], w) if w else A
+            s[k] = A
+        seq.append([x for k in TOUT for x in s[k]])
+    # turns: carried from one image to the next, then the twist left over at the end is spread along the clip
+    T = G.Tourne()
+    if depart: T.q = dict(depart['q'])
+    Q = []
+    for s in seq: o = {}; T(o, s); Q.append(({m: a for m, a, _ in s}, dict(T.q)))
+    but = depart['q'] if depart else Q[0][1]; i0 = n - 90 if depart else 0
+    for m in Q[0][0]:
+        axe = (G.OS[m][2] - G.OS[m][1]).normalized(); e = (Q[n][1][m].inverted() @ but[m]); a = 2 * math.atan2(V(e[1:]).dot(axe), e.w); a = (a + math.pi) % tau - math.pi
+        for i in range(n + 1): w = lisse(i, i0, n) if depart else i / n; Q[i][1][m] = Q[i][1][m] @ Quaternion(axe, a * w)
+    for i in range(n + 1): out[i] = {**poses[i % n if boucle else i][1], **{m: (p, Q[i][1][m].to_matrix()) for m, p in Q[i][0].items()}}
+    simuler.info = 'chaines : manque %.3f m, ecart de longueur au pire %.3f m (image %d)' % tuple(pire); simuler.depart = dict(**X[0, 'x'], s=X[0], q=dict(Q[0][1])); simuler.P = {i: poses[i % n if boucle else i][0] for i in range(n + 1)}; return out
+
+# ------------------------------------------------------------ at rest: bent under his chains, the blocks lie beside him
+GARDE = dict(bassin=(.06, .10, -.22), bassinR=(3, 0, -5), dosR=(2, 0, 2), couR=(4, 0, 2), teteR=(14, 0, 0), pied_L=(.50, -.85, 0), pied_R=(-.45, .75, 0), piedR_L=(0, 0, 10), piedR_R=(0, 0, 20), genou_L=.25, genou_R=.35,
+    main_L=(3.70, -2.85, 5.15), main_R=(-3.85, -1.60, 5.10), coude_L=(.35, .1, .0), coude_R=(.45, .25, .0), mainR_L=(14, 0, 0), mainR_R=(10, 0, 6), poing_L=.18, poing_R=.28, epaule_L=(0, 3, 0), epaule_R=(0, -2, 0), bloc_L=(5.10, -2.35, -.06), blocR_L=(0, 0, 16), bloc_R=(-5.15, -.55, -.06), blocR_R=(0, 0, -22))
+REPOS, MARCHE, ATTAQUE, PIETINE = 8., 5.2, 6.95, 3.4; V_MARCHE = .90
+# two long breaths; between them he tries his right chain, the block only rocks; his head hangs, comes up, looks for someone, falls again
+R_ = Pistes(dict(
+    souffle=[(.15, 0.), (1.75, 1.), (2.15, .96), (4.05, .04), (5.65, 1.12), (6.0, 1.05), (7.7, .02)], poids=[(.4, -1.), (2.6, .1), (4.3, 1.), (6.6, .3), (7.6, -.8)],
+    lacet=[(.3, 0.), (1.6, -3.), (2.6, -11.), (3.5, -9.), (4.6, 8.), (5.5, 12.), (6.4, 9.), (7.5, 1.)], tete=[(.3, 4.), (1.9, -1.), (2.7, -7.), (3.7, -5.), (4.7, -8.), (5.7, -5.), (6.9, 5.), (7.6, 6.)], penche=[(.6, 1.), (2.4, -4.), (3.6, -2.), (5.0, 5.), (6.6, 3.)],
+    tire=[(3.9, 0.), (4.55, .25), (5.0, 1.), (5.22, 1.08), (5.45, .35), (5.62, .16), (5.80, .26), (6.3, .10), (7.2, 0.)], bascule=[(4.45, 0.), (4.95, 1.), (5.18, 1.15), (5.36, .0), (5.44, .22), (5.54, .0), (5.60, .06), (5.68, .0)], doigts=[(.5, 0.), (2.0, .10), (3.6, .0), (4.4, .55), (5.3, .60), (6.4, .05)]), REPOS)
+def repos(t):
+    k, r1, r2, r3 = R_(t), R_(t - .14), R_(t - .28), R_(t - .42); s, s1, s2, s3 = (x['souffle'] for x in (k, r1, r2, r3)); ti = k['tire']; ti1 = r1['tire']      # what is far from the hips comes late
+    return plus(GARDE, bassin=(.13 * k['poids'] - .05 * ti, .02 * k['poids'] + .06 * ti, .045 * s - .035 * abs(k['poids']) - .05 * ti), bassinR=(-.7 * s + 1.5 * ti, 1.5 * k['poids'], -1.0 * k['poids'] - 3 * ti), dosR=(-3.4 * s1 + 2.5 * ti, -1.6 * r1['poids'], 1.5 * r1['poids'] - 7 * ti1), couR=(-1.6 * s2 + r1['tete'] * .4, k['penche'] * .4, k['lacet'] * .4), teteR=(1.8 * s3 + k['tete'] * .8, r1['penche'] * .8, r1['lacet'] * .8),
+        epaule_L=(3.6 * s2, 1.8 * s2, 0), epaule_R=(3.6 * s2 + 3 * ti, 1.6 * s2 - 7 * ti, 0), main_L=(.03 * s2 + .06 * r2['poids'], -.03 * s2 - .06 * r3['poids'], .13 * s2), main_R=(.05 * r2['poids'] + .26 * ti1, -.30 * ti1 - .03 * s2, .12 * s2 + .34 * ti1), mainR_L=(-5 * s3, 2 * r3['poids'], 0), mainR_R=(-5 * s3 - 6 * ti, 3 * r3['poids'], 0), poing_L=.08 * r1['doigts'], poing_R=k['doigts'], blocR_R=(-2.6 * k['bascule'], -1.6 * k['bascule'], 0), coude_R=(0, .1 * ti, .2 * ti))
+
+# ------------------------------------------------------------ walk: one step lasts 2.6 s. The foot falls, the body goes past it, the chain of the other side tightens, the block holds, gives way and scrapes
+D_ = .66; AMPL = V_MARCHE * MARCHE * D_
+def bloc_tire(p, debut, fin, y0, y1):
+    """Place of a dragged block in the space of the creature over one cycle: it stays where it is on the ground (slides back at the speed of the walk), then is pulled ahead from phase debut to fin, by two heaves. Returns (y, share of the pull, speed)."""
+    def monde(q):                                                                # metres pulled since the start of the cycle; total: one stride
+        u = min(max((q - debut) / (fin - debut), 0), 1); e = lambda z: .40 * lisse(z, 0, .46) + .60 * lisse(z, .36, 1); return V_MARCHE * MARCHE * e(u), u
+    p %= 1; m, u = monde(p); m1, _ = monde(p + .002); return y0 + V_MARCHE * MARCHE * p - m, u, (m1 - m) / .002 / MARCHE
+CORPS = Pistes(dict(                                                            # share of the cycle: 0 the left foot comes down, .5 the right one. He lags while the block holds, falls ahead when it gives way
+    bassin=[(0, (-.06, -.10, -.42)), (.07, (.12, .02, -.64)), (.17, (.24, .20, -.50)), (.30, (.30, -.12, -.30)), (.44, (.16, -.22, -.34)), (.50, (.06, -.10, -.42)), (.57, (-.12, .02, -.64)), (.67, (-.24, .20, -.50)), (.80, (-.30, -.12, -.30)), (.94, (-.16, -.22, -.34))],
+    bassinR=[(0, (10, 0, -11)), (.08, (14, -2.5, -10)), (.20, (15, -3.5, -5)), (.34, (10, -2.5, 4)), (.50, (10, 0, 11)), (.58, (14, 2.5, 10)), (.70, (15, 3.5, 5)), (.84, (10, 2.5, -4))], dosR=[(.03, (-1, 0, 12)), (.13, (6, 3, 15)), (.24, (8, 4, 5)), (.36, (1, 1, -8)), (.53, (-1, 0, -12)), (.63, (6, -3, -15)), (.74, (8, -4, -5)), (.86, (1, -1, 8))],
+    couR=[(.06, (-2, 0, -4)), (.17, (5, -1, -5)), (.36, (-3, 0, 2)), (.56, (-2, 0, 4)), (.67, (5, 1, 5)), (.86, (-3, 0, -2))], teteR=[(.08, (-2, 0, -4)), (.20, (9, -4, -4)), (.38, (-4, -2, 3)), (.58, (-2, 0, 4)), (.70, (9, 4, 4)), (.88, (-4, 2, -3))],
+    effort_R=[(.02, 0.), (.12, .45), (.22, 1.), (.40, .75), (.54, .15), (.72, 0.)], effort_L=[(.04, .15), (.22, 0.), (.52, 0.), (.62, .45), (.72, 1.), (.90, .75)]), 1.)
+BLOC_Y0 = 1.85                                                                 # they drag behind him: from .5 to 3 metres behind his hips
+def marche(t):
+    p = t / MARCHE; K, K1, K2 = CORPS(p), CORPS(p - .03), CORPS(p - .055); P = dict(GARDE)
+    for c, dep in (('L', 0.), ('R', .5)):
+        s = cote(c); y, z, ti, f = foulee(p - dep, D_, .05 - AMPL * .5, .05 + AMPL * .5, .70, 16, 28, 16, long=.45); sw = S(math.pi * min(max(((p - dep) % 1 - D_) / (1 - D_), 0), 1)); P['pied_' + c] = (s * (.10 + .16 * sw), y, z + relev(ti)); P['piedR_' + c] = (ti, 0, 8); P['orteil_' + c] = max(ti, 0) * (1 - sw) * .8 - f * .5; P['genou_' + c] = .20
+        e, e1 = K['effort_' + c], K1['effort_' + c]; yb, u, vb = bloc_tire(p if c == 'R' else p - .5, .12, .66, BLOC_Y0, 0); tr = min(max(vb / 2.2, 0), 1); fr = tr * (S(tau * 17 * t) * .5 + S(tau * 29 * t + 1) * .5); lo = lisse(yb, .6, 2.9)
+        P['bloc_' + c] = (s * (4.05 - .15 * tr), yb, -.10 + .05 * tr); P['blocR_' + c] = (-7.5 * lisse(tr, .02, .5) + .7 * fr, s * .9 * fr, s * (10 - 6 * tr)); P['main_' + c] = (s * (3.05 - .15 * e1), -1.25 + 1.75 * lo - .30 * e1, 5.20 - .30 * lo + .15 * e1); P['coude_' + c] = (.6, .1 + .3 * e, .1); P['poing_' + c] = .30 + .55 * e; P['epaule_' + c] = (4 * e - 5 * lo, -12 * lo + 8 * (1 - lo), 0); P['mainR_' + c] = (12 - 14 * e, 0, 0)
+    P.update({n: K[n] for n in ('bassin', 'bassinR')}); P['dosR'] = K1['dosR']; P['couR'] = K2['couR']; P['teteR'] = tuple(a + b for a, b in zip(K2['teteR'], (8, 0, 0))); return P
+
+# ------------------------------------------------------------ attack: the right block goes up behind him, over the shoulder, and falls in front
+IMPACT = 2.27; ANNONCE = (.55, 1.86)
+def tard(t): return t if t <= 1.86 else 1.86 + (t - 1.86) * .41 / .26 if t < 2.12 else t + .15      # keys were set for a blow of .26 s; so much stone needs .41 s to fall
+A = Pistes({n: [(tard(t), v) for t, v in K] for n, K in {
+    'bassin': [(0, GARDE['bassin']), (.40, (-.10, .14, -.74)), (.95, (.10, .34, -.30)), (1.50, (.16, .42, -.16)), (1.84, (.16, .26, -.30)), (2.12, (.05, -.62, -.92)), (2.30, (.03, -.74, -1.22)), (2.75, (.03, -.70, -1.10)), (3.55, (.02, -.66, -1.16)), (4.20, (-.05, -.38, -.94)), (4.75, (-.02, .22, -.62)), (5.6, (.02, .20, -.50)), (6.8, GARDE['bassin'])],
+    'bassinR': [(0, (5, 0, -5)), (.42, (12, 2, -16)), (1.0, (0, 2, -18)), (1.52, (-5, 2, -20)), (1.84, (-6, 1, -18)), (2.12, (22, -2, 8)), (2.32, (27, -2, 12)), (3.5, (25, -1, 11)), (4.25, (18, 0, 4)), (4.8, (7, 0, -8)), (5.7, (6, 0, -8)), (6.8, (5, 0, -5))],
+    'dosR': [(0, (7, 0, 2)), (.44, (20, 4, -14)), (1.05, (-6, 5, -25)), (1.55, (-19, 5, -29)), (1.86, (-23, 4, -27)), (2.02, (2, 0, -6)), (2.13, (25, -4, 11)), (2.36, (31, -4, 8)), (2.9, (30, -3, 10)), (3.6, (33, -2, 13)), (4.25, (22, 0, 2)), (4.85, (6, 0, -12)), (5.7, (9, 0, -6)), (6.8, (7, 0, 2))],
+    'couR': [(0, (5, 0, 2)), (.5, (-4, 0, 6)), (1.2, (6, 0, 14)), (1.86, (12, 0, 14)), (2.14, (-8, 0, -4)), (2.42, (6, 0, -6)), (2.9, (9, 0, -4)), (3.35, (-14, 2, -2)), (3.75, (-12, -2, 3)), (4.3, (0, 0, 2)), (5.0, (0, 0, 8)), (6.8, (5, 0, 2))], 'teteR': [(0, (12, 0, 0)), (.55, (-4, 0, 6)), (1.25, (18, -4, 16)), (1.86, (24, -4, 14)), (2.16, (-14, 0, -4)), (2.46, (12, 3, -6)), (2.95, (17, 6, -4)), (3.40, (-30, 3, -4)), (3.80, (-26, -6, 6)), (4.4, (-4, 0, 2)), (5.1, (4, 0, 8)), (6.8, (12, 0, 0))],
+    'pied_L': [(0, GARDE['pied_L']), (.98, GARDE['pied_L']), (1.18, (.60, -.95, .55)), (1.42, (.80, -1.35, .85)), (1.70, (1.05, -2.02, .50)), (1.90, (1.08, -2.10, 0)), (4.12, (1.08, -2.10, 0)), (4.30, (1.02, -1.98, .42)), (4.52, (.78, -1.45, .62)), (4.74, (.53, -.92, .34)), (4.90, (.50, -.85, 0)), (6.8, GARDE['pied_L'])], 'tilt_L': [(0, 0), (.95, 0), (1.18, 14), (1.62, -10), (1.90, 0), (4.08, 0), (4.30, 12), (4.70, -7), (4.90, 0), (6.8, 0)], 'tilt_R': [(0, 0), (1.80, 0), (2.12, 14), (2.35, 19), (3.6, 17), (4.40, 0), (6.8, 0)],
+    'main_R': [(0, GARDE['main_R']), (.36, (-3.55, -1.10, 4.75)), (.70, (-3.60, .10, 6.0)), (1.05, (-3.20, .70, 8.4)), (1.40, (-2.30, .55, 11.2)), (1.66, (-1.75, .10, 12.45)), (1.84, (-1.55, -.55, 12.70)), (1.96, (-1.35, -3.10, 11.4)), (2.05, (-1.20, -4.75, 8.6)), (2.12, (-1.10, -4.90, 6.3)), (2.26, (-1.10, -4.75, 4.6)), (2.60, (-1.15, -4.60, 4.25)), (3.10, (-1.25, -4.35, 4.55)), (3.42, (-1.40, -3.95, 4.80)), (3.60, (-1.35, -4.15, 4.60)), (3.95, (-1.65, -3.55, 4.95)), (4.40, (-2.45, -2.55, 5.10)), (5.0, (-3.35, -1.40, 5.10)), (5.7, (-3.75, -1.35, 5.05)), (6.8, GARDE['main_R'])],
+    'bloc_R': [(0, GARDE['bloc_R']), (.50, (-5.10, -.40, -.05)), (.62, (-4.95, .15, .10)), (.90, (-4.35, 2.30, 1.5)), (1.20, (-3.60, 3.30, 4.6)), (1.50, (-2.75, 2.85, 8.6)), (1.72, (-2.15, 1.70, 11.6)), (1.86, (-1.80, .10, 12.9)), (1.96, (-1.50, -3.60, 11.4)), (2.05, (-1.25, -6.20, 5.6)), (2.12, (-1.10, -6.75, -.34)), (2.24, (-1.10, -6.80, .04)), (2.36, (-1.12, -6.85, -.22)), (3.95, (-1.12, -6.85, -.22)), (4.15, (-1.30, -6.55, -.12)), (4.55, (-2.40, -4.60, -.05)), (4.75, (-2.85, -3.95, -.07)), (4.95, (-3.40, -3.05, -.05)), (5.35, (-4.85, -.95, -.05)), (5.55, (-5.15, -.55, -.06)), (6.8, GARDE['bloc_R'])],
+    'blocR_R': [(0, (0, 0, -22)), (.50, (-3, -2, -22)), (.70, (-8, 0, -24)), (1.86, (0, 0, -8)), (2.05, (0, 0, 4)), (2.12, (15, 7, 6)), (2.24, (5, 3, 7)), (2.36, (9, 4, 8)), (3.36, (9, 4, 8)), (3.46, (6.5, 3, 8)), (3.60, (9, 4, 8)), (3.95, (8, 4, 8)), (4.20, (0, 0, 6)), (4.40, (-8, 0, -4)), (4.72, (-2, 0, -10)), (4.95, (-7, 0, -16)), (5.40, (-5, 0, -21)), (5.62, (0, 0, -22)), (6.8, (0, 0, -22))],
+    'orbite_R': [(0, 0.), (.48, 0.), (.86, 1.), (2.03, 1.), (2.12, 0.), (6.8, 0.)], 'ang_R': [(0, 0.), (.50, 0.), (.74, 22.), (1.0, 58.), (1.35, 88.), (1.66, 116.), (1.86, 146.), (1.96, 206.), (2.05, 282.), (2.12, 334.), (2.2, 360.), (6.8, 360.)], 'incl_R': [(0, 0.), (.6, 10.), (1.2, 14.), (1.86, 4.), (2.05, -4.), (2.2, 0.), (6.8, 0.)],
+    'coude_R': [(0, (.45, .25, 0)), (.8, (.9, .6, .3)), (1.5, (1.3, .3, .2)), (1.86, (1.2, .3, .4)), (2.12, (.9, .2, .4)), (3.0, (.9, .2, .5)), (4.5, (.6, .4, .2)), (6.8, (.45, .25, 0))], 'epaule_R': [(0, (0, -2, 0)), (.40, (-6, 4, 0)), (1.1, (12, -10, 0)), (1.6, (24, -8, 0)), (1.86, (26, -4, 0)), (2.12, (6, 22, 0)), (2.4, (-6, 24, 0)), (3.5, (-4, 20, 0)), (4.4, (0, -8, 0)), (6.8, (0, -2, 0))],
+    'poing_R': [(0, .28), (.30, .95), (4.0, 1.), (5.5, .8), (6.8, .28)], 'mainR_R': [(0, (10, 0, 6)), (.8, (-10, 0, 6)), (1.6, (-30, 0, 6)), (1.86, (-34, 0, 6)), (2.12, (24, 0, 6)), (2.5, (16, 0, 6)), (4.4, (0, 0, 6)), (6.8, (10, 0, 6))],
+    'genou_L': [(0, .25), (1.86, .30), (2.25, .70), (3.3, .65), (4.4, .25), (6.8, .25)],
+    'sort_L': [(0, 0.), (.80, 0.), (1.45, 2.6), (1.90, 2.6), (2.60, 0.), (6.8, 0.)],
+    'main_L': [(0, GARDE['main_L']), (.45, (3.85, -2.35, 4.75)), (1.1, (3.95, -2.25, 5.55)), (1.62, (3.60, -2.25, 6.05)), (1.86, (3.60, -2.25, 6.0)), (2.12, (3.95, -2.55, 4.70)), (2.35, (3.70, -2.95, 4.10)), (3.0, (3.70, -3.00, 4.25)), (3.7, (3.65, -3.00, 4.20)), (4.6, (3.85, -2.75, 4.85)), (5.6, (3.70, -2.80, 5.0)), (6.8, GARDE['main_L'])], 'coude_L': [(0, (.35, .1, 0)), (1.6, (.6, .5, .3)), (2.2, (.8, .4, .5)), (3.6, (.8, .4, .5)), (6.8, (.35, .1, 0))], 'epaule_L': [(0, (0, 3, 0)), (1.6, (6, -8, 0)), (2.2, (-4, 10, 0)), (3.6, (-2, 8, 0)), (6.8, (0, 3, 0))], 'poing_L': [(0, .18), (1.2, .6), (1.86, .7), (2.3, -.3), (3.0, .1), (6.8, .18)]}.items()})
+def attaque(t):
+    k = A(t); P = dict(GARDE); P.update({n: v for n, v in k.items() if not n.startswith('tilt')}); z = k['tilt_L']; P['piedR_L'] = (z, 0, 10); P['piedR_R'] = (k['tilt_R'], 0, 20); P['orteil_L'] = max(z, 0) * (k['pied_L'][2] < .01); P['orteil_R'] = max(k['tilt_R'], 0) * .9; x, y, h = k['pied_L']; P['pied_L'] = (x, y, h + relev(z) * (h < .3))
+    e = lisse(t, .9, 1.4) * (1 - lisse(t, 1.84, 1.95)); w = lisse(t, 3.30, 3.55) * (1 - lisse(t, 3.63, 3.85)); f = S(tau * 5.2 * t); g = lisse(t, 2.5, 2.9) * (1 - lisse(t, 4.1, 4.6)); q = S(tau * (t - 2.5) / 1.35)      # spent: he pants over his block
+    return plus(P, epaule_L=(3 * q * g, 0, 0), epaule_R=(3 * q * g, 0, 0), bassin=(.012 * f * e, 0, .035 * q * g), dosR=(.5 * f * e - 3 * w - 2.2 * q * g, 0, 1.1 * S(tau * 3.7 * t) * e), teteR=(0, 1.4 * f * e, 0), main_R=(.03 * f * e, .02 * S(tau * 6.1 * t) * e, 0))
+
+# ------------------------------------------------------------ stamping: for the one who stays at his feet. The left foot goes up, turns out, crushes; its chain lashes around
+ECRASE = 1.36
+B_ = Pistes({
+    'bassin': [(0, GARDE['bassin']), (.38, (-.42, .20, -.52)), (.80, (-.62, .30, -.26)), (1.14, (-.60, .30, -.20)), (1.36, (-.12, -.02, -.62)), (1.52, (-.06, -.06, -.84)), (1.95, (-.08, .0, -.66)), (2.6, (.02, .10, -.42)), (3.4, GARDE['bassin'])], 'bassinR': [(0, (5, 0, -5)), (.40, (7, 3, -2)), (.84, (0, 8, 4)), (1.14, (-2, 9, 6)), (1.36, (10, -2, -8)), (1.56, (13, -3, -11)), (2.1, (9, -1, -8)), (3.4, (5, 0, -5))],
+    'dosR': [(0, (7, 0, 2)), (.42, (12, -3, 4)), (.90, (16, -8, 0)), (1.16, (17, -9, -2)), (1.40, (6, 3, 8)), (1.62, (17, 4, 9)), (2.2, (11, 1, 5)), (3.4, (7, 0, 2))], 'couR': [(0, (5, 0, 2)), (.5, (10, 0, 6)), (1.16, (12, 0, 8)), (1.44, (2, 0, 4)), (1.68, (12, 0, 4)), (3.4, (5, 0, 2))], 'teteR': [(0, (12, 0, 0)), (.5, (20, 0, 8)), (1.16, (24, 4, 10)), (1.46, (8, 0, 6)), (1.74, (24, -3, 6)), (2.4, (15, 0, 2)), (3.4, (12, 0, 0))],
+    'pied_L': [(0, GARDE['pied_L']), (.34, (.50, -.84, .0)), (.62, (.62, -.70, .95)), (.92, (.72, -.85, 2.05)), (1.12, (.70, -1.05, 2.25)), (1.24, (.52, -1.39, 1.45)), (1.36, (.50, -1.40, -.03)), (1.50, (.50, -1.40, 0)), (2.24, (.50, -1.40, 0)), (2.38, (.50, -1.33, .26)), (2.58, (.50, -1.02, .34)), (2.76, (.50, -.85, 0)), (3.4, GARDE['pied_L'])], 'tilt_L': [(0, 0), (.30, 0), (.52, 20), (.86, 12), (1.12, -14), (1.24, -8), (1.36, 0), (2.22, 0), (2.40, 10), (2.66, -4), (2.78, 0), (3.4, 0)], 'yaw_L': [(0, 10), (.35, 10), (.92, 38), (1.10, 42), (1.26, 0), (1.35, -14), (1.52, -14), (2.30, -14), (2.74, 10), (3.4, 10)], 'orteil_L': [(0, 0.), (.40, 14.), (.8, -8.), (1.14, -24.), (1.30, -10.), (1.40, 7.), (1.60, 0.), (3.4, 0.)], 'genou_L': [(0, .25), (.9, .75), (1.14, .8), (1.40, .3), (3.4, .25)],
+    'main_L': [(0, GARDE['main_L']), (.45, (3.80, -2.70, 5.10)), (.95, (3.95, -2.35, 5.60)), (1.16, (4.0, -2.30, 5.65)), (1.42, (3.75, -2.80, 4.85)), (1.62, (3.65, -2.95, 4.60)), (2.3, (3.65, -2.90, 4.85)), (3.4, GARDE['main_L'])], 'main_R': [(0, GARDE['main_R']), (.45, (-3.95, -1.55, 4.75)), (.95, (-4.20, -1.25, 4.60)), (1.16, (-4.25, -1.20, 4.62)), (1.42, (-3.75, -1.75, 4.95)), (1.62, (-3.65, -1.85, 4.70)), (2.3, (-3.75, -1.75, 4.85)), (3.4, GARDE['main_R'])], 'poing_L': [(0, .18), (.9, .7), (1.36, .8), (1.8, .1), (3.4, .18)], 'poing_R': [(0, .28), (.9, .8), (1.36, .8), (1.9, .2), (3.4, .28)], 'epaule_L': [(0, (0, 3, 0)), (1.0, (9, -4, 0)), (1.46, (-6, 6, 0)), (3.4, (0, 3, 0))], 'epaule_R': [(0, (0, -2, 0)), (1.0, (-7, -4, 0)), (1.46, (5, 2, 0)), (1.8, (-3, 0, 0)), (3.4, (0, -2, 0))]})
+def pietinement(t):
+    k = B_(t); P = dict(GARDE); P.update({n: v for n, v in k.items() if not n.startswith(('tilt', 'yaw'))}); P['piedR_L'] = (k['tilt_L'], 0, k['yaw_L']); x, y, h = k['pied_L']; P['pied_L'] = (x, y, h + relev(k['tilt_L']) * (h < .3)); w = lisse(t, 1.36, 1.40) * (1 - lisse(t, 1.45, 1.9)); f = S(tau * 9 * t) * w; return plus(P, dosR=(.9 * f, 0, 0), teteR=(1.4 * f, 0, 0))
+
+def battement(t, T): u = t % T / T; return 1 + .10 * math.exp(-((u - .12) / .07) ** 2) + .06 * math.exp(-((u - .34) / .07) ** 2)
+def coeur_attaque(t): h = lisse(t, .3, 1.2) * (1 - lisse(t, 2.25, 3.1)); return battement(t, ATTAQUE / 2) + .14 * h + (.10 * h) * S(tau * 3 * t) * lisse(t, .3, .6)
+def coeur_pied(t): h = lisse(t, .15, .8) * (1 - lisse(t, 1.4, 2.2)); return battement(t, 3.4) + .10 * h + .07 * h * S(tau * 3 * t)
+CLIPS = dict(Repos=(repos, REPOS, True, 0., lambda t: battement(t, 4.)), Marche=(marche, MARCHE, True, V_MARCHE, lambda t: battement(t, MARCHE / 2)), Attaque=(attaque, ATTAQUE, False, 0., coeur_attaque), Pietinement=(pietinement, PIETINE, False, 0., coeur_pied))
+def avance(t): return 0.
+SOL = dict(Attaque=(-1.1, -6.85, 1.9, .55, IMPACT), Pietinement=(.5, -2.3, 1.7, .30, ECRASE))      # warning on the ground, for the game: x, y in front of the creature, radius, start and end in seconds
+PLACE = {}
+def calculer(noms=None):
+    """{clip: poses of every image}, chains of the blocks included, cloth not yet."""
+    out = {}; dep = None
+    for n, (f, du, boucle, v, *_) in CLIPS.items():
+        if noms and n not in noms and n != 'Repos': continue
+        loin = {}; angle = {}; g0 = G.poser
+        o = simuler(f, round(du * 60), boucle, v, None if boucle else dep); dep = dep or simuler.depart; out[n] = o
+        for i, P in simuler.P.items():
+            G.poser(P)
+            for k, x in G.poser.reste.items():
+                if x > .004: loin[k] = max(loin.get(k, (0, 0)), (round(x, 3), round(i / 60, 2)))
+            for k, x in G.poser.angle.items(): b = angle.setdefault(k, [x, x]); b[0] = min(b[0], x); b[1] = max(b[1], x)
+        print('GESTE', n, simuler.info, '; membre trop court (ecart, seconde) :', loin or 'jamais', '; angles', {k: (round(a), round(b)) for k, (a, b) in angle.items()}, flush=True)
+    return out
+def ecrire_clips(r, noms=None):
+    T = calculer(noms); poses = {}
+    for n, o in T.items(): f, du, boucle, v, c, *_ = CLIPS[n]; m = round(du * 60); poses[n] = clip(r, G.OS, G.chaines(), n, lambda t: dict(o[round(t * 60)]), du, boucle, v, lambda t: 0., c, amorce=2, repos=None if boucle else poses['Repos'][0], heurte=G.durs, sol=.09)
+    return poses

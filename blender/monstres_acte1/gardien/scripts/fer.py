@@ -60,7 +60,7 @@ def cage():
             q = [barre(i + j, h, 1.075) for j in (-.12, .5, 1, 1.5, 2.12)]; bande([crochet(p) for p in q], [dehors_(p) for p in q], w * R(.94, 1.06), e + .012 * (i % 4 == 0), t, use=.005)
         for i in range(N_BARRES): p = barre(i, h, 1.17); (clou(crochet(p), dehors_(p), .046 if h > 0 else .036, t, 1.1, haut=(0, 0, 1)) if i % 2 == 0 or h > 0 else None)
     for i in range(N_BARRES):
-        j = i if i <= 8 else i - 16; av = j in AVANT; gros = j % 2 == 0; w = (.172 if gros else .135) * R(.93, 1.07); e = .040; hb = -1.10 - .10 * R(0, 1) * gros
+        j = i if i <= 8 else i - 16; av = j in AVANT; gros = j % 2 == 0; w = (.138 if gros else .108) * R(.93, 1.07); e = .040; hb = -1.10 - .10 * R(0, 1) * gros
         H = [hb, -.93, -.62, -.31, -.05, .15, .30, .44]; q = [barre(j, h, 1.0 if not (h in (-.93, .30)) else 1.01) for h in H]; q = [p + V((R(-.007, .007), R(-.007, .007), 0)) for p in q]
         if av:
             hz, ma, ba = (f'barreau{j + 3}_h', CAGE_H * -.31, None)
@@ -70,7 +70,7 @@ def cage():
         d = T3 @ V((q[0].x * .10, q[0].y * .10, -1)); pointe(crochet(q[0]) + n_[0] * e * .5, d, R(.17, .26) if gros else R(.10, .17), w * .80, t, haut=tuple(n_[0]), plat=.42, pied=.02, ventre=1.1)      # points under the lower hoop
         # above the upper hoop the big bars climb over the skull and stand up as spikes
         if gros or abs(j) > 4:
-            r1 = rayonne(j); top = [q[-1], barre(j, .56, .985), barre(j, .72, .90)]; bande([crochet(p) for p in top], [T3 @ (r1 + V((0, 0, z))).normalized() for z in (.1, .25, .5)], w * .80, e, t); long_ = (.66, .0, .56, .0, .44, .0, .32, .0, .24)[abs(j)] or .22; long_ *= R(.92, 1.1) * (1.12 if j == 0 else 1); pointe(crochet(barre(j, .66, .94)), T3 @ (r1 * .16 + V((0, 0, 1))), long_, .088 if gros else .066, t, haut=tuple(T3 @ r1), pied=.16)
+            r1 = rayonne(j); top = [q[-1], barre(j, .58, .965), barre(j, .74, .87)]; bande([crochet(p) for p in top], [T3 @ (r1 + V((0, 0, z))).normalized() for z in (.05, .2, .45)], w * .92, e, t); long_ = (.66, .0, .56, .0, .44, .0, .32, .0, .24)[abs(j)] or .22; long_ *= R(.92, 1.1) * (1.12 if j == 0 else 1); pointe(crochet(barre(j, .64, .965)), T3 @ (r1 * (.02 if gros else .30) + V((0, 0, 1))), long_, .088 if gros else .066, t, haut=tuple(T3 @ r1), pied=.16)
         if not av and abs(j) in (4, 6): p = barre(j, -.2, 1.10); pointe(crochet(p), dehors_(p), .20, .085, t, haut=(0, 0, 1), pied=.10)
 def yeux():
     for s, c in ((1, 'L'), (-1, 'R')):
@@ -154,9 +154,9 @@ def chaines_corps():
     def tour(T, k, haut, **q): chaine_posee([surf(t, a, 1.) + dehors(t, a) * (haut + e) for t, a, e in T], [dehors(t, a) for t, a, e in T], os_peau, PAS * k, k, **q)
     alea.seed(140)
     # from the right flank, across the breast, over the left shoulder, down the back to the right hip
-    tour([(3.3, -100, .04), (4.1, -124, .05), (5.1, -150, .05), (6.0, -172, .06), (6.7, 160, .10), (7.2, 128, .16), (7.35, 88, .20), (7.2, 48, .16), (6.6, 14, .14), (5.8, -14, .14), (4.8, -36, .10), (3.9, -58, .06), (3.2, -82, .04), (3.1, -100, .04)], 1.06, .055, m=12)
+    tour([(5.5, -100, .05), (5.75, -124, .06), (6.05, -150, .06), (6.4, -172, .07), (6.75, 160, .10), (7.2, 128, .16), (7.35, 88, .20), (7.2, 48, .16), (6.6, 14, .14), (5.8, -14, .14), (4.8, -36, .10), (4.1, -58, .06), (4.7, -82, .05), (5.5, -100, .05)], 1.06, .055, m=12)
     # from the left flank, over the right shoulder
-    tour([(3.7, 96, .04), (4.8, 128, .05), (5.9, 158, .05), (6.7, -166, .08), (7.15, -130, .16), (7.3, -92, .20), (7.05, -50, .18), (6.5, -16, .15), (5.7, 14, .14), (4.7, 34, .10), (3.9, 62, .06), (3.6, 88, .04)], 1.06, .055, m=12)
+    tour([(5.4, 96, .05), (5.7, 128, .06), (6.15, 158, .06), (6.7, -166, .08), (7.15, -130, .16), (7.3, -92, .20), (7.05, -50, .18), (6.5, -16, .15), (5.7, 14, .14), (4.7, 34, .10), (4.2, 62, .06), (4.9, 84, .05), (5.4, 96, .05)], 1.06, .055, m=12)
     # heap on the right shoulder: a loop that stands above the back
     S = J['bras_R']; P = [S + V(p) for p in ((.42, -.62, .10), (.14, -.54, .52), (-.22, -.24, .70), (-.36, .16, .66), (-.18, .50, .46), (.22, .62, .44), (.48, .36, .68), (.42, -.02, .84), (.28, -.36, .66))]; chaine_posee(P, [(p - S + V((0, 0, .3))).normalized() for p in P], lambda p: 'omoplate_R', PAS * 1.18, 1.18, m=12)
     S = J['bras_L']; P = [S + V(p) for p in ((-.46, -.46, .22), (-.10, -.36, .46), (.16, .0, .44), (.04, .36, .36), (-.38, .52, .40))]; chaine_posee(P, [(p - S + V((0, 0, .3))).normalized() for p in P], lambda p: 'omoplate_L', PAS, 1., m=12)
@@ -193,7 +193,7 @@ def percer(k0, m, trous):
         for z in range(4): y = (z + 1) % 4; fs += [((a[z], a[y], n + y, n + z), [u[z], u[y], ui[y], ui[z]]), ((b[y], b[z], n + 4 + z, n + 4 + y), [u[y], u[z], ui[z], ui[y]]), ((n + z, n + y, n + 4 + y, n + 4 + z), [ui[z], ui[y], ui[y], ui[z]])]
         m0 = B.m[q]; B.f[q], B.uv[q] = fs[0]; B.f[q + 1], B.uv[q + 1] = fs[1]
         for x, y in fs[2:]: B.f.append(x); B.uv.append(y); B.m.append(m0); B.dessous.append(False)
-def toile(nom, par, chute, n, nv, poids, l, pointe=None, plis=2., creux=.06, e=.020, dents=.24, hors=None, trous=(), sale=(.25, .6), fils=2, mat='LINGE'):
+def toile(nom, par, chute, n, nv, poids, l, pointe=None, plis=2., creux=.06, e=.020, dents=.32, hors=None, trous=(), sale=(.25, .6), fils=2, mat='LINGE'):
     """Torn cloth. chute(u, t): its shape, t metres down over l; hors(u): outwards; n x nv points; pointe(u): length of the strands, 0 to 1; dents: how far up it is torn between two long points; poids(p, u, t)."""
     pointe = pointe or (lambda u: 1.); ph = R(0, tau); q_ = alea.randrange(2); env = [pointe(j / (n - 1)) for j in range(n)]; court = [max(x * (1 - dents * R(.6, 1.9)), .10) for x in env]; lon = [x * R(.88, 1.05) if (j + q_) % 2 or R(0, 1) < .12 else c + .02 for j, (x, c) in enumerate(zip(env, court))]; P, T_ = [], []
     for i in range(nv):
@@ -222,16 +222,16 @@ def pagne():
         o = dict(sorted(o.items(), key=lambda z: -z[1])[:4]); return o
     def pan(a0, a1, l, n, nv, pointe, k=1., **q): toile('', None, lambda u, s: (lambda p: V((p.x * k, p.y * k, p.z)))(hanche(a0 + (a1 - a0) * u, s)), n, nv, lambda p, u, t: poids(p, a0 + (a1 - a0) * u, t * l / L), l, pointe, hors=lambda u: V((math.sin(rad(a0 + (a1 - a0) * u)), math.cos(rad(a0 + (a1 - a0) * u)), 0)), **q)
     h = lambda c, p=.6: lambda u: 1 - p * abs(2 * (u - c)) ** 1.3
-    pan(134, 232, L, 17, 9, h(.52, .42), .93, plis=4.2, creux=.10, trous=((3, 4), (5, 9), (6, 7), (5, 12), (4, 6)))      # in front: the great torn drape
+    pan(134, 232, L, 21, 10, h(.52, .42), .93, plis=4.6, creux=.12, trous=((3, 4), (5, 9), (6, 7), (5, 12), (4, 6), (6, 11), (4, 10)), dents=.58, fils=1)      # in front: the great torn drape
     pan(112, 172, L * .62, 11, 7, h(.75, .6), 1.05, plis=2.6, creux=.07, trous=((3, 3), (4, 7))); pan(192, 262, L * .66, 12, 7, h(.22, .6), 1.04, plis=3., creux=.07, trous=((3, 6), (4, 2), (5, 8)))
     pan(62, 122, L * .27, 10, 6, h(.4, .5), 1.06, plis=2., creux=.05, trous=((3, 4),)); pan(238, 302, L * .33, 10, 6, h(.5, .5), 1.06, plis=2., creux=.05, trous=((3, 5), (2, 7)))
     pan(-72, 4, L * .74, 12, 7, h(.6, .5), 1.0, plis=2.4, creux=.07, trous=((4, 5), (3, 8))); pan(-8, 72, L * .66, 12, 7, h(.35, .5), 1.0, plis=2.4, creux=.07, trous=((3, 3), (4, 8)))
-    for a0, a1, l in ((150, 166, .92), (170, 184, 1.06), (186, 202, .98), (205, 220, .84), (300, 316, .86), (40, 56, .80)): pan(a0, a1, L * l, 4, 7, h(.5, .3), .97, plis=.6, creux=.03, dents=.35, fils=1)      # single strips
+    for a0, a1, l in ((142, 154, .70), (152, 165, .92), (170, 182, 1.06), (187, 200, .98), (204, 218, .84), (216, 230, .66), (300, 316, .86), (40, 56, .80)): pan(a0, a1, L * l, 4, 7, h(.5, .3), R(.95, 1.03), plis=.6, creux=.03, dents=.35, fils=1)      # single strips
     # belt: a thick roll of rags
     for i in range(4): P = [surf(1.75 - .22 * i + .10 * math.sin(rad(a * 2 + i * 60)), a, 1.12 + .07 * math.sin(rad(a * 3 + 70 * i))) for a in range(0, 360, 30)]; P = P + P[:1]; tube(P, [R(.075, .13) for _ in P], 'bassin', 'LINGE', seg=6, sub=2, aplati=.7, bosses=.22)
     # long strip behind the right leg, torn like a strap
     p = V((-.30, .70, 6.6)); q = [p + V((.02 * k, .12 * k, -1.32 * k)) for k in range(5)]; TOILES.append(([f'traine{k}' for k in range(4)], q, 'bassin')); noms = TOILES[-1][0]
-    toile('', None, lambda u, s: cr(q, s / 5.3 * 4) + V(((u - .5) * (.66 - .075 * s), (u - .5) * .12, 0)), 5, 12, lambda p, u, t: os_toile(noms, 'bassin', t, .04), 5.3, lambda u: 1 - .35 * abs(2 * u - 1), hors=lambda u: V((0, 1, 0)), plis=.8, creux=.04, dents=.15, trous=((3, 1), (5, 2), (7, 1), (8, 2), (6, 1), (9, 1)), fils=1)
+    toile('', None, lambda u, s: cr(q, s / 5.3 * 4) + V(((u - .5) * (.60 - .07 * s), -(u - .5) * (.42 - .05 * s), 0)), 5, 12, lambda p, u, t: os_toile(noms, 'bassin', t, .04), 5.3, lambda u: 1 - .35 * abs(2 * u - 1), hors=lambda u: V((0, 1, 0)), plis=.8, creux=.04, dents=.15, trous=((3, 1), (5, 2), (7, 1), (8, 2), (6, 1), (9, 1)), fils=1)
 LAMBEAUX = {}
 def lambeaux():
     """Rags and thin chains that hang from the body: four chains of three bones; and a torn collar that hides where the head meets the neck."""

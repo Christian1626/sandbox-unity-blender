@@ -99,3 +99,25 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - La mousse, comme la lueur, se juge après la cuisson : l'aperçu la calcule à la place de la pose, il en montre beaucoup moins.
 - Un grand bouclier cache tout du côté gauche, où se tiennent `suivi` et `profil` : `vaincu/scripts/scene.py` filme de l'autre côté. Dans `PLACE`, mettre le monstre à 2 m ou plus sur le côté, sinon l'orc le cache.
 - Comparer deux versions de `commun/` : au-delà des mesures, comparer sommets, faces, uv et clés des clips, puis un rendu de chaque monstre pixel par pixel.
+
+## Géants et chaînes (leçons du Gardien enchaîné)
+
+`gardien/scripts/` est la base pour une créature de plus de 5 m. Il n'utilise de `commun/` que le squelette, les pistes, l'écriture des clips, `mesures.py` et le décor ; ses formes, ses matières et ses deux atlas sont à lui.
+
+- Corps taillé dans un champ de distances (`corps.py`, `bloc.py`), puis réduit et cuit sur le maillage léger. Bien plus proche d'une peau momifiée que des tubes posés côte à côte, et 1 minute de calcul au pas de 12 mm.
+- Coordonnées de fibre le long d'un membre : moyenne douce des points proches de la ligne (sigma² 0,09), jamais l'indice du plus proche. Sinon la peau fait des marches d'escalier aux articulations.
+- Pierre : les joints cachés entre les blocs coûtaient la moitié de l'atlas (174 m² contre 85). `boucher` de `bloc.py` remplit ce qu'une boule de 4,5 cm ne peut pas atteindre depuis l'extérieur.
+- Des dalles longues et parallèles font un rideau. Un morceau de mur se lit quand chaque pierre est tournée à sa façon (13°), coupée par deux plans de cassure, et que l'ensemble se resserre par paliers vers le bas.
+- Deux atlas : une cuisson par atlas, les pièces cachées ou montrées selon la passe. Avec `use_clear=False`, Blender marque toute l'image comme remplie : calculer soi-même ce qui est couvert (une passe d'émission blanche), puis étaler la couleur sur 10 points. Autrement les coutures sont noires.
+- Maillons de réserve, tous au même endroit au repos : les écarter pour la cuisson, sinon ils s'assombrissent entre eux.
+- Maillon à section ronde : angle de lissage `PLI` à 62.
+- Chaîne tendue entre deux points (`Lien`), pendue à ses deux bouts (`Flanc`) ou par un seul (`Libre`), dans `rig.py`. Corriger les longueurs depuis les deux bouts, puis donner le dernier mot à la longueur. Après un mélange de deux formes (fin de boucle, retour à `Repos`), refaire les longueurs : sinon un maillon s'écarte de 30 cm.
+- La rotation d'un maillon se porte d'une image à l'autre (`Tourne`) ; la torsion qui reste à la fin s'étale sur tout le clip. Calculée depuis la pose seule, elle saute de 100 à 150°.
+- Un clip en boucle ne part pas de la première image de `Repos` : le remettre dans cet état à l'image 0 faisait sauter toutes les chaînes.
+- Un bloc qui passe au-dessus de la tête se décrit par un angle autour du poignet (`ang_`, de 0 à 360), pas par des points de passage : il fait un vrai tour sur sa chaîne et retombe debout.
+- Point le plus bas d'un bloc pour n'importe quelle inclinaison : garder 700 points de sa coque (`coque_bloc`). Il se pose alors juste au sol et ne s'enfonce qu'à l'impact.
+- Un pied qui arrive sur le talon : `relev` de `clips.py` calcule sur les vrais points du pied de combien le relever.
+- Caméra du joueur avec un boss de 10 m : à 6 m, tout ce qui est au-dessus d'environ 6 m sort de l'image. Le bloc levé disparaît. L'annonce se lit au bloc qui quitte le sol, au pied qui avance et à l'ombre qui grandit (`clips.SOL`). Pendant l'ouverture, la tête descend dans l'image.
+- Décor de nuit pour un géant : `gardien/scripts/scene.py` agrandit le sol et la brume, recule les caméras et garde l'orc dans tous les plans. La brume du décor commun couvre tout au-delà de 11 m.
+- Échelle de `gardien/scripts/voir.py` : un facteur (.7). Avec 70, Blender calcule une image de 93 000 points de large et semble bloqué.
+- Un Blender qui semble bloqué pendant des heures : le Mac dormait. `pmset -g log` le dit.

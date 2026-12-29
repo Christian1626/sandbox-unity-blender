@@ -138,6 +138,8 @@ def crane():
     C.boule(p(0, -.36, -.265), (.155, .13, .075), .015, R3, True)                 # mouth pulled open by the drying
     for z, y, n, l in ((-.215, -.335, 9, -.085), (-.335, -.315, 8, .075)):
         for i in range(n): a = (i - (n - 1) / 2) * .235; x = .150 * math.sin(a * 1.05); q = -.17 + (y + .17) * math.cos(a); C.corde([p(x, q, z), p(x * 1.02, q - .012, z + l * (.8 + .25 * math.sin(i * 2.3)))], [.021, .010], .004)
+    for i in range(26):                                                          # dry strands and folds that run over the dome, from the brow to the nape
+        x = -.30 + .60 * i / 25 + C.R(-.012, .012); q = [p(x * (.80 + .20 * math.sin(math.radians(b))) + .02 * math.sin(i * 2.1 + b * .05), .02 - .41 * math.cos(math.radians(b)) * math.sqrt(max(1 - (x / .36) ** 2, .05)), .17 + .375 * math.sin(math.radians(b)) * math.sqrt(max(1 - (x / .37) ** 2, .05))) for b in (8, 40, 75, 110, 145, 176)]; C.corde(q, [.006, .014 * C.R(.7, 1.5), .019 * C.R(.7, 1.4), .019, .016, .010], .006)
     for i in range(16): a = -100 + i * 13.3; C.corde([p(.30 * math.sin(math.radians(a)), .05 - .30 * math.cos(math.radians(a)) * .8, .44), p(.36 * math.sin(math.radians(a)), .02 - .42 * math.cos(math.radians(a)), .24), p(.34 * math.sin(math.radians(a)), .02 - .39 * math.cos(math.radians(a)), .06 + .05 * (i % 2))], [.010, .018, .010], .008)
     return C
 

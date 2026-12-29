@@ -17,14 +17,14 @@ class A3(Arbre):
 c_ = lambda a, x, k, m=.5: a.mul(a.ma('SUBTRACT', x, m), k)
 def noir(a, col, k, c=(.12, .10, .09)): return a.mel(k, col, c, 'MULTIPLY')
 
-PEAU_ = dict(fonce=(.021, .0165, .0135), moyen=(.094, .078, .064), clair=(.290, .254, .215), os=(.27, .222, .170), plaie=(.022, .0105, .0075))
+PEAU_ = dict(fonce=(.021, .0165, .0135), moyen=(.086, .072, .060), clair=(.290, .254, .215), os=(.27, .222, .170), plaie=(.022, .0105, .0075))
 def peau(nom, sombre=0., **k):
     """Dry skin stretched over bone: pale dusty ridges, dark dry hollows, fine cracks (scan of old leather), torn places with a pale rim, brown stains that run down."""
     q = {**PEAU_, **k}; a = A3(nom); r, g, b, ton = a.col4(); p = a.attr('REPOS'); f = a.attr('FIB'); cu = a.creux(.16, 1.2); cu2 = a.creux(.035, 1.)
     cuir = a.gris(a.scan('Leather033A_Color.jpg', a.etire(p, (1.15, 1.15, 1.15)), trois=True)); ride = a.scan('marble_cliff_02_disp.jpg', a.etire(p, (.95, .95, .62)), trois=True)
     fib = a.bruit(a.etire(f, (6.5, 6.5, 1.5)), 1., 6, _Roughness=.60, _Distortion=1.1); fin = a.bruit(a.etire(f, (34, 34, 9)), 1., 4, _Distortion=.6); large = a.bruit(p, 1.5, 5, _Distortion=.5); tache = a.bruit(a.etire(p, (3.2, 3.2, 1.1)), 1., 6, _Roughness=.70, _Distortion=1.1)
     v = a.add(a.add(c_(a, fib, 1.05), c_(a, fin, .60)), a.add(a.add(c_(a, large, 1.25), c_(a, ton, .50)), a.add(c_(a, cuir, 1.3, .10), a.add(c_(a, ride, .45), a.mul(a.ma('SUBTRACT', .36, r), 1.35))))); col = a.rampe(a.add(v, .47), (.06, q['fonce']), (.46, q['moyen']), (.96, q['clair']))
-    fente = a.passe(a.bruit(a.etire(f, (5.5, 5.5, 1.0)), 1., 6, _Distortion=1.6), .335, .375); col = a.mel(1., col, a.rampe(fente, (0, (.10, .075, .06)), (1, (1, 1, 1))), 'MULTIPLY')      # splits between two tendons
+    fente = a.passe(a.bruit(a.etire(f, (5.5, 5.5, 1.0)), 1., 6, _Distortion=1.6), .345, .385); col = a.mel(1., col, a.rampe(fente, (0, (.10, .075, .06)), (1, (1, 1, 1))), 'MULTIPLY')      # splits between two tendons
     col = a.mel(a.mul(a.passe(tache, .46, .72), .55), col, (.52, .40, .31), 'MULTIPLY'); col = a.mel(a.mul(a.passe(r, .52, .86), .80), col, q['plaie'])      # stains; bottom of the tears
     n_os = a.bruit(p, 9, 5, _Distortion=.4); cos = a.rampe(a.add(a.mul(n_os, .8), a.mul(a.ma('SUBTRACT', 1., r), .35)), (.25, (.055, .036, .024)), (.62, q['os']), (.95, (.56, .48, .37))); col = a.mel(a.passe(g, .62, .95), col, cos); col = a.mel(a.mul(a.passe(g, .10, .55), a.passe(g, .95, .6)), col, (.34, .29, .27), 'MULTIPLY')
     if sombre: col = noir(a, col, sombre)
@@ -43,9 +43,9 @@ def fer_(nom, k=1., clair=1.):
     """Forged iron, brown with old rust: a scan of rusted plate (brown where it rusted, grey where it did not), hammer marks, pits, worn edges that shine a little. Neither orange nor red."""
     a = A3(nom); sale, lon, lu, ton = a.col4(); uv = a.N.new('ShaderNodeTexCoord').outputs['UV']; p = a.attr('REPOS'); us, arr = a.arete(.016); cu = a.creux(.12, 1.3); cu2 = a.creux(.03, 1.)
     d = a.scan('rusty_metal_04_diff.jpg', uv, False); h = a.scan('rusty_metal_04_disp.jpg', uv); ru = a.scan('rusty_metal_04_rough.jpg', uv); g = a.gris(d); fin = a.bruit(p, 42, 5, _Roughness=.68); large = a.bruit(p, 3.1, 5, _Distortion=.7); mart = a.n('TexVoronoi', 0, feature='SMOOTH_F1', _Vector=a.mel(.04, p, a.bruit(p, 7, 2, 1), 'ADD'), _Scale=9.)
-    v = a.add(a.add(c_(a, g, 1.3, .17), c_(a, fin, .95)), a.add(c_(a, large, 1.35), c_(a, ton, .45))); rou = a.rampe(a.add(v, .48), (.08, (.0085, .0056, .0043)), (.46, (.0540, .0300, .0200)), (.95, (.180, .112, .076))); gri = a.rampe(a.add(v, .46), (.10, (.0095, .0090, .0092)), (.50, (.0440, .0415, .0420)), (.95, (.148, .144, .146)))
+    v = a.add(a.add(c_(a, g, 1.3, .17), c_(a, fin, .95)), a.add(c_(a, large, 1.35), c_(a, ton, .45))); rou = a.rampe(a.add(v, .48), (.08, (.0085, .0056, .0043)), (.46, (.0580, .0305, .0195)), (.95, (.205, .122, .080))); gri = a.rampe(a.add(v, .46), (.10, (.0095, .0090, .0092)), (.50, (.0440, .0415, .0420)), (.95, (.148, .144, .146)))
     f = a.passe(a.add(a.bruit(p, 4.6, 6, _Roughness=.66, _Distortion=.9), a.mul(sale, .10)), .40, .58); col = a.mel(f, gri, rou); pique = a.passe(a.n('TexVoronoi', 0, _Vector=a.mel(.03, p, a.bruit(p, 26, 2, 1), 'ADD'), _Scale=34.), .10, .27); col = a.mel(1., col, a.rampe(pique, (0, (.34, .30, .28)), (1, (1, 1, 1))), 'MULTIPLY')
-    col = a.mel(a.mul(us, .70), col, (.300, .262, .232)); col = a.mel(a.mul(a.passe(lon, .4, 1.), .55), col, (.36, .34, .33)); col = a.mel(a.mul(sale, .45), col, (.36, .31, .28), 'MULTIPLY'); col = a.mel(.96, col, cu, 'MULTIPLY'); col = a.mel(.6, col, cu2, 'MULTIPLY')
+    col = a.mel(a.mul(us, .85), col, (.340, .295, .262)); col = a.mel(a.mul(a.passe(lon, .4, 1.), .55), col, (.36, .34, .33)); col = a.mel(a.mul(sale, .45), col, (.36, .31, .28), 'MULTIPLY'); col = a.mel(.96, col, cu, 'MULTIPLY'); col = a.mel(.6, col, cu2, 'MULTIPLY')
     if clair != 1.: col = a.mel(1., col, (clair,) * 3, 'MULTIPLY')
     rug = a.flott(f, a.add(.34, a.mul(ru, .22)), .80); rug = a.flott(a.mul(us, .5), rug, .42); n = a.n('Bump', _0=1., _1=.020, _Height=a.add(a.add(a.mul(mart, .55), a.mul(h, .55)), a.add(a.mul(fin, .26), a.mul(pique, .12))), _Normal=arr); return a.fin(col, rug, n)
 def linge(nom, fonce, moyen, clair):
@@ -62,6 +62,6 @@ def coeur(nom, c, R_=1.):
 def oeil(nom):
     a = A3(nom); uv = a.N.new('ShaderNodeTexCoord').outputs['UV']; x, y = (a.n('SeparateXYZ', i, _0=uv) for i in (0, 1)); l = a.ma('SQRT', a.add(a.mul(x, x), a.mul(y, y))); r = a.bruit(uv, 1.9, 4, _Distortion=.8); return a.fin((.003, .012, .014), .12, force=a.add(a.passe(l, .60, .20, 0., 34.), a.mul(a.mul(a.ma('EXPONENT', a.mul(l, -2.0)), 7.), a.passe(r, .30, .66, .35, 1.))))
 def toutes(c, k=1.):
-    o = dict(PEAU=peau('PEAU'), CRANE=peau('CRANE', .0, fonce=(.0065, .0055, .0055), moyen=(.026, .0215, .0190), clair=(.100, .085, .072)), PIERRE=pierre('PIERRE'), FER=fer_('FER'), LINGE=linge('LINGE', (.0040, .0038, .0040), (.0200, .0186, .0182), (.078, .072, .068)), BOURRE=linge('BOURRE', (.0040, .0032, .0028), (.019, .0148, .0120), (.066, .053, .043)), COEUR=coeur('COEUR', c), OEIL=oeil('OEIL'))
+    o = dict(PEAU=peau('PEAU'), CRANE=peau('CRANE', .0, fonce=(.0045, .0040, .0042), moyen=(.0150, .0128, .0122), clair=(.066, .056, .050)), PIERRE=pierre('PIERRE'), FER=fer_('FER'), LINGE=linge('LINGE', (.0050, .0050, .0056), (.0260, .0255, .0270), (.098, .096, .098)), BOURRE=linge('BOURRE', (.0040, .0032, .0028), (.019, .0148, .0120), (.066, .053, .043)), COEUR=coeur('COEUR', c), OEIL=oeil('OEIL'))
     for n, m in o.items(): m['couche'] = n
     return o

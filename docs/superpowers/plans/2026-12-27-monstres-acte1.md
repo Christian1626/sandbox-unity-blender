@@ -23,7 +23,7 @@ Hors périmètre, à ne pas faire : Unity (import, matière, préfabriqué, capt
 | 3 | `Vaincu` | `m3-vaincu.png` | 2,3 m sans les racines | 40 000 | marche derrière le bouclier | fait, à valider |
 | 4 | `EcorceDure` | `m4-ecorce-dure.png` | 3,0 m | 45 000 | marche sur les poings | à faire |
 | 5 | `Singe` | `r5-singe-couronne.png` | environ 7 m, selon le rocher de `Acte1.Eclat` | 100 000 | marche sur les poings, plus le réveil du rocher | à faire |
-| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 130 000 | marche qui traîne ses blocs | à faire |
+| 6 | `Gardien` | `b5-gardien-enchaine.png` | environ 10,5 m | 130 000 | marche qui traîne ses blocs | étape A faite, à contrôler |
 | 7 | `Roi` | `b4-roi-des-vaincus.png` | environ 10,5 m | 130 000 | marche lente | à faire |
 
 L'orc mesure 2,18 m debout. Un gardien environ cinq fois plus grand que l'orc est une proportion acceptée (`2026-12-25-demesure-design.md`).
