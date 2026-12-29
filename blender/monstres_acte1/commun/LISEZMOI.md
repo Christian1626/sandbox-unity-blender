@@ -168,3 +168,24 @@ ffmpeg -framerate 30 -pattern_type glob -i '/chemin/co_*.png' -crf 18 -pix_fmt y
 - Corps couché : mesurer le point le plus bas de chaque partie, pas seulement du corps entier. Un genou à 50 cm sous terre et une tête en l'air donnent un « plus bas » qui a l'air juste.
 - Tête d'un géant à plat ventre : la poser sur la joue, yeux du côté du joueur. Face contre terre, on ne lit plus rien.
 - Un abri doit être vrai pour les effets aussi : l'onde s'arrête aux pieds du géant, sinon le joueur à l'abri voit le sol sauter sous lui.
+
+## Gardien enchaîné : ce que Unity devra refaire
+
+Mètres, secondes, repère de la créature : elle regarde vers -y, sa droite est du côté -x. Le FBX porte le corps, les fers, les chaînes et les blocs. Tout le reste est fait par script dans Blender et n'est pas dans le FBX. Les nombres sont en tête de `clips.py`, `effets.py`, `herse.py` et `phare.py`.
+
+| Clip | Annonce | Zone de touche | Abri | Ouverture | Effets à refaire |
+|---|---|---|---|---|---|
+| `Attaque` 6,95 s | 0,55 à 1,86 ; ombre du bloc en (-1,1 ; -6,85), rayon 1,9 | 2,27 : rayon 2,75 | hors de l'ombre | 2,5 à 4,05 : il souffle sur son bloc coincé | ombre, cratère, dalles, poussière, étincelles, sillon du bloc de 4,05 à 5,50 |
+| `Pietinement` 3,4 s | 0,30 à 1,36 ; ombre du pied en (1,48 ; -2,45), rayon 1,7 | 1,36 : rayon 2,45 | hors de l'ombre | aucune | ombre, cratère, dalles |
+| `Moulinet` 16,7 s | 0,45 à 1,6 ; son pied fait sauter un anneau de dalles à 1,24 | les blocs, suivis par leurs os, de 1,6 à 9,9 : de 3,7 à 7,6 m de l'axe, puis jusqu'à 16,2 m. Chocs à 9,70 et 9,86 | 4,3 m devant l'axe, à partir de 5,5 | 9,9 à 12,5 | anneau de dalles, deux sillons, deux cratères, brume déchirée |
+| `Fleau` 13,6 s | 3,02 : le pied ouvre une fente qui court vers le joueur à 14 m/s | bloc droit de 4,50 à 5,22, choc en (0 ; -16,8), rayon 3,1. Retour de la chaîne sur tout son côté droit, 9,0 à 11,7 | de côté au jet, puis de l'autre côté de la chaîne (x > 1,5) | 5,3 à 7,8 | fente, cratère, sillon du retour, gravier |
+| `Herse` 13 s | 2,45 : les dalles gonflent en anneau, centre (0 ; -12,9), rayon 5,3 | 3,35 : les barreaux sortent. Tractions à 4,80, 6,25 et 7,70 : rayons 4,05, 2,90 et 1,80 | dehors, par la place du barreau brisé (`BRISE`) | tête basse de 3,35 à 9,3 ; environ 3 s pour qui sort à 6 | 19 barreaux, un objet chacun, placés par `barre(j, t)` ; fentes ; retombée à 9,05 |
+| `Cage` 15,6 s | blocs jetés, avec leur ombre, au sol à 2,00 et 2,12 ; barreaux qui plient de 3,40 à 4,50, lumière qui suinte puis se retire | lumière de 5,32 à 9,10, de sa droite (-58°) à sa gauche (62°) | derrière son bloc gauche, (6,1 ; -10,6) | 9,1 à 12,4 | projecteur à ombres, brume éclairée, pierre blanchie et écaillée là où la lumière est passée, étincelles à 9,11 |
+| `Chute` 19,7 s | 0,6 à 3,3 : il hisse ses blocs, part en arrière ; l'ombre du corps grandit de 3,55 à 6,12 | bassin 5,95, torse 6,04, avant-bras 6,12, blocs 6,19, tête 6,25. L'onde part du corps entier à 12 m/s, s'éteint à 12,5 m et s'arrête à ses pieds | entre ses jambes puis derrière ses pieds, (0 ; 2,6) | tête à hauteur d'orc de 6,3 à 13,3 ; il se relève de 12,25 à 15,25 | ombre du corps et des blocs, sept cratères, onde de dalles, fentes, sillons du retour de 14,35 à 17,25 |
+
+- **Barreaux de `Herse`** : la même fonction `barre(j, t)` place l'objet et sa collision. Estomper ceux qui passent entre la caméra et le joueur.
+- **Lumière de `Cage`** : un rayon par point du sol contre les deux blocs dit si la lumière touche. Le même calcul doit servir à l'image et aux dégâts, sinon l'abri ment. La direction vient de l'os `tete` (`lampe` de `phare.py`), la force de la table `FORCE`.
+- **Caméra de boss** (`CADRE`, `SUIT`, `BUTEE` de `scene.py`) : 16 m derrière l'orc (15,5 pour `Fleau`). `Herse`, `Cage` et `Chute` : objectif à 7,4 m, champ vertical 46°, visée vers le bas de 13,5°, 13° et 9,5°. `Moulinet` et `Fleau` : 7,2 m, 50°, 8° et 6° vers le bas ; au choc du `Fleau`, 6° de plus de 5,1 à 7,4 s, sinon le bloc tombe au bord du cadre. Dans `Chute` elle remonte de 5,5° avec les blocs levés, puis descend de 7,5° avec sa tête ; elle ne vient pas plus près que y = -27,5 (son recul s'arrête là quand l'orc court entre les jambes), sinon le géant lui tombe dessus.
+- **Vitesse de l'orc** : les fuites montrées sont faites à 4,89 m/s, sans esquive ni sort de déplacement. Si elle change, refaire les temps de `TRAJET`.
+- **Blocs** : ils touchent avec leur vraie forme, pas une boule. Dans `Chute`, l'orc enjambe la chaîne posée au sol : elle ne le bloque pas.
+- **Sons** : rien n'est fait.
